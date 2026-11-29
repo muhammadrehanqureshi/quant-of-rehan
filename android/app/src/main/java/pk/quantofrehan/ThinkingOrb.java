@@ -251,8 +251,15 @@ public class ThinkingOrb extends View {
      * little lines").
      */
     private void drawRing(Canvas canvas, float wake) {
+        // Owner order 2026-11-29 (build 151): "make the very outer ring of the
+        // ORB a bit thicker, the circle that is at the very outside of the
+        // ORB". The compass circle on tickOuter wears 2dp instead of its one,
+        // so the ring reads as a ring and its ticks still start on it; the
+        // faint circle inside keeps the one dp it had.
+        ringPaint.setStrokeWidth(Math.max(1f, dp(2f)));
         ringPaint.setAlpha((int) (70f * wake));
         canvas.drawCircle(cx, cy, tickOuter, ringPaint);
+        ringPaint.setStrokeWidth(Math.max(1f, dp(1f)));
         ringPaint.setAlpha((int) (26f * wake));
         canvas.drawCircle(cx, cy, reach * 0.52f, ringPaint);
     }

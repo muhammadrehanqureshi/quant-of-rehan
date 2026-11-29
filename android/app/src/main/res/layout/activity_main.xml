@@ -282,11 +282,23 @@
                          height of instant/search results" - the box is the
                          32dp of the scrip rows it lists, the height both
                          searches wear, with the typed scrip still centred
-                         and 16dp in from the plate. -->
+                         and 16dp in from the plate.
+
+                         Owner order 2026-11-29 (second pass, build 151):
+                         "Make the search box bigger in height just like
+                         before it was ... make the alignment of the
+                         searched/typed scrip in the center from y-axis
+                         just like PREMA and PRL can be seen on the
+                         center." The 43dp field plate is back on both
+                         searches, and the typed line stands on its
+                         middle: 43dp less the 3dp of air above and below
+                         leaves 37dp, and the one 13sp line centres in
+                         it, so the letters he types read on the same
+                         centre as the scrip rows under them. -->
                     <EditText
                         android:id="@+id/search_input"
                         android:layout_width="match_parent"
-                        android:layout_height="32dp"
+                        android:layout_height="43dp"
                         android:background="@null"
                         android:gravity="center_vertical|start"
                         android:hint="@string/search_hint"
@@ -396,11 +408,18 @@
                          Owner order 2026-11-29: the box is the 32dp of
                          the scrip rows it lists, the SEARCH box's own
                          height, because the 43dp plate read too big the
-                         moment he started typing. -->
+                         moment he started typing.
+
+                         Owner order 2026-11-29 (second pass, build 151):
+                         "Make the search box bigger in height just like
+                         before it was" - the 43dp plate is back, the
+                         SEARCH box's own height, and the typed line
+                         centres in the 37dp its 3dp air leaves, exactly
+                         as that box's line does. -->
                     <EditText
                         android:id="@+id/order_flow_input"
                         android:layout_width="match_parent"
-                        android:layout_height="32dp"
+                        android:layout_height="43dp"
                         android:background="@null"
                         android:gravity="center_vertical|start"
                         android:hint="@string/order_flow_hint"
