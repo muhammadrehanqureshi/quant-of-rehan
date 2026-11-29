@@ -4761,12 +4761,14 @@ class AndroidBuild149Test(unittest.TestCase):
         # them to 43dp, and owner order 2026-11-29 (third pass, build 152)
         # settles them on the option row's own box: the scripOption geometry,
         # number for number, so the typed line and the rows are one height and
-        # one centre.
+        # one centre. Owner order 2026-11-29 (fourth pass, build 153): the box
+        # is only as tall as its line and the row centres it, at 43dp while it
+        # rests and the rows' 32dp while its list is open.
         layout = LAYOUT.read_text(encoding="utf-8")
         for view_id in ("search_input", "order_flow_input"):
             with self.subTest(box=view_id):
                 box = element(layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="32dp"', box)
+                self.assertIn('android:layout_height="wrap_content"', box)
                 self.assertIn('android:paddingTop="5dp"', box)
                 self.assertIn('android:paddingBottom="5dp"', box)
                 self.assertIn('android:gravity="center_vertical|start"', box)

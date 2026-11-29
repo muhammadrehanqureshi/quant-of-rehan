@@ -150,7 +150,12 @@ class SearchPanelPaddingTest(unittest.TestCase):
         # hole. Remembered as a content rule after the 13:30 regression the
         # layout-level GONE caused: the LAYOUT stays VISIBLE and MainActivity
         # flips visibility exactly when the content arrives or empties.
-        self.assertIn("searchResults.setVisibility(visible.isEmpty()", self.main)
+        # Owner order 2026-11-29 (fourth pass, build 153): the list's sight and
+        # the box's height move together through showResultsList, so the guard
+        # is the same law read from the one method that applies it.
+        self.assertIn("showResultsList(searchResults, searchFieldRow,",
+                      self.main)
+        self.assertIn("!(visible.isEmpty() || !searchListOpen)", self.main)
         self.assertIn("searchStatus.setVisibility", self.main)
 
     def test_the_box_gaps_above_and_below_are_equal(self):
