@@ -702,11 +702,23 @@
      ring at the very outside of the ORB reads thicker; both search boxes are
      the 43dp field plate again, and the typed line centres in the 37dp that
      plate's 3dp air leaves, on the same centre as the scrip rows under it.
-     Ships as 4.5.7, versionCode 151. -->
+     Ships as 4.5.7, versionCode 151.
+     Owner order 2026-11-29 (third pass, build 152): "make the very outer
+     circle of the ORB brighter like the broken circles are moving inside the
+     ORB, make the very outside circle of the ORB like those as well" and "the
+     box where I am typing PR is also big comparing to the other boxes where
+     PREMA and PRL are sitting ... It's just not sitting accurately on the
+     y-axis and the box is too big in height, all the boxes should have same
+     height." The outside circle burns at the arcs' own 150 of the ink instead
+     of its faint 70, still 2dp on the same radius. Both search boxes wear the
+     scripOption row's own box, 32dp with 5dp of air above and below, 16dp in,
+     13sp and the font padding out, so the typed line and the rows under it are
+     one height with one centre.
+     Ships as 4.5.8, versionCode 152. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pk.quantofrehan"
-    android:versionCode="151"
-    android:versionName="4.5.7">
+    android:versionCode="152"
+    android:versionName="4.5.8">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="30"/>
 
