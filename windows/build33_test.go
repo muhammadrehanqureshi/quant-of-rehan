@@ -43,9 +43,14 @@ func TestFeedGoesLaggingWhenValuesStandStill(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-16: the CUSTOM SCRIPS list carries one diamond, on the
+// Owner order 2026-11-16: the CUSTOM SCRIPS list carried one diamond, on the
 // cursor's own left edge, never a second inline diamond for the chosen sort.
-func TestCustomScripsCarriesOneDiamond(t *testing.T) {
+// Owner order 2026-11-29 (build 195): "remove the blue diamond that appears on
+// the left of the SECTORS and CUSTOM SCRIPS OF VOLUME tiles submenus. scrolling
+// through keyboard and mouse should be enough." The mark leaves the list, so no
+// sort row carries one; the cursor's lit row and the chosen sort's bold name are
+// the whole answer.
+func TestCustomScripsCarriesNoDiamond(t *testing.T) {
 	a := demoApp(t, 122, 40)
 	a.screen = scrScanner
 	a.scanChoice, a.scanCursor = 2, 1
@@ -63,7 +68,7 @@ func TestCustomScripsCarriesOneDiamond(t *testing.T) {
 		}
 		total += strings.Count(row, "◆")
 	}
-	if total != 1 {
-		t.Fatalf("the CUSTOM SCRIPS list carries %d diamonds, want one:\n%s", total, plain(a))
+	if total != 0 {
+		t.Fatalf("the CUSTOM SCRIPS list carries %d diamonds, want none:\n%s", total, plain(a))
 	}
 }
