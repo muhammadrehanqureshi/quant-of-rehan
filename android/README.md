@@ -1641,6 +1641,25 @@ to sixty seconds. The status tile therefore also carries the app's own
      the orphan law stands so every dot still wears a filament.
   5. The version bump is versionCode 82 / versionName 2.3.15.
 
+**Version 4.5.8, versionCode 152.**
+
+Owner order 2026-11-29 (third pass), the ORB's outside circle and the two
+search boxes:
+
+- The very outside circle of the ORB burns like the broken circles inside it.
+  The arcs are drawn at 150 of the ink at their brightest; the outside circle
+  is drawn at that same 150 now instead of its faint 70, still 2dp on the
+  same radius, so its ticks still start on it. The faint circle inside keeps
+  its 26.
+- The SEARCH and ORDER FLOW boxes wear the scripOption row's own box, number
+  for number: 32dp tall, 5dp of air above and below the one 13sp line, 16dp in
+  from the plate, the font padding out and the line centred. The typed scrip
+  and the PREMA and PRL rows are therefore one height with one centre, which
+  is what the two earlier passes on that box could not make true while the box
+  stood taller than the rows under it.
+
+The version bump is versionCode 152 / versionName 4.5.8.
+
 **Version 4.5.7, versionCode 151.**
 
 Owner order 2026-11-29 (second pass), the ORB's outer ring and the two

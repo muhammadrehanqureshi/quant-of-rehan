@@ -256,8 +256,16 @@ public class ThinkingOrb extends View {
         // ORB". The compass circle on tickOuter wears 2dp instead of its one,
         // so the ring reads as a ring and its ticks still start on it; the
         // faint circle inside keeps the one dp it had.
+        //
+        // Owner order 2026-11-29 (build 152): "make the very outer circle of
+        // the ORB brighter like the broken circles are moving inside the ORB,
+        // make the very outside circle of the ORB like those as well." The
+        // broken circles are the arcs, drawn at 150 of the ink at their
+        // brightest; the outside circle is drawn at that same 150 now instead
+        // of its faint 70, so it burns like they do and its ticks still start
+        // on it. The faint circle inside keeps its 26.
         ringPaint.setStrokeWidth(Math.max(1f, dp(2f)));
-        ringPaint.setAlpha((int) (70f * wake));
+        ringPaint.setAlpha((int) (150f * wake));
         canvas.drawCircle(cx, cy, tickOuter, ringPaint);
         ringPaint.setStrokeWidth(Math.max(1f, dp(1f)));
         ringPaint.setAlpha((int) (26f * wake));

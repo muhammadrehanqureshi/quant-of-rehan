@@ -291,14 +291,25 @@
                          just like PREMA and PRL can be seen on the
                          center." The 43dp field plate is back on both
                          searches, and the typed line stands on its
-                         middle: 43dp less the 3dp of air above and below
-                         leaves 37dp, and the one 13sp line centres in
-                         it, so the letters he types read on the same
-                         centre as the scrip rows under them. -->
+                         middle.
+
+                         Owner order 2026-11-29 (third pass, build 152):
+                         "the box where I am typing PR is also big
+                         comparing to the other boxes where PREMA and PRL
+                         are sitting ... It's just not sitting accurately
+                         on the y-axis and the box is too big in height,
+                         all the boxes should have same height." The box
+                         is the option row's own box now, not a plate
+                         near it: 32dp tall, 5dp of air above and below
+                         the line, 16dp in from the plate, 13sp with the
+                         font padding out - every number the scripOption
+                         row carries - so the letters he types stand on
+                         the exact cell the PREMA and PRL rows stand on
+                         and the box is exactly their height. -->
                     <EditText
                         android:id="@+id/search_input"
                         android:layout_width="match_parent"
-                        android:layout_height="43dp"
+                        android:layout_height="32dp"
                         android:background="@null"
                         android:gravity="center_vertical|start"
                         android:hint="@string/search_hint"
@@ -308,8 +319,8 @@
                         android:maxLines="1"
                         android:paddingLeft="16dp"
                         android:paddingRight="10dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
+                        android:paddingTop="5dp"
+                        android:paddingBottom="5dp"
                         android:textColor="@color/text_bright"
                         android:textColorHint="@color/text_soft"
                         android:textSize="13sp"/>
@@ -415,11 +426,19 @@
                          before it was" - the 43dp plate is back, the
                          SEARCH box's own height, and the typed line
                          centres in the 37dp its 3dp air leaves, exactly
-                         as that box's line does. -->
+                         as that box's line does.
+
+                         Owner order 2026-11-29 (third pass, build 152):
+                         "the box where I am typing PR is also big
+                         comparing to the other boxes where PREMA and PRL
+                         are sitting ... all the boxes should have same
+                         height." 32dp and 5dp of air, the scripOption
+                         row's own box, so this box and the option rows
+                         under it are one height with one centred line. -->
                     <EditText
                         android:id="@+id/order_flow_input"
                         android:layout_width="match_parent"
-                        android:layout_height="43dp"
+                        android:layout_height="32dp"
                         android:background="@null"
                         android:gravity="center_vertical|start"
                         android:hint="@string/order_flow_hint"
@@ -429,8 +448,8 @@
                         android:maxLines="1"
                         android:paddingLeft="16dp"
                         android:paddingRight="10dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
+                        android:paddingTop="5dp"
+                        android:paddingBottom="5dp"
                         android:textColor="@color/text_bright"
                         android:textColorHint="@color/text_soft"
                         android:textSize="13sp"/>
