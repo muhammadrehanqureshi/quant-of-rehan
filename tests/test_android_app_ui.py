@@ -2495,9 +2495,15 @@ class VersionTest(unittest.TestCase):
         # plate back with the typed line centred on it; they shipped as 4.5.7,
         # versionCode 151. Its third pass that day: the ORB's outside circle
         # burns at the arcs' 150 and both search boxes wear the option row's
-        # own 32dp box, so they ship as 4.5.8, versionCode 152.
-        self.assertIn('android:versionName="4.5.8"', manifest)
-        self.assertIn('android:versionCode="152"', manifest)
+        # own 32dp box, so they ship as 4.5.8, versionCode 152. Its fourth
+        # pass: the box is only as tall as its line and its row centres it,
+        # the row on the 43dp plate at rest and the option row's 32dp while
+        # the list is open, so they ship as 4.5.9, versionCode 153.
+        # Owner order 2026-11-29 (fourth pass): the typed line is centred by the
+        # row and the resting box is the 43dp plate again, so they ship as
+        # 4.5.9, versionCode 153.
+        self.assertIn('android:versionName="4.5.9"', manifest)
+        self.assertIn('android:versionCode="153"', manifest)
         # Owner order 2026-11-24: no part of either build's version reads above
         # ten, so 3.10.10 is followed by 4.0.0 and .11 never exists.
         shipped = manifest.split('android:versionName="', 1)[1].split('"', 1)[0]
@@ -2758,8 +2764,8 @@ class VersionTest(unittest.TestCase):
         # 2026-11-29 shipped as 4.5.6, versionCode 150; its second pass that
         # day shipped as 4.5.7, versionCode 151, and its third pass ships as
         # 4.5.8, versionCode 152.
-        self.assertIn('android:versionCode="152"', manifest)
-        self.assertIn('android:versionName="4.5.8"', manifest)
+        self.assertIn('android:versionCode="153"', manifest)
+        self.assertIn('android:versionName="4.5.9"', manifest)
         self.assertNotIn('android:versionName="4.0.15"', manifest)
         self.assertNotIn('android:versionName="3.7.5"', manifest)
         self.assertNotIn('android:versionName="3.7.4"', manifest)
@@ -2873,7 +2879,8 @@ class SearchPanelStabilityTest(unittest.TestCase):
         start = main.index("private void renderSearchResults(")
         block = main[start:main.index("private void styleSearchRow(", start)]
         self.assertIn("if (q.isEmpty()) {", block)
-        self.assertIn("searchResults.setVisibility(View.GONE);", block)
+        self.assertIn("showResultsList(searchResults, searchFieldRow, false);",
+                      block)
         # Owner order 2026-11-27 (second pass): a match is a scrip whose
         # symbol STARTS with the typed letters, so PR lists the PR names and
         # never FPRM.
@@ -2954,7 +2961,10 @@ class SearchPanelStabilityTest(unittest.TestCase):
         # Owner order 2026-11-24: the search options are the volume menu's
         # own rows and its own divider now, not the tighter list line.
         self.assertIn("searchResults.addView(menuDivider());", main)
-        self.assertIn("searchResults.setVisibility(visible.isEmpty() || !searchListOpen",
+        # Owner order 2026-11-29 (fourth pass, build 153): the list's sight and
+        # the box's height move together, through one method.
+        self.assertIn("showResultsList(searchResults, searchFieldRow,\n"
+                      "                !(visible.isEmpty() || !searchListOpen));",
                       main, "a pick closes the menu, the dropdown's own law")
         self.assertIn("searchFieldGroup.setBackground(fieldPlate(index));", main)
 
@@ -3272,15 +3282,28 @@ class SearchBoxGapTest(unittest.TestCase):
         # Owner order 2026-11-29 (third pass, build 152): "the box where I am
         # typing PR is also big comparing to the other boxes where PREMA and
         # PRL are sitting ... all the boxes should have same height" - the box
-        # is the scripOption row's own 32dp, so it and the rows are one height.
+        # is the scripOption row's own 32dp, so it and the rows were one height.
+        # Owner order 2026-11-29 (fourth pass, build 153): "you have got the PR
+        # and it's going to the top of the box, it should stay on the center ...
+        # also the search boxes of both these tiles when I didn't even start
+        # typing anything, that box was too small in height." The field is only
+        # as tall as its own line, the row centres it by the layout, and the row
+        # is the 43dp field plate at rest and the option row's 32dp while its
+        # list is open.
         self.assertEqual(self.box.get(f"{ANDROID_NS}layout_height"),
-                         "32dp")
-        self.assertIsNone(self.box.get(f"{ANDROID_NS}minHeight"))
+                         "wrap_content")
+        self.assertEqual(self.box.get(f"{ANDROID_NS}layout_gravity"),
+                         "center_vertical")
         layout = LAYOUT.read_text(encoding="utf-8")
-        for view_id in ("search_input", "order_flow_input"):
+        for view_id, row_id in (("search_input", "search_field_row"),
+                                ("order_flow_input", "order_flow_field_row")):
             with self.subTest(box=view_id):
                 box = element(layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="32dp"', box)
+                self.assertIn('android:layout_height="wrap_content"', box)
+                self.assertIn('android:layout_gravity="center_vertical"', box)
+                self.assertIn('android:minHeight="0dp"', box)
+                row = element(layout, 'android:id="@+id/%s"' % row_id)
+                self.assertIn('android:layout_height="43dp"', row)
 
     def test_the_hidden_rows_start_hidden_in_the_layout(self):
         # An empty panel must not draw a 6dp or 8dp margin before its first
@@ -4738,12 +4761,14 @@ class AndroidBuild149Test(unittest.TestCase):
         # them to 43dp, and owner order 2026-11-29 (third pass, build 152)
         # settles them on the option row's own box: the scripOption geometry,
         # number for number, so the typed line and the rows are one height and
-        # one centre.
+        # one centre. Owner order 2026-11-29 (fourth pass, build 153): the box
+        # is only as tall as its line and the row centres it, at 43dp while it
+        # rests and the rows' 32dp while its list is open.
         layout = LAYOUT.read_text(encoding="utf-8")
         for view_id in ("search_input", "order_flow_input"):
             with self.subTest(box=view_id):
                 box = element(layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="32dp"', box)
+                self.assertIn('android:layout_height="wrap_content"', box)
                 self.assertIn('android:paddingTop="5dp"', box)
                 self.assertIn('android:paddingBottom="5dp"', box)
                 self.assertIn('android:gravity="center_vertical|start"', box)
@@ -4853,16 +4878,73 @@ class AndroidBuild152Test(unittest.TestCase):
         self.assertIn("row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);",
                       row)
         self.assertIn("row.setTextSize(13f);", row)
+        # Owner order 2026-11-29 (fourth pass, build 153): "you have got the PR
+        # and it's going to the top of the box, it should stay on the center" -
+        # the box is only as tall as its own line and the row centres it, so the
+        # typed line cannot float high in it; every other number stands.
         for view_id in ("search_input", "order_flow_input"):
             with self.subTest(box=view_id):
                 box = element(self.layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="32dp"', box)
+                self.assertIn('android:layout_height="wrap_content"', box)
                 self.assertIn('android:paddingTop="5dp"', box)
                 self.assertIn('android:paddingBottom="5dp"', box)
                 self.assertIn('android:paddingLeft="16dp"', box)
                 self.assertIn('android:textSize="13sp"', box)
                 self.assertIn('android:includeFontPadding="false"', box)
                 self.assertIn('android:gravity="center_vertical|start"', box)
+
+
+class AndroidBuild153Test(unittest.TestCase):
+    """Owner order 2026-11-29, the phone's fourth build that day: "you have got
+    the PR and it's going to the top of the box, it should fucking stay on the
+    center ... also the search boxes of both these tiles when I didn't even
+    start typing anything, that box was too small in height."""
+
+    def setUp(self):
+        self.main = MAIN.read_text(encoding="utf-8")
+        self.layout = LAYOUT.read_text(encoding="utf-8")
+
+    def test_the_typed_line_is_centred_by_the_row_not_by_the_box(self):
+        # The box is only as tall as its own line, so that line cannot float to
+        # the top of any height; the row that carries the box centres it, and
+        # the box's own gravity only places the letters on the left edge.
+        for view_id, row_id in (("search_input", "search_field_row"),
+                                ("order_flow_input", "order_flow_field_row")):
+            with self.subTest(box=view_id):
+                box = element(self.layout, 'android:id="@+id/%s"' % view_id)
+                self.assertIn('android:layout_height="wrap_content"', box)
+                self.assertIn('android:layout_gravity="center_vertical"', box)
+                self.assertIn('android:minHeight="0dp"', box)
+                self.assertIn('android:gravity="center_vertical|start"', box)
+                row = element(self.layout, 'android:id="@+id/%s"' % row_id)
+                self.assertIn('android:layout_height="43dp"', row)
+                self.assertIn('android:layout_width="match_parent"', row)
+
+    def test_the_box_is_the_plate_at_rest_and_the_rows_while_it_lists(self):
+        # At rest the box stands on the 43dp field plate he asked for, the one
+        # he called too small while it was the rows' 32dp; the moment its list
+        # opens the row takes the option row's own 32dp, so the typed scrip and
+        # PREMA and PRL are one height. One method moves the list and the box
+        # together, so the two cannot drift apart again.
+        self.assertIn(
+            "private void showResultsList(View results, View fieldRow, boolean show) {",
+            self.main)
+        self.assertIn("results.setVisibility(show ? View.VISIBLE : View.GONE);",
+                      self.main)
+        self.assertIn("int want = dp(show ? 32 : 43);", self.main)
+        self.assertIn("showResultsList(searchResults, searchFieldRow,", self.main)
+        self.assertIn("showResultsList(orderFlowResults, orderFlowFieldRow,",
+                      self.main)
+        self.assertNotIn("searchResults.setVisibility(", self.main)
+        self.assertNotIn("orderFlowResults.setVisibility(", self.main)
+
+    def test_the_two_rows_are_bound_to_their_ids(self):
+        self.assertIn("searchFieldRow = findViewById(R.id.search_field_row);",
+                      self.main)
+        self.assertIn("orderFlowFieldRow = findViewById(R.id.order_flow_field_row);",
+                      self.main)
+        self.assertIn("private View searchFieldRow;", self.main)
+        self.assertIn("private View orderFlowFieldRow;", self.main)
 
 
 if __name__ == "__main__":

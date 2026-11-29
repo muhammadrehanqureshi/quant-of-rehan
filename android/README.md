@@ -1641,6 +1641,23 @@ to sixty seconds. The status tile therefore also carries the app's own
      the orphan law stands so every dot still wears a filament.
   5. The version bump is versionCode 82 / versionName 2.3.15.
 
+**Version 4.5.9, versionCode 153.**
+
+Owner order 2026-11-29 (fourth pass), the SEARCH and ORDER FLOW boxes:
+
+- The typed scrip no longer rises to the top of its box. The box is only as
+  tall as its own one line now, and the row that carries it centres that line
+  by the layout, so PR stands on the box's middle whatever height the box is
+  given; before, the field centred a line inside a fixed height and the
+  letters sat high.
+- The resting box is the 43dp plate again, the height he called too small
+  while it was the rows' 32dp; the moment its list opens the row takes the
+  option row's own 32dp, so the box and the PREMA and PRL rows are one height
+  while he types. One method, showResultsList, moves the list's sight and the
+  box's height together, so the two cannot drift apart again.
+
+The version bump is versionCode 153 / versionName 4.5.9.
+
 **Version 4.5.8, versionCode 152.**
 
 Owner order 2026-11-29 (third pass), the ORB's outside circle and the two
