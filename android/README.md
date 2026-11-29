@@ -1641,7 +1641,7 @@ to sixty seconds. The status tile therefore also carries the app's own
      the orphan law stands so every dot still wears a filament.
   5. The version bump is versionCode 82 / versionName 2.3.15.
 
-**Version 4.5.5, versionCode 149.**
+**Version 4.5.6, versionCode 150.**
 
 Owner order 2026-11-29, the SECTORS tile, the two searches and the locks:
 
@@ -1664,8 +1664,12 @@ Owner order 2026-11-29, the SECTORS tile, the two searches and the locks:
   circuit, 9.9 percent either way, so a five percent move is never named as
   locked; the widened twenty percent band rides the same mark. PRICES RISING
   FAST keeps its own 4.9 percent capped mark.
+- Now that the tile rides the SEARCH page, its list opens with the page; the
+  automatic scroll that followed the open would pull the page off the search
+  box on every visit, so only his own tap on the sector box scrolls to the
+  list.
 
-The version bump is versionCode 149 / versionName 4.5.5.
+The version bump is versionCode 150 / versionName 4.5.6.
 
 **Version 4.5.4, versionCode 148.**
 

@@ -2488,9 +2488,11 @@ class VersionTest(unittest.TestCase):
         # again and its window measures its own rows, both search boxes are
         # the scrip row's 32dp with their results on the left, a SEARCH option
         # is the scrip alone until a tap, and both lock sorts hold the
-        # exchange's ten percent circuit. They ship as 4.5.5, versionCode 149.
-        self.assertIn('android:versionName="4.5.5"', manifest)
-        self.assertIn('android:versionCode="149"', manifest)
+        # exchange's ten percent circuit. The second pass that day keeps the
+        # sector list from dragging the page off the search box, and they ship
+        # as 4.5.6, versionCode 150.
+        self.assertIn('android:versionName="4.5.6"', manifest)
+        self.assertIn('android:versionCode="150"', manifest)
         # Owner order 2026-11-24: no part of either build's version reads above
         # ten, so 3.10.10 is followed by 4.0.0 and .11 never exists.
         shipped = manifest.split('android:versionName="', 1)[1].split('"', 1)[0]
@@ -2748,9 +2750,9 @@ class VersionTest(unittest.TestCase):
         # eight sectors in the SECTORS window with its diamond scroll back,
         # 43dp search boxes with a 16dp inset, and a SEARCH option carrying
         # its price, its percentage and B, S and U beneath them. Owner order
-        # 2026-11-29 ships as 4.5.5, versionCode 149.
-        self.assertIn('android:versionCode="149"', manifest)
-        self.assertIn('android:versionName="4.5.5"', manifest)
+        # 2026-11-29 ships as 4.5.6, versionCode 150.
+        self.assertIn('android:versionCode="150"', manifest)
+        self.assertIn('android:versionName="4.5.6"', manifest)
         self.assertNotIn('android:versionName="4.0.15"', manifest)
         self.assertNotIn('android:versionName="3.7.5"', manifest)
         self.assertNotIn('android:versionName="3.7.4"', manifest)
@@ -4740,6 +4742,17 @@ class AndroidBuild149Test(unittest.TestCase):
         self.assertIn("line.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);",
                       flow)
         self.assertIn("line.setPadding(dp(16), dp(5), dp(14), dp(5));", flow)
+
+    def test_the_sector_list_never_drags_the_page_off_the_search_box(self):
+        # The tile is the SEARCH page's own and its list opens with the page,
+        # so the automatic open must not scroll; only his tap on the sector
+        # box asks the page to move (owner order 2026-11-29).
+        block = self.main[self.main.index(
+            "private void showSectorMenu(boolean open) {"):]
+        block = block[:block.index("private void refreshSectors()")]
+        self.assertIn("&& sectorRevealAsked) {", block)
+        self.assertIn("sectorRevealAsked = false;", block)
+        self.assertIn("sectorRevealAsked = true;", self.main)
 
     def test_both_lock_sorts_hold_the_exchange_ten_percent_circuit(self):
         self.assertIn("private static final double LOCK_MOVE_MARK = 9.9d;",

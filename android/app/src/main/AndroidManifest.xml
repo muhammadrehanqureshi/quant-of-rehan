@@ -687,11 +687,15 @@
      SEARCH option is the scrip alone until he picks one; and both lock
      sorts hold the exchange's ten percent circuit, widened to twenty, so a
      five percent move is never named as locked.
-     Ships as 4.5.5, versionCode 149. -->
+     Second pass that day: now that the tile rides the SEARCH page, its list
+     opens with the page, and the automatic scroll that followed it would
+     drag the page off the search box on every visit; only his own tap on
+     the sector box scrolls to the list.
+     Ships as 4.5.6, versionCode 150. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pk.quantofrehan"
-    android:versionCode="149"
-    android:versionName="4.5.5">
+    android:versionCode="150"
+    android:versionName="4.5.6">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="30"/>
 
