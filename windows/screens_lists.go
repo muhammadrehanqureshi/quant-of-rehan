@@ -1056,6 +1056,34 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 	a.lvSectorStk.set(len(member), rows)
 	tbl := a.scanTable()
 	cw := contentW(&a.lvSectorStk, iw)
+	// Owner order 2026-11-29 (build 194): "look at the UPFL, it's touching
+	// drop down/up icon, fix it ... move all PKR and their values one space to
+	// the left on the SECTORS tile." UPFL's 26,500.00 is nine cells and the
+	// price field was eight, so that one figure ran into the arrow while every
+	// shorter figure kept its gap. The field is as wide as the widest figure
+	// this sector lists now, so every figure ends inside it, the arrow keeps
+	// its one cell of air, and every row shares one PKR column, one price field
+	// and one arrow column. The whole group then stands one cell further left
+	// than build 193 left it.
+	//
+	// Owner order 2026-11-28 (build 190): PKR and its figures step one cell
+	// left on every row of the opened sector, so the whole tile's price
+	// column stands one space nearer the frame's left.
+	// Owner order 2026-11-28 (build 191): "I told you last time to move the
+	// alignment of PKR on SECTORS tile one space to the left, the PKR appears
+	// when I select on a sector, so make that change." Build 190's single cell
+	// read as unmoved on his screen, so the column took one more cell.
+	// Owner order 2026-11-29 (build 193): "move the PKR and its values one
+	// space to the left on the sectors ... I want you to move PKR and its
+	// values from those scrips one space to the left." The quote group took
+	// one more cell, three cells off the frame's right edge.
+	priceW := 8
+	for _, sym := range member {
+		if q, ok := tbl[sym]; ok && q.Price > 0 {
+			priceW = max(priceW, runeLen(commaFloat(q.Price, 2)))
+		}
+	}
+	priceX := ix + cw - quoteWidth(priceW) - 4
 	for n := 0; n < a.lvSectorStk.view; n++ {
 		i := a.lvSectorStk.off + n
 		if i >= len(member) || iy+3+n >= iy+ih {
@@ -1064,21 +1092,6 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 		sym := member[i]
 		ry := iy + 3 + n
 		a.selectRow(c, ix, ry, cw, false, func() { a.openSymbol(sym) })
-		const priceW = 8
-		// Owner order 2026-11-28 (build 190): PKR and its figures step one cell
-		// left on every row of the opened sector, so the whole tile's price
-		// column stands one space nearer the frame's left.
-		// Owner order 2026-11-28 (build 191): "I told you last time to move the
-		// alignment of PKR on SECTORS tile one space to the left, the PKR appears
-		// when I select on a sector, so make that change." Build 190's single cell
-		// read as unmoved on his screen, so the column takes one more cell: PKR
-		// and its figures stand two cells off the frame's right edge.
-		// Owner order 2026-11-29 (build 193): "move the PKR and its values one
-		// space to the left on the sectors ... I want you to move PKR and its
-		// values from those scrips one space to the left." The opened sector's
-		// quote group takes one more cell, so PKR and its figures stand three
-		// cells off the frame's right edge.
-		priceX := ix + cw - quoteWidth(priceW) - 3
 		nameW := max(1, priceX-(ix+2)-2)
 		c.Text(ix+2, ry, nameW, fit(fmt.Sprintf("%3d. %-9s", i+1, sym), nameW), th.Hot, true)
 		if q, ok := tbl[sym]; ok && q.Price > 0 {

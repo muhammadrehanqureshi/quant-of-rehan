@@ -11,7 +11,8 @@ import (
 // scrips from that sector, I want you to move PKR and its values from those
 // scrips one space to the left." Every row of an opened sector takes its quote
 // group one cell further left, so PKR and its figures stand three cells off the
-// frame's right edge.
+// frame's right edge. Owner order 2026-11-29 (build 194) takes one more cell,
+// four cells off the frame's right edge.
 func TestBuild193TheOpenedSectorTakesPKROneCellLeft(t *testing.T) {
 	a := demoApp(t, 158, 41)
 	a.demo = false
@@ -28,7 +29,7 @@ func TestBuild193TheOpenedSectorTakesPKROneCellLeft(t *testing.T) {
 	const w, h = 120, 12
 	scratch := NewCanvas(w, h, a.th.Panel)
 	ix, _, iw, _ := a.panel(scratch, 0, 0, w, h, "SECTORS", sectorMoveHint)
-	want := ix + iw - quoteWidth(8) - 3
+	want := ix + iw - quoteWidth(8) - 4
 	c := NewCanvas(w, h, a.th.Panel)
 	a.drawSectorOpen(c, 0, 0, w, h)
 	rows := c.PlainRows()
@@ -43,10 +44,10 @@ func TestBuild193TheOpenedSectorTakesPKROneCellLeft(t *testing.T) {
 			t.Fatalf("PKR stands on cell %d, want %d: %q", i, want, row)
 		}
 		r := []rune(row)
-		if r[ix+iw-5] != '%' {
-			t.Fatalf("the percentage does not close four cells inside the frame: %q", row)
+		if r[ix+iw-6] != '%' {
+			t.Fatalf("the percentage does not close five cells inside the frame: %q", row)
 		}
-		for k := ix + iw - 4; k < ix+iw-1; k++ {
+		for k := ix + iw - 5; k < ix+iw-1; k++ {
 			if r[k] != ' ' {
 				t.Fatalf("cell %d of the row is not clear: %q", k, row)
 			}

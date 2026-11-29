@@ -34,9 +34,9 @@ func rollVersion(v string) string {
 
 func TestBuild162TheVersionNeverReadsAboveTen(t *testing.T) {
 	// Owner order 2026-11-25: the HUD ships as 4.3.3, and the ten law stands.
-	// Owner order 2026-11-29 (build 193): the HUD ships as 4.5.5.
-	if hudBuild != "4.5.5" {
-		t.Fatalf("hudBuild is %q, want 4.5.5", hudBuild)
+	// Owner order 2026-11-29 (build 194): the HUD ships as 4.5.6.
+	if hudBuild != "4.5.6" {
+		t.Fatalf("hudBuild is %q, want 4.5.6", hudBuild)
 	}
 	for i, p := range strings.Split(hudBuild, ".") {
 		n, err := strconv.Atoi(p)
