@@ -32,21 +32,22 @@ func TestOnlyOneDiamondOnTheCursorRow(t *testing.T) {
 	a.screen, a.scanChoice, a.scanCursor = scrScanner, 1, 0
 	c = NewCanvas(122, 34, a.th.Panel)
 	a.drawScanner(c, 0, 0, 122, 26)
-	// The chosen sort is also the list's heading lower down, and that heading
-	// carries no diamond. The menu row is the one with the cursor, so it must
-	// carry exactly one.
+	// Owner order 2026-11-29 (build 195): the sort menu's blue cursor diamond is
+	// withdrawn with the SECTORS list's own, because the keys and the mouse are
+	// enough. The cursor's row keeps its lit plate and the chosen sort its bold,
+	// so neither of the two rows that name the sort carries a diamond.
 	menuRows := 0
 	for _, row := range c.PlainRows() {
-		if !strings.Contains(row, scanChoices[0]) || !strings.Contains(row, "◆") {
+		if !strings.Contains(row, scanChoices[0]) {
 			continue
 		}
 		menuRows++
-		if n := strings.Count(row, "◆"); n != 1 {
-			t.Fatalf("the chosen sort row carries %d diamonds: %q", n, row)
+		if strings.Contains(row, "◆") {
+			t.Fatalf("the sort row still carries a diamond: %q", row)
 		}
 	}
-	if menuRows != 1 {
-		t.Fatalf("the chosen sort menu row was drawn %d times", menuRows)
+	if menuRows == 0 {
+		t.Fatal("the chosen sort is not drawn on the tile at all")
 	}
 }
 

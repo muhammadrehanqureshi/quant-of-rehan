@@ -66,9 +66,9 @@ func TestPriceAlertsReadEmptyAndOpenOnA(t *testing.T) {
 }
 
 func TestWindowsBuildIsCurrent(t *testing.T) {
-	// Owner order 2026-11-29 (build 194): the HUD ships as 4.5.6.
-	if hudBuild != "4.5.6" {
-		t.Fatalf("hudBuild is %q, want 4.5.6", hudBuild)
+	// Owner order 2026-11-29 (build 195): the HUD ships as 4.5.7.
+	if hudBuild != "4.5.7" {
+		t.Fatalf("hudBuild is %q, want 4.5.7", hudBuild)
 	}
 }
 
