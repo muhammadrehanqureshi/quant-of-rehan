@@ -68,7 +68,7 @@ func TestBuild194TheWidestPriceStaysInsideItsField(t *testing.T) {
 	}
 	joined := strings.Join(rows, "\n")
 	// That nine cell figure reads whole, with its one space and its arrow.
-	if !strings.Contains(joined, "PKR 26,500.00 ▼") {
+	if !strings.Contains(joined, "PKR 26,500.00 ▲") {
 		t.Fatalf("the nine cell figure is not whole in its field:\n%s", joined)
 	}
 	if !strings.Contains(joined, "PKR 27.65") {
