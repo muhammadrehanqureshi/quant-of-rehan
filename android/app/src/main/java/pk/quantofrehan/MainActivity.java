@@ -363,6 +363,10 @@ public class MainActivity extends Activity {
     private View ruleBetweenFlow;
     private EditText orderFlowInput;
     private View orderFlowFieldGroup;
+    // Owner order 2026-11-29 (fourth pass, build 153): the row that carries
+    // each search box, the one whose height showResultsList moves.
+    private View orderFlowFieldRow;
+    private View searchFieldRow;
     /** Owner order 2026-11-25: the ORDER FLOW box's own caret, the CUSTOM
      *  SCRIPS OF VOL. box's trailing triangle. The tall scrolled list and
      *  its diamond track left the tile with the owner's strike-through. */
@@ -621,6 +625,7 @@ public class MainActivity extends Activity {
         ruleVolume = findViewById(R.id.rule_volume);
         themesHolder = findViewById(R.id.themes_holder);
         searchFieldGroup = findViewById(R.id.search_field_group);
+        searchFieldRow = findViewById(R.id.search_field_row);
         searchInput = findViewById(R.id.search_input);
         searchResults = findViewById(R.id.search_results);
         searchArrow = findViewById(R.id.search_arrow);
@@ -646,6 +651,7 @@ public class MainActivity extends Activity {
         ruleBetweenFlow = findViewById(R.id.rule_between_flow);
         orderFlowInput = findViewById(R.id.order_flow_input);
         orderFlowFieldGroup = findViewById(R.id.order_flow_field_group);
+        orderFlowFieldRow = findViewById(R.id.order_flow_field_row);
         orderFlowArrow = findViewById(R.id.order_flow_arrow);
         orderFlowResults = findViewById(R.id.order_flow_results);
         orderFlowSelected = findViewById(R.id.order_flow_selected);
@@ -3639,7 +3645,7 @@ public class MainActivity extends Activity {
             orderFlowResults.removeAllViews();
             flowRenderedQuery = "";
             flowRenderedCount = -1;
-            orderFlowResults.setVisibility(View.GONE);
+            showResultsList(orderFlowResults, orderFlowFieldRow, false);
             if (orderFlowSelected != null) {
                 orderFlowSelected.setVisibility(View.GONE);
             }
@@ -3652,7 +3658,7 @@ public class MainActivity extends Activity {
             orderFlowResults.removeAllViews();
             flowRenderedQuery = "";
             flowRenderedCount = -1;
-            orderFlowResults.setVisibility(View.GONE);
+            showResultsList(orderFlowResults, orderFlowFieldRow, false);
             if (orderFlowSelected != null) {
                 orderFlowSelected.setVisibility(View.GONE);
             }
@@ -3697,8 +3703,8 @@ public class MainActivity extends Activity {
             flowRenderedQuery = query;
             flowRenderedCount = visible.size();
         }
-        orderFlowResults.setVisibility(
-                visible.isEmpty() || !flowListOpen ? View.GONE : View.VISIBLE);
+        showResultsList(orderFlowResults, orderFlowFieldRow,
+                !(visible.isEmpty() || !flowListOpen));
         if (orderFlowSelected != null && visible.isEmpty() && flowListOpen) {
             orderFlowSelected.setText(R.string.order_flow_none);
             orderFlowSelected.setVisibility(View.VISIBLE);
@@ -3737,7 +3743,7 @@ public class MainActivity extends Activity {
         flowListOpen = false;
         selectFlow(symbol);
         if (orderFlowResults != null) {
-            orderFlowResults.setVisibility(View.GONE);
+            showResultsList(orderFlowResults, orderFlowFieldRow, false);
         }
         rotateDropdownArrow(orderFlowArrow, false);
     }
@@ -3751,7 +3757,7 @@ public class MainActivity extends Activity {
                         .toUpperCase(Locale.US));
             }
         } else if (orderFlowResults != null) {
-            orderFlowResults.setVisibility(View.GONE);
+            showResultsList(orderFlowResults, orderFlowFieldRow, false);
         }
         // The caret turns only onto a menu that is actually showing: an
         // empty box lists nothing, so its caret stays down (2026-11-23).
@@ -3766,6 +3772,34 @@ public class MainActivity extends Activity {
         showFlowList(!flowListOpen);
     }
 
+    /**
+     * Owner order 2026-11-29 (fourth pass, build 153): "you have got the PR and
+     * it's going to the top of the box, it should stay on the center ... also the
+     * search boxes of both these tiles when I didn't even start typing anything,
+     * that box was too small in height." The box and its list are one law here:
+     * the row stands on the 43dp field plate while the list is closed, so the
+     * resting box is the field he asked for, and takes its own option row's 32dp
+     * the moment the list opens, so the box and PREMA and PRL are one height
+     * while he types. The EditText is only as tall as its line and the row
+     * centres it, so the typed scrip can never sit at the top of either height.
+     * Every place that shows or hides these two lists comes through here, so the
+     * box and its list cannot drift apart again.
+     */
+    private void showResultsList(View results, View fieldRow, boolean show) {
+        if (results != null) {
+            results.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+        if (fieldRow == null) {
+            return;
+        }
+        int want = dp(show ? 32 : 43);
+        ViewGroup.LayoutParams lp = fieldRow.getLayoutParams();
+        if (lp != null && lp.height != want) {
+            lp.height = want;
+            fieldRow.setLayoutParams(lp);
+        }
+    }
+
     /** The SEARCH box's caret and its own pull-down, the volume box's law. */
     private void showSearchList(boolean open) {
         searchListOpen = open;
@@ -3774,7 +3808,7 @@ public class MainActivity extends Activity {
                 renderSearchResults(searchInput.getText().toString());
             }
         } else if (searchResults != null) {
-            searchResults.setVisibility(View.GONE);
+            showResultsList(searchResults, searchFieldRow, false);
         }
         rotateDropdownArrow(searchArrow, open
                 && searchResults != null
@@ -3924,7 +3958,7 @@ public class MainActivity extends Activity {
         if (!flowKeepList) {
             flowListOpen = false;
             if (orderFlowResults != null) {
-                orderFlowResults.setVisibility(View.GONE);
+                showResultsList(orderFlowResults, orderFlowFieldRow, false);
             }
         }
         orderFlowSelected.setVisibility(View.VISIBLE);
@@ -4677,7 +4711,7 @@ public class MainActivity extends Activity {
         if (q.isEmpty()) {
             searchRows.clear();
             renderedQuery = "";
-            searchResults.setVisibility(View.GONE);
+            showResultsList(searchResults, searchFieldRow, false);
             if (selectedSymbol != null) {
                 selectSymbol(null);
             }
@@ -4694,7 +4728,7 @@ public class MainActivity extends Activity {
             searchRows.clear();
             renderedQuery = q;
             selectSymbol(null);
-            searchResults.setVisibility(View.GONE);
+            showResultsList(searchResults, searchFieldRow, false);
             searchStatus.setText(getString(R.string.search_waiting));
             return;
         }
@@ -4718,8 +4752,8 @@ public class MainActivity extends Activity {
         // panel's gap law needs the empty views gone but the populated panel
         // needs them seen. A GONE view's margin never opens a gap, and a
         // VISIBLE view shows what arrived.
-        searchResults.setVisibility(visible.isEmpty() || !searchListOpen
-                ? View.GONE : View.VISIBLE);
+        showResultsList(searchResults, searchFieldRow,
+                !(visible.isEmpty() || !searchListOpen));
         boolean rebuild = !q.equals(renderedQuery)
                 || !visible.equals(new java.util.ArrayList<>(searchRows.keySet()));
         if (rebuild) {
@@ -4930,7 +4964,7 @@ public class MainActivity extends Activity {
             // back with the text he typed still in it.
             searchListOpen = false;
             if (searchResults != null) {
-                searchResults.setVisibility(View.GONE);
+                showResultsList(searchResults, searchFieldRow, false);
             }
             rotateDropdownArrow(searchArrow, false);
         }

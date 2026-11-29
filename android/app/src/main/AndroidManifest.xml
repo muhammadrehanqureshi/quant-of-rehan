@@ -717,8 +717,8 @@
      Ships as 4.5.8, versionCode 152. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pk.quantofrehan"
-    android:versionCode="152"
-    android:versionName="4.5.8">
+    android:versionCode="153"
+    android:versionName="4.5.9">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="30"/>
 

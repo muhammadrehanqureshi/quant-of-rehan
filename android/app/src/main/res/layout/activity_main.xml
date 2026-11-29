@@ -263,9 +263,21 @@
                      height of the search results scrips". The row law is
                      menuRow's own 32dp floor, so the box and its first
                      option are one height by construction. -->
+                <!-- Owner order 2026-11-29 (fourth pass, build 153): "you have
+                     got the PR and it's going to the top of the box, it should
+                     stay on the center ... also the search boxes of both these
+                     tiles when I didn't even start typing anything, that box
+                     was too small in height." The row carries the height now
+                     and the EditText is only as tall as its own line, so the
+                     box centres it by the layout instead of by the field's own
+                     gravity, and no height can leave it high. The row stands on
+                     the 43dp field plate while the box is at rest and takes the
+                     option row's 32dp the moment its list opens (showResultsList
+                     in MainActivity). -->
                 <FrameLayout
+                    android:id="@+id/search_field_row"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="43dp">
 
                     <!-- Owner order 2026-11-28: "Make the search boxes of
                          SEARCH and ORDER FLOW tiles bigger like before ...
@@ -309,7 +321,9 @@
                     <EditText
                         android:id="@+id/search_input"
                         android:layout_width="match_parent"
-                        android:layout_height="32dp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:minHeight="0dp"
                         android:background="@null"
                         android:gravity="center_vertical|start"
                         android:hint="@string/search_hint"
@@ -405,10 +419,17 @@
                      CUSTOM SCRIPS OF VOL. box's own face, caret and menu,
                      exactly as the SEARCH box does. Owner order 2026-11-27
                      (third pass): and its height is the SEARCH box's own
-                     32dp row, the height of the scrips it lists. -->
+                     32dp row, the height of the scrips it lists.
+
+                     Owner order 2026-11-29 (fourth pass, build 153): the row is
+                     the SEARCH box's own, 43dp at rest and the option row's
+                     32dp while the list is open, and the EditText is as tall as
+                     its line and centred in it, so the typed scrip stands on
+                     the same centre as the rows under it. -->
                 <FrameLayout
+                    android:id="@+id/order_flow_field_row"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="43dp">
 
                     <!-- Owner order 2026-11-28: the ORDER FLOW box takes
                          the SEARCH box's own 43dp plate back, and its
@@ -438,7 +459,9 @@
                     <EditText
                         android:id="@+id/order_flow_input"
                         android:layout_width="match_parent"
-                        android:layout_height="32dp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:minHeight="0dp"
                         android:background="@null"
                         android:gravity="center_vertical|start"
                         android:hint="@string/order_flow_hint"
