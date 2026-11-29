@@ -1641,6 +1641,23 @@ to sixty seconds. The status tile therefore also carries the app's own
      the orphan law stands so every dot still wears a filament.
   5. The version bump is versionCode 82 / versionName 2.3.15.
 
+**Version 4.5.7, versionCode 151.**
+
+Owner order 2026-11-29 (second pass), the ORB's outer ring and the two
+searches:
+
+- The very outer ring of the ORB is a bit thicker. The compass circle that
+  sits on the outside end of the little lines wears 2dp instead of its one,
+  so the ring reads as a ring; the ticks still start on the same radius and
+  the faint circle inside keeps the one dp it had.
+- The SEARCH and ORDER FLOW boxes take their 43dp field plate back, the
+  height both searches wore before that morning's 32dp pass.
+- The typed scrip stands on the box's vertical centre, the same centre the
+  PREMA and PRL rows under it read on: 43dp less the 3dp of air above and
+  below leaves 37dp, and the one 13sp line centres in it.
+
+The version bump is versionCode 151 / versionName 4.5.7.
+
 **Version 4.5.6, versionCode 150.**
 
 Owner order 2026-11-29, the SECTORS tile, the two searches and the locks:

@@ -2489,10 +2489,13 @@ class VersionTest(unittest.TestCase):
         # the scrip row's 32dp with their results on the left, a SEARCH option
         # is the scrip alone until a tap, and both lock sorts hold the
         # exchange's ten percent circuit. The second pass that day keeps the
-        # sector list from dragging the page off the search box, and they ship
-        # as 4.5.6, versionCode 150.
-        self.assertIn('android:versionName="4.5.6"', manifest)
-        self.assertIn('android:versionCode="150"', manifest)
+        # sector list from dragging the page off the search box; they shipped
+        # as 4.5.6, versionCode 150. Owner order 2026-11-29 (second pass): the
+        # ORB's very outer ring is 2dp and both search boxes take their 43dp
+        # plate back with the typed line centred on it, so they ship as
+        # 4.5.7, versionCode 151.
+        self.assertIn('android:versionName="4.5.7"', manifest)
+        self.assertIn('android:versionCode="151"', manifest)
         # Owner order 2026-11-24: no part of either build's version reads above
         # ten, so 3.10.10 is followed by 4.0.0 and .11 never exists.
         shipped = manifest.split('android:versionName="', 1)[1].split('"', 1)[0]
@@ -2750,9 +2753,10 @@ class VersionTest(unittest.TestCase):
         # eight sectors in the SECTORS window with its diamond scroll back,
         # 43dp search boxes with a 16dp inset, and a SEARCH option carrying
         # its price, its percentage and B, S and U beneath them. Owner order
-        # 2026-11-29 ships as 4.5.6, versionCode 150.
-        self.assertIn('android:versionCode="150"', manifest)
-        self.assertIn('android:versionName="4.5.6"', manifest)
+        # 2026-11-29 shipped as 4.5.6, versionCode 150, and its second pass
+        # that day ships as 4.5.7, versionCode 151.
+        self.assertIn('android:versionCode="151"', manifest)
+        self.assertIn('android:versionName="4.5.7"', manifest)
         self.assertNotIn('android:versionName="4.0.15"', manifest)
         self.assertNotIn('android:versionName="3.7.5"', manifest)
         self.assertNotIn('android:versionName="3.7.4"', manifest)
@@ -3252,24 +3256,28 @@ class SearchBoxGapTest(unittest.TestCase):
         # FLOW tiles bigger like before" - the 43dp field plate is back, and
         # the typed scrip stands 16dp in from it, centred on its height.
         # Owner order 2026-11-29: the 43dp plate read too big the moment he
-        # typed, so the box is the 32dp of the rows it lists again.
+        # typed, so the box was the 32dp of the rows it lists for a pass.
+        # Owner order 2026-11-29 (second pass, build 151): "Make the search
+        # box bigger in height just like before it was" - the 43dp plate is
+        # back, and the same 3dp air above and below the line means the one
+        # 13sp line now centres in 37dp instead of 26dp.
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingTop"), "3dp")
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingBottom"), "3dp")
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingLeft"), "16dp")
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingRight"), "10dp")
-        # Owner order 2026-11-29: "the box when I start typing is too big,
-        # make it the same height as the height of instant/search results" -
-        # the box is the 32dp the scrip rows wear, the one floor both
-        # searches take, and no floor is named again under the height it
+        # Owner order 2026-11-29 (second pass, build 151): "Make the search
+        # box bigger in height just like before it was" - the box is the
+        # 43dp field plate again, the height both searches wore before the
+        # morning's 32dp pass, and no floor is named under the height it
         # retired.
         self.assertEqual(self.box.get(f"{ANDROID_NS}layout_height"),
-                         "32dp")
+                         "43dp")
         self.assertIsNone(self.box.get(f"{ANDROID_NS}minHeight"))
         layout = LAYOUT.read_text(encoding="utf-8")
         for view_id in ("search_input", "order_flow_input"):
             with self.subTest(box=view_id):
                 box = element(layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="32dp"', box)
+                self.assertIn('android:layout_height="43dp"', box)
 
     def test_the_hidden_rows_start_hidden_in_the_layout(self):
         # An empty panel must not draw a 6dp or 8dp margin before its first
@@ -4722,12 +4730,15 @@ class AndroidBuild149Test(unittest.TestCase):
         self.assertIn("View.MeasureSpec.makeMeasureSpec(width,", helper)
         self.assertIn("View.MeasureSpec.UNSPECIFIED", helper)
 
-    def test_the_two_search_boxes_are_the_height_of_their_own_rows(self):
+    def test_the_two_search_boxes_take_their_43dp_plate(self):
+        # Build 149 put both boxes on the scrip row's 32dp; owner order
+        # 2026-11-29 (second pass, build 151) puts them back on their 43dp
+        # plate, with the typed line still centred and 16dp in.
         layout = LAYOUT.read_text(encoding="utf-8")
         for view_id in ("search_input", "order_flow_input"):
             with self.subTest(box=view_id):
                 box = element(layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="32dp"', box)
+                self.assertIn('android:layout_height="43dp"', box)
                 self.assertIn('android:gravity="center_vertical|start"', box)
                 self.assertIn('android:paddingLeft="16dp"', box)
 
@@ -4765,6 +4776,50 @@ class AndroidBuild149Test(unittest.TestCase):
         speed = self.main[self.main.index("private List<String> rankedSpeedSymbols("):]
         speed = speed[:speed.index("private static Long rankedVolume(")]
         self.assertIn("CAPPED_MOVE_MARK", speed)
+
+
+class AndroidBuild151Test(unittest.TestCase):
+    """Owner order 2026-11-29, the phone's second build that day: "make the
+    very outer ring of the ORB a bit thicker, the circle that is at the very
+    outside of the ORB" and "make the alignment of the searched/typed scrip in
+    the center from y-axis just like PREMA and PRL ... Make the search box
+    bigger in height just like before it was.
+    """
+
+    def setUp(self):
+        self.orb = (MAIN.parent / "ThinkingOrb.java").read_text(encoding="utf-8")
+        self.layout = LAYOUT.read_text(encoding="utf-8")
+
+    def test_the_very_outer_ring_is_thicker_than_the_one_inside_it(self):
+        # The compass circle on tickOuter, the ring at the very outside of the
+        # ORB, wears 2dp instead of its one; the faint circle inside keeps the
+        # one it had, and the ticks still start on the same radius, so the
+        # thicker ring costs the instrument no geometry.
+        ring = self.orb[self.orb.index("private void drawRing("):]
+        ring = ring[:ring.index("private void drawTicks(")]
+        outer = ring.index("canvas.drawCircle(cx, cy, tickOuter, ringPaint);")
+        inner = ring.index("canvas.drawCircle(cx, cy, reach * 0.52f, ringPaint);")
+        self.assertIn("ringPaint.setStrokeWidth(Math.max(1f, dp(2f)));",
+                      ring[:outer])
+        self.assertIn("ringPaint.setStrokeWidth(Math.max(1f, dp(1f)));",
+                      ring[outer:inner])
+        ticks = self.orb[self.orb.index("private void drawTicks("):]
+        ticks = ticks[:ticks.index("private void drawArcs(")]
+        self.assertIn("float to = tickOuter;", ticks)
+
+    def test_the_typed_scrip_centres_in_the_taller_box(self):
+        # 43dp less the 3dp of air above and below leaves 37dp, and the one
+        # 13sp line centres in it, so the letters he types read on the same
+        # centre as the PREMA and PRL rows under them.
+        for view_id in ("search_input", "order_flow_input"):
+            with self.subTest(box=view_id):
+                box = element(self.layout, 'android:id="@+id/%s"' % view_id)
+                self.assertIn('android:layout_height="43dp"', box)
+                self.assertIn('android:gravity="center_vertical|start"', box)
+                self.assertIn('android:includeFontPadding="false"', box)
+                self.assertIn('android:paddingTop="3dp"', box)
+                self.assertIn('android:paddingBottom="3dp"', box)
+                self.assertIn('android:paddingLeft="16dp"', box)
 
 
 if __name__ == "__main__":
