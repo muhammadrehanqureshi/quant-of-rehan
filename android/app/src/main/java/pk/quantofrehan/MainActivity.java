@@ -440,6 +440,11 @@ public class MainActivity extends Activity {
     /** A tap that asked for the list before it had arrived: the menu opens
      *  the moment that answer lands (owner order 2026-11-06). */
     private boolean sectorMenuPending;
+    /** Owner order 2026-11-29: true while HIS OWN TAP is what asked for the
+     *  sector list. The tile lives on the SEARCH page and its list opens with
+     *  the page, so an automatic scroll would drag the page off the search box
+     *  on every visit; only the tap scrolls. */
+    private boolean sectorRevealAsked;
     /** The last market card, so a late split can repaint the same frame. */
     private Watcher.Market lastMarket;
     /** The split fallback's own bound, so a missing pair never turns the
@@ -706,8 +711,12 @@ public class MainActivity extends Activity {
         sectorsScroller = findViewById(R.id.sectors_scroller);
         if (sectorsSpinner != null) {
             sectorsBoxLabel = sectorsSpinner.getText().toString();
-            sectorsSpinner.setOnClickListener(v ->
-                    showSectorMenu(!sectorMenuOpen));
+            // Owner order 2026-11-29: only his own tap asks the page to scroll
+            // to the sector list, which is why the tap states it here.
+            sectorsSpinner.setOnClickListener(v -> {
+                sectorRevealAsked = true;
+                showSectorMenu(!sectorMenuOpen);
+            });
         }
         if (sectorsScroll != null) {
             sectorsScroll.setOnTouchListener((v, event) -> {
@@ -4125,12 +4134,13 @@ public class MainActivity extends Activity {
                     // scroller stood still while the rows moved.
                     sectorsScroll.post(this::updateSectorScroller);
                 }
-                // The list is opened once when it lands, before the tile's
-                // page is necessarily showing. Only a visible tile asks the
-                // page to scroll to it; a hidden one would drag the home
-                // page to a menu nobody can see.
+                // Only a visible tile, asked for by his own tap, drags the
+                // page to the list. Opening the search page opens the list
+                // with it, and an automatic scroll there would pull the page
+                // off the box he came to type in (owner order 2026-11-29).
                 if (tileSectors != null
-                        && tileSectors.getVisibility() == View.VISIBLE) {
+                        && tileSectors.getVisibility() == View.VISIBLE
+                        && sectorRevealAsked) {
                     revealMenu(sectorsMenu);
                 }
             }
@@ -4145,6 +4155,9 @@ public class MainActivity extends Activity {
             showVolumeMenu(false);
             showThemeMenu(false);
         }
+        // The ask is his tap's alone and lasts one open; a close forgets it
+        // too, so the next automatic open of the page cannot scroll.
+        sectorRevealAsked = false;
     }
 
     /** Ask the relay for the sector list and build the menu once. */
