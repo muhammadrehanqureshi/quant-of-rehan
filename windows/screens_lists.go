@@ -1073,7 +1073,12 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 		// when I select on a sector, so make that change." Build 190's single cell
 		// read as unmoved on his screen, so the column takes one more cell: PKR
 		// and its figures stand two cells off the frame's right edge.
-		priceX := ix + cw - quoteWidth(priceW) - 2
+		// Owner order 2026-11-29 (build 193): "move the PKR and its values one
+		// space to the left on the sectors ... I want you to move PKR and its
+		// values from those scrips one space to the left." The opened sector's
+		// quote group takes one more cell, so PKR and its figures stand three
+		// cells off the frame's right edge.
+		priceX := ix + cw - quoteWidth(priceW) - 3
 		nameW := max(1, priceX-(ix+2)-2)
 		c.Text(ix+2, ry, nameW, fit(fmt.Sprintf("%3d. %-9s", i+1, sym), nameW), th.Hot, true)
 		if q, ok := tbl[sym]; ok && q.Price > 0 {

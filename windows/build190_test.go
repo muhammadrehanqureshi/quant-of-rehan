@@ -85,7 +85,8 @@ func TestBuild190PhaseClosedIsRedAndOpenIsGreen(t *testing.T) {
 	// The opened SECTORS list keeps PKR and its figures left of where build 185
 // placed them, on every row of the tile. Owner order 2026-11-28 (build 191):
 // build 190's one cell read as unmoved on his screen, so the column takes one
-// more cell and stands two cells off the frame's right edge.
+// more cell. Owner order 2026-11-29 (build 193): one cell again, so the quote
+// group stands three cells off the frame's right edge.
 func TestBuild190SectorPricesStepOneCellLeft(t *testing.T) {
 	a := demoApp(t, 158, 41)
 	a.demo = false
@@ -102,7 +103,7 @@ func TestBuild190SectorPricesStepOneCellLeft(t *testing.T) {
 	const w, h = 120, 12
 	scratch := NewCanvas(w, h, a.th.Panel)
 	ix, _, iw, _ := a.panel(scratch, 0, 0, w, h, "SECTORS", sectorMoveHint)
-	want := ix + iw - quoteWidth(8) - 2
+	want := ix + iw - quoteWidth(8) - 3
 	c := NewCanvas(w, h, a.th.Panel)
 	a.drawSectorOpen(c, 0, 0, w, h)
 	found := 0
@@ -116,10 +117,10 @@ func TestBuild190SectorPricesStepOneCellLeft(t *testing.T) {
 			t.Fatalf("PKR stands on cell %d, want %d: %q", i, want, row)
 		}
 		r := []rune(row)
-		if r[ix+iw-4] != '%' {
-			t.Fatalf("the percentage does not close three cells inside the frame: %q", row)
+		if r[ix+iw-5] != '%' {
+			t.Fatalf("the percentage does not close four cells inside the frame: %q", row)
 		}
-		if r[ix+iw-3] != ' ' || r[ix+iw-2] != ' ' {
+		if r[ix+iw-4] != ' ' || r[ix+iw-3] != ' ' || r[ix+iw-2] != ' ' {
 			t.Fatalf("the quote group does not leave the frame's edge clear: %q", row)
 		}
 	}

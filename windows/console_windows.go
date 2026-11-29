@@ -142,6 +142,11 @@ func startInNewConsole(exe string, args []string) bool {
 // window is the one moved, and only when it is Windows Terminal's window.
 const swpNoZOrder = 0x0004
 
+// swRestore is SW_RESTORE: a maximised or minimised window goes back to the
+// size and place it held before, which is the size a window needs to have a
+// middle of its own.
+const swRestore = 9
+
 const monitorDefaultToNearest = 2
 
 // windowsTerminalClass is the window class Windows Terminal gives its window.
@@ -150,8 +155,17 @@ const windowsTerminalClass = "CASCADIA_HOSTING_WINDOW_CLASS"
 // consoleSettleFor is how long the window is watched after it opens, and
 // consoleSettleEvery how often it is looked at: often enough to catch the size
 // Windows gives the console a moment late, few enough to cost nothing.
+//
+// Owner order 2026-11-29 (build 193): "the windows build screen is still not in
+// the center of the console. Is the windows not letting it to be on the center?"
+// The watch lasts twelve seconds, not three, because the window that carries the
+// build in Windows Terminal is Terminal's own: Terminal restores the size and
+// the place it saved for itself a beat after the build starts, and that restore
+// lands well after the three seconds build 189 watched. The window is looked for
+// again on every step too, so a Terminal window that is not the one in front at
+// start is still found and still centred.
 const (
-	consoleSettleFor   = 3 * time.Second
+	consoleSettleFor   = 12 * time.Second
 	consoleSettleEvery = 80 * time.Millisecond
 )
 
@@ -198,25 +212,30 @@ func centerOwnConsole() bool {
 // It returns at once and does its watching in the background, so the gate is up
 // while the window settles.
 func settleOwnConsole(d time.Duration) {
-	hwnd := consolePlacementWindow()
-	if hwnd == 0 {
-		return
-	}
 	go func() {
-		last, ok := consoleWindowRect(hwnd)
-		if !ok {
-			return
-		}
+		var hwnd uintptr
+		var last consoleRect
+		have := false
 		for spent := time.Duration(0); spent < d; spent += consoleSettleEvery {
 			time.Sleep(consoleSettleEvery)
+			// Owner order 2026-11-29 (build 193): the window is found inside the
+			// watch, not once before it, because Windows Terminal's window may not
+			// be the one in front for a moment after the build starts.
+			if hwnd == 0 {
+				hwnd = consolePlacementWindow()
+				have = false
+			}
+			if hwnd == 0 {
+				continue
+			}
 			r, ok := consoleWindowRect(hwnd)
 			if !ok {
 				return
 			}
-			if r == last {
+			if have && r == last {
 				continue
 			}
-			last = r
+			last, have = r, true
 			if centreConsoleWindow(hwnd) {
 				if r, ok := consoleWindowRect(hwnd); ok {
 					last = r
@@ -260,14 +279,21 @@ func consoleWindowClassIs(hwnd uintptr, want string) bool {
 
 // centreConsoleWindow moves a window to the middle of its monitor's work area,
 // the space the taskbar leaves, and says whether it is there. The window's size
-// and its place in the window order are left alone, and a maximised window is
-// never moved, so a window he has snapped or filled stays where it is.
+// and its place in the window order are left alone; a maximised one is put back
+// to its normal size first, because a window as wide as the work area has no
+// middle to be put on.
 func centreConsoleWindow(hwnd uintptr) bool {
 	if hwnd == 0 {
 		return false
 	}
+	// Owner order 2026-11-29 (build 193): "Is the windows not letting it to be on
+	// the center?" Nothing holds it: a maximised window is as wide as the work
+	// area, so the middle of that area is the window's own corner and the move
+	// changes nothing. It is put back to its normal size first, the size it held
+	// before it was maximised, and then centred, so a build opened in a maximised
+	// terminal lands on the middle instead of keeping the top left corner.
 	if z, _, _ := pConsoleIsZoomed.Call(hwnd); z != 0 {
-		return false
+		pShowWindow.Call(hwnd, swRestore)
 	}
 	mon, _, _ := pMonitorFromWindow.Call(hwnd, monitorDefaultToNearest)
 	if mon == 0 {

@@ -6,10 +6,10 @@ import (
 	"time"
 )
 
-// Build 188 shipped as 4.5.0; build 192 is 4.5.4, the owner's order of
-// 2026-11-28. The version law stays here so the number the HUD prints is the
+// Build 188 shipped as 4.5.0; build 193 is 4.5.5, the owner's order of
+// 2026-11-29. The version law stays here so the number the HUD prints is the
 // number the build ships.
-const build190Version = "4.5.4"
+const build190Version = "4.5.5"
 
 func TestBuild188TheHudCarriesTheBuildVersion(t *testing.T) {
 	if hudBuild != build190Version {
