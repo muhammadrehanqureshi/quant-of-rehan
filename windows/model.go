@@ -358,11 +358,14 @@ const appVersion = "4.0.21"
 // sizes its price field to the widest figure it lists, so a 26,500.00 ends
 // inside the field instead of touching the arrow, and the quote group takes one
 // more cell left.
+// Build 195 is 4.5.7, the owner's order of 2026-11-29: ORDER FLOW shows one
+// scrip fewer so a blank line stands between its last row and the U foot, and
+// the blue cursor diamond leaves the SECTORS and CUSTOM SCRIPS lists.
 //
 // Owner order 2026-11-24: the HUD ships as 4.2.5. The version never reads a
 // part above ten on either build: 3.10.10 is followed by 4.0.0, and .11 never
 // exists.
-const hudBuild = "4.5.6"
+const hudBuild = "4.5.7"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no

@@ -438,8 +438,22 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		}
 		row++
 	}
-	foot := 1
+	// Owner order 2026-11-29 (build 195): "right not I am seeing 26 scrips and
+	// the rest if I want to see I have to scroll, I want you to turn 26 scrips
+	// to 25 and the rest that I want to see I will have to scroll, so there
+	// would be one line gap between the last scrip and the footer line that has
+	// information about U". The foot reserves two rows now: its own line on the
+	// panel's last row and the blank line over it, so the table gives one scrip
+	// up to that air and every scrip after it is a scroll away.
+	foot := 2
 	view := (iy + ih - row - foot) / per
+	if view < 1 {
+		// A panel too short to hold one scrip over that blank line keeps its
+		// foot: the blank row is the first thing a window without the room for
+		// it gives up, and a page never loses the line that defines U.
+		foot = 1
+		view = (iy + ih - row - foot) / per
+	}
 	if view < 1 {
 		return
 	}

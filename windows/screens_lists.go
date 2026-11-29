@@ -324,17 +324,13 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 		id := i + 1
 		cur := i == a.scanCursor
 		bg := a.selectRow(c, ix, ry, menuW, cur, func() { a.pickScan(id) })
-		mark := " "
-		if cur {
-			// Owner order 2026-11-11: the sub menu cursor is the diamond,
-			// the same mark the rest of the build selects with.
-			mark = "◆"
-		}
-		// Owner order 2026-11-16: the CUSTOM SCRIPS list carries one diamond,
-		// on the cursor's own left edge. The chosen sort's inline diamond is
-		// withdrawn, so the list never shows two at once.
-		// Owner order 2026-11-11: the sub menu cursor is blue, not white.
-		c.Set(ix+1, ry, []rune(mark)[0], th.Accent, bg, true)
+		// Owner order 2026-11-29 (build 195): "remove the blue diamond that
+		// appears on the left of the SECTORS and CUSTOM SCRIPS OF VOLUME tiles
+		// submenus. scrolling through keyboard and mouse should be enough."
+		// The cursor's row keeps its own lit plate and the chosen sort keeps its
+		// bold, so the corner cell stands blank on every row and no diamond
+		// marks the menu any more.
+		c.Set(ix+1, ry, ' ', th.Accent, bg, true)
 		// Owner order 2026-11-13: the six sorts carry their sequence numbers,
 		// the same `1.` to `6.` the SECTORS tile uses.
 		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", id), th.Soft, false)
@@ -926,11 +922,12 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 		g := groups[idx]
 		ry := listY + n
 		bg := a.selectRow(c, ix, ry, cw, idx == a.sectorChoice, func() { a.openSector(idx) })
-		mark := "  "
-		if idx == a.sectorChoice {
-			mark = "◆ "
-		}
-		c.Set(ix+1, ry, []rune(mark)[0], th.Accent, bg, true)
+		// Owner order 2026-11-29 (build 195): "remove the blue diamond that
+		// appears on the left of the SECTORS and CUSTOM SCRIPS OF VOLUME tiles
+		// submenus. scrolling through keyboard and mouse should be enough." The
+		// chosen group keeps the row's own lit plate and its bold name, and the
+		// corner cell the mark stood on is blank on every row.
+		c.Set(ix+1, ry, ' ', th.Accent, bg, true)
 		// Owner order 2026-11-13: every group carries its overall percentage at
 		// the far right of the tile, in the colour of its side, and the rows
 		// above it are the groups that percentage ranks higher.
