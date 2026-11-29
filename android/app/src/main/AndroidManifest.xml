@@ -677,11 +677,21 @@
      vertical centre and 16dp in from its left edge; and a SEARCH option
      prints the scrip with the current price and the day's percentage at
      its right and the measured B, S and U under them.
-     Ships as 4.5.4, versionCode 148. -->
+     Ships as 4.5.4, versionCode 148.
+     Owner order 2026-11-29: the SECTORS tile and its rule are drawn from
+     the SEARCH toggle again, so the tile stands on the page whose price tick
+     stamps its percentages; the window measures its own rows so exactly
+     eight sectors stand in it; the SEARCH and ORDER FLOW boxes take the 32dp
+     height of the scrips they list and their results stand on the left,
+     lined up with the typed letters and centred on their own height; a
+     SEARCH option is the scrip alone until he picks one; and both lock
+     sorts hold the exchange's ten percent circuit, widened to twenty, so a
+     five percent move is never named as locked.
+     Ships as 4.5.5, versionCode 149. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pk.quantofrehan"
-    android:versionCode="148"
-    android:versionName="4.5.4">
+    android:versionCode="149"
+    android:versionName="4.5.5">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="30"/>
 

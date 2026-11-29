@@ -1641,6 +1641,32 @@ to sixty seconds. The status tile therefore also carries the app's own
      the orphan law stands so every dot still wears a filament.
   5. The version bump is versionCode 82 / versionName 2.3.15.
 
+**Version 4.5.5, versionCode 149.**
+
+Owner order 2026-11-29, the SECTORS tile, the two searches and the locks:
+
+- The SECTORS tile is the SEARCH page's own again. Its visibility was drawn
+  from the ORDER FLOW toggle, so it stood on a page whose one-second price
+  tick never reached its rows and its percentages only appeared after a round
+  trip to another page; the search toggle owns it now, so the tile opens with
+  its percentages already stamped and keeps them every tick.
+- The SECTORS window measures its own rows instead of guessing them. The row
+  and divider fallbacks made the window two rows taller than the eight it
+  names, so ten sectors stood in it with air under the tenth; it is exactly
+  the height of eight sectors now, and the diamond scrolls the rest.
+- The SEARCH and ORDER FLOW boxes are the 32dp of the scrips they list,
+  because the 43dp plate read too big the moment he typed.
+- Both search lists stand on the left, lined up with the letters he typed and
+  centred on their own height, and a SEARCH option is the scrip alone until
+  he picks one: no price, no move, no B, S or U stands beside a name he has
+  not selected.
+- SCRIPS WITH LOWER LOCK and SCRIPS WITH UPPER LOCK hold the exchange's own
+  circuit, 9.9 percent either way, so a five percent move is never named as
+  locked; the widened twenty percent band rides the same mark. PRICES RISING
+  FAST keeps its own 4.9 percent capped mark.
+
+The version bump is versionCode 149 / versionName 4.5.5.
+
 **Version 4.5.4, versionCode 148.**
 
 Owner order 2026-11-28, the SECTORS window and the two searches:
