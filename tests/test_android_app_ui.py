@@ -602,41 +602,33 @@ class SettingsControlTest(unittest.TestCase):
         self.assertIn('out.changePct = number(row, "change_pct");', watcher)
         self.assertIn("Double changePct;", watcher)
 
-    def test_the_search_row_carries_the_scrip_and_its_quote(self):
-        """Owner order 2026-11-28: "Get the current price and current
-        percentage on the SEARCH box tile right to the scrip. And move B, S
-        U below current price and percentage."
+    def test_the_search_row_is_the_scrip_alone_on_the_left(self):
+        """Owner order 2026-11-29: "DO NOT show the details of the scrips
+        when I am typing a scrip on the SEARCH tile ... The search results
+        would be on the left side from x-axis and would be on the center from
+        y-axis."
 
-        The option is two lines on the menu plate: the scrip with its typed
-        letters bold, the relay's current price and the day's percentage at
-        its right, and the measured B, S and U under that price and
-        percentage on the same right edge. The day's range still waits for
-        the tap, where H prints green and L red, and nothing is invented for
-        a scrip the relay has not quoted (SO-3).
+        The option is the scrip alone, one line, set 16dp in from the plate
+        so it stands under the letters he typed, and centred on its height.
+        Its price, move and B, S and U wait for the tap, where they print
+        with the day's range H green and L red; nothing is invented for a
+        scrip the relay has not quoted (SO-3).
         """
         row = self.main[self.main.index("private void styleSearchRow("):]
         row = row[:row.index("private GradientDrawable highlightPlate")]
-        self.assertIn("option.scrip.setText(scripMatchSpans(symbol, q));", row)
-        self.assertIn("Watcher.quotes().get(symbol)", row)
-        self.assertIn("String.format(Locale.US,", row)
-        self.assertIn('"%,.2f", quote.price));', row)
-        self.assertIn('String.format(Locale.US, "%s %.2f%%"', row)
-        self.assertIn("quote.buy", row)
-        self.assertIn("quote.sell", row)
-        self.assertIn("quote.unclassified", row)
-        self.assertIn("option.quote.setText(quoteLine);", row)
-        self.assertIn("option.flow.setText(flowLine);", row)
-        # The two lines of the option: the scrip and the quote on the first,
-        # the flow under them on the right edge.
-        plate = self.main[self.main.index("private SearchOption searchOption()"):]
-        plate = plate[:plate.index("private TextView optionLine(")]
-        self.assertIn("root.setOrientation(LinearLayout.VERTICAL);", plate)
-        self.assertIn("TextView scrip = optionLine(Gravity.START"
-                      " | Gravity.CENTER_VERTICAL);", plate)
-        self.assertIn("TextView quote = optionLine(Gravity.END"
-                      " | Gravity.CENTER_VERTICAL);", plate)
-        self.assertIn("TextView flow = optionLine(Gravity.END"
-                      " | Gravity.CENTER_VERTICAL);", plate)
+        self.assertIn("row.setText(scripMatchSpans(symbol, q));", row)
+        self.assertNotIn("quote.price", row)
+        self.assertNotIn("quote.changePct", row)
+        self.assertNotIn("quote.buy", row)
+        self.assertNotIn("quote.sell", row)
+        self.assertIn("row.setOnClickListener(v -> selectSymbol(symbol));", row)
+        plate = self.main[self.main.index("private TextView scripOption()"):]
+        plate = plate[:plate.index("private void styleSearchRow(")]
+        self.assertIn("row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);",
+                      plate)
+        self.assertIn("row.setPadding(dp(16), dp(5), dp(14), dp(5));", plate)
+        self.assertIn("row.setMinimumHeight(dp(32));", plate)
+        self.assertNotIn("SearchOption", plate)
         # The tapped answer keeps the day's range, H green and L red.
         answer = self.main[self.main.index("private CharSequence liveSelectedLine("):]
         answer = answer[:answer.index("private CharSequence signalInk")]
@@ -937,11 +929,21 @@ class SettingsControlTest(unittest.TestCase):
         self.assertIn("R.string.sector_waiting", self.main)
         self.assertIn('name="sector_waiting">NO LIVE QUOTE YET<', strings)
         self.assertIn("sectorsReveal.setText(sb);", self.main)
-        # The tile and its rule follow the search page, and close with it.
-        self.assertIn("tileSectors.setVisibility(open ? View.VISIBLE",
-                      self.main)
-        self.assertIn("ruleSectors.setVisibility(open ? View.VISIBLE",
-                      self.main)
+        # The tile and its rule follow the SEARCH page and close with it.
+        # Owner report 2026-11-29: the pair was drawn from the ORDER FLOW
+        # toggle, so the tile stood on the wrong page and the search page's
+        # own price tick never restamped its rows.
+        search_open = self.main[self.main.index("private void setSearchOpen("):]
+        search_open = search_open[:search_open.index(
+            "private void renderSearchResults(")]
+        self.assertIn("tileSectors.setVisibility(open ? View.VISIBLE : View.GONE);",
+                      search_open)
+        self.assertIn("ruleSectors.setVisibility(open ? View.VISIBLE : View.GONE);",
+                      search_open)
+        flow_open = self.main[self.main.index("private void setOrderFlowOpen("):]
+        flow_open = flow_open[:flow_open.index("private View flowTableRow(")]
+        self.assertNotIn("tileSectors", flow_open)
+        self.assertNotIn("ruleSectors", flow_open)
         # The relay groups the broker's own master, KMIALL only.
         worker = (ROOT / "cloud" / "worker.js").read_text(encoding="utf-8")
         self.assertIn('path === "/sectors"', worker)
@@ -2482,9 +2484,13 @@ class VersionTest(unittest.TestCase):
         # back, the two search boxes take their 43dp plate and the typed
         # scrip's 16dp inset, and a SEARCH option prints its price and
         # percentage with B, S and U under them.
-        # They ship as 4.5.4, versionCode 148.
-        self.assertIn('android:versionName="4.5.4"', manifest)
-        self.assertIn('android:versionCode="148"', manifest)
+        # Owner order 2026-11-29: the SECTORS tile follows the SEARCH toggle
+        # again and its window measures its own rows, both search boxes are
+        # the scrip row's 32dp with their results on the left, a SEARCH option
+        # is the scrip alone until a tap, and both lock sorts hold the
+        # exchange's ten percent circuit. They ship as 4.5.5, versionCode 149.
+        self.assertIn('android:versionName="4.5.5"', manifest)
+        self.assertIn('android:versionCode="149"', manifest)
         # Owner order 2026-11-24: no part of either build's version reads above
         # ten, so 3.10.10 is followed by 4.0.0 and .11 never exists.
         shipped = manifest.split('android:versionName="', 1)[1].split('"', 1)[0]
@@ -2741,10 +2747,10 @@ class VersionTest(unittest.TestCase):
         # search boxes are the scrip row's 32dp. Owner order 2026-11-28:
         # eight sectors in the SECTORS window with its diamond scroll back,
         # 43dp search boxes with a 16dp inset, and a SEARCH option carrying
-        # its price, its percentage and B, S and U beneath them. They ship
-        # as 4.5.4, versionCode 148.
-        self.assertIn('android:versionCode="148"', manifest)
-        self.assertIn('android:versionName="4.5.4"', manifest)
+        # its price, its percentage and B, S and U beneath them. Owner order
+        # 2026-11-29 ships as 4.5.5, versionCode 149.
+        self.assertIn('android:versionCode="149"', manifest)
+        self.assertIn('android:versionName="4.5.5"', manifest)
         self.assertNotIn('android:versionName="4.0.15"', manifest)
         self.assertNotIn('android:versionName="3.7.5"', manifest)
         self.assertNotIn('android:versionName="3.7.4"', manifest)
@@ -2889,10 +2895,10 @@ class SearchPanelStabilityTest(unittest.TestCase):
 
     def test_a_search_option_prints_its_scrip_and_quote(self):
         """Owner order 2026-11-25 (latest): "I don't want to see the details
-        while I'm still searching and haven't selected any scrip." That order
-        is superseded for the SEARCH tile by 2026-11-28: the option again
-        prints the scrip, its current price and its percentage, and the
-        measured B, S and U under them. CUSTOM SCRIPS OF VOLUME keeps its own
+        while I'm still searching and haven't selected any scrip." The
+        SEARCH tile carried a quote for one build and the owner struck it out
+        again on 2026-11-29, so the option is the scrip alone once more and
+        the details wait for his tap. CUSTOM SCRIPS OF VOLUME keeps its own
         builder and its own order."""
         main = MAIN.read_text(encoding="utf-8")
         self.assertIn("private void appendScripQuote(SpannableStringBuilder sb,",
@@ -2902,12 +2908,13 @@ class SearchPanelStabilityTest(unittest.TestCase):
         self.assertIn("appendScripQuote(sb, quote);", reveal)
         row = main[main.index("private void styleSearchRow("):
                    main.index("private GradientDrawable highlightPlate(")]
-        # The option carries the scrip and its own live quote again.
-        self.assertIn("option.scrip.setText(scripMatchSpans(symbol, q));", row)
-        self.assertIn("quote.price", row)
-        self.assertIn("quote.changePct", row)
-        self.assertIn("quote.buy", row)
-        self.assertIn("quote.sell", row)
+        # Owner order 2026-11-29: the option is the scrip alone while he
+        # types, so no quote and no split stands in the list.
+        self.assertIn("row.setText(scripMatchSpans(symbol, q));", row)
+        self.assertNotIn("quote.price", row)
+        self.assertNotIn("quote.changePct", row)
+        self.assertNotIn("quote.buy", row)
+        self.assertNotIn("quote.sell", row)
         # The volume tile's own order stays: the price and the percentage
         # stand on the scrip's line, ahead of the B line.
         scrip = main[main.index("private void appendScripQuote("):
@@ -2933,8 +2940,8 @@ class SearchPanelStabilityTest(unittest.TestCase):
         flow_box = element(layout, 'android:id="@+id/order_flow_input"')
         self.assertIn('android:gravity="center_vertical|start"', flow_box)
         main = MAIN.read_text(encoding="utf-8")
-        self.assertIn("SearchOption row = searchOption();", main)
-        self.assertIn("searchResults.addView(row.root);", main)
+        self.assertIn("TextView row = scripOption();", main)
+        self.assertIn("searchResults.addView(row);", main)
         # Owner order 2026-11-24: the search options are the volume menu's
         # own rows and its own divider now, not the tighter list line.
         self.assertIn("searchResults.addView(menuDivider());", main)
@@ -3242,22 +3249,25 @@ class SearchBoxGapTest(unittest.TestCase):
         # Owner order 2026-11-28: "Make the search boxes of SEARCH and ORDER
         # FLOW tiles bigger like before" - the 43dp field plate is back, and
         # the typed scrip stands 16dp in from it, centred on its height.
+        # Owner order 2026-11-29: the 43dp plate read too big the moment he
+        # typed, so the box is the 32dp of the rows it lists again.
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingTop"), "3dp")
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingBottom"), "3dp")
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingLeft"), "16dp")
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingRight"), "10dp")
-        # v2.3.18 (owner order 2026-10-27, twenty-second pass: "increase
-        # all the dropdown/search boxes heigh by another 50% from their
-        # current height"): the growth lands on the height the box
-        # wears - 29 * 1.5 = 43.5, floored to 43dp - and the air stays
-        # 3dp above and below the line, the same numbers every other
-        # field box carries - and no floor is named again under the
-        # height it retired.
+        # Owner order 2026-11-29: "the box when I start typing is too big,
+        # make it the same height as the height of instant/search results" -
+        # the box is the 32dp the scrip rows wear, the one floor both
+        # searches take, and no floor is named again under the height it
+        # retired.
         self.assertEqual(self.box.get(f"{ANDROID_NS}layout_height"),
-                         "43dp")
+                         "32dp")
         self.assertIsNone(self.box.get(f"{ANDROID_NS}minHeight"))
-        self.assertIn('android:layout_height="43dp"',
-                      LAYOUT.read_text(encoding="utf-8"))
+        layout = LAYOUT.read_text(encoding="utf-8")
+        for view_id in ("search_input", "order_flow_input"):
+            with self.subTest(box=view_id):
+                box = element(layout, 'android:id="@+id/%s"' % view_id)
+                self.assertIn('android:layout_height="32dp"', box)
 
     def test_the_hidden_rows_start_hidden_in_the_layout(self):
         # An empty panel must not draw a 6dp or 8dp margin before its first
@@ -4214,7 +4224,7 @@ class SearchHighlightTest(unittest.TestCase):
     def test_every_row_is_styled_against_the_live_query(self):
         main = MAIN.read_text(encoding="utf-8")
         self.assertIn(
-            "private void styleSearchRow(SearchOption option, String symbol, String q) {",
+            "private void styleSearchRow(TextView row, String symbol, String q) {",
             main)
         # Both draw paths restyle against the SAME live query, so a
         # keystroke and a price tick light the same rows.
@@ -4230,7 +4240,7 @@ class SearchHighlightTest(unittest.TestCase):
         main = MAIN.read_text(encoding="utf-8")
         block = main[main.index("private void styleSearchRow") :]
         block = block[:block.index("/** One highlight plate")]
-        self.assertIn("option.root.setBackground(null);", block)
+        self.assertIn("row.setBackground(null);", block)
         self.assertNotIn("highlightPlate(", block)
         flow = main[main.index("private View flowTableRow("):
                     main.index("private void pickFlow(")]
@@ -4643,7 +4653,7 @@ class Build174Test(unittest.TestCase):
         self.assertLess(search.index("padMenu(searchResults);"),
                         search.index("searchResults.addView(menuDivider());"))
         self.assertLess(search.index("searchResults.addView(menuDivider());"),
-                        search.index("searchResults.addView(row.root);"))
+                        search.index("searchResults.addView(row);"))
         flow = main[main.index("private void renderFlowResults("):]
         flow = flow[:flow.index("private View flowTableRow(")]
         self.assertIn("orderFlowResults.addView(menuDivider());", flow)
@@ -4665,9 +4675,83 @@ class Build174Test(unittest.TestCase):
         self.assertIn("themeAccentInk", span)
         row = main[main.index("private void styleSearchRow("):]
         row = row[:row.index("private GradientDrawable highlightPlate")]
-        self.assertIn("option.scrip.setText(scripMatchSpans(symbol, q));", row)
-        self.assertIn("Watcher.Quote quote = Watcher.quotes().get(symbol);",
-                      row)
+        self.assertIn("row.setText(scripMatchSpans(symbol, q));", row)
+        # Owner order 2026-11-29: the row reads no quote of its own while he
+        # types; the price and the split wait for the tap.
+        self.assertNotIn("Watcher.quotes()", row)
+
+
+class AndroidBuild149Test(unittest.TestCase):
+    """Owner order 2026-11-29, the phone's build 149: the SECTORS tile is
+    the SEARCH page's own again and stamps its percentages on its first
+    frame, its window is exactly eight sectors, both search boxes are the
+    height of the scrips they list, both lists stand on the left under the
+    typed letters, a SEARCH option is the scrip alone until a tap, and the
+    two lock sorts hold the exchange's ten percent circuit."""
+
+    def setUp(self):
+        self.main = MAIN.read_text(encoding="utf-8")
+
+    def test_the_sectors_tile_rides_the_search_pages_price_tick(self):
+        # The tick repaints the sector rows only while the SEARCH page is
+        # open, so the tile has to be that page's own. Drawn from the ORDER
+        # FLOW toggle it stood on a page where no price read ever restamped
+        # it, which is why its percentages needed a round trip.
+        search_open = self.main[self.main.index("private void setSearchOpen("):]
+        search_open = search_open[:search_open.index(
+            "private void renderSearchResults(")]
+        self.assertIn("tileSectors.setVisibility(open ? View.VISIBLE : View.GONE);",
+                      search_open)
+        self.assertIn("ruleSectors.setVisibility(open ? View.VISIBLE",
+                      search_open)
+        tick = self.main[self.main.index("Watcher.fetchPrices(this"):]
+        tick = tick[:tick.index("private void refresh()")]
+        self.assertIn("repaintSectorMenu();", tick)
+
+    def test_the_sectors_window_is_exactly_eight_measured_rows(self):
+        window = self.main[self.main.index("private void fitSectorWindow()"):]
+        window = window[:window.index("private void updateSectorScroller()")]
+        self.assertIn("int rows = SECTOR_ROWS;", window)
+        self.assertIn("windowRowHeight(child, width)", window)
+        # The guess that made the window ten rows tall is gone.
+        self.assertNotIn("dp(15)", window)
+        helper = self.main[self.main.index("private int windowRowHeight("):]
+        helper = helper[:helper.index("private void updateSectorScroller()")]
+        self.assertIn("View.MeasureSpec.makeMeasureSpec(width,", helper)
+        self.assertIn("View.MeasureSpec.UNSPECIFIED", helper)
+
+    def test_the_two_search_boxes_are_the_height_of_their_own_rows(self):
+        layout = LAYOUT.read_text(encoding="utf-8")
+        for view_id in ("search_input", "order_flow_input"):
+            with self.subTest(box=view_id):
+                box = element(layout, 'android:id="@+id/%s"' % view_id)
+                self.assertIn('android:layout_height="32dp"', box)
+                self.assertIn('android:gravity="center_vertical|start"', box)
+                self.assertIn('android:paddingLeft="16dp"', box)
+
+    def test_both_search_lists_stand_on_the_left_under_the_typed_letters(self):
+        plate = self.main[self.main.index("private TextView scripOption()"):]
+        plate = plate[:plate.index("private void styleSearchRow(")]
+        self.assertIn("row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);",
+                      plate)
+        self.assertIn("row.setPadding(dp(16), dp(5), dp(14), dp(5));", plate)
+        flow = self.main[self.main.index("private View flowTableRow("):]
+        flow = flow[:flow.index("private void pickFlow(")]
+        self.assertIn("line.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);",
+                      flow)
+        self.assertIn("line.setPadding(dp(16), dp(5), dp(14), dp(5));", flow)
+
+    def test_both_lock_sorts_hold_the_exchange_ten_percent_circuit(self):
+        self.assertIn("private static final double LOCK_MOVE_MARK = 9.9d;",
+                      self.main)
+        lock = self.main[self.main.index("private List<String> rankedLockSymbols("):]
+        lock = lock[:lock.index("private SpannableStringBuilder volumeRevealText(")]
+        self.assertIn("if (move > -LOCK_MOVE_MARK) {", lock)
+        self.assertIn("} else if (move < LOCK_MOVE_MARK) {", lock)
+        self.assertNotIn("CAPPED_MOVE_MARK", lock)
+        speed = self.main[self.main.index("private List<String> rankedSpeedSymbols("):]
+        speed = speed[:speed.index("private static Long rankedVolume(")]
+        self.assertIn("CAPPED_MOVE_MARK", speed)
 
 
 if __name__ == "__main__":

@@ -481,7 +481,7 @@ public class MainActivity extends Activity {
     /** The rows currently on screen, keyed by symbol, so the per-second
      *  refresh restyles them in place instead of rebuilding the list and
      *  making it visibly blink out on every tick. */
-    private final java.util.Map<String, SearchOption> searchRows =
+    private final java.util.Map<String, TextView> searchRows =
             new java.util.LinkedHashMap<>();
     /** The query the visible rows were built for, so a tick that changes no
      *  number does not change the rows. */
@@ -1386,6 +1386,16 @@ public class MainActivity extends Activity {
      *  on rankedSpeedSymbols). */
     private static final double CAPPED_MOVE_MARK = 4.9d;
     /**
+     * Where a scrip actually stands at its lock on PSX. Owner order
+     * 2026-11-29: "UPPER LOCK and LOWER LOCK means a scrip went ~10% or
+     * ~20%" - the exchange's circuit is about ten percent either way, with
+     * the widened twenty percent band on top of it, so a five percent move
+     * is never a lock. The two lock sorts read this mark, exactly as the
+     * console's build 190 does (windows/rank.go's lockMoveMark); PRICES
+     * RISING FAST keeps the capped mark above.
+     */
+    private static final double LOCK_MOVE_MARK = 9.9d;
+    /**
      * Paint one theme on the console. Each theme is a (cover, panel,
      * heading ink) triple: the scroll root behind everything, the tiles'
      * plates, and the headings' own ink. The purple theme IS the app's
@@ -1954,10 +1964,12 @@ public class MainActivity extends Activity {
 
     /**
      * SCRIPS WITH LOWER LOCK and SCRIPS WITH UPPER LOCK (owner order
-     * 2026-11-12): a scrip is at its lock when its day move is at or beyond
-     * the app's own CAPPED_MOVE_MARK in that direction, and the three named
-     * are the heaviest by volume, ties by symbol. A scrip with no move on
-     * the relay's answer cannot be called locked (SO-3).
+     * 2026-11-12; re-scoped by the owner's order of 2026-11-29): a scrip is
+     * at its lock when its day move is at or beyond LOCK_MOVE_MARK in that
+     * direction - the exchange's own ten percent circuit and its widened
+     * twenty percent band, never the 4.9 percent the speed menu drops - and
+     * the three named are the heaviest by volume, ties by symbol. A scrip
+     * with no move on the relay's answer cannot be called locked (SO-3).
      */
     private List<String> rankedLockSymbols(
             java.util.Map<String, Watcher.Quote> quotes, boolean down) {
@@ -1968,10 +1980,10 @@ public class MainActivity extends Activity {
                 continue;
             }
             if (down) {
-                if (move > -CAPPED_MOVE_MARK) {
+                if (move > -LOCK_MOVE_MARK) {
                     continue;
                 }
-            } else if (move < CAPPED_MOVE_MARK) {
+            } else if (move < LOCK_MOVE_MARK) {
                 continue;
             }
             symbols.add(entry.getKey());
@@ -3379,13 +3391,6 @@ public class MainActivity extends Activity {
         if (bigPrintsPanel != null) {
             bigPrintsPanel.setVisibility(open ? View.VISIBLE : View.GONE);
         }
-        // The SECTORS tile and its rule follow the search page alone.
-        if (ruleSectors != null) {
-            ruleSectors.setVisibility(open ? View.VISIBLE : View.GONE);
-        }
-        if (tileSectors != null) {
-            tileSectors.setVisibility(open ? View.VISIBLE : View.GONE);
-        }
         // The scanner page's own seam is not this page's: it was left
         // standing behind the flow tile on the owner's screenshot, so the
         // one writer that owns this page states it closed here.
@@ -3707,6 +3712,10 @@ public class MainActivity extends Activity {
         // Owner order 2026-11-27: the letters he has typed stand bold inside
         // the scrip, so one more letter bolds one more of them.
         TextView line = menuRow(scripMatchSpans(row.symbol, query));
+        // Owner order 2026-11-29: the results stand on the left, lined up
+        // with the letters he typed, and centred on their own height.
+        line.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        line.setPadding(dp(16), dp(5), dp(14), dp(5));
         line.setOnClickListener(v -> pickFlow(row.symbol));
         // Owner order 2026-11-25: the option wears nothing of its own, the
         // CUSTOM SCRIPS OF VOL. menu's own row. The grey pills are gone.
@@ -4322,19 +4331,25 @@ public class MainActivity extends Activity {
         return line;
     }
 
-    /** Every sector in the window. Owner order 2026-11-27 (third pass): the
-     *  window opened on six rows while the list held eight, so the eighth
-     *  sector was cut off; it now measures every row the list carries, so no
-     *  sector is ever out of sight. */
+    /** Every sector in the window. Owner order 2026-11-28: "in the tile only
+     *  show 8 sectors once and when i scroll then I will be able to see more
+     *  sectors" - the window is EIGHT rows and the diamond scrolls the rest.
+     *  Owner report 2026-11-29: the rows had not been through a layout pass
+     *  when the window was measured, so each row fell back to a guessed
+     *  32dp and each divider to 15dp; the window came out two rows tall
+     *  over the eight it names and left the ninth and tenth in sight with
+     *  air below them. The rows are measured now, so the window is exactly
+     *  the height of the eight sectors it shows. */
     private void fitSectorWindow() {
         if (sectorsScroll == null || sectorsMenu == null || !sectorMenuOpen) {
             return;
         }
-        // Owner order 2026-11-28: eight sectors stand in the box at once and
-        // the diamond scrolls whatever the list holds beyond them, so the
-        // tile has one height at launch and every row below the eighth is a
-        // scroll away rather than a taller tile.
         int rows = SECTOR_ROWS;
+        int width = sectorsMenu.getWidth();
+        if (width <= 0) {
+            width = sectorsScroll.getWidth() - sectorsScroll.getPaddingLeft()
+                    - sectorsScroll.getPaddingRight();
+        }
         int height = 0;
         int seen = 0;
         for (int i = 0; i < sectorsMenu.getChildCount() && seen < rows; i++) {
@@ -4342,11 +4357,7 @@ public class MainActivity extends Activity {
             if (child.getVisibility() != View.VISIBLE) {
                 continue;
             }
-            int measured = child.getMeasuredHeight();
-            if (measured <= 0) {
-                measured = child instanceof TextView ? dp(32) : dp(15);
-            }
-            height += measured;
+            height += windowRowHeight(child, width);
             ViewGroup.LayoutParams lp = child.getLayoutParams();
             if (lp instanceof LinearLayout.LayoutParams) {
                 LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) lp;
@@ -4370,11 +4381,7 @@ public class MainActivity extends Activity {
             if (child.getVisibility() != View.VISIBLE) {
                 continue;
             }
-            int measured = child.getMeasuredHeight();
-            if (measured <= 0) {
-                measured = child instanceof TextView ? dp(32) : dp(15);
-            }
-            content += measured;
+            content += windowRowHeight(child, width);
             ViewGroup.LayoutParams childParams = child.getLayoutParams();
             if (childParams instanceof LinearLayout.LayoutParams) {
                 content += ((LinearLayout.LayoutParams) childParams).topMargin
@@ -4396,6 +4403,30 @@ public class MainActivity extends Activity {
         // height, and reading that mid-layout left it with a zero range.
         sectorsScroll.post(this::updateSectorScroller);
         updateSectorScroller();
+    }
+
+    /**
+     * One row's own height inside the SECTORS window, measured here when the
+     * list has not been through a layout pass yet. The rows are MATCH_PARENT
+     * inside the menu, so the menu's own width is the exact width to measure
+     * at; a measurement that still answers nothing keeps the row floor and the
+     * divider's 1dp and its own 5dp air rather than a guess at a taller row
+     * (owner report 2026-11-29: the guess is what showed ten sectors where
+     * the window names eight).
+     */
+    private int windowRowHeight(View child, int width) {
+        int measured = child.getMeasuredHeight();
+        if (measured <= 0 && width > 0) {
+            child.measure(View.MeasureSpec.makeMeasureSpec(width,
+                            View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0,
+                            View.MeasureSpec.UNSPECIFIED));
+            measured = child.getMeasuredHeight();
+        }
+        if (measured > 0) {
+            return measured;
+        }
+        return child instanceof TextView ? dp(32) : dp(11);
     }
 
     /** Places the SECTORS diamond at the menu's own scroll fraction. */
@@ -4564,6 +4595,19 @@ public class MainActivity extends Activity {
         if (ruleSearch != null) {
             ruleSearch.setVisibility(open ? View.VISIBLE : View.GONE);
         }
+        // Owner order 2026-11-06: the SECTORS tile and its diamond rule are
+        // the SEARCH page's own, and they leave with it. Owner report
+        // 2026-11-29: the pair was drawn from the ORDER FLOW toggle, so the
+        // tile stood on the wrong page, where this page's one-second price
+        // tick never reached its rows - which is why its percentages only
+        // appeared after a round trip to another page and back. The search
+        // toggle is the one owner of that visibility now.
+        if (ruleSectors != null) {
+            ruleSectors.setVisibility(open ? View.VISIBLE : View.GONE);
+        }
+        if (tileSectors != null) {
+            tileSectors.setVisibility(open ? View.VISIBLE : View.GONE);
+        }
         // Owner order 2026-10-24, third note: the settings page's THEMES
         // tile follows the settings page, so an opening search (which has
         // already closed settings through the toggle above) takes it off
@@ -4674,24 +4718,24 @@ public class MainActivity extends Activity {
             // Owner order 2026-11-26: one hairline stands between the letter
             // he typed and its first instant option.
             searchResults.addView(menuDivider());
-            // Owner order 2026-10-20 (second note): every result carries the
-            // stock's own price and percentage, both in the colour of its move,
-            // so the list answers "which one" before a tap does. A symbol with
-            // no fresh quote is listed bare rather than with a guessed number.
+            // Owner order 2026-11-29: a result is the scrip alone while he is
+            // still searching; its price, its move and its split belong to the
+            // picked scrip's answer under the box, never to a name he has not
+            // chosen.
             for (String symbol : visible) {
                 // Owner order 2026-11-21: one option of the app's own
                 // dropdown, divided like every other menu row.
                 if (!searchRows.isEmpty()) {
                     searchResults.addView(menuDivider());
                 }
-                SearchOption row = searchOption();
+                TextView row = scripOption();
                 styleSearchRow(row, symbol, q);
-                searchResults.addView(row.root);
+                searchResults.addView(row);
                 searchRows.put(symbol, row);
             }
             renderedQuery = q;
         } else {
-            for (java.util.Map.Entry<String, SearchOption> entry : searchRows.entrySet()) {
+            for (java.util.Map.Entry<String, TextView> entry : searchRows.entrySet()) {
                 if (visible.contains(entry.getKey())) {
                     styleSearchRow(entry.getValue(), entry.getKey(), q);
                 }
@@ -4758,162 +4802,43 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Owner order 2026-11-28: "Get the current price and current
-     * percentage on the SEARCH box tile right to the scrip. And move B, S U
-     * below current price and percentage."
+     * One option of the SEARCH list, the CUSTOM SCRIPS OF VOL. menu's own
+     * row: one 13sp line with the menu's 32dp floor, set 16dp in from the
+     * plate's left edge so it stands directly under the letters he typed,
+     * and centred on its own height.
      *
-     * One option is two lines on the menu's own plate: the scrip with its
-     * typed letters bold, and the relay's current price and the day's move
-     * standing at its right edge; under that price and move, on the same
-     * right edge, the measured B, S and U. Nothing is invented for a scrip
-     * the relay has not quoted (SO-3): such a scrip prints bare.
+     * Owner order 2026-11-29: "DO NOT show the details of the scrips when I
+     * am typing a scrip on the SEARCH tile ... The search results would be
+     * on the left side from x-axis and would be on the center from y-axis."
+     * The list is the scrip alone while he is still searching; its price,
+     * its day move and its B, S and U print under the box only once he taps
+     * it, where they always did.
      */
-    private static final class SearchOption {
-        final LinearLayout root;
-        final TextView scrip;
-        final TextView quote;
-        final TextView flow;
-
-        SearchOption(LinearLayout root, TextView scrip, TextView quote,
-                     TextView flow) {
-            this.root = root;
-            this.scrip = scrip;
-            this.quote = quote;
-            this.flow = flow;
-        }
+    private TextView scripOption() {
+        TextView row = new TextView(this);
+        row.setTextSize(13f);
+        row.setTextColor(themeBodyInk);
+        row.setIncludeFontPadding(false);
+        row.setSingleLine(true);
+        row.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(5), dp(14), dp(5));
+        row.setMinimumHeight(dp(32));
+        return row;
     }
 
-    /** One empty search option: the scrip's line and the flow's line. */
-    private SearchOption searchOption() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setMinimumHeight(dp(32));
-        // The menu's own 14dp column, so the dividing lines above and
-        // below cut exactly the column the options print in.
-        // The box's own 16dp inset, so the scrip starts under the typed one.
-        root.setPadding(dp(16), dp(5), dp(14), dp(5));
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView scrip = optionLine(Gravity.START | Gravity.CENTER_VERTICAL);
-        TextView quote = optionLine(Gravity.END | Gravity.CENTER_VERTICAL);
-        head.addView(scrip, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(quote, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView flow = optionLine(Gravity.END | Gravity.CENTER_VERTICAL);
-        root.addView(head, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        root.addView(flow, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        return new SearchOption(root, scrip, quote, flow);
-    }
-
-    /** One line of a search option: one 13sp body line, one ink. */
-    private TextView optionLine(int gravity) {
-        TextView line = new TextView(this);
-        line.setTextSize(13f);
-        line.setTextColor(themeBodyInk);
-        line.setIncludeFontPadding(false);
-        line.setSingleLine(true);
-        line.setGravity(gravity);
-        line.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        return line;
-    }
-
-    /** Colour one search row from its own live quote and its typed match. */
-    private void styleSearchRow(SearchOption option, String symbol, String q) {
-        // Owner order 2026-11-28: the option carries the scrip with its
-        // typed letters bold, the relay's current price and the day's move
-        // at the right, and the measured B, S and U under that pair. The
-        // range still waits for a tap, where H and L print green and red.
-        option.scrip.setText(scripMatchSpans(symbol, q));
-        option.scrip.setTextColor(themeBodyInk);
-        Watcher.Quote quote = Watcher.quotes().get(symbol);
-        SpannableString quoteLine = new SpannableString("");
-        if (quote != null && quote.price > 0) {
-            quoteLine = new SpannableString(String.format(Locale.US,
-                    "%,.2f", quote.price));
-            quoteLine.setSpan(new ForegroundColorSpan(themeBodyInk), 0,
-                    quoteLine.length(), 0);
-        }
-        if (quote != null && quote.changePct != null) {
-            String price = quoteLine.toString();
-            String move = String.format(Locale.US, "%s %.2f%%",
-                    quote.changePct >= 0 ? "\u25B2" : "\u25BC",
-                    Math.abs(quote.changePct));
-            SpannableString both = new SpannableString(price.isEmpty()
-                    ? move : price + "  " + move);
-            if (!price.isEmpty()) {
-                both.setSpan(new ForegroundColorSpan(themeBodyInk), 0,
-                        price.length(), 0);
-            }
-            int from = both.length() - move.length();
-            both.setSpan(new ForegroundColorSpan(getColor(
-                            quote.changePct >= 0 ? R.color.green
-                                    : R.color.red)),
-                    from, both.length(), 0);
-            both.setSpan(new TypefaceSpan(ARROW_FACE), from, from + 1, 0);
-            quoteLine = both;
-        }
-        // The measured split, on the line under the price and the move and
-        // on their right edge. A frame with no measured pair prints U alone,
-        // never a guessed side (SO-3).
-        SpannableString flowLine = new SpannableString("");
-        if (quote != null && quote.buy != null && quote.sell != null) {
-            StringBuilder sb = new StringBuilder(String.format(Locale.US,
-                    "B=%,d  S=%,d", quote.buy, quote.sell));
-            if (quote.unclassified != null) {
-                sb.append(String.format(Locale.US, "  U=%,d",
-                        quote.unclassified));
-            }
-            flowLine = new SpannableString(sb.toString());
-        } else if (quote != null && quote.unclassified != null) {
-            flowLine = new SpannableString(String.format(Locale.US,
-                    "U=%,d", quote.unclassified));
-        }
-        option.quote.setText(quoteLine);
-        option.flow.setText(flowLine);
-        option.root.setOnClickListener(v -> selectSymbol(symbol));
-        // Owner order 2026-10-21 (15:15): a result row is body text, so it
-        // carries the same 13sp as every other non-heading line, the size the
-        // signal tile's own sentence uses. Its tracking is its own, a list of
-        // tickers rather than a sentence.
-        // v2.3.19 (owner order 2026-10-28, "In the search results I think
-        // there are double spacing, so you remove that"): the 0.12 letter
-        // spacing is gone - the row is one 13sp body line like every
-        // other line on the console, its symbols read as the body reads.
-        option.scrip.setTextSize(13f);
-        option.quote.setTextSize(13f);
-        option.flow.setTextSize(13f);
-        // Owner order 2026-11-25 (latest): an option is ONE line, the scrip
-        // alone, so it keeps the menu row's 14dp column and 5dp air and
-        // carries no fixed floor of its own.
-        option.flow.setLineSpacing(dp(3), 1f);
-        option.root.setMinimumHeight(dp(32));
-        // The row keeps menuRow's 14dp column, because the dividing lines
-        // above and below it are cut to that same column.
-        // Owner order 2026-10-22 (the search highlight): every row whose
-        // symbol STARTS with what is typed lights up while it matches.
-        // Typing H lights every H..., typing HU narrows the light, and the
-        // moment the last letter of HUBC lands the exact match is lit
-        // hardest of the list. v2.3.9 (owner order 2026-10-26: HUBC again
-        // orange over the purple theme) returns the highlight to the
-        // THEME'S OWN ink: the v2.3.8 gold plates were theme-blind and
-        // read orange over the violet field. A matched row wears a lift
-        // of the theme's own panel colour - violet on the purple theme,
-        // green on the green theme - and the exact match lifts it
-        // hardest with a closing hairline in the theme's heading ink.
-        // The matched symbol keeps the body's ink. The highlight is a
-        // fact of the QUERY, never of the selection: a row lights because
-        // it matches, whether or not it has been tapped.
-        // Owner order 2026-11-25: the option is the CUSTOM SCRIPS OF VOL.
-        // menu's own row, plain text in the plate. The lift, the hairline
-        // and the grey pill around a matched ticker are all gone.
-        option.root.setBackground(null);
+    /**
+     * Colour one search row from its typed match, and nothing else. Owner
+     * order 2026-11-27: the letters he has typed stand bold and in the
+     * theme's accent inside the scrip. Owner order 2026-11-29: the row is
+     * the scrip alone, so no price, no move and no B, S or U stands beside
+     * a name he has not picked.
+     */
+    private void styleSearchRow(TextView row, String symbol, String q) {
+        row.setText(scripMatchSpans(symbol, q));
+        row.setTextColor(themeBodyInk);
+        row.setBackground(null);
+        row.setOnClickListener(v -> selectSymbol(symbol));
     }
 
     /** One highlight plate, v2.3.9 then v2.3.13: the row lights in a LIFT
