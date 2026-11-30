@@ -141,6 +141,7 @@ type App struct {
 	ofSearch    bool       // the ORDER FLOW search box has the keys
 	ofSuggest   int        // the ORDER FLOW answer the UP and DOWN keys are on
 	ofPick      string     // the scrip ENTER highlighted on the ORDER FLOW table
+	ofMark      string     // the scrip ORDER FLOW's UP and DOWN keys sit on
 	sectors      *Sectors   // the latest /sectors answer
 	sectorsErr   string     // why the last sector read failed, for the screen
 	sectorChoice int        // which sector group the scanner tile shows
@@ -1878,8 +1879,10 @@ func (a *App) keyOrderFlow(k Key) {
 			}
 		} else {
 			// Owner order 2026-11-30 (build 197): UP on the first scrip steps to
-			// the last instead of stopping at the top.
-			a.lvOF.scrollCycle(-1)
+			// the last instead of stopping at the top. Build 200 walks the page's
+			// mark with the keys, so the number the keys are on turns hot as the
+			// WATCH LIST's picked number does.
+			a.markFlow(-1)
 		}
 	case KDown:
 		if a.ofQuery != "" {
@@ -1888,17 +1891,21 @@ func (a *App) keyOrderFlow(k Key) {
 			}
 		} else {
 			// Owner order 2026-11-30 (build 197): DOWN on the last scrip steps to
-			// the first instead of stopping at the bottom.
-			a.lvOF.scrollCycle(1)
+			// the first instead of stopping at the bottom. Build 200 walks the
+			// page's mark with the keys, so the number the keys are on turns hot
+			// as the WATCH LIST's picked number does.
+			a.markFlow(1)
 		}
 	case KPgUp:
 		a.lvOF.page(-1)
 	case KPgDn:
 		a.lvOF.page(1)
 	case KHome:
-		a.lvOF.top()
+		// Owner order 2026-11-30 (build 200): HOME puts the mark on the page's
+		// first scrip, exactly as it puts the WATCH LIST's pick on its first.
+		a.markFlowEnd(false)
 	case KEnd:
-		a.lvOF.bottom()
+		a.markFlowEnd(true)
 	}
 }
 
@@ -2128,6 +2135,65 @@ func (a *App) pickWatch(d int) {
 	if n >= a.lvWatch.off+a.lvWatch.view {
 		a.lvWatch.off = n - a.lvWatch.view + 1
 	}
+}
+
+// markFlow moves ORDER FLOW's mark d rows through the page it is showing and
+// walks the list with it, exactly as pickWatch walks the WATCH LIST. Owner
+// order 2026-11-30 (build 200): "when I scroll through WATCH LIST page, I see
+// the scrip's number getting highlighted, make this change for the ORDER FLOW
+// page as well". The scrip the keys land on carries its own number in the hot
+// ink, and DOWN on the last scrip lands on the first while UP on the first
+// lands on the last, the law build 197 gave both lists.
+func (a *App) markFlow(d int) {
+	rows := a.flowPageRows()
+	if len(rows) == 0 {
+		a.ofMark = ""
+		return
+	}
+	cur := -1
+	for i, r := range rows {
+		if r.Symbol == a.ofMark {
+			cur = i
+			break
+		}
+	}
+	if cur < 0 {
+		// Nothing is marked yet, so the first key lights the page's first scrip
+		// instead of stepping past it.
+		cur, d = 0, 0
+	}
+	n := cur + d
+	if d > 0 && n >= len(rows) {
+		n = 0
+	} else if d < 0 && n < 0 {
+		n = len(rows) - 1
+	}
+	n = min(max(0, n), len(rows)-1)
+	a.ofMark = rows[n].Symbol
+	if n < a.lvOF.off {
+		a.lvOF.off = n
+	}
+	if n >= a.lvOF.off+a.lvOF.view {
+		a.lvOF.off = n - a.lvOF.view + 1
+	}
+}
+
+// markFlowEnd puts ORDER FLOW's mark on the page's first or last scrip, the
+// same way HOME and END put the WATCH LIST's pick on its first and its last.
+// Owner order 2026-11-30 (build 200).
+func (a *App) markFlowEnd(last bool) {
+	rows := a.flowPageRows()
+	if len(rows) == 0 {
+		a.ofMark = ""
+		return
+	}
+	if last {
+		a.ofMark = rows[len(rows)-1].Symbol
+		a.lvOF.bottom()
+		return
+	}
+	a.ofMark = rows[0].Symbol
+	a.lvOF.top()
 }
 
 // stepWatchSort moves the WATCH LIST to the next or previous order. Its first
