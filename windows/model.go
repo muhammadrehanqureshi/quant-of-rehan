@@ -362,10 +362,15 @@ const appVersion = "4.0.21"
 // scrip fewer so a blank line stands between its last row and the U foot, and
 // the blue cursor diamond leaves the SECTORS and CUSTOM SCRIPS lists.
 //
+// Build 196 is 4.5.8, the owner's order of 2026-11-30: every empty column on the
+// WATCH LIST and ORDER FLOW lists reads one dash instead of N/A, and the scrips
+// stay on ORDER FLOW while the day is empty, so the page is never blank before
+// the open.
+//
 // Owner order 2026-11-24: the HUD ships as 4.2.5. The version never reads a
 // part above ten on either build: 3.10.10 is followed by 4.0.0, and .11 never
 // exists.
-const hudBuild = "4.5.7"
+const hudBuild = "4.5.8"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no
