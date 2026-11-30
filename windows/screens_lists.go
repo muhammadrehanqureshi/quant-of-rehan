@@ -1994,7 +1994,12 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 			// the verb, and the verb holds one width whatever the side, so the
 			// word at that leads into the price starts on one cell down the log
 			// for were bought and were sold alike.
-			body := padLeft(compactNum(float64(f.Shares)), qtyW) + " shares of " +
+			// Owner order 2026-11-30 (build 197): "start all the quantities from
+			// were they are starting", so a short 100k stands on the very cell a
+			// 248.56k stands on and the pad sits at the field's end instead of in
+			// front of the figure. The field keeps its width, so shares, of, the
+			// scrip and the verb still start on one cell down the whole log.
+			body := padRight(compactNum(float64(f.Shares)), qtyW) + " shares of " +
 				padRight(f.Symbol, symW) + "  " + padRight(verb, len("were bought"))
 			if showGroup {
 				body += " at"
