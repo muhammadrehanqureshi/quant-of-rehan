@@ -1877,7 +1877,9 @@ func (a *App) keyOrderFlow(k Key) {
 				a.ofSuggest = max(0, min(a.ofSuggest, len(m)-1)-1)
 			}
 		} else {
-			a.lvOF.scroll(-1)
+			// Owner order 2026-11-30 (build 197): UP on the first scrip steps to
+			// the last instead of stopping at the top.
+			a.lvOF.scrollCycle(-1)
 		}
 	case KDown:
 		if a.ofQuery != "" {
@@ -1885,7 +1887,9 @@ func (a *App) keyOrderFlow(k Key) {
 				a.ofSuggest = min(len(m)-1, min(a.ofSuggest, len(m)-1)+1)
 			}
 		} else {
-			a.lvOF.scroll(1)
+			// Owner order 2026-11-30 (build 197): DOWN on the last scrip steps to
+			// the first instead of stopping at the bottom.
+			a.lvOF.scrollCycle(1)
 		}
 	case KPgUp:
 		a.lvOF.page(-1)
@@ -2105,7 +2109,16 @@ func (a *App) pickWatch(d int) {
 	if cur < 0 {
 		cur, d = 0, 0
 	}
-	n := min(max(0, cur+d), len(rows)-1)
+	n := cur + d
+	// Owner order 2026-11-30 (build 197): DOWN on the last scrip lands on the
+	// first, and UP on the first lands on the last, so the list never traps the
+	// keys at either end.
+	if d > 0 && n >= len(rows) {
+		n = 0
+	} else if d < 0 && n < 0 {
+		n = len(rows) - 1
+	}
+	n = min(max(0, n), len(rows)-1)
 	if k := a.watchIndex(rows[n].Symbol); k >= 0 {
 		a.watchPick = k
 	}

@@ -44,6 +44,25 @@ func (l *listView) page(d int)   { l.scroll(d * max(1, l.view-1)) }
 func (l *listView) top()         { l.off = 0 }
 func (l *listView) bottom()      { l.off = max(0, l.total-l.view) }
 
+// scrollCycle steps the list one row and wraps at either end. Owner order
+// 2026-11-30 (build 197): DOWN on the last scrip lands on the first, and UP on
+// the first lands on the last, so the keys never trap at a list's edge.
+func (l *listView) scrollCycle(d int) {
+	maxOff := max(0, l.total-l.view)
+	if l.total <= l.view {
+		l.off = 0
+		return
+	}
+	switch {
+	case d > 0 && l.off >= maxOff:
+		l.off = 0
+	case d < 0 && l.off <= 0:
+		l.off = maxOff
+	default:
+		l.scroll(d)
+	}
+}
+
 // contentW is the width left for a list's rows: two columns less when the list
 // scrolls, so the bar never touches the numbers.
 func contentW(l *listView, iw int) int {
