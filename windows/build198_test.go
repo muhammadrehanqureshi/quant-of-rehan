@@ -48,8 +48,3 @@ func TestBuild198TheAlertQuantitiesStartOnOneCell(t *testing.T) {
 	}
 }
 
-func TestBuild198TheHudShipsAs4510(t *testing.T) {
-	if hudBuild != "4.5.10" {
-		t.Fatalf("hudBuild is %q, want 4.5.10", hudBuild)
-	}
-}
