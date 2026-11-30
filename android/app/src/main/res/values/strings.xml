@@ -157,11 +157,17 @@
          lives in a string resource so the pill, its accessibility description
          and the layout can never drift apart. -->
     <string name="status_checking">PROCESSING...</string>
-    <string name="status_online">ONLINE</string>
-    <string name="status_offline">OFFLINE</string>
+    <!-- Owner order 2026-11-30 (build 154): "on quant status tile, write
+         market open/close condition in red and green. You know what I mean."
+         The word is the market's own condition now, the same words the
+         desktop console prints, and the pill behind it keeps its law: the
+         brand green while the market trades and the dark red when it is
+         closed, on its break or unreachable. -->
+    <string name="status_online">MARKET OPEN</string>
+    <string name="status_offline">MARKET CLOSED</string>
     <string name="cd_status_checking">System status: processing. The app has not heard from the relay yet.</string>
-    <string name="cd_status_online">System status: online. The market is trading and the quant is running.</string>
-    <string name="cd_status_offline">System status: offline. The market is closed or on its midday break, or the relay cannot be reached.</string>
+    <string name="cd_status_online">Market status: open. The market is trading and the quant is running.</string>
+    <string name="cd_status_offline">Market status: closed. The market is shut, on its midday break, or the relay cannot be reached.</string>
 
     <!-- ============ scan cadence ============
          Owner order 2026-10-12, exact text. Owner order 2026-10-13 (third

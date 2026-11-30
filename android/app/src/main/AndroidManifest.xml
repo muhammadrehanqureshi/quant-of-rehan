@@ -714,11 +714,21 @@
      scripOption row's own box, 32dp with 5dp of air above and below, 16dp in,
      13sp and the font padding out, so the typed line and the rows under it are
      one height with one centre.
-     Ships as 4.5.8, versionCode 152. -->
+     Ships as 4.5.8, versionCode 152.
+
+     Owner order 2026-11-30 (build 154): the typed scrip in both search boxes
+     stands on the option row's own centre because the field now fills its
+     row; the row wears the option rows' 32dp from the first letter he types
+     and the 43dp plate only while the box is empty. The SECTORS rows sit in
+     the middle of their boxes, still one line, and both the SECTORS and the
+     CUSTOM SCRIPS OF VOLUME lists wear their "1." numbering bold. The QUANT
+     STATUS pill reads MARKET OPEN in the brand green and MARKET CLOSED in
+     the dark red.
+     Ships as 4.6.0, versionCode 154. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pk.quantofrehan"
-    android:versionCode="153"
-    android:versionName="4.5.9">
+    android:versionCode="154"
+    android:versionName="4.6.0">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="30"/>
 

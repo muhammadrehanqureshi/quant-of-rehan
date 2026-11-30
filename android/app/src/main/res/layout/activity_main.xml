@@ -318,11 +318,17 @@
                          row carries - so the letters he types stand on
                          the exact cell the PREMA and PRL rows stand on
                          and the box is exactly their height. -->
+                    <!-- Owner order 2026-11-30 (build 154): "the top PRL in the
+                         search box ... it should sit on the center ... make
+                         that top PRL also sit on the same alignment as the
+                         second PRL's alignment." The box IS the row now: the
+                         field fills its frame, so the typed line stands on
+                         the option row's own centre by construction and has
+                         no measured height of its own to float in. -->
                     <EditText
                         android:id="@+id/search_input"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
+                        android:layout_height="match_parent"
                         android:minHeight="0dp"
                         android:background="@null"
                         android:gravity="center_vertical|start"
@@ -333,8 +339,8 @@
                         android:maxLines="1"
                         android:paddingLeft="16dp"
                         android:paddingRight="10dp"
-                        android:paddingTop="5dp"
-                        android:paddingBottom="5dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
                         android:textColor="@color/text_bright"
                         android:textColorHint="@color/text_soft"
                         android:textSize="13sp"/>
@@ -456,11 +462,15 @@
                          height." 32dp and 5dp of air, the scripOption
                          row's own box, so this box and the option rows
                          under it are one height with one centred line. -->
+                    <!-- Owner order 2026-11-30 (build 154): the ORDER FLOW box
+                         wears the SEARCH box's own law, word for word: the
+                         field is the row, so the typed scrip stands on the
+                         option row's centre and matches the PREMA and PRL
+                         rows under it. -->
                     <EditText
                         android:id="@+id/order_flow_input"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
+                        android:layout_height="match_parent"
                         android:minHeight="0dp"
                         android:background="@null"
                         android:gravity="center_vertical|start"
@@ -471,8 +481,8 @@
                         android:maxLines="1"
                         android:paddingLeft="16dp"
                         android:paddingRight="10dp"
-                        android:paddingTop="5dp"
-                        android:paddingBottom="5dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
                         android:textColor="@color/text_bright"
                         android:textColorHint="@color/text_soft"
                         android:textSize="13sp"/>

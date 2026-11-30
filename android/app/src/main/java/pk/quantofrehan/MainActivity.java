@@ -1693,8 +1693,8 @@ public class MainActivity extends Activity {
             final int index = i;
             // Owner order 2026-11-19: every sub menu of CUSTOM SCRIPS OF
             // VOL. carries its own sequence number, 1. to 6.
-            String numbered = String.format(Locale.US, "%d. %s",
-                    i + 1, volumeChoices[index]);
+            CharSequence numbered = numberedLine(i + 1,
+                    dropdownLine(volumeChoices[index]));
             TextView row = menuRow(numbered,
                     i == 0, i == volumeChoices.length - 1);
             row.setOnClickListener(v -> {
@@ -2047,8 +2047,8 @@ public class MainActivity extends Activity {
             if (sb.length() > 0) {
                 sb.append('\n');
             }
-            sb.append(String.format(Locale.US, "%d.\u00A0%s",
-                    i + 1, symbols.get(i)));
+            appendNumber(sb, i + 1);
+            sb.append('\u00A0').append(symbols.get(i));
             appendScripQuote(sb, quote);
         }
         return sb;
@@ -2188,6 +2188,26 @@ public class MainActivity extends Activity {
      */
     private TextView menuRow(String line) {
         return menuRow(dropdownLine(line));
+    }
+
+    /**
+     * Owner order 2026-11-30 (build 154): "on the custom scrips of volume and
+     * sectors tiles, make the numbering and the dots after numbering bold in
+     * both tiles." The sequence number and its dot are one bold run; the name
+     * after them keeps the row's own ink and weight.
+     */
+    private CharSequence numberedLine(int number, CharSequence body) {
+        SpannableStringBuilder line = new SpannableStringBuilder();
+        appendNumber(line, number);
+        line.append(' ').append(body);
+        return line;
+    }
+
+    /** The bold "1." at the builder's tail, the numbering law above. */
+    private void appendNumber(SpannableStringBuilder sb, int number) {
+        int from = sb.length();
+        sb.append(String.format(Locale.US, "%d.", number));
+        sb.setSpan(new StyleSpan(Typeface.BOLD), from, sb.length(), 0);
     }
 
     /** The same row for a line that already carries its own spans. */
@@ -2341,7 +2361,7 @@ public class MainActivity extends Activity {
     // their own taller padding. The menu's top and bottom air carries the
     // edge gap instead, so every option is one height and the top and
     // bottom rows are never clipped or visibly taller than the middle.
-    private TextView menuRow(String line, boolean first, boolean last) {
+    private TextView menuRow(CharSequence line, boolean first, boolean last) {
         return menuRow(line);
     }
 
@@ -3784,6 +3804,13 @@ public class MainActivity extends Activity {
      * centres it, so the typed scrip can never sit at the top of either height.
      * Every place that shows or hides these two lists comes through here, so the
      * box and its list cannot drift apart again.
+     *
+     * Owner order 2026-11-30 (build 154): "the top PRL ... should sit on the
+     * center ... make that top PRL also sit on the same alignment as the
+     * second PRL's alignment." The row wears the option rows' own 32dp the
+     * moment it carries a letter, match or no match, so a keystroke can never
+     * leave the line he is typing in a taller plate than the rows under it.
+     * The 43dp plate is what an EMPTY box wears at rest.
      */
     private void showResultsList(View results, View fieldRow, boolean show) {
         if (results != null) {
@@ -3792,12 +3819,23 @@ public class MainActivity extends Activity {
         if (fieldRow == null) {
             return;
         }
-        int want = dp(show ? 32 : 43);
+        int want = dp(show || carriesText(fieldRow) ? 32 : 43);
         ViewGroup.LayoutParams lp = fieldRow.getLayoutParams();
         if (lp != null && lp.height != want) {
             lp.height = want;
             fieldRow.setLayoutParams(lp);
         }
+    }
+
+    /** Whether the field inside this row already carries his letters. */
+    private boolean carriesText(View fieldRow) {
+        if (fieldRow instanceof ViewGroup && ((ViewGroup) fieldRow).getChildCount() > 0) {
+            View first = ((ViewGroup) fieldRow).getChildAt(0);
+            if (first instanceof EditText) {
+                return ((EditText) first).length() > 0;
+            }
+        }
+        return false;
     }
 
     /** The SEARCH box's caret and its own pull-down, the volume box's law. */
@@ -4281,9 +4319,13 @@ public class MainActivity extends Activity {
             // their number in sequence too, 1. to n.
             TextView row = menuRow(sectorMenuLabel(++number, name,
                     performance.get(name)));
-            // Owner order 2026-11-21: the sectors themselves read from the
-            // left of the tile; the scrips a tap reveals keep their centre.
-            row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            // Owner order 2026-11-30 (build 154): "make the sectors sit in
+            // the middle on their boxes, right now they are on the left ...
+            // make sure the boxes don't get alignment issue and don't go in
+            // the second line." The row's equal 10dp side padding keeps the
+            // centre true, and the single line with its end ellipsis means
+            // the longest sector name still fits the one box.
+            row.setGravity(Gravity.CENTER);
             // Owner order 2026-11-22 ("Reduce the font size of the SECTORS
             // sub menus as they are not fitting in their respective drop
             // down boxes"): a sector reads at 11sp on one line, so the
@@ -4363,13 +4405,14 @@ public class MainActivity extends Activity {
 
     /** One sector's numbered menu line, with its move and arrow when known. */
     private CharSequence sectorMenuLabel(int number, String name, Double move) {
-        String label = String.format(Locale.US, "%d. %s", number, name);
+        CharSequence label = numberedLine(number, name);
         if (move == null) {
             return label;
         }
         String tail = String.format(Locale.US, "  %s %.2f%%",
                 move >= 0 ? "\u25B2" : "\u25BC", Math.abs(move));
-        SpannableString line = new SpannableString(label + tail);
+        SpannableStringBuilder line = new SpannableStringBuilder(label);
+        line.append(tail);
         int from = label.length() + 2;
         line.setSpan(new ForegroundColorSpan(getColor(
                         move >= 0 ? R.color.green : R.color.red)),
@@ -4531,7 +4574,8 @@ public class MainActivity extends Activity {
             // Owner order 2026-11-06, eleventh pass: the stocks carry their
             // number in sequence, exactly as the leaders card and the
             // scanner's reveal number theirs.
-            sb.append(String.format(Locale.US, "%d. %s", i + 1, symbol));
+            appendNumber(sb, i + 1);
+            sb.append(' ').append(symbol);
             if (quote == null) {
                 // Owner report 2026-11-06: a tapped sector must always list
                 // its stocks. A scrip the live map has not quoted yet says

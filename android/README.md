@@ -1641,6 +1641,26 @@ to sixty seconds. The status tile therefore also carries the app's own
      the orphan law stands so every dot still wears a filament.
   5. The version bump is versionCode 82 / versionName 2.3.15.
 
+**Version 4.6.0, versionCode 154.**
+
+Owner order 2026-11-30, the two search boxes, the SECTORS list, the two numbered
+menus and the status pill:
+
+- Both search boxes put the typed scrip on the option row's own centre. The
+  field fills its row now, match_parent with no vertical padding, so its one
+  line is centred by the row it lives in, and the row wears the option rows'
+  32dp from the first letter typed, find or no find; the 43dp plate is only what
+  an empty box wears at rest.
+- CUSTOM SCRIPS OF VOLUME and SECTORS bold the sequence number and its dot in
+  every list they print, the menu rows and the revealed scrips alike.
+- The SECTORS rows sit in the middle of their boxes, still one line with an end
+  ellipsis, so the longest sector name cannot wrap to a second line.
+- QUANT STATUS names the market's own condition: MARKET OPEN on the brand green
+  pill while the market trades, MARKET CLOSED on the dark red one when it is
+  shut, on its break or unreachable.
+
+The version bump is versionCode 154 / versionName 4.6.0.
+
 **Version 4.5.9, versionCode 153.**
 
 Owner order 2026-11-29 (fourth pass), the SEARCH and ORDER FLOW boxes:
