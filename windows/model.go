@@ -362,6 +362,10 @@ const appVersion = "4.0.21"
 // scrip fewer so a blank line stands between its last row and the U foot, and
 // the blue cursor diamond leaves the SECTORS and CUSTOM SCRIPS lists.
 //
+// Build 199 is 4.6.0, the owner's order of 2026-11-30: on BIG BUYING NOW and
+// BIG SELLING NOW every quantity starts on the one cell the widest quantity
+// starts on, and the bar keeps the column it always stood in.
+//
 // Build 198 is 4.5.10, the owner's order of 2026-11-30: on the ALERTS LOG every
 // quantity starts on the cell the widest quantity starts on, so the 100k that
 // stood three cells in stands where a 248.56k stands, while shares, of, the
@@ -381,7 +385,7 @@ const appVersion = "4.0.21"
 // Owner order 2026-11-24: the HUD ships as 4.2.5. The version never reads a
 // part above ten on either build: 3.10.10 is followed by 4.0.0, and .11 never
 // exists.
-const hudBuild = "4.5.10"
+const hudBuild = "4.6.0"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no

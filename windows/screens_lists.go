@@ -1707,7 +1707,11 @@ func (a *App) drawBoardPanel(c *Canvas, x, y, w, h int, side int) {
 			// row's percentage reads on one column.
 			a.flashText(c, lay.chgX, ry, changeText(*b.ChangePct), a.dirColor(*b.ChangePct), true, pxKey)
 		}
-		rightAlign(c, lay.qtyX, ry, lay.qtyW, []Span{{qtyTxt, good, true}})
+		// Owner order 2026-11-30 (build 199): "the qtys are also having alignment
+		// issues, they should all start from the same alignment", so the figure
+		// stands on the field's first cell instead of ending on its last one, and
+		// the bar keeps the column the row layout fixed for it on both boards.
+		c.Spans(lay.qtyX, ry, lay.qtyW, []Span{{qtyTxt, good, true}})
 		// Owner order 2026-11-12 (latest): both boards draw the one bar, so a
 		// selling board is red because the sellers are in front, never green
 		// because that board's own side is selling, and the pair is the same
