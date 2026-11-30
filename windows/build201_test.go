@@ -66,11 +66,12 @@ func TestBuild201TelemetryKeepsTheNewHeadingsWhenFlowIsOff(t *testing.T) {
 	a.prices = nil
 	a.cfg.BigBuy, a.cfg.BigSell = false, false
 	c, rows := telemetryTile(a, 70)
-	if y, _ := findCells(c, "FLOW/S"); y < 0 {
+	y, _ := findCells(c, "FLOW/S")
+	if y < 0 {
 		t.Fatalf("the OFF row lost the FLOW/S heading:\n%s", strings.Join(rows, "\n"))
 	}
-	if !strings.Contains(rows[8], "OFF") {
-		t.Fatalf("the FLOW/S row does not read OFF: %q", rows[8])
+	if !strings.Contains(rows[y], "OFF") {
+		t.Fatalf("the FLOW/S row does not read OFF: %q", rows[y])
 	}
 	if y, _ := findCells(c, "KMIALL'S NET DELTA"); y < 0 {
 		t.Fatalf("the N/A row lost the index's name:\n%s", strings.Join(rows, "\n"))
