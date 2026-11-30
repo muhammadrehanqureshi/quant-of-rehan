@@ -17,8 +17,10 @@ on:
     paths:
       - "RUNBOOK.md"
       - "QUICK_CHECK.md"
+      - "MORNING_CHECK.md"
       - "docs/runbook-print.css"
       - "docs/quick-check-print.css"
+      - "docs/morning-check-print.css"
       - ".github/workflows/runbook-pdf.yml"
 
 permissions:
@@ -84,8 +86,39 @@ jobs:
           path: RUNBOOK.pdf
           if-no-files-found: error
 
+      # Owner order 2026-11-30: a step by step morning checkup the owner can run
+      # himself in Windows PowerShell, with the times to check and what to do
+      # when a line is not OK, so the morning no longer depends on the agent.
+      # Built here, like the other two, so nothing is rendered on his PC.
+      - name: Build the morning checkup PDF
+        run: |
+          pandoc MORNING_CHECK.md \
+            --from=gfm \
+            --standalone \
+            --css=docs/morning-check-print.css \
+            --metadata pagetitle="Quant of Rehan: the morning checkup" \
+            --metadata lang=en \
+            -o MORNING_CHECK.html
+          weasyprint MORNING_CHECK.html MORNING_CHECK.pdf
+
+      - name: Check the morning checkup PDF
+        run: |
+          ls -l MORNING_CHECK.pdf
+          head -c 5 MORNING_CHECK.pdf | grep -q '%PDF-' || {
+            echo "MORNING_CHECK.pdf is not a PDF"; exit 1; }
+          pages=$(pdfinfo MORNING_CHECK.pdf | awk '/^Pages:/ {print $2}')
+          echo "MORNING_CHECK.pdf has $pages page(s)"
+          test "$pages" -ge 4
+          test "$pages" -le 12
+
       - uses: actions/upload-artifact@v4
         with:
           name: quick-check-pdf
           path: QUICK_CHECK.pdf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morning-check-pdf
+          path: MORNING_CHECK.pdf
           if-no-files-found: error
