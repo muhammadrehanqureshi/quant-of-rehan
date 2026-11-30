@@ -3275,8 +3275,12 @@ class SearchBoxGapTest(unittest.TestCase):
         # should have same height" - the box wears the option row's own 5dp of
         # air, so its one 13sp line sits on the same cell the PREMA and PRL
         # rows sit on.
-        self.assertEqual(self.box.get(f"{ANDROID_NS}paddingTop"), "5dp")
-        self.assertEqual(self.box.get(f"{ANDROID_NS}paddingBottom"), "5dp")
+        # Owner order 2026-11-30 (build 154): the field fills its row and carries
+        # no vertical padding of its own, so the row centres its one line and
+        # the air the box shows is the row's, not the field's. The law this
+        # test names still holds: top and bottom are the same number, 0dp.
+        self.assertEqual(self.box.get(f"{ANDROID_NS}paddingTop"), "0dp")
+        self.assertEqual(self.box.get(f"{ANDROID_NS}paddingBottom"), "0dp")
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingLeft"), "16dp")
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingRight"), "10dp")
         # Owner order 2026-11-29 (third pass, build 152): "the box where I am
@@ -3772,7 +3776,9 @@ class MenuOrdersTest(unittest.TestCase):
         rows the same 10dp displacement an interior row gets from its
         divider. No edge row is taller or shorter than the middle ones.
         """
-        self.assertIn("private TextView menuRow(String line, "
+        # Build 154: the line is a CharSequence now, because the sequence
+        # number and its dot are one bold span inside it.
+        self.assertIn("private TextView menuRow(CharSequence line, "
                       "boolean first, boolean last) {", self.main)
         self.assertIn("return menuRow(line);", self.main)
         self.assertIn("menu.setPadding(0, dp(5), 0, dp(5));", self.main)
