@@ -683,16 +683,25 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-11-28 (build 191): "on the TELEMETRY tile, make the
 		// values of B, S and U bold that are in front of FLOW". The three figures
 		// are bold like the letters before them, and each keeps its own ink.
-		label(8, "FLOW", []Span{
+		// Owner order 2026-11-30 (build 201): "on the TELEMETRY tile, change NET
+		// DELTA word to \"KMIALL'S NET DELTA\". and write \"FLOW/S\" instead of
+		// \"FLOW\"". The row's heading is the one word FLOW/S, six cells, inside
+		// the seven cell heading column, so the three sides keep their cells.
+		label(8, "FLOW/S", []Span{
 			{"B=", th.Soft, true}, {compactNum(float64(buy)), th.Good, true},
 			{",", th.Soft, true}, {"  S=", th.Soft, true}, {compactNum(float64(sell)), th.Bad, true},
 			{",", th.Soft, true}, {"  & U=", th.Soft, true}, {compactNum(float64(unclear)), th.Warn, true},
 		})
 	} else {
-		label(8, "FLOW", []Span{{"OFF", th.Bad, true}})
+		label(8, "FLOW/S", []Span{{"OFF", th.Bad, true}})
 	}
 	// NET DELTA is the whole market's measured buying minus selling, in
 	// shares, from the relay's own day pair.
+	//
+	// Owner order 2026-11-30 (build 201): the row's heading names the index it
+	// measures, KMIALL'S NET DELTA. It is eighteen cells, so the row keeps the
+	// long heading form that writes it from the frame's left edge and its figure
+	// on the frame's right edge.
 	if net, ok := a.marketNetDelta(); ok {
 		nc := th.Text
 		switch {
@@ -701,12 +710,12 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		case net < 0:
 			nc = th.Bad
 		}
-		fullRow(9, "NET DELTA", []Span{{signedCompact(net), nc, true}})
+		fullRow(9, "KMIALL'S NET DELTA", []Span{{signedCompact(net), nc, true}})
 	} else {
 		// Owner order 2026-11-27: a NET DELTA the relay has not sent reads N/A,
 		// the same word the rest of the build uses for a figure it does not
 		// have, instead of a dash.
-		fullRow(9, "NET DELTA", []Span{{"N/A", th.Soft, false}})
+		fullRow(9, "KMIALL'S NET DELTA", []Span{{"N/A", th.Soft, false}})
 	}
 	// Owner order 2026-11-11: TOP PERFORMERS follows NET DELTA. A short tile
 	// keeps FLOW and REQ and drops only TOP PERFORMERS.
