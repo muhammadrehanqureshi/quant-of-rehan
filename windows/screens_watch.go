@@ -174,18 +174,20 @@ func watchColumns(rows []FlowRow) ([10]flowCell, int) {
 	return cols, barX + 1
 }
 
-// watchNum is one price the page prints, N/A when the relay has not sent it.
+// watchNum is one price the page prints, a dash when the relay has not sent it
+// (owner order 2026-11-30, build 196: "-" replaces N/A on every column).
 func watchNum(p *float64) string {
 	if p == nil {
-		return "N/A"
+		return dash
 	}
 	return flowPrice(*p)
 }
 
-// watchVol is one volume the page prints, N/A when the relay has not sent it.
+// watchVol is one volume the page prints, a dash when the relay has not sent it
+// (owner order 2026-11-30, build 196).
 func watchVol(p *int64) string {
 	if p == nil {
-		return "N/A"
+		return dash
 	}
 	return commaInt(*p)
 }
@@ -194,7 +196,7 @@ func watchVol(p *int64) string {
 // with no minus anywhere in the build.
 func netDeltaText(r FlowRow) string {
 	if !r.Measured() {
-		return "N/A"
+		return dash
 	}
 	return signedCompact(*r.Buy - *r.Sell)
 }
@@ -359,11 +361,10 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 		chg, chgCol := "", th.Soft
 		if r.ChangePct != nil {
 			chg, chgCol = changeText(*r.ChangePct), a.dirColor(*r.ChangePct)
+		} else {
+			chg = dash
 		}
-		px := "N/A"
-		if r.Price > 0 {
-			px = flowPrice(r.Price)
-		}
+		px := flowPriceCell(r.Price)
 		if wide {
 			c.Text(ix+flowNumX, ry, flowNumW+flowGutter, num, numCol, false)
 			c.Text(ix+flowSymX, ry, flowSymDrawW, r.Symbol, symCol, true)
@@ -386,12 +387,12 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 			} else if iw-barX >= barFieldW {
 				// Owner order 2026-11-27 (build 187): a row whose bar is not drawn
 				// keeps its NET DELTA column, with the page's one dash.
-				c.Text(ix+barX+barFieldW-shareNetW, ry, shareNetW, "-", th.Soft, true)
+				c.Text(ix+barX+barFieldW-shareNetW, ry, shareNetW, dash, th.Soft, true)
 			}
 			if showNetPct {
 				// Owner order 2026-11-27 (build 187): one dash, not two, so both
 				// NET DELTA columns read alike when there is no figure.
-				txt, ink := "-", th.Soft
+				txt, ink := dash, th.Soft
 				if pct, ok := netDeltaPct(r); ok {
 					txt = fmt.Sprintf("%.2f%%", math.Abs(pct))
 					switch {

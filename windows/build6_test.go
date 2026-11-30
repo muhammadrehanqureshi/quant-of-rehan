@@ -164,12 +164,23 @@ func TestOrderFlowSearchFieldHasNoLabel(t *testing.T) {
 func TestOrderFlowEmptyAndFailedStates(t *testing.T) {
 	a := demoApp(t, 122, 30)
 	a.of, a.ofErr = nil, ""
+	// Owner order 2026-11-30 (build 196): with no answer for the day the page
+	// still stands, names the day, and lists the scrips the build knows with a
+	// dash in every column, so the page is never blank before the open.
+	a.known = []string{"OGDC", "PRL"}
 	a.screen = scrOrderFlow
-	if !strings.Contains(plain(a), "Reading ORDER FLOW from the relay.") {
+	page := plain(a)
+	if !strings.Contains(page, "STOCKS 0 of 2") {
+		t.Errorf("the empty page does not count the build's own scrips: %q", page)
+	}
+	if !strings.Contains(page, "OGDC") || !strings.Contains(page, "PRL") {
+		t.Errorf("the scrips left the page: %q", page)
+	}
+	if !strings.Contains(page, "no frames yet") {
 		t.Errorf("waiting state")
 	}
 	a.ofErr = "The relay did not answer in time."
-	if !strings.Contains(plain(a), "ORDER FLOW is not available right now") {
+	if !strings.Contains(plain(a), "no ORDER FLOW from the relay") {
 		t.Errorf("failed state")
 	}
 }

@@ -15,6 +15,11 @@ import (
 // the page puts the list in that order.
 // Owner order 2026-11-24 (later): the chips stand in this order on ORDER FLOW
 // and on the WATCH LIST, and the list opens in TOTAL VOLUME.
+// dash is the one placeholder both lists write in a column with no figure.
+// Owner order 2026-11-30 (build 196): "-" replaces N/A on every column of the
+// WATCH LIST and the ORDER FLOW list.
+const dash = "-"
+
 var flowSorts = []string{"CHANGE", "NET DELTA", "NET DELTA %", "BUYING VOLUME", "SELLING VOLUME", "TOTAL VOLUME", "UNCLEAR"}
 
 // The seven orders' indexes in flowSorts.
@@ -208,7 +213,7 @@ func (a *App) putBSUT(c *Canvas, x, y int, r FlowRow, keys ...string) int {
 		if r.Volume != nil {
 			put(leaderVolumeField(*r.Volume), totalBlue, true)
 		} else {
-			put("N/A", totalBlue, true)
+			put(dash, totalBlue, true)
 		}
 	}
 	return vx - x
@@ -232,32 +237,30 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	// page, and the hint names the key that gives the search box the keys.
 	hint := pressSearchHint
 	ix, iy, iw, ih := a.panel(c, x, y, w, h, "ORDER FLOW", hint)
-	if a.of == nil {
-		msg := "Reading ORDER FLOW from the relay."
-		col := th.Soft
-		if a.ofErr != "" {
-			msg = "ORDER FLOW is not available right now: " + a.ofErr
-			col = th.Warn
-		}
-		for i, ln := range wrap(msg, iw) {
-			if i < ih {
-				c.Text(ix, iy+i, iw, ln, col, false)
-			}
-		}
-		return
-	}
+	// Owner order 2026-11-30 (build 196): the page never empties. While the
+	// relay has no frame for the day, and after the 08:55 clear has taken the
+	// last session away, the scrips the build knows stand on this table with a
+	// dash in every column, so no scrip leaves the page.
 	of := a.of
+	waiting := of == nil
+	if waiting {
+		of = &OrderFlow{OK: true, Universe: len(a.known)}
+	}
 	tot := of.Totals()
 	row := iy
 
 	// Line 1: what this answer is and how old it is.
-	sp := []Span{{"DAY ", th.Soft, false}, {of.Day, th.Text, true}}
+	day := of.Day
+	if day == "" {
+		day = dash
+	}
+	sp := []Span{{"DAY ", th.Soft, false}, {day, th.Text, true}}
 	if t := of.AsOfTime; !t.IsZero() {
 		age, _ := a.ofAge()
 		sp = append(sp, Span{"   AS OF ", th.Soft, false}, Span{t.In(pkt).Format("15:04:05") + " PKT", th.Text, true},
 			Span{"  (" + age + " ago)", th.Soft, false})
 	}
-	sp = append(sp, Span{"   STOCKS ", th.Soft, false}, Span{fmt.Sprintf("%d of %d", of.Included, of.Universe), th.Text, true})
+	sp = append(sp, Span{"   STOCKS ", th.Soft, false}, Span{fmt.Sprintf("%d of %d", of.Included, universeCount(of, len(a.known))), th.Text, true})
 	if of.Missing > 0 {
 		sp = append(sp, Span{fmt.Sprintf("  (%d without a frame)", of.Missing), th.Warn, false})
 	}
@@ -283,6 +286,18 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	// Line 3: what is not in the totals, and why. A shorter wording is used
 	// when the long one does not fit the width.
 	var long, short []string
+	// Owner order 2026-11-30 (build 196): with no frame for the day this line
+	// says so instead of claiming a measured book, and the table below still
+	// lists every scrip the build knows, each column a dash.
+	if waiting {
+		if a.ofErr != "" {
+			long = append(long, "no ORDER FLOW from the relay: "+a.ofErr)
+			short = append(short, "no relay answer")
+		} else {
+			long = append(long, "no frames yet, so every column reads a dash")
+			short = append(short, "no frames yet")
+		}
+	}
 	if tot.Estimated > 0 {
 		long = append(long, fmt.Sprintf("%d with a range estimate only (B~ S~, left out of the totals)", tot.Estimated))
 		short = append(short, fmt.Sprintf("%d estimated (B~ S~, not in totals)", tot.Estimated))
@@ -344,12 +359,9 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	}
 	row++
 
-	rows := a.sortedFlow()
+	rows := a.flowPageRows()
 	if len(rows) == 0 {
-		msg := "The relay answered with no stock rows."
-		if a.sessionDate != "" && !sameSessionDay(a.sessionDate, a.karachiNow()) {
-			msg = "No stock rows from the relay. The last stored session is " + a.storedSessionDay() + "."
-		}
+		msg := "The relay answered with no stock rows, and the build knows no scrip yet."
 		c.Text(ix, row, iw, fit(msg, iw), th.Soft, false)
 		return
 	}
@@ -480,7 +492,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		}
 		bidAsk := func(p *float64) string {
 			if p == nil {
-				return "N/A"
+				return dash
 			}
 			return flowPrice(*p)
 		}
@@ -501,6 +513,8 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		chgCol := th.Soft
 		if pct != nil {
 			chg, chgCol = changeText(*pct), a.dirColor(*pct)
+		} else {
+			chg = dash
 		}
 		// Owner order 2026-11-21: the row no longer writes STALE after its NET
 		// DELTA values. A frame the relay has not refreshed still reads as one:
@@ -523,7 +537,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 			// cell its heading starts on, instead of being pushed to the right
 			// edge of its column. That is the owner's own sentence: the values
 			// stand below the headings from where the headings start.
-			a.flashText(c, ix+cols[0].x, row, flowPrice(px), th.Text, true, pxKey)
+			a.flashText(c, ix+cols[0].x, row, flowPriceCell(px), th.Text, true, pxKey)
 			a.flashText(c, ix+cols[1].x, row, chg, chgCol, true, pxKey)
 			if !flowDropHL {
 				// Owner order 2026-11-22: every value on the table is drawn in
@@ -534,6 +548,12 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 			c.Text(ix+cols[4].x, row, cols[4].w, bidAsk(r.Bid), th.Text, true)
 			c.Text(ix+cols[5].x, row, cols[5].w, bidAsk(r.Ask), th.Text, true)
 			a.drawFlowCols(c, ix, row, r, cols, volKey)
+			// Owner order 2026-11-30 (build 196): the bar column and NET DELTA
+			// read a dash when the row carries no measured split; a measured
+			// row's own bar and figure are then drawn over it.
+			if iw-barX >= barFieldW {
+				c.Text(ix+barX+barFieldW-shareNetW, row, shareNetW, dash, th.Soft, true)
+			}
 			if iw-barX >= barFieldW && r.Measured() && *r.Buy+*r.Sell > 0 {
 				// Owner order 2026-11-10 (latest): the bar is back on ORDER FLOW,
 				// ten boxes two cells wide, so it is longer without one extra box.
@@ -542,7 +562,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 				a.shareBar(c, ix+barX, row, barFieldW, *r.Buy, *r.Sell)
 			}
 			if showNetPct {
-				txt, ink, bold := "--", th.Soft, true
+				txt, ink, bold := dash, th.Soft, true
 				if pct, ok := netDeltaPct(r); ok {
 					txt = fmt.Sprintf("%.2f%%", math.Abs(pct))
 					ink, bold = th.Soft, true
@@ -561,7 +581,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		} else {
 			c.Spans(ix, row, cw, []Span{{fmt.Sprintf("%3d. ", i+1), th.Soft, false}, {r.Symbol, symCol, true}})
 			vx := ix + 14
-			vx += a.flashText(c, vx, row, "PKR "+commaFloat(px, 2), th.Text, true, pxKey)
+			vx += a.flashText(c, vx, row, "PKR "+flowPriceNarrow(px), th.Text, true, pxKey)
 			vx += 2
 			vx += a.flashText(c, vx, row, chg, chgCol, true, pxKey)
 			// Owner order 2026-11-20: the two row form carries HIGH and LOW too,
@@ -694,14 +714,14 @@ func flowColumns(rows []FlowRow) ([10]flowCell, int) {
 	}
 	num := func(p *int64) string {
 		if p == nil {
-			return "N/A"
+			return dash
 		}
 		return commaInt(*p)
 	}
 	set := func(i int, s string) { w[i] = max(w[i], runeLen(s)) }
 	flt := func(i int, p *float64) {
 		if p == nil {
-			set(i, "N/A")
+			set(i, dash)
 			return
 		}
 		set(i, flowPrice(*p))
@@ -711,7 +731,7 @@ func flowColumns(rows []FlowRow) ([10]flowCell, int) {
 		if r.ChangePct != nil {
 			set(1, changeText(*r.ChangePct))
 		} else {
-			set(1, "N/A")
+			set(1, dash)
 		}
 		flt(2, r.High)
 		flt(3, r.Low)
@@ -729,7 +749,12 @@ func flowColumns(rows []FlowRow) ([10]flowCell, int) {
 			set(8, "estimate")
 			set(9, num(r.Volume))
 		default:
-			set(6, "no split")
+			// Owner order 2026-11-30 (build 196): a scrip with no frame at all
+			// reads a dash in every column, so the words no split are kept for a
+			// frame that really carries a volume without a split.
+			if r.Volume != nil {
+				set(6, "no split")
+			}
 			set(9, num(r.Volume))
 		}
 	}
@@ -756,7 +781,7 @@ func flowColumns(rows []FlowRow) ([10]flowCell, int) {
 func (a *App) drawFlowCols(c *Canvas, ix, y int, r FlowRow, cols [10]flowCell, volKey string) {
 	th := a.th
 	cell := func(k int, p *int64, fg RGB, bold bool, prefix string) {
-		s := "N/A"
+		s := dash
 		if p != nil {
 			s = commaInt(*p)
 		}
@@ -778,7 +803,13 @@ func (a *App) drawFlowCols(c *Canvas, ix, y int, r FlowRow, cols [10]flowCell, v
 		c.Text(ix+cols[8].x, y, cols[8].w, padLeft("estimate", cols[8].w), th.Soft, true)
 		cell(9, r.Volume, totalBlue, true, "")
 	default:
-		c.Text(ix+cols[6].x, y, cols[6].w, "no split", th.Soft, true)
+		if r.Volume == nil {
+			cell(6, nil, th.Soft, true, "")
+			cell(7, nil, th.Soft, true, "")
+			cell(8, nil, th.Soft, true, "")
+		} else {
+			c.Text(ix+cols[6].x, y, cols[6].w, "no split", th.Soft, true)
+		}
 		cell(9, r.Volume, totalBlue, true, "")
 	}
 }
@@ -812,4 +843,42 @@ func padLeft(s string, w int) string {
 		return s
 	}
 	return strings.Repeat(" ", w-n) + s
+}
+
+// universeCount is how many scrips the day has. Before the relay's first frame
+// the answer carries none, so the build's own list stands in (owner order
+// 2026-11-30, build 196).
+func universeCount(of *OrderFlow, known int) int {
+	if of != nil && of.Universe > known {
+		return of.Universe
+	}
+	return known
+}
+
+// flowPageRows is what ORDER FLOW's table lists: the relay's own rows in the
+// chosen order, or, while the day is empty, every scrip the build knows with a
+// dash in every column.
+func (a *App) flowPageRows() []FlowRow {
+	if rows := a.sortedFlow(); len(rows) > 0 {
+		return rows
+	}
+	return a.universeRows()
+}
+
+// flowPriceCell is one price cell: the quote, or the dash when the day has not
+// sent one yet.
+func flowPriceCell(v float64) string {
+	if v <= 0 {
+		return dash
+	}
+	return flowPrice(v)
+}
+
+// flowPriceNarrow is the two row form's price: the quote with its thousands
+// separator, or the dash when the day has not sent one.
+func flowPriceNarrow(v float64) string {
+	if v <= 0 {
+		return dash
+	}
+	return commaFloat(v, 2)
 }

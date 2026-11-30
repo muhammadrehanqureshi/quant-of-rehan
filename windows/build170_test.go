@@ -108,14 +108,17 @@ func TestBuild170TheLogSpacesTheScripFromWereAndAlignsAt(t *testing.T) {
 }
 
 // Owner order 2026-11-25: a value the relay never sent reads N/A, never n/a.
-func TestBuild170ThePlaceholderIsCapitalised(t *testing.T) {
-	if got := watchNum(nil); got != "N/A" {
-		t.Fatalf("a missing price reads %q, want N/A", got)
+// Owner order 2026-11-30 (build 196): "-" replaces N/A on every column of the
+// WATCH LIST and ORDER FLOW lists, so this pin follows the one dash now and
+// the capitalisation law has no placeholder left to name.
+func TestBuild196AnEmptyColumnReadsOneDash(t *testing.T) {
+	if got := watchNum(nil); got != dash {
+		t.Fatalf("a missing price reads %q, want %q", got, dash)
 	}
-	if got := watchVol(nil); got != "N/A" {
-		t.Fatalf("a missing volume reads %q, want N/A", got)
+	if got := watchVol(nil); got != dash {
+		t.Fatalf("a missing volume reads %q, want %q", got, dash)
 	}
-	if got := netDeltaText(FlowRow{}); got != "N/A" {
-		t.Fatalf("an unmeasured split reads %q, want N/A", got)
+	if got := netDeltaText(FlowRow{}); got != dash {
+		t.Fatalf("an unmeasured split reads %q, want %q", got, dash)
 	}
 }

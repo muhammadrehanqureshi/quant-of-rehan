@@ -99,6 +99,10 @@ type App struct {
 	quotes       *Quotes
 	prices       map[string]Quote
 	symbols      []string
+	// known is every ticker the relay or the live table has carried, kept
+	// across the 08:55 clear and across a restart (owner order 2026-11-30,
+	// build 196), so ORDER FLOW can list the scrips while the day is empty.
+	known        []string
 	lastMarketOK time.Time
 	rtt          time.Duration
 	relayErr     string
@@ -272,6 +276,9 @@ func NewApp(cfg Settings, cfgPath string, relay *Relay) *App {
 		scanCursor: 0,
 		priceEdit:  -1,
 	}
+	// Owner order 2026-11-30 (build 196): the names the last run saw come back
+	// with the window, so ORDER FLOW lists the scrips before the first frame.
+	a.known = loadUniverse(cfgPath)
 	a.flow = NewFlow(defaultFlowCfg(cfg.BigOrderQty))
 	// Owner order 2026-11-24 (later): the chips read CHANGE first, but the list
 	// still opens on TOTAL VOLUME, the order it has always opened in, and the
@@ -600,6 +607,7 @@ func (a *App) rebuildSymbols() {
 		}
 	}
 	a.symbols = sortedKeys(set)
+	a.noteUniverse(a.symbols)
 }
 
 func (a *App) matches() []string {
