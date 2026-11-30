@@ -490,6 +490,14 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		if !r.Fresh {
 			symCol = th.Soft
 		}
+		// Owner order 2026-11-30 (build 200): the scrip the UP and DOWN keys
+		// sit on carries its own number in the hot ink, exactly as the WATCH
+		// LIST shows the number of the scrip its pick is on, so the keys that
+		// scroll the page name the row they landed on.
+		numCol := th.Soft
+		if r.Symbol != "" && r.Symbol == a.ofMark {
+			numCol = th.Hot
+		}
 		bidAsk := func(p *float64) string {
 			if p == nil {
 				return dash
@@ -528,7 +536,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 			// the "#"'s cell, so every number lines up under the heading, and a
 			// full stop follows it. The dot of a three digit number takes the
 			// gutter, which is blank on every row, so the field never cuts it.
-			c.Text(ix+flowNumX, row, flowNumW+flowGutter, fmt.Sprintf("%d.", i+1), th.Soft, false)
+			c.Text(ix+flowNumX, row, flowNumW+flowGutter, fmt.Sprintf("%d.", i+1), numCol, false)
 			// A name longer than the heading borrows the two cells the field gave
 			// up, so an eight letter ticker is never cut. The price field is right
 			// aligned, so a short quote leaves those cells blank.
@@ -579,7 +587,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 				c.Text(ix+cw-len(warn), row, len(warn), warn, th.Warn, true)
 			}
 		} else {
-			c.Spans(ix, row, cw, []Span{{fmt.Sprintf("%3d. ", i+1), th.Soft, false}, {r.Symbol, symCol, true}})
+			c.Spans(ix, row, cw, []Span{{fmt.Sprintf("%3d. ", i+1), numCol, false}, {r.Symbol, symCol, true}})
 			vx := ix + 14
 			vx += a.flashText(c, vx, row, "PKR "+flowPriceNarrow(px), th.Text, true, pxKey)
 			vx += 2
