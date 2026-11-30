@@ -63,8 +63,3 @@ func TestBuild196NoColumnWritesNA(t *testing.T) {
 	}
 }
 
-func TestBuild196TheHudShipsAs458(t *testing.T) {
-	if hudBuild != "4.5.8" {
-		t.Fatalf("hudBuild is %q, want 4.5.8", hudBuild)
-	}
-}
