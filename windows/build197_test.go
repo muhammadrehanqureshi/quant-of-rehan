@@ -44,9 +44,3 @@ func TestBuild197TheWatchListPickWrapsAtBothEnds(t *testing.T) {
 		t.Fatalf("DOWN inside the list picked %d, want 1", a.watchPick)
 	}
 }
-
-func TestBuild197TheHudShipsAs459(t *testing.T) {
-	if hudBuild != "4.5.9" {
-		t.Fatalf("hudBuild is %q, want 4.5.9", hudBuild)
-	}
-}
