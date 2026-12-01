@@ -2501,9 +2501,14 @@ class VersionTest(unittest.TestCase):
         # Owner order 2026-11-30: the fields fill their rows so the typed line
         # holds the option rows' centre, the SECTORS rows sit centred, both
         # lists bold their numbering and the status pill names the market
-        # condition, so they ship as 4.6.0, versionCode 154.
-        self.assertIn('android:versionName="4.6.0"', manifest)
-        self.assertIn('android:versionCode="154"', manifest)
+        # condition, so they ship as 4.6.0, versionCode 154. Owner order
+        # 2026-11-30 (second pass): the box and its field are one 32dp cell so
+        # the typed scrip holds the PREMA and PRL centre, every numbered list
+        # bolds its number, the status tile prints the market's own sentence in
+        # green or red, and the ORB's outside ring is darker, so they ship as
+        # 4.6.1, versionCode 155.
+        self.assertIn('android:versionName="4.6.1"', manifest)
+        self.assertIn('android:versionCode="155"', manifest)
         # Owner order 2026-11-24: no part of either build's version reads above
         # ten, so 3.10.10 is followed by 4.0.0 and .11 never exists.
         shipped = manifest.split('android:versionName="', 1)[1].split('"', 1)[0]
@@ -2763,9 +2768,10 @@ class VersionTest(unittest.TestCase):
         # its price, its percentage and B, S and U beneath them. Owner order
         # 2026-11-29 shipped as 4.5.6, versionCode 150; its second pass that
         # day shipped as 4.5.7, versionCode 151, and its third pass ships as
-        # 4.5.8, versionCode 152.
-        self.assertIn('android:versionCode="154"', manifest)
-        self.assertIn('android:versionName="4.6.0"', manifest)
+        # 4.5.8, versionCode 152. Owner order 2026-11-30 shipped as 4.6.0,
+        # versionCode 154; its second pass ships as 4.6.1, versionCode 155.
+        self.assertIn('android:versionCode="155"', manifest)
+        self.assertIn('android:versionName="4.6.1"', manifest)
         self.assertNotIn('android:versionName="4.0.15"', manifest)
         self.assertNotIn('android:versionName="3.7.5"', manifest)
         self.assertNotIn('android:versionName="3.7.4"', manifest)
