@@ -240,28 +240,34 @@ func TestHomeHasOneBlankLineBeforeTheFeedNote(t *testing.T) {
 	for _, sz := range [][2]int{{158, 41}, {240, 70}} {
 		a := busyApp(t, sz[0], sz[1], 6)
 		rows := rowsOf(a)
-		b, n := -1, -1
+		n := -1
 		for i, r := range rows {
-			if strings.Contains(r, "BUYING NOW") {
-				b = i
-			}
 			if strings.Contains(r, "DATA FROM THE BROKER'S FEED") || strings.Contains(r, "Demo mode: every number here") {
 				n = i // the demo says its own sentence in the same place
 			}
 		}
-		if b < 0 || n < 0 {
-			t.Fatalf("%dx%d: BUYING NOW row %d, note row %d:\n%s", sz[0], sz[1], b, n, strings.Join(rows, "\n"))
+		if n < 0 {
+			t.Fatalf("%dx%d: no feed note:\n%s", sz[0], sz[1], strings.Join(rows, "\n"))
 		}
-		if n != b+2 {
-			t.Errorf("%dx%d: the note is %d rows below BUYING NOW, want 2 (one blank line between)", sz[0], sz[1], n-b)
-			continue
-		}
-		mid := rows[b+1]
-		if strings.TrimSpace(strings.Trim(strings.TrimSpace(mid), "│┃")) != "" {
-			// the left column is also on this row, so only look right of it
-			if i := strings.LastIndex(mid, "│ "); i >= 0 && strings.TrimSpace(mid[i:]) != "│" {
-				t.Errorf("%dx%d: the line between is not blank: %q", sz[0], sz[1], mid)
+		// The left column is also on these rows, so only its right hand side
+		// counts.
+		rightOf := func(row string) string {
+			if i := strings.LastIndex(row, "│ "); i >= 0 {
+				return strings.Trim(row[i:], "│ ")
 			}
+			return strings.Trim(row, "│ ")
+		}
+		if n < 1 || n+1 >= len(rows) {
+			t.Fatalf("%dx%d: the note row %d is not inside a tile:\n%s", sz[0], sz[1], n, strings.Join(rows, "\n"))
+		}
+		if strings.TrimSpace(rightOf(rows[n-1])) != "" {
+			t.Errorf("%dx%d: the note has no blank line above it: %q", sz[0], sz[1], rows[n-1])
+		}
+		// Owner order 2026-12-01 (build 205) withdraws the BUYING NOW line that
+		// used to stand under the leaders, so the note now closes the tile: a
+		// blank line over it, and nothing but the frame under it.
+		if rest := strings.Trim(rightOf(rows[n+1]), "┃│┗┛━─┏┓ "); rest != "" {
+			t.Errorf("%dx%d: the note is not the tile's last line: %q", sz[0], sz[1], rows[n+1])
 		}
 	}
 }

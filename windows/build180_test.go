@@ -105,33 +105,5 @@ func TestBuild180SyncedIsGreenAndBold(t *testing.T) {
 }
 
 // Owner order 2026-11-27: the values in front of BUYING NOW are as bold as the
-// names on that line.
-func TestBuild180BuyingNowValuesAreBold(t *testing.T) {
-	a := busyApp(t, 158, 41, 3)
-	c := a.render()
-	y, x := findCells(c, "BUYING NOW")
-	if y < 0 {
-		t.Fatalf("the KSE100 tile carries no BUYING NOW line:\n%s",
-			strings.Join(c.PlainRows(), "\n"))
-	}
-	// The names wear the hot ink and the values the buy ink, so the ink is
-	// what tells a value from the scrip's own digits.
-	bold, found := false, false
-	for i := x + len("BUYING NOW"); i < c.W; i++ {
-		cell := c.Cells[y*c.W+i]
-		if cell.FG != a.th.Good {
-			continue
-		}
-		found = true
-		if cell.Bold {
-			bold = true
-			break
-		}
-	}
-	if !found {
-		t.Fatalf("the BUYING NOW line carries no value")
-	}
-	if !bold {
-		t.Fatalf("the BUYING NOW values are not bold")
-	}
-}
+// names on that line. Owner order 2026-12-01 (build 205) withdraws that line
+// from the KSE100 tile, so build 205's test pins the row's absence instead.

@@ -277,6 +277,9 @@ func (a *App) drawPriceTile(c *Canvas, x, y, w, h int) {
 		// scroll, also make the numbering highlight when I scroll." The tile
 		// carries no mark any more: the cursor row keeps its lit plate, and its
 		// own number lights up with it, so a scroll reads on the numbering.
+		// Owner order 2026-12-01 (build 205): "just highlighting them is enough,
+		// don't need to bold the numbering", so the number keeps the lit ink and
+		// loses the bold.
 		numInk := th.Soft
 		if cur {
 			numInk = th.Hot
@@ -284,7 +287,7 @@ func (a *App) drawPriceTile(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-11-20 (latest): the slot number and the EMPTY word
 		// stand on the same cells as the BIG BUYING NOW tile's number and
 		// symbol, so the tiles stacked above each other read as one column.
-		c.Text(ix, ry, 4, fmt.Sprintf("%2d.", i+1), numInk, cur)
+		c.Text(ix, ry, 4, fmt.Sprintf("%2d.", i+1), numInk, false)
 		c.Set(ix+4, ry, ' ', th.Accent, bg, true)
 		if !p.Set() {
 			c.Text(ix+6, ry, max(1, iw-6), fit("EMPTY", max(1, iw-6)), th.Soft, false)

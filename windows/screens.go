@@ -856,7 +856,7 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	// with the W/L record on its last one. A window without the room draws the
 	// one card in two columns instead, eight rows tall.
 	sigH := 10
-	const marketFull = 14 // two rows of index, a spacer, three leaders, buying, a gap and the note
+	const marketFull = 13 // two rows of index, a spacer, three leaders, a gap and the note
 	if mh := y + h - (gy + sigH + gap); mh < marketFull && w >= 60 {
 		// A window without the room keeps the six rows it always had, and the
 		// one card in two columns, so the market tile never loses a leader.
@@ -1633,7 +1633,6 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 	if len(notes) > 2 {
 		notes = notes[:2]
 	}
-	board := a.buyingLeaders(3)
 	cols := bstLeaderCols(leaders)
 	// Owner report 2026-11-11: the bottom two leaders put PKR one cell left
 	// of the top one because the price was right aligned and a shorter price
@@ -1713,25 +1712,21 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 		symW = max(symW, runeLen(l.Symbol))
 	}
 
-	// The bottom of the tile, from the bottom up: the note, one blank line, and
-	// the BUYING NOW line. The blank line and the spacer under the index are
-	// dropped, in that order of loss, only when the window is too short to keep
-	// the three leaders and everything else.
+	// The bottom of the tile, from the bottom up: the note and one blank line.
+	// The blank line and the spacer under the index are dropped, in that order
+	// of loss, only when the window is too short to keep the three leaders and
+	// the note.
+	// Owner order 2026-12-01: the BUYING NOW line under the three leaders is
+	// withdrawn, so those two rows go with it.
 	bottom := len(notes)
-	if len(board) > 0 {
-		bottom++
-	}
 	gap := 0
-	if len(board) > 0 && len(notes) > 0 && end-row >= 2*nL+bottom+1 {
+	if len(notes) > 0 && end-row >= 2*nL+bottom+1 {
 		gap = 1
 	}
 	if end-row >= 2*nL+bottom+gap+1 {
 		row++ // spacer under the index
 	}
-	limit := end - len(notes) - gap // the leaders and the buying line stay above this
-	if len(board) > 0 {
-		limit--
-	}
+	limit := end - len(notes) - gap // the leaders stay above this
 	// Owner order 2026-11-20: one layout on every width. The name and its bar on
 	// the first row, the volumes and the whole quote group on the second, so a
 	// leader is two rows tall and nothing wraps to a third.
@@ -1802,16 +1797,6 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 		if left := len(leaders) - i - 1; limit-row-need*left > left {
 			row++
 		}
-	}
-	// One line of who is being bought hardest right now, when anyone is.
-	if len(board) > 0 && limit < end-len(notes) {
-		sp := []Span{{"BUYING NOW  ", th.Soft, false}}
-		for _, b := range board {
-			// Owner order 2026-11-27: the scrip's value is as bold as its name on
-			// this line, so the three names and their money read as one group.
-			sp = append(sp, Span{b.Symbol + " ", th.Hot, true}, Span{compactNum(b.BuyValue) + "   ", th.Good, true})
-		}
-		c.Spans(ix, limit, iw, sp)
 	}
 	for i, ln := range notes {
 		c.Text(ix, end-len(notes)+i, iw, ln, mix(th.Panel, th.Soft, 0.8), false)

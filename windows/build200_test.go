@@ -99,7 +99,7 @@ func TestBuild200TheOrderFlowMarkIsDrawnHot(t *testing.T) {
 }
 
 func TestBuild200TheHudShipsAs461(t *testing.T) {
-	if hudBuild != "4.6.5" {
-		t.Fatalf("hudBuild is %q, want 4.6.5", hudBuild)
+	if hudBuild != "4.6.6" {
+		t.Fatalf("hudBuild is %q, want 4.6.6", hudBuild)
 	}
 }

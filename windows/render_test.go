@@ -85,7 +85,7 @@ func TestScreensShowTheAppsText(t *testing.T) {
 		"QUANT CORE", "TELEMETRY", "DEMO DATA", "FRI 30 OCT 2026 11:42:18 UTC+5",
 		"1 HOME", "2 ALERTS", "3 ORDER FLOW", "4 SCANNER", "5 WATCH LIST", "6 SETTINGS",
 		"SYMBOL", "ENTRY TIME", "ENTRY PRICE", "TAKE PROFIT", "STOP LOSS",
-		"W/L & W/L RATE", "3/1 & 75%", "BUYING NOW",
+		"W/L & W/L RATE", "3/1 & 75%",
 	} {
 		if !strings.Contains(home, want) {
 			t.Errorf("home is missing %q", want)

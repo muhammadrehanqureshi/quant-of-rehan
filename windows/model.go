@@ -416,7 +416,13 @@ const appVersion = "4.0.21"
 // opens on the SCANNER page, the blue diamond leaves the PRICE ALERTS slots,
 // and the scrolled row's number highlights on PRICE ALERTS, SECTORS and
 // CUSTOM SCRIPS OF VOLUME.
-const hudBuild = "4.6.5"
+//
+// Build 205 is 4.6.6, the owner's order of 2026-12-01: the numbering on PRICE
+// ALERTS, SECTORS and CUSTOM SCRIPS OF VOLUME keeps its highlight and loses the
+// bold, the KSE100 tile no longer writes a BUYING NOW line under its three
+// leaders, and the ALERTS LOG pulls PKR, its values and the percentage up
+// against the at that leads into them, with one space between.
+const hudBuild = "4.6.6"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no
