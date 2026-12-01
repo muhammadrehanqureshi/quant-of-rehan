@@ -1,10 +1,8 @@
 """The causal level plus slope Kalman, kept for the research scripts only.
 
-Owner order 2026-11-25 (Karachi) put the Kalman Trend back into the day
-trading law: the running strategy is the Kalman Trend with the 5, 15 and 30
-minute VWAP lines and the z-score of the price minus VWAP spread
-(src/signals/kalman_zscore_vwap.py), and every live entry reads the frame
-states this filter produces.
+Owner order 2026-12-01 (Karachi) removed the Kalman and z-score spread law
+from the live path: the running strategy is the VWAP Reclaim and -1 sigma Band
+Bounce (src/signals/vwap_sd_bounce.py), which reads no Kalman state at all.
 
 What remains here is the filter itself. ``scripts/kalman_grid_fit.py`` and
 ``scripts/backtest_eleven_intraday.py`` still replay it as historical

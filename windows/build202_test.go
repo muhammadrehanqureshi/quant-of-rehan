@@ -111,9 +111,9 @@ func TestBuild202TheNotificationBodyFollowsItsOwnFrame(t *testing.T) {
 	}
 }
 
-// The HUD ships as 4.6.3.
+// The HUD ships as 4.6.4.
 func TestBuild202TheHudShipsAs463(t *testing.T) {
-	if hudBuild != "4.6.3" {
-		t.Fatalf("hudBuild is %q, want 4.6.3", hudBuild)
+	if hudBuild != "4.6.4" {
+		t.Fatalf("hudBuild is %q, want 4.6.4", hudBuild)
 	}
 }

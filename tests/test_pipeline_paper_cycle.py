@@ -50,9 +50,7 @@ sys.path.insert(0, str(ROOT))
 from src import config  # noqa: E402
 from src.data.sessions import KARACHI, open_time  # noqa: E402
 from src.research import session_history  # noqa: E402
-from src.signals import kalman_trend  # noqa: E402
 from src.signals import momentum_scanner as scanner  # noqa: E402
-from src.signals import mtf_vwap  # noqa: E402
 from src.signals import trade_state  # noqa: E402
 from src.signals.trade_state import State  # noqa: E402
 from scripts import intraday_pipeline as pipeline  # noqa: E402
@@ -194,7 +192,7 @@ class RelayRecorder:
         return None
 
 
-from kalman_fixture import setup_values
+from law_fixture import setup_values
 
 
 def build_capture(path: Path, symbols: list[str], minutes: int = 150) -> Path:
@@ -294,27 +292,12 @@ class PipelineCycleTest(unittest.TestCase):
         clock_patcher.start()
         self.addCleanup(clock_patcher.stop)
 
-        # The trend legs are not what this test measures: it drives the whole
-        # paper cycle. They are pinned up here, while the VWAP, the z score,
-        # the owner's plan and every data gate run for real on the synthetic
-        # capture.
-        trend_patcher = patch.object(kalman_trend, "filter_series",
-                                     lambda closes, q, r, threshold: [
-                                         {"level": 0.0, "slope": 1e-4,
-                                          "state": 1,
-                                          "flip_up": index == 0}
-                                         for index in range(len(closes))])
-        trend_patcher.start()
-        self.addCleanup(trend_patcher.stop)
-        frame_patcher = patch.object(mtf_vwap, "kalman_state", lambda bars: 1)
-        frame_patcher.start()
-        self.addCleanup(frame_patcher.stop)
         # A paper-cycle test measures the cycle, not the tape, so the law's own
-        # evaluation is stubbed while its gates keep their own tests
-        # (tests/test_kalman_zscore_vwap.py).
-        from tests.kalman_fixture import entry_view_stub
+        # evaluation is stubbed while its rules keep their own tests
+        # (tests/test_vwap_sd_bounce.py).
+        from tests.law_fixture import entry_view_stub
 
-        entry_patcher = patch("src.signals.kalman_zscore_vwap.entry_view",
+        entry_patcher = patch("src.signals.vwap_sd_bounce.entry_view",
                               entry_view_stub)
         entry_patcher.start()
         self.addCleanup(entry_patcher.stop)

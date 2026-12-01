@@ -12,11 +12,15 @@ from src import config
 from src.signals.intraday_engine import CANDIDATE_RULES, TP_PCT, SL_PCT, RULE_VERSION
 
 # The cost schedule is defined once, in src/config.py, and read from there so
-# the frozen gate and the live paper cycle can never drift apart. Values are
-# identical to the schedule the candidate library was frozen against.
+# the frozen gate and the live paper cycle can never drift apart. Owner order
+# 2026-12-01: the friction is 0.35% round trip and it already covers PSX
+# commissions, taxes and levies, so a label charges it once and nothing else.
+# The older side-by-side bps schedule is kept only for the frozen cohorts that
+# were labelled against it.
 COST_SIDE_BPS = config.COST_SIDE_BPS
 SLIPPAGE_SIDE_BPS = config.SLIPPAGE_SIDE_BPS
 CGT_RATE = config.CGT_RATE
+ROUND_TRIP_COST_PCT = config.ROUND_TRIP_COST_PCT
 DISCOVERY_SESSIONS = 60
 VALIDATION_SESSIONS = 60
 OOS_SESSIONS = 60
@@ -50,10 +54,8 @@ MAX_MONITOR_LOSING_STREAK = 8
 #: interval. Adding it makes the family-wise correction STRICTER (the alpha
 #: is divided across the registered rules), never weaker.
 LIVE_RULE = config.SCANNER_VERSION
-# Owner order 2026-11-25: the one running law is the Kalman Trend with the
-# 5, 15 and 30 minute VWAP frames and the z-score of the price minus VWAP
-# spread (`kalman_vwap_zscore_sa_v2`). Owner order 2026-11-26 removed the
-# entry's low side of the day's range from that law.
+# Owner order 2026-12-01: the one running law is the VWAP Reclaim and -1 sigma
+# Band Bounce (`vwap_sd_bounce_v1`), long only, on 5 minute bars.
 # Every previous strategy is removed, so only the live rule is registered
 # beside the frozen historical cohorts, and a row is always scored under the
 # scanner version that produced it.
@@ -108,10 +110,8 @@ def label_candidate(candidate: dict[str, Any], bars: list[dict]) -> dict[str, An
         bars_held = len(later)
 
     gross = exit_price / entry - 1.0
-    cost = 2.0 * (COST_SIDE_BPS + SLIPPAGE_SIDE_BPS) / 10000.0
-    net = gross - cost
-    if net > 0:
-        net *= 1.0 - CGT_RATE
+    round_trip_cost_pct = round(config.round_trip_cost() * 100.0, 4)
+    net = gross - config.round_trip_cost()
     minutes = int((exit_time - decision).total_seconds() / 60)
     return {
         "label": label,
@@ -123,8 +123,7 @@ def label_candidate(candidate: dict[str, Any], bars: list[dict]) -> dict[str, An
         "net_return": net,
         "bars_held": bars_held,
         "minutes_held": minutes,
-        "slippage_bps_per_side": SLIPPAGE_SIDE_BPS,
-        "cost_side_bps": COST_SIDE_BPS,
+        "round_trip_cost_pct": round_trip_cost_pct,
     }
 
 
@@ -446,9 +445,7 @@ def evaluate_gate(daily_rows: list[dict]) -> dict:
                 "monitor_min_trades": MIN_MONITOR_TRADES,
                 "monitor_max_drawdown": MAX_MONITOR_DRAWDOWN,
                 "monitor_max_losing_streak": MAX_MONITOR_LOSING_STREAK,
-                "fees_bps_per_side": COST_SIDE_BPS,
-                "slippage_bps_per_side": SLIPPAGE_SIDE_BPS,
-                "cgt_rate": CGT_RATE,
+                "round_trip_cost_pct": ROUND_TRIP_COST_PCT,
                 "target_pct": TP_PCT,
                 "stop_pct": SL_PCT,
             },

@@ -1,23 +1,20 @@
 """The authoritative intraday scanner: one strategy, the one the owner named.
 
-Owner order 2026-11-25 (Karachi): the day trading strategy is the Kalman Trend
-with the VWAP on the 5, 15 and 30 minute charts and the z-score of the price
-minus VWAP spread (src/signals/kalman_zscore_vwap.py). The opening range law
-that ran before it is removed, not disabled. The capture validation and the
-public SessionData/ScanResult contracts stay stable for all runners. The
-scanner builds its single entry through that law: the 5 minute spread must sit
-at least ZSCORE_Z_MIN standard deviations below its own trailing mean while the
-5, 15 and 30 minute Kalman states are up, and the 15 and 30 minute closes must
-hold above their own VWAP. Owner order 2026-11-26 removed the low side of the
-day's range from the entry: it is measured for the card and no longer refuses a
-call.
+Owner order 2026-12-01 (Karachi, build 203): the day trading strategy is the
+VWAP Reclaim and -1 sigma Band Bounce (src/signals/vwap_sd_bounce.py), long
+only, on completed 5 minute bars of Shariah-compliant KMIALL names. The Kalman
+and z-score spread law that ran before it is removed, not disabled. The
+capture validation and the public SessionData/ScanResult contracts stay stable
+for all runners. The scanner builds its single entry through that law: either
+the VWAP reclaim (above the previous close, a dip under a rising session VWAP,
+now closing back above it, RVOL at least 1.5) or the -1 sigma bounce (opened
+and held above the previous close, a touch of the lower band without closing
+below -1.5 sigma, now closing back above -1 sigma, RVOL at least 1.3).
 
 Every call carries a score out of 100 and the day carries at most three
-(config.MAX_TRADES_PER_DAY). Owner order 2026-11-19 still stands: the pick
-may not already be more than 2% up on the day, measured from the venue's
-previous close, and its measured buyers must be at least twice its measured
-sellers. The session carries both facts so both gates read measured values,
-never guesses.
+(config.MAX_TRADES_PER_DAY). The older day-gain and buy/sell gates are gone
+with the law they belonged to: the upper circuit filter is what refuses a name
+that has run too far, and the measured flow still travels on the card.
 The old RSI diagnostic remains solely for reproducing the HCAR postmortem.
 Asia/Karachi, UTC+5. Signal-only, no broker orders and no assured returns.
 """
@@ -34,7 +31,7 @@ from statistics import median
 from src import config
 from src.data import tape_bars
 from src.data.sessions import KARACHI, is_trading_day, open_time
-from src.signals import kalman_zscore_vwap
+from src.signals import vwap_sd_bounce
 
 DATA_BLOCKED = "DATA_BLOCKED"
 NO_TRADE = "NO_TRADE"
@@ -187,7 +184,7 @@ class ScanResult:
     ranked: list[dict] = field(default_factory=list)
     coverage_text: str = ""
     # Why no candidate: the per-gate rejection counts summed across the whole
-    # universe during this scan (src/signals/kalman_zscore_vwap.py fills it).
+    # universe during this scan (src/signals/vwap_sd_bounce.py fills it).
     # A NO
     # TRADE can
     # now name the gates that ran and how many symbols each one rejected,
@@ -674,35 +671,26 @@ def _wilder_rsi(closes: list[float], period: int = 14) -> float | None:
 
 
 def score_symbol(symbol: str, rows: list[MinuteBar], session: SessionData,
-                 tally: dict | None = None,
-                 frames: bool = False) -> dict | None:
-    """Score one symbol under the Kalman trend and z-score spread law.
-
-    `frames` says whether this deployment reads the 5 minute, 15 minute and
-    30 minute VWAP frames (src/signals/mtf_vwap.py). The one running law
-    cannot be evaluated without them, so False means no entry at all and the
-    reason is named; the live pipeline passes the deployment flag from
-    src/config.py.
-    """
-    return kalman_zscore_vwap.candidate(symbol, rows, session, tally,
-                                        frames=frames)
+                 tally: dict | None = None) -> dict | None:
+    """Score one symbol under the VWAP reclaim and -1 sigma bounce law."""
+    return vwap_sd_bounce.candidate(symbol, rows, session, tally)
 
 
 def _signal_extension(row: dict) -> float:
-    """The dislocation in sigmas a ranked row was built from, for ties."""
-    view = ((row.get("setup") or {}).get("zscore") or {})
+    """The relative volume a ranked row was built on, for ties."""
+    view = ((row.get("setup") or {}).get("vwap_sd") or {})
     try:
-        return abs(float(view.get("z") or 0.0))
+        return float(view.get("rvol") or 0.0)
     except (TypeError, ValueError):
         return 0.0
 
 
 def _rank_key(row: dict) -> tuple:
-    """Highest score first; a score tie goes to the deeper dislocation.
+    """Highest score first; a score tie goes to the heavier tape.
 
     The score is rounded for display, so two different setups can print the
     same number. Alphabetical order is never allowed to decide which of those
-    two names is called: the entry that sits further below its own VWAP does.
+    two names is called: the entry whose RVOL is stronger does.
     """
     return (-float(row.get("score") or 0.0), -_signal_extension(row),
             str(row.get("symbol") or ""))
@@ -710,8 +698,7 @@ def _rank_key(row: dict) -> tuple:
 
 def rank_candidates(session: SessionData,
                     ai_prior: dict[str, float] | None = None,
-                    tally: dict | None = None,
-                    frames: bool = False) -> list[dict]:
+                    tally: dict | None = None) -> list[dict]:
     """Rank every scanned KMIALL name, highest score first.
 
     When `tally` is a dict, it is filled with every gate rejection the whole
@@ -720,23 +707,22 @@ def rank_candidates(session: SessionData,
     """
     ranked = [row for symbol in sorted(session.bars)
               if (row := score_symbol(symbol, session.bars[symbol], session,
-                                      tally, frames=frames)) is not None]
+                                      tally)) is not None]
     return sorted(ranked, key=_rank_key)
 
 
 def select_one(session: SessionData, quality: QualityReport,
                ai_prior: dict[str, float] | None = None,
                ai_status: dict | None = None,
-               frames: bool = False,
                exclude: set[str] | None = None) -> ScanResult:
     """At most one fully confirmed long, never a momentum/RSI fallback."""
     coverage = f"{quality.symbols_with_bars}/{quality.symbols_expected} ({quality.coverage:.1%})"
     if quality.status == DATA_BLOCKED:
         return ScanResult(DATA_BLOCKED, quality.reason, quality, {}, coverage_text=coverage)
     context = market_context(session)
-    context["ai"] = {"active": False, "reason": "the z-score spread law does not use the daily momentum prior"}
+    context["ai"] = {"active": False, "reason": "the VWAP reclaim and -1sd bounce law does not use the daily momentum prior"}
     tally: dict = {}
-    ranked = rank_candidates(session, tally=tally, frames=frames)
+    ranked = rank_candidates(session, tally=tally)
     # Owner order 2026-11-21: three calls a day means three names, never the
     # same name twice, so a name already called today is not the call again.
     called = set(exclude or ())
@@ -766,7 +752,7 @@ def select_one(session: SessionData, quality: QualityReport,
         # This stays a NO TRADE under every owner order: there is no setup
         # to carry, and naming a symbol with none would be a fabricated
         # signal (SO-3), not a watch. The strict law is untouched.
-        reason = "no symbol passed the opening range entry gates"
+        reason = "no symbol passed the VWAP reclaim and -1sd bounce gates"
         if tally.get("already_called_today"):
             reason = ("every name that passed the entry gates was already "
                       "called today, and a name is called once a day")
@@ -793,7 +779,7 @@ def select_one(session: SessionData, quality: QualityReport,
             gate_tally=dict(tally))
     # rank_candidates orders the whole scanned KMIALL universe, so the first
     # row above the floor is the highest score and its tie-break is the
-    # stronger spread.
+    # stronger relative volume.
     best = qualified[0]
     return ScanResult(
         TRADE,
@@ -821,14 +807,18 @@ def signal_message(candidate: dict, market: dict, entry: float,
     setup = candidate.get("setup") or {}
     stop = candidate["stop_loss"]
     strategy = candidate.get("strategy") or config.SCANNER_VERSION
-    view = setup.get("zscore") or {}
-    if view.get("z") is not None:
-        reason = (f"the 5m price sits {abs(float(view['z'])):.2f} sigma below "
-                  f"its own VWAP mean, with the 5m, 15m and 30m Kalman states "
-                  f"up and the 15m and 30m closes above their VWAP")
+    view = setup.get("vwap_sd") or {}
+    if view.get("vwap") is not None:
+        leg = ("VWAP reclaim" if view.get("setup") == "A"
+               else "-1sd band bounce")
+        reason = (f"{leg}: the 5m close is back above the session VWAP "
+                  f"{float(view['vwap']):.4f} (bands {float(view.get('lower_1') or 0.0):.4f} "
+                  f"and {float(view.get('lower_1_5') or 0.0):.4f}) with RVOL "
+                  f"{float(view.get('rvol') or 0.0):.2f}x against a "
+                  f"{float(view.get('rvol_floor') or 0.0):.1f}x floor")
     else:
-        reason = ("the 5m spread is stretched below its mean with the 5m, "
-                  "15m and 30m Kalman states up")
+        reason = ("the setup the VWAP reclaim and -1sd bounce law requires "
+                  "is not readable on this session's bars")
     lines = [
         "QUANT LONG SIGNAL - PAPER REFERENCE",
         "",
@@ -917,7 +907,7 @@ def call_watch_message(result, quality, market: dict, as_of) -> str:
         "",
         "This is one WATCH call, not a paper entry: the market veto stands,",
         "no position opens, and the day's one confirmed paper trade slot",
-        "stays free. The opening range entry laws are untouched.",
+        "stays free. The VWAP reclaim and -1sd bounce law is untouched.",
     ]
     return "\n".join(lines)
 
@@ -933,9 +923,10 @@ def no_trade_message(quality: QualityReport, market: dict,
              f"Market context: {market.get('reason', 'unavailable')}\n"
              # Owner order 2026-11-23: the card names the law that actually
              # refused it, never a withdrawn strategy.
-             "Reason: no opening range entry: the range was not formed, the "
-             "latest close was not above its high inside the chase cap, or "
-             "one of the 5m/15m/30m closes was not above its own VWAP.\n"
+             "Reason: no VWAP reclaim or -1sd bounce: the name was inside a "
+             "no-trade window, its RVOL stayed under the floor, no dip or "
+             "band touch was in reach, or the previous close was missing. "
+             "The per-gate counts below name the one that refused it.\n"
              f"Source: {quality.source}")
     if gate_tally:
         lines += "\nWhy nothing passed, measured per gate:\n"
@@ -980,6 +971,32 @@ def scan_blocked_message(quality: QualityReport) -> str:
                      "broken.")
         return "\n".join(lines)
     lines.append("No trade issued. This is a DATA failure, not a market decision.")
+    return "\n".join(lines)
+
+
+def before_close_exit_message(symbol: str, entry: float, exit_price: float,
+                              closed_at: datetime,
+                              return_pct: float | None = None) -> str:
+    """Owner order 2026-12-01: the law's own exit 10 minutes before the bell.
+
+    Never worded as a target or a stop: neither happened, and the W/L is the
+    close the law banked at its own clock.
+    """
+    lines = [
+        "CLOSED BEFORE THE CLOSE",
+        "",
+        f"Symbol: {symbol}",
+        f"Entry: {entry:.4f}",
+        f"Exit reference: {exit_price:.4f}",
+    ]
+    if return_pct is not None:
+        lines.append(f"Gross return: {return_pct * 100:+.2f}%")
+    lines += [
+        f"Time: {closed_at:%H:%M} PKT",
+        "",
+        "The law closes every position 10 minutes before the bell. Paper",
+        "position closed; the call stays spent and the quant stays online.",
+    ]
     return "\n".join(lines)
 
 

@@ -81,7 +81,7 @@ def _universe() -> list[str]:
     return [row["symbol"].strip().upper() for row in universe]
 
 
-from kalman_fixture import setup_values
+from law_fixture import setup_values
 
 
 class GrowingTape:
@@ -153,22 +153,6 @@ class ScheduledScanTest(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(self._dir.cleanup)
         root = Path(self._dir.name)
         self.tape = GrowingTape(root / "tape.ndjson", _universe())
-
-        # The trend filter is not what this test measures: it drives the
-        # scheduler, the bar source and the real pipeline. The one running
-        # law's trend legs are therefore pinned up here, while its VWAP, its
-        # z score and every data gate still run for real on the growing tape.
-        trend_patcher = patch.object(kalman_trend, "filter_series",
-                                     lambda closes, q, r, threshold: [
-                                         {"level": 0.0, "slope": 1e-4,
-                                          "state": 1,
-                                          "flip_up": index == 0}
-                                         for index in range(len(closes))])
-        trend_patcher.start()
-        self.addCleanup(trend_patcher.stop)
-        frame_patcher = patch.object(mtf_vwap, "kalman_state", lambda bars: 1)
-        frame_patcher.start()
-        self.addCleanup(frame_patcher.stop)
 
         # The pipeline writes the observation, the session lock and the gate
         # into trade_state.ROOT, so redirecting it there keeps the owner's real
@@ -259,9 +243,9 @@ class ScheduledScanTest(unittest.IsolatedAsyncioTestCase):
         self.clock.now = self.clock_start
         # The law's market gates have their own tests; this one runs the
         # schedule and the real pipeline, so the law's evaluation is stubbed.
-        from tests.kalman_fixture import entry_view_stub
+        from tests.law_fixture import entry_view_stub
 
-        with patch("src.signals.kalman_zscore_vwap.entry_view",
+        with patch("src.signals.vwap_sd_bounce.entry_view",
                    entry_view_stub):
             report, fires = await self.run_schedule(
                 stop_after=OPEN_AT + timedelta(minutes=145))

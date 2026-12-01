@@ -60,9 +60,11 @@ MIN15 = timedelta(minutes=15)
 MIN60 = timedelta(minutes=60)
 
 TARGET = config.TARGET_PCT
-STOP = config.KALMAN_STOP_PCT
+STOP = config.VWAP_SD_STOP_PCT
 ROUND_TRIP_COST = config.round_trip_cost()
-CGT_RATE = config.CGT_RATE
+# Owner order 2026-12-01: the 0.35% round trip already holds PSX commissions,
+# taxes and levies, so the forensic label charges no separate CGT on top of it.
+CGT_RATE = 0.0
 REQUIRED_COMPLETE_SESSIONS = 60
 PREFERRED_COMPLETE_SESSIONS = 100
 

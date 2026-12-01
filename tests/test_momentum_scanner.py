@@ -29,10 +29,8 @@ sys.path.insert(0, str(ROOT))
 
 from src import config  # noqa: E402
 from src.data.sessions import KARACHI, open_time  # noqa: E402
-from src.signals import kalman_trend  # noqa: E402
 from src.signals import momentum_scanner as scanner  # noqa: E402
-from src.signals import mtf_vwap  # noqa: E402
-from src.signals import kalman_zscore_vwap  # noqa: E402
+from src.signals import vwap_sd_bounce  # noqa: E402
 
 
 WEDNESDAY = date(2026, 10, 7)      # Mon-Thu session: 09:32 to 15:30 PKT
@@ -68,10 +66,10 @@ def minute_rows(count: int, start_price: float = 100.0, step: float = 0.0,
 def session_of(bars: dict[str, list[scanner.MinuteBar]], minutes: int,
                volume_available: bool = True) -> scanner.SessionData:
     as_of = SESSION_OPEN + timedelta(minutes=minutes)
-    # Owner order 2026-11-19: the candidate path gates on the day's move and on
-    # a measured buy/sell split. The fixture anchors the venue's previous close
-    # at each symbol's latest close (a 0% day) and measures twice the buyers,
-    # so a refusal a test asserts is the law's own and nothing else.
+    # Owner order 2026-12-01: the candidate path measures the day's move and
+    # the upper circuit from the venue's previous close, so the fixture anchors
+    # it at each symbol's latest close (a 0% day, nowhere near the lock). A
+    # refusal a test asserts is then the law's own and nothing else.
     last = {symbol: rows[-1].close for symbol, rows in bars.items() if rows}
     return scanner.SessionData(
         day=WEDNESDAY, as_of=as_of, bars=bars, volume_available=volume_available,
@@ -371,10 +369,10 @@ class TestHighestScoreSelection(unittest.TestCase):
     """The delivered call is the highest score in the scanned KMIALL set."""
 
     @staticmethod
-    def row(symbol: str, score: float, extension: float) -> dict:
+    def row(symbol: str, score: float, rvol: float) -> dict:
         return {
             "symbol": symbol, "score": score, "strategy": "test",
-            "setup": {"zscore": {"z": extension}},
+            "setup": {"vwap_sd": {"rvol": rvol}},
             "price": {"last": 100.0}, "stop_loss": 99.0, "target": 102.0,
             "net_reward_risk": 1.5,
         }
@@ -386,32 +384,32 @@ class TestHighestScoreSelection(unittest.TestCase):
         quality = scanner.assess_quality(session, symbols)
         self.assertEqual(quality.status, "OK", quality.reason)
         rows = {
-            "LIQ000": self.row("LIQ000", 70.0, -1.1),
-            "LIQ001": self.row("LIQ001", 90.0, -1.4),
+            "LIQ000": self.row("LIQ000", 70.0, 1.5),
+            "LIQ001": self.row("LIQ001", 90.0, 2.4),
         }
 
         with patch.object(scanner, "score_symbol",
                           side_effect=lambda symbol, *a, **k: rows.get(symbol)), \
                 patch.object(scanner, "market_context",
                              return_value={"median_return": 0.01}):
-            result = scanner.select_one(session, quality, frames=True)
+            result = scanner.select_one(session, quality)
 
         self.assertEqual(result.status, scanner.TRADE)
         self.assertEqual(result.candidate["symbol"], "LIQ001")
         self.assertEqual(result.ranked[0]["symbol"], "LIQ001")
 
-    def test_a_score_tie_goes_to_the_clearer_breakout_not_the_alphabet(self):
+    def test_a_score_tie_goes_to_the_heavier_tape_not_the_alphabet(self):
         bars = {"AAA": minute_rows(40, step=0.01),
                 "ZZZ": minute_rows(40, step=0.01)}
         session = session_of(bars, 39)
         rows = {
-            "AAA": self.row("AAA", 92.5, 0.4),
-            "ZZZ": self.row("ZZZ", 92.5, 1.6),
+            "AAA": self.row("AAA", 92.5, 1.4),
+            "ZZZ": self.row("ZZZ", 92.5, 2.6),
         }
 
         with patch.object(scanner, "score_symbol",
                           side_effect=lambda symbol, *a, **k: rows.get(symbol)):
-            ranked = scanner.rank_candidates(session, frames=True)
+            ranked = scanner.rank_candidates(session)
 
         self.assertEqual([row["symbol"] for row in ranked], ["ZZZ", "AAA"])
 
@@ -421,19 +419,19 @@ class TestHighestScoreSelection(unittest.TestCase):
         bars = {symbol: minute_rows(40, step=0.01) for symbol in symbols}
         session = session_of(bars, 39)
         quality = scanner.assess_quality(session, symbols)
-        at_floor = {"LIQ001": self.row("LIQ001", config.MIN_CALL_SCORE, -2.6)}
-        above = {"LIQ001": self.row("LIQ001", config.MIN_CALL_SCORE + 0.5, -2.6)}
+        at_floor = {"LIQ001": self.row("LIQ001", config.MIN_CALL_SCORE, 1.9)}
+        above = {"LIQ001": self.row("LIQ001", config.MIN_CALL_SCORE + 0.5, 1.9)}
 
         with patch.object(scanner, "score_symbol",
                           side_effect=lambda symbol, *a, **k: at_floor.get(symbol)), \
                 patch.object(scanner, "market_context",
                              return_value={"median_return": 0.01}):
-            refused = scanner.select_one(session, quality, frames=True)
+            refused = scanner.select_one(session, quality)
         with patch.object(scanner, "score_symbol",
                           side_effect=lambda symbol, *a, **k: above.get(symbol)), \
                 patch.object(scanner, "market_context",
                              return_value={"median_return": 0.01}):
-            called = scanner.select_one(session, quality, frames=True)
+            called = scanner.select_one(session, quality)
 
         self.assertEqual(refused.status, scanner.NO_TRADE)
         self.assertIn("scored above", refused.reason)
@@ -447,14 +445,13 @@ class TestHighestScoreSelection(unittest.TestCase):
         bars = {symbol: minute_rows(40, step=0.01) for symbol in symbols}
         session = session_of(bars, 39)
         quality = scanner.assess_quality(session, symbols)
-        rows = {"LIQ001": self.row("LIQ001", 93.0, -2.6)}
+        rows = {"LIQ001": self.row("LIQ001", 93.0, 2.2)}
 
         with patch.object(scanner, "score_symbol",
                           side_effect=lambda symbol, *a, **k: rows.get(symbol)), \
                 patch.object(scanner, "market_context",
                              return_value={"median_return": 0.01}):
-            again = scanner.select_one(session, quality, frames=True,
-                                       exclude={"LIQ001"})
+            again = scanner.select_one(session, quality, exclude={"LIQ001"})
 
         self.assertEqual(again.status, scanner.NO_TRADE)
         self.assertIn("already called today", again.reason)
@@ -483,35 +480,26 @@ class TestOwnerOrderedCallWatch(unittest.TestCase):
         scanner.market_context = self._market_context
 
     def test_veto_over_a_ranked_setup_delivers_a_watch(self):
-        from tests.kalman_fixture import setup_rows
+        from tests.law_fixture import setup_rows
         bars = {"OGDC": setup_rows(scanner, SESSION_OPEN)}
-        # The z-score law needs a cross section of completed frames, so the
-        # scan carries the quiet
-        # tail beside the one name the fixture moves.
+        # The law needs a cross section of captured names, so the scan carries
+        # the quiet tail beside the one name the fixture moves.
         for index in range(70):
             bars[f"QUIET{index:02d}"] = minute_rows(150)
-        # 130 minutes in, the fixture's 5m spread is stretched below its mean
-        # with all three frames up.
+        # 130 minutes in, the fixture has cleared the 21 bars the law needs.
         session = session_of(bars, 130)
         quality = scanner.assess_quality(session, list(bars))
         assert quality.status != scanner.DATA_BLOCKED, quality.reason
         scanner.market_context = lambda s: {
             "median_return": -0.05, "info_score": 1.0}
 
-        from tests.kalman_fixture import entry_view_stub
+        from tests.law_fixture import entry_view_stub
 
-        with patch.object(kalman_trend, "filter_series",
-                          lambda closes, q, r, threshold: [
-                              {"level": 0.0, "slope": 1e-4, "state": 1,
-                               "flip_up": index == 0}
-                              for index in range(len(closes))]), \
-                patch.object(mtf_vwap, "kalman_state", lambda bars: 1), \
-                patch("src.signals.kalman_zscore_vwap.entry_view",
-                      entry_view_stub):
+        with patch("src.signals.vwap_sd_bounce.entry_view", entry_view_stub):
             config.OWNER_ORDERED_CALLS = True
-            watch = scanner.select_one(session, quality, frames=True)
+            watch = scanner.select_one(session, quality)
             config.OWNER_ORDERED_CALLS = False
-            plain = scanner.select_one(session, quality, frames=True)
+            plain = scanner.select_one(session, quality)
 
         self.assertEqual(watch.status, scanner.CALL_WATCH)
         self.assertTrue(watch.ranked)
@@ -561,74 +549,49 @@ class TestOwnerOrderedCallWatch(unittest.TestCase):
         self.assertNotIn("FABL", text)
 
 
-class TestOwnerDayAndFlowGates(unittest.TestCase):
-    """Owner order 2026-11-19 (Karachi): under 2% on the day, buyers 2:1.
+class TestUpperLockAndPdcGates(unittest.TestCase):
+    """Owner order 2026-12-01: the upper circuit and the venue's close.
 
-    The pick may not already be more than 2% up on the day, measured from the
-    venue's own previous close, and its measured buyers must be at least twice
-    its measured sellers. Both gates read the facts the tape pass measured, so
-    a source that cannot answer either question refuses rather than guessing.
+    The new law replaced the day-gain ceiling and the buyer/seller ratio with
+    the upper lock: a long is taken only when the +2% target has room to the
+    day's circuit. The lock, the PDC floor every setup measures against and the
+    day's own move all need the previous close, so a session that cannot
+    measure it refuses and says so rather than guessing.
     """
 
-    def session(self, rows, *, previous_close=None, buy=200_000,
-                sell=100_000):
+    def session(self, rows, *, previous_close=None):
         session = session_of({"OGDC": rows}, len(rows))
         session.previous_close = previous_close or {}
-        session.buy_volume = {} if buy is None else {"OGDC": buy}
-        session.sell_volume = {} if sell is None else {"OGDC": sell}
         return session
 
     def tally_for(self, session, rows):
         tally: dict = {}
-        kalman_zscore_vwap.candidate("OGDC", rows, session, tally,
-                                    frames=True)
+        vwap_sd_bounce.candidate("OGDC", rows, session, tally)
         return tally
 
-    def test_a_pick_already_five_percent_up_on_the_day_is_refused(self):
-        rows = minute_rows(40, step=0.01)
+    def test_a_pick_inside_the_upper_lock_is_refused(self):
+        """Six percent up on the day leaves the +2% target no room."""
+        rows = minute_rows(130, step=0.001)
         entry = rows[-1].close
         session = self.session(rows,
-                               previous_close={"OGDC": round(entry / 1.05, 4)})
-        self.assertIn("day_gain_over_max", self.tally_for(session, rows))
+                               previous_close={"OGDC": round(entry / 1.06, 4)})
+        self.assertIn("near_upper_lock", self.tally_for(session, rows))
 
-    def test_a_gap_up_name_is_measured_from_the_venue_previous_close(self):
-        """One percent above its first bar, but eight above the previous close.
-
-        This is the ORM case the order names: a move read from the session's
-        own first bar would call the gapped name flat and pass it.
-        """
-        rows = minute_rows(40, step=0.005)
+    def test_a_pick_with_room_to_the_circuit_passes_the_lock(self):
+        """Two percent up on the day still leaves the target inside the band."""
+        rows = minute_rows(130, step=0.001)
         entry = rows[-1].close
         session = self.session(rows,
-                               previous_close={"OGDC": round(entry / 1.08, 4)})
-        self.assertIn("day_gain_over_max", self.tally_for(session, rows))
-
-    def test_an_unmeasured_day_move_is_refused_and_named(self):
-        rows = minute_rows(40, step=0.01)
-        session = self.session(rows, previous_close=None)
-        session.bars = {}
-        self.assertIn("day_gain_unmeasurable", self.tally_for(session, rows))
-
-    def test_buyers_that_do_not_double_the_sellers_are_refused(self):
-        rows = minute_rows(40, step=0.01)
-        session = self.session(rows, previous_close={"OGDC": rows[-1].close},
-                               buy=150_000, sell=100_000)
-        self.assertIn("buyers_not_dominant", self.tally_for(session, rows))
-
-    def test_an_unmeasured_split_is_refused_and_named(self):
-        rows = minute_rows(40, step=0.01)
-        session = self.session(rows, previous_close={"OGDC": rows[-1].close},
-                               buy=None, sell=None)
-        self.assertIn("buy_sell_split_unavailable", self.tally_for(session, rows))
-
-    def test_double_the_buyers_inside_two_percent_passes_both_gates(self):
-        rows = minute_rows(40, step=0.01)
-        session = self.session(
-            rows, previous_close={"OGDC": round(rows[-1].close / 1.01, 4)})
+                               previous_close={"OGDC": round(entry / 1.02, 4)})
         tally = self.tally_for(session, rows)
-        for gate in ("day_gain_over_max", "day_gain_unmeasurable",
-                     "buyers_not_dominant", "buy_sell_split_unavailable"):
+        for gate in ("near_upper_lock", "pdc_unavailable"):
             self.assertNotIn(gate, tally)
+
+    def test_an_unmeasured_previous_close_is_refused_and_named(self):
+        """Every setup measures against PDC, so a session without one refuses."""
+        rows = minute_rows(130, step=0.001)
+        session = self.session(rows, previous_close=None)
+        self.assertIn("pdc_unavailable", self.tally_for(session, rows))
 
 
 if __name__ == "__main__":

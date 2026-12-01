@@ -20,22 +20,24 @@ No order placement, no broker trading integration: signals and research only.
 
 ## The strategy in one paragraph
 
-Scan the current KMIALL universe for one setup, the one the owner named: the
-opening range with the VWAP on the 5, 15 and 30 minute charts. The opening
-range is the session's first 30 completed one minute bars, every minute of
-them present, and the latest completed close must sit above the range high by
-no more than three range heights, so a name already far past the range is a
-chase and is refused. The 5, 15 and 30 minute frames must each have a
-completed close above their own rolling VWAP. Owner order 2026-11-19 still
-stands on top: the pick may not already be more than 2% up on the day
-measured from the venue's previous close, and its measured buyers must be at
-least twice its measured sellers. Every call carries a score out of 100: the
-law's own shape (a formed range, a held breakout and all three frames above
-VWAP) is 50, and the rest is measured from how far each frame sits above its
-VWAP, how far the breakout cleared the range and the breakout bar's volume
-against the range's own average. The plan is the owner's law: paper entry at
-the last completed close, stop at entry minus 1%, target at entry plus 2%,
-three calls a day at most, and no trade after a broad selloff. A candidate
+Scan the Shariah compliant KMIALL universe for one setup, one of the two the
+owner named. Setup A is the VWAP reclaim: the price above the previous day
+close, the session VWAP sloping up over the last three completed 5 minute
+bars, a dip under the VWAP in the previous one to four bars that did not close
+below -1.5 sigma, a close back above the VWAP and above the open, and
+relative volume at or above 1.5. Setup B is the -1 sigma bounce: the name
+opened above the previous day close and never closed below it, touched -1
+sigma in the same window without closing below -1.5 sigma, and closed back
+above that band and above its own open on relative volume at or above 1.3.
+VWAP, sigma, the bands and relative volume all reset at the PSX open, so
+nothing is carried overnight. Entries are refused in the first 15 minutes
+after a band opens, through the Friday midday break, in the last 25 minutes
+of a band, and within 2.5% of the daily upper circuit. Every call carries a
+score out of 100: 62 for the law's shape, up to 18 for relative volume and 4
+for the reclaim. The plan is the owner's law: paper entry at the last
+completed close, stop at entry minus 1%, target at entry plus 2%, 0.35% round
+trip friction, positions flattened 10 minutes before the close, three calls a
+day at most, and no trade after a broad selloff. A candidate
 only exists on completed minutes; there is no momentum fallback, no RSI
 fallback and no second strategy. Entry and exit intent only: nothing reaches
 a broker (SO-1).
@@ -75,35 +77,31 @@ rather than inventing a fresher number.
   returns exactly one confirmed long under the one running law, NO TRADE, or
   DATA BLOCKED, with market context gating and late-entry refusal instead of
   any fallback signal.
-- **The one strategy**: [src/signals/kalman_zscore_vwap.py](src/signals/kalman_zscore_vwap.py)
-  is the running law (`kalman_vwap_zscore_sa_v2`, owner order 2026-11-25): the
-  Kalman Trend with the VWAP on the 5, 15 and 30 minute charts and the z-score
-  of the price minus VWAP spread. The 5 minute spread must sit at least one
-  standard deviation below its own trailing mean while the 5, 15 and 30 minute
-  Kalman states are up, the 15 and 30 minute closes must hold above their own
-  VWAP. Every call carries a score out of 100 and the day carries at most
-  three. The rule that put the entry closer to the day's low than to the day's
-  high (owner order 2026-11-25) was removed by owner order 2026-11-26.
-  The owner's order of 2026-11-23 opening range law is removed, not disabled:
-  `opening_range_vwap.py` is deleted and the OPENING_RANGE_* constants are
-  gone. The 2% day-gain cap and the 2:1 buyer gate of 2026-11-19 still stand.
-- **Owner order 2026-11-19 (Karachi)**: all three VWAP frames stay, the call
-  must come early, the pick may not already be more than 2% up on the day, and
-  its measured buyers must be at least twice its measured sellers. The 5
-  minute history is a three bar VWAP plus three earlier spreads, so the fast
-  frame is ready at 10:07. A frame waits for one completed bar of its own,
-  never two, so the 30 minute frame votes at 10:02 from the 09:32 open (09:47
-  on Friday) and the fast frame's z history is the binding clock. The day gain is
-  measured from the venue's own previous close (the tape's `close` field), so
-  a name that gapped up cannot pass as flat, and the split is attributed in
-  the same tape pass that builds the bars. A source that cannot measure either
-  fact (the servlet capture) fails closed with a named refusal.
+- **The one strategy**: [src/signals/vwap_sd_bounce.py](src/signals/vwap_sd_bounce.py)
+  is the running law (`vwap_sd_bounce_v1`, owner order 2026-12-01): a long only
+  VWAP reclaim and -1 sigma band bounce on completed 5 minute bars of Shariah
+  compliant KMIALL names. One cumulative VWAP per session from the PSX open,
+  bands at VWAP minus sigma and VWAP minus 1.5 sigma, relative volume against
+  the previous 20 completed bars, and the venue's previous close as the day's
+  reference level. Setup A takes the reclaim of the VWAP after a dip under it;
+  Setup B takes the bounce off -1 sigma. Every call carries a score out of 100
+  and the day carries at most three. The Kalman and z-score spread law (owner
+  order 2026-11-25) is removed with its module and its test, the opening range
+  law of 2026-11-23 is removed the same way, and the 2% day-gain cap and the
+  2:1 buyer gate of 2026-11-19 go with the law they belonged to.
+- **Owner order 2026-12-01 (Karachi)**: no entries in the first 15 minutes
+  after a band opens, through the Friday midday break, inside the last 25
+  minutes of a band, or within 2.5% of the daily upper circuit. Every position
+  is closed 10 minutes before the close. TP is +2.0%, SL is -1.0%, and 0.35%
+  round trip friction (`ROUND_TRIP_COST_PCT`) is the one cost model. The VWAP,
+  sigma and relative volume series reset at the regular open, so the earliest
+  bar that can carry a setup is bar 21 (11:12 from the 09:32 open); on Friday
+  the morning's VWAP and bands carry across the midday break.
 - **One configuration surface**: [src/config.py](src/config.py) holds the
-  target, the coverage floor, the Kalman and VWAP parameters, the z-score
-  thresholds (`ZSCORE_Z_MIN`, `ZSCORE_SIGNAL_FRAME_MINUTES`,
-  `ZSCORE_MIN_SPREADS`, `MAX_DAY_GAIN_PCT`, `MIN_BUY_SELL_RATIO` and the two
-  frame choices), the scan cadence and the
-  paper/live switch. Paper is the default; live is off.
+  target, the stop, the coverage floor, the VWAP and sigma parameters
+  (`VWAP_SD_*`), the PSX circuit band (`PSX_CIRCUIT_BAND_PCT`), the round trip
+  friction (`ROUND_TRIP_COST_PCT`), the scan cadence and the paper/live
+  switch. Paper is the default; live is off.
 - **One daily trade state**: [src/signals/trade_state.py](src/signals/trade_state.py),
   with a hard one-trade-per-day lock that survives a restart.
 - **One market clock**: Asia/Karachi UTC+5 forever (SO-8), in
@@ -250,9 +248,10 @@ Full detail in [charts/README.md](charts/README.md) and
 ```
 src/config.py                     the ONE configuration surface
 src/signals/momentum_scanner.py   the ONE scanner (one law, one winner)
-src/signals/kalman_zscore_vwap.py the ONE strategy: the Kalman trend, the 5m/15m/30m VWAP and the spread z-score
-src/signals/kalman_trend.py       the causal Kalman filter the running law reads
-src/signals/mtf_vwap.py           the 5, 15 and 30 minute VWAP frames
+src/signals/vwap_sd_bounce.py    the ONE strategy: the VWAP reclaim and -1 sd band bounce
+src/signals/bars.py               the one minute tape folded into completed 5m bars
+src/signals/kalman_trend.py       frozen research: the causal Kalman filter
+src/signals/mtf_vwap.py           frozen research: the 5, 15 and 30 minute VWAP frames
 src/signals/trade_state.py        the persisted daily state and trade lock
 src/signals/contracts.py          the typed boundary: models, faults, ingest guard
 src/data/sessions.py              Karachi-pinned clock, session law, owner texts
@@ -335,14 +334,16 @@ python scripts/intraday_pipeline.py --finalize
 - [android/README.md](android/README.md), [charts/README.md](charts/README.md),
   [cloud/README.md](cloud/README.md): the three components in full.
 
-## Status, 2026-11-25
+## Status, 2026-12-01
 
-- **One strategy only**: the only entry law is the Kalman Trend with the 5, 15
-  and 30 minute VWAP frames and the z-score of the price minus VWAP spread
-  (`kalman_vwap_zscore_sa_v2`), and the entry must stand closer to that day's
-  low than to that day's high. Every call is scored out of 100, and the day
-  carries at most three. Owner order 2026-11-19 still stands: the 2% day-gain
-  cap from the venue's previous close and the 2:1 buyer gate.
+- **One strategy only**: the only entry law is the VWAP reclaim and -1 sigma
+  band bounce (`vwap_sd_bounce_v1`) on completed 5 minute bars, with the
+  cumulative session VWAP, its standard deviation bands, relative volume over
+  the previous 20 completed bars and the venue's previous close as the
+  reference level. Every call is scored out of 100, and the day carries at
+  most three. Owner order 2026-12-01 also sets the no-trade windows, the
+  +2.0% / -1.0% exits, the 10 minute pre-close flattening and the 0.35% round
+  trip friction.
 - **Suite green**: every pull request runs `governance-guard` (the governance
   check, the whole unit suite, the worker's JavaScript) and the HUD's own
   `build` job, and it merges only when all of them pass.

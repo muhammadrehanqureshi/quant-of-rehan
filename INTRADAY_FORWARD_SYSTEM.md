@@ -1,28 +1,41 @@
 # Intraday Forward Validation System
 
-## Active strategy, 2026-11-25 (Karachi)
+## Active strategy, 2026-12-01 (Karachi)
 
-The only intraday strategy is `kalman_vwap_zscore_sa_v2` (owner order
-2026-11-25): the Kalman Trend with the VWAP on the 5, 15 and 30 minute charts
-and the z-score of the price minus VWAP spread
-(src/signals/kalman_zscore_vwap.py). The 5 minute spread must sit at least one
-standard deviation below its own trailing mean while the 5, 15 and 30 minute
-Kalman states are up; the 15 and 30 minute frames must each close above their
-own rolling VWAP. The rule that put the entry closer to that day's low than to
-that day's high (owner order 2026-11-25) is removed by owner order 2026-11-26.
-The opening range law of 2026-11-23 is removed, not
-disabled: `opening_range_vwap.py` is deleted and the OPENING_RANGE_*
-constants are gone.
+The only intraday strategy is `vwap_sd_bounce_v1` (owner order 2026-12-01,
+build 203): a long only VWAP reclaim and -1 sigma band bounce
+(src/signals/vwap_sd_bounce.py) on completed 5 minute bars of Shariah
+compliant KMIALL names. One cumulative VWAP per session, reset at the PSX
+open, with the bands at VWAP minus sigma and VWAP minus 1.5 sigma, relative
+volume against the previous 20 completed bars, and the venue's previous close
+as the day's reference level. Setup A needs the price above the previous
+close, a VWAP sloping up over the last three bars, a dip under the VWAP in
+the previous one to four bars that did not close below -1.5 sigma, a close
+back above the VWAP and above the open, and relative volume at or above 1.5.
+Setup B needs the name to have opened above the previous close and never
+closed below it, a touch of -1 sigma in the same window, a close back above
+that band and above its own open, and relative volume at or above 1.3.
+
+The Kalman and z-score spread law of owner order 2026-11-25
+(src/signals/kalman_zscore_vwap.py) is removed, not disabled: the module and
+its test are deleted. `src/signals/kalman_trend.py` and
+`src/signals/mtf_vwap.py` remain as frozen research for the historical
+scripts, with no live gate and no frame line on the delivered signal. The
+opening range law of 2026-11-23 is removed the same way: `opening_range_vwap.py`
+is deleted and the OPENING_RANGE_* constants are gone.
 
 Every call carries a score out of 100, and the day carries at most three
-calls (`MAX_TRADES_PER_DAY`). The plan is unchanged: paper entry at the last
-completed close, the owner's -1% stop and +2% target. The day-gain (at most 2%
-from the venue's previous close) and buyer-led (at least 2:1) gates from owner
-order 2026-11-19 still stand. The frozen chronological evidence gate and
-source-confirmation checks remain. All tests, backtests and builds run in
-GitHub Actions, never on the owner's PC. The scheduled session loop requests
-one-second cycles and keeps one shared claim per call number. No broker orders
-are transmitted.
+calls (`MAX_TRADES_PER_DAY`). Paper entry at the last completed close, the
+owner's -1% stop and +2% target, and the 0.35% round trip friction the order
+names. Entries are refused in the first 15 minutes after a band opens,
+through the Friday midday break, inside the last 25 minutes of a band, and
+within 2.5% of the daily upper circuit; every position is closed 10 minutes
+before the close. The day-gain and buyer-led gates of owner order 2026-11-19
+are removed with the law they belonged to; this order asks for neither. The
+frozen chronological evidence gate and source-confirmation checks remain.
+All tests, backtests and builds run in GitHub Actions, never on the owner's
+PC. The scheduled session loop requests one-second cycles and keeps one
+shared claim per call number. No broker orders are transmitted.
 
 ## Kalman Trend, VWAP and z-score spread, owner order 2026-11-16 (withdrawn 2026-11-23, kept as the record)
 
@@ -139,9 +152,10 @@ on Friday). The +2% target, the -1% stop, the three calls a day (each above 80 o
 data-honesty gate are unchanged.
 
 That order carried four states as one ASCII line, for example `MTF 5m +1
-above VWAP | 15m +1 above VWAP | 1h +1 above VWAP | 1D +1 above VWAP`. The
-running line names the three frames. `src/signals/mtf_vwap.py` builds it and
-`scripts/intraday_pipeline.py` appends it to the delivered signal. The
+above VWAP | 15m +1 above VWAP | 1h +1 above VWAP | 1D +1 above VWAP`, built
+by `src/signals/mtf_vwap.py` and appended to the delivered signal by
+`scripts/intraday_pipeline.py`. Owner order 2026-12-01 removed the frame line
+from the signal: `src/signals/mtf_vwap.py` is now frozen research only. The
 desktop HUD is not part of the signal path and is not required to read it.
 The 1 day frame named in this section was withdrawn by the owner's order of
 2026-11-08; see the three frame section above.
