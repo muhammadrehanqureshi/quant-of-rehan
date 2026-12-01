@@ -427,7 +427,7 @@ class PipelineCycleTest(unittest.TestCase):
         self.assertEqual(quality["symbols_with_bars"], quality["symbols_expected"])
         # Owner order 2026-10-15: the two exchange ETFs are excluded from every
         # scan (basket instruments are not intraday material).
-        self.assertEqual(quality["symbols_expected"], 317)
+        self.assertEqual(quality["symbols_expected"], 297)
         self.assertNotIn("MIIETF", (quality.get("symbols_missing") or ()))
         self.assertTrue(quality["volume_available"])
         self.assertEqual(quality["resolution"], "1-minute")
@@ -581,7 +581,7 @@ class PipelineCycleTest(unittest.TestCase):
         self.assertIsNone(record["net_return"])
         self.assertEqual(final["outcome"]["data_quality"]["status"],
                          "DATA_BLOCKED")
-        self.assertIn("coverage 0/317", record["blocked_reason"])
+        self.assertIn("coverage 0/297", record["blocked_reason"])
         self.assert_real_forward_untouched()
 
     def test_a_restored_hit_is_banked_before_a_new_bar(self):
@@ -727,7 +727,7 @@ class PipelineCycleTest(unittest.TestCase):
         self.assertEqual(result["status"], scanner.DATA_BLOCKED)
         self.assertEqual(result["trade_state"]["trades_today"], 0)
         self.assertIsNone(result["trade_state"]["entry_price"])
-        self.assertIn("coverage 0/317", result["reason"])
+        self.assertIn("coverage 0/297", result["reason"])
 
         # Owner order 2026-10-15: a blocked scan NEVER textes. The card, the
         # archived observation and the printed payload carry the state; no
@@ -845,7 +845,7 @@ class TapeBarCycleTest(PipelineCycleTest):
         self.assertEqual(first["capture"]["format"], scanner.FORMAT_TAPE)
         self.assertEqual(first["capture"]["source"], quality["source"])
         self.assertEqual(quality["status"], "OK", quality["reason"])
-        self.assertEqual(quality["symbols_expected"], 317)
+        self.assertEqual(quality["symbols_expected"], 297)
         self.assertTrue(quality["volume_available"])
         self.assertEqual(quality["symbols_with_history"],
                          quality["symbols_with_bars"])
@@ -940,7 +940,7 @@ class DecisionTimeTest(unittest.TestCase):
 
     Owner defect 2026-10-28: GitHub delivered the 11:37 cron at about 11:50,
     the slot's own capture started at 11:50, and the scan read "as of 11:30"
-    - a time the tape knows nothing about - so it reported 0/317 DATA BLOCKED
+    - a time the tape knows nothing about - so it reported 0/297 DATA BLOCKED
     out of a scheduling fact. These tests hold the rule in place: a scan
     decides at its scheduled slot whenever the tape can speak for it (a
     replay never changes), and only a capture whose first bar is AFTER the
@@ -1023,7 +1023,7 @@ class DecisionTimeTest(unittest.TestCase):
 class LateFireScanTest(unittest.TestCase):
     """The scheduled 11:30 slot, delivered late, scans the tape it banked.
 
-    Yesterday's fix for this shape was DATA BLOCKED 0/317 because the slot
+    Yesterday's fix for this shape was DATA BLOCKED 0/297 because the slot
     label existed before the tape; the honest scan reads the real minutes and
     reports the verdict OFF THOSE MINUTES, with the slot label untouched (it
     is the exactly-once email marker, not a data claim).
@@ -1073,7 +1073,7 @@ class LateFireScanTest(unittest.TestCase):
             datetime(2026, 10, 9, 11, 56, tzinfo=KARACHI).isoformat(),
             "as_of must be the tape's own newest completed minute")
         self.assertGreater(quality.get("symbols_with_bars", 0), 0,
-                           "a late fire reads its tape; never 0/317 out of "
+                           "a late fire reads its tape; never 0/297 out of "
                            "a scheduling fact")
         self.assertEqual(payload.get("slot"), "11:30",
                          "the slot label stays the exactly-once marker")
