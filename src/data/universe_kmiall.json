@@ -1,12 +1,12 @@
 [
   {
-    "symbol": "AASM",
+    "symbol": "AABS",
     "isShariahCompliant": true,
     "listedIn": [
       "KMIALLSHR",
       "ALLSHR"
     ],
-    "name": "AL-Abid Silk Mills"
+    "name": "Al-Abbas Sugar Mills"
   },
   {
     "symbol": "ABOT",
@@ -81,15 +81,6 @@
     "name": "Air Link Commun"
   },
   {
-    "symbol": "AKGL",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "AL-Khair Gadoon"
-  },
-  {
     "symbol": "ALNRS",
     "isShariahCompliant": true,
     "listedIn": [
@@ -115,6 +106,15 @@
       "ALLSHR"
     ],
     "name": "AN Textile Mill"
+  },
+  {
+    "symbol": "APL",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "Attock Petroleum"
   },
   {
     "symbol": "ARCTM",
@@ -214,15 +214,6 @@
       "ALLSHR"
     ],
     "name": "Baba Farid"
-  },
-  {
-    "symbol": "BATA",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Bata (Pak) Ltd."
   },
   {
     "symbol": "BBFL",
@@ -351,15 +342,6 @@
     "name": "Burshane LPGXB"
   },
   {
-    "symbol": "BRRG",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "B.R.R Guardia Ltd"
-  },
-  {
     "symbol": "BTL",
     "isShariahCompliant": true,
     "listedIn": [
@@ -412,15 +394,6 @@
       "ALLSHR"
     ],
     "name": "Crescent Fibres"
-  },
-  {
-    "symbol": "CHAS",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Chashma Sugar"
   },
   {
     "symbol": "CHCC",
@@ -493,6 +466,15 @@
       "ALLSHR"
     ],
     "name": "Crescent Steel"
+  },
+  {
+    "symbol": "CWHC",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "Crestwell Healthcare"
   },
   {
     "symbol": "DAAG",
@@ -576,15 +558,6 @@
     "name": "D.M. Corporation Ltd"
   },
   {
-    "symbol": "DNCC",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Dandot Cement"
-  },
-  {
     "symbol": "DOL",
     "isShariahCompliant": true,
     "listedIn": [
@@ -592,24 +565,6 @@
       "ALLSHR"
     ],
     "name": "Descon Oxychem"
-  },
-  {
-    "symbol": "DSL",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Dost Steels Ltd."
-  },
-  {
-    "symbol": "DWSM",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Dewan Sugar"
   },
   {
     "symbol": "DYNO",
@@ -646,15 +601,6 @@
       "ALLSHR"
     ],
     "name": "Elahi Cotton"
-  },
-  {
-    "symbol": "ELSM",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Ellcot Spinning"
   },
   {
     "symbol": "EMCO",
@@ -718,15 +664,6 @@
       "ALLSHR"
     ],
     "name": "AL-Noor Mod"
-  },
-  {
-    "symbol": "FASM",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Faisal Spinning"
   },
   {
     "symbol": "FATIMA",
@@ -972,6 +909,15 @@
     "name": "Ghandhara Automobile"
   },
   {
+    "symbol": "GAMON",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "Gammon Pakistan"
+  },
+  {
     "symbol": "GATI",
     "isShariahCompliant": true,
     "listedIn": [
@@ -1161,15 +1107,6 @@
     "name": "Hala Enterprise"
   },
   {
-    "symbol": "HAFL",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Hafiz Limited"
-  },
-  {
     "symbol": "HALEON",
     "isShariahCompliant": true,
     "listedIn": [
@@ -1287,6 +1224,15 @@
     "name": "Ittehad Chemicals"
   },
   {
+    "symbol": "IDEAL",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "Ideal Dynamics"
+  },
+  {
     "symbol": "IDRT",
     "isShariahCompliant": true,
     "listedIn": [
@@ -1294,15 +1240,6 @@
       "ALLSHR"
     ],
     "name": "Idrees Textile"
-  },
-  {
-    "symbol": "IDSM",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": ""
   },
   {
     "symbol": "ILP",
@@ -1330,15 +1267,6 @@
       "ALLSHR"
     ],
     "name": "Int. Ind.Ltd.XD"
-  },
-  {
-    "symbol": "INKL",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Int.Knitwear"
   },
   {
     "symbol": "IPAK",
@@ -1413,15 +1341,6 @@
     "name": "Janana D Mal"
   },
   {
-    "symbol": "JDWS",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "J.D.W.Sugar"
-  },
-  {
     "symbol": "JSML",
     "isShariahCompliant": true,
     "listedIn": [
@@ -1458,15 +1377,6 @@
     "name": "Karam Ceramics"
   },
   {
-    "symbol": "KEL",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "K-Electric Ltd."
-  },
-  {
     "symbol": "KHYT",
     "isShariahCompliant": true,
     "listedIn": [
@@ -1474,15 +1384,6 @@
       "ALLSHR"
     ],
     "name": "Khyber Textile"
-  },
-  {
-    "symbol": "KOHC",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Kohat Cement"
   },
   {
     "symbol": "KOHE",
@@ -1575,15 +1476,6 @@
     "name": "Loads Limited"
   },
   {
-    "symbol": "LOTCHEM",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Lotte Chemical"
-  },
-  {
     "symbol": "LPGL",
     "isShariahCompliant": true,
     "listedIn": [
@@ -1638,15 +1530,6 @@
     "name": "Meezan Bank Ltd"
   },
   {
-    "symbol": "MEHT",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Mehmood Tex."
-  },
-  {
     "symbol": "MERIT",
     "isShariahCompliant": true,
     "listedIn": [
@@ -1663,24 +1546,6 @@
       "ALLSHR"
     ],
     "name": "MithchellsFruit"
-  },
-  {
-    "symbol": "MFL",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Matco Foods Ltd"
-  },
-  {
-    "symbol": "MIIETF",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Mahaana Islamic"
   },
   {
     "symbol": "MIRKS",
@@ -1701,15 +1566,6 @@
     "name": "Maple Leaf"
   },
   {
-    "symbol": "MQTM",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Maqbool Textile"
-  },
-  {
     "symbol": "MRNS",
     "isShariahCompliant": true,
     "listedIn": [
@@ -1726,6 +1582,15 @@
       "ALLSHR"
     ],
     "name": "Metro Steel"
+  },
+  {
+    "symbol": "MSOT",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "Masood Textile Mills"
   },
   {
     "symbol": "MTL",
@@ -1764,24 +1629,6 @@
     "name": "Mandviwala"
   },
   {
-    "symbol": "MZNPETF",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Meezan Pakistan"
-  },
-  {
-    "symbol": "NATM",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Nadeem Textile"
-  },
-  {
     "symbol": "NCML",
     "isShariahCompliant": true,
     "listedIn": [
@@ -1789,6 +1636,15 @@
       "ALLSHR"
     ],
     "name": "Nazir Cotton Mills"
+  },
+  {
+    "symbol": "NCPL",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "Nishat Chunian Power"
   },
   {
     "symbol": "NESTLE",
@@ -1818,13 +1674,22 @@
     "name": "Nishat Mills Ltd"
   },
   {
-    "symbol": "NONS",
+    "symbol": "NNAR",
     "isShariahCompliant": true,
     "listedIn": [
       "KMIALLSHR",
       "ALLSHR"
     ],
-    "name": "Noon Sugar"
+    "name": "Naya Nazimabad Apartment REIT"
+  },
+  {
+    "symbol": "NOVENTRA",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "Noventra"
   },
   {
     "symbol": "NRL",
@@ -1944,6 +1809,15 @@
     "name": "Pak Qatar Family"
   },
   {
+    "symbol": "PECONC",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "Pakistan Engineering"
+  },
+  {
     "symbol": "PIBTL",
     "isShariahCompliant": true,
     "listedIn": [
@@ -1987,15 +1861,6 @@
       "ALLSHR"
     ],
     "name": "Packages Ltd."
-  },
-  {
-    "symbol": "PMRS",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Premier Suger"
   },
   {
     "symbol": "POML",
@@ -2061,15 +1926,6 @@
     "name": "Pak Refinery"
   },
   {
-    "symbol": "PSEL",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Pak Services"
-  },
-  {
     "symbol": "PSO",
     "isShariahCompliant": true,
     "listedIn": [
@@ -2122,15 +1978,6 @@
       "ALLSHR"
     ],
     "name": "Quice Food"
-  },
-  {
-    "symbol": "RCML",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": ""
   },
   {
     "symbol": "REDCO",
@@ -2232,15 +2079,6 @@
     "name": "Sazgar EngineeringXD"
   },
   {
-    "symbol": "SCL",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": ""
-  },
-  {
     "symbol": "SEARL",
     "isShariahCompliant": true,
     "listedIn": [
@@ -2257,15 +2095,6 @@
       "ALLSHR"
     ],
     "name": "Sitara Energy"
-  },
-  {
-    "symbol": "SELECT",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Select Technologies"
   },
   {
     "symbol": "SERT",
@@ -2295,24 +2124,6 @@
     "name": "Service Global"
   },
   {
-    "symbol": "SGPL",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "S.G.Power"
-  },
-  {
-    "symbol": "SGPLR",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": ""
-  },
-  {
     "symbol": "SHCM",
     "isShariahCompliant": true,
     "listedIn": [
@@ -2329,6 +2140,15 @@
       "ALLSHR"
     ],
     "name": "Shadab Textile"
+  },
+  {
+    "symbol": "SHEZ",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "Shezan International"
   },
   {
     "symbol": "SHFA",
@@ -2547,24 +2367,6 @@
     "name": "Supernet Techno"
   },
   {
-    "symbol": "STLR",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Supernet Tech(R)"
-  },
-  {
-    "symbol": "STML",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Shams Textile"
-  },
-  {
     "symbol": "STYLERS",
     "isShariahCompliant": true,
     "listedIn": [
@@ -2709,6 +2511,15 @@
     "name": "Towellers Limited"
   },
   {
+    "symbol": "TPLP",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "TPL Properties"
+  },
+  {
     "symbol": "TPLRF1",
     "isShariahCompliant": true,
     "listedIn": [
@@ -2736,15 +2547,6 @@
     "name": "Trust Modaraba"
   },
   {
-    "symbol": "TSIL",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": ""
-  },
-  {
     "symbol": "UBDL",
     "isShariahCompliant": true,
     "listedIn": [
@@ -2770,15 +2572,6 @@
       "ALLSHR"
     ],
     "name": "United Distributor"
-  },
-  {
-    "symbol": "UNITY",
-    "isShariahCompliant": true,
-    "listedIn": [
-      "KMIALLSHR",
-      "ALLSHR"
-    ],
-    "name": "Unity Foods Ltd"
   },
   {
     "symbol": "UPFL",
@@ -2833,6 +2626,15 @@
       "ALLSHR"
     ],
     "name": "Waves Corp Ltd."
+  },
+  {
+    "symbol": "WAVESAPP",
+    "isShariahCompliant": true,
+    "listedIn": [
+      "KMIALLSHR",
+      "ALLSHR"
+    ],
+    "name": "Waves Home Appliances"
   },
   {
     "symbol": "ZAHID",

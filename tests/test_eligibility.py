@@ -9,8 +9,9 @@ a notification, a stale universe cache, or a second entry point that forgot
 the rule.
 
 Every test below names the route it closes. The universe file is real
-(src/data/universe_kmiall.json, 317 members including the two ETFs), so the
-counts are measured against the project's own data rather than a fixture.
+(src/data/universe_kmiall.json, 297 members and no ETF since the exchange's
+2026-12-01 KMIALLSHR list), so the counts are measured against the project's
+own data rather than a fixture.
 """
 
 from __future__ import annotations
@@ -41,10 +42,12 @@ def universe_symbols() -> list[str]:
 
 
 class ClassificationTest(unittest.TestCase):
-    def test_a_kmiall_listed_etf_is_rejected_by_the_registry(self):
-        """Route 1: the exchange's own KMIALL snapshot still lists it."""
+    def test_an_etf_the_registry_knows_is_rejected_without_membership(self):
+        """Route 1: the registry refuses it; the snapshot no longer lists it."""
         members = universe_symbols()
-        result = eligibility.screen([ETF_ONE], universe=members)
+        self.assertNotIn(ETF_ONE, members,
+                         "the KMIALL snapshot carries an ETF again")
+        result = eligibility.screen([ETF_ONE])
         self.assertEqual(result.eligible, [])
         self.assertEqual([row.symbol for row in result.excluded], [ETF_ONE])
         row = result.refusal_for(ETF_ONE)
@@ -150,10 +153,9 @@ class EntryPointTest(unittest.TestCase):
         """Route 7: the live scan's own universe is ETF free."""
         members = universe_symbols()
         live = pipeline.load_kmiall()
-        self.assertEqual(len(live), len(members) - 2,
-                         "the KMIALL Shariah snapshot minus its two ETFs")
-        self.assertEqual(len(members), 319)
-        self.assertEqual(len(live), 317)
+        self.assertEqual(len(members), 297)
+        self.assertEqual(live, members,
+                         "the KMIALL snapshot the scan reads must be the file")
         for symbol in (ETF_ONE, ETF_TWO):
             with self.subTest(symbol=symbol):
                 self.assertNotIn(symbol, live)
@@ -198,9 +200,9 @@ class CoverageTest(unittest.TestCase):
     def test_the_exclusion_reports_how_much_it_settles(self):
         """SO-3: the measured coverage of the classification, not a claim."""
         report = eligibility.coverage(universe_symbols())
-        self.assertEqual(report["symbols"], 319)
-        self.assertEqual(report["etf"], 2)
-        self.assertEqual(report["equity"], 317)
+        self.assertEqual(report["symbols"], 297)
+        self.assertEqual(report["etf"], 0)
+        self.assertEqual(report["equity"], 297)
         self.assertEqual(report["unknown"], 0)
         self.assertEqual(report["classified_share"], 1.0)
         self.assertEqual(report["unknown_symbols"], [])
