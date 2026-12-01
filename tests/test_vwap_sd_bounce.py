@@ -149,8 +149,9 @@ class SetupATest(unittest.TestCase):
 
     def test_no_dip_in_the_window_is_no_setup(self):
         series = reclaim_series()
-        # The lookback bar no longer wicks under its own VWAP.
-        _replace(series, -4, series_bar(17, 100.4, vwap=100.2, low=100.05))
+        # The lookback bar no longer wicks under its own VWAP: its low 100.25
+        # stays above the 100.2 VWAP, so the window holds no dip at all.
+        _replace(series, -4, series_bar(17, 100.4, vwap=100.2, low=100.25))
         view, reason = law.setup_a(series, 100.0)
         self.assertIsNone(view)
         self.assertEqual(reason, "setup_a_no_vwap_dip")
