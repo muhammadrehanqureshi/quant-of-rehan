@@ -82,9 +82,10 @@ func TestScannerSearchLedgerPutsTAfterU(t *testing.T) {
 func TestAlertsSearchLedgerPutsBarAfterT(t *testing.T) {
 	a := demoApp(t, 140, 36)
 	a.screen = scrAlerts
-	a.searchText, a.searchCursor = "AL", 0
-	a.selectedSym, a.selectedSt = "ALFA", "ok"
-	a.selectedInfo = demoStock("ALFA")
+	// Owner order 2026-12-01 (build 204): the ALERTS page draws its own tile.
+	a.alertSearchText, a.alertSearchCursor = "AL", 0
+	a.alertSearchSym, a.alertSearchSt = "ALFA", "ok"
+	a.alertSearchInfo = demoStock("ALFA")
 	c := NewCanvas(90, 20, a.th.Panel)
 	a.drawSearchTile(c, 0, 0, 90, 20)
 	rows := c.PlainRows()

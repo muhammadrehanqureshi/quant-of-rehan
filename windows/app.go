@@ -232,6 +232,14 @@ type App struct {
 	selectedSym  string
 	selectedInfo *StockInfo
 	selectedSt   string // "", "loading", "failed", "ok"
+	// Owner order 2026-12-01 (build 204): the SEARCH tile belongs to the page
+	// that is up, so the ALERTS page keeps its own words, its own cursor and
+	// its own scrip. A search typed on one page never opens on the other.
+	alertSearchText   string
+	alertSearchCursor int
+	alertSearchSym    string
+	alertSearchInfo   *StockInfo
+	alertSearchSt     string // "", "loading", "failed", "ok"
 	setCursor    int
 	showRaw      bool
 	bannerTitle  string
@@ -612,7 +620,9 @@ func (a *App) rebuildSymbols() {
 }
 
 func (a *App) matches() []string {
-	q := strings.ToUpper(strings.TrimSpace(a.searchText))
+	// Owner order 2026-12-01 (build 204): the matches follow the words typed on
+	// the page in use, so the two SEARCH tiles never share a result.
+	q := strings.ToUpper(strings.TrimSpace(*a.scripTile().text))
 	if q == "" {
 		return nil
 	}
@@ -846,8 +856,8 @@ func (a *App) fetchStock(sym string) {
 	if !a.budgetOpen() {
 		return
 	}
-	a.selectedSt = "loading"
-	a.selectedInfo = nil
+	t := a.scripTile()
+	*t.st, *t.info = "loading", nil
 	r := a.relay
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
@@ -1015,13 +1025,17 @@ func (a *App) onMsg(m any) {
 			a.sectorsErr = unreachableText(v.err)
 		}
 	case msgStock:
-		if v.sym != a.selectedSym {
-			return
-		}
-		if v.err != nil || v.info == nil {
-			a.selectedSt, a.selectedInfo = "failed", nil
-		} else {
-			a.selectedSt, a.selectedInfo = "ok", v.info
+		// Owner order 2026-12-01 (build 204): each page's SEARCH tile has its
+		// own scrip, so a reading lands on every tile that asked for it.
+		for _, t := range []scripTile{a.scripTileFor(scrScanner), a.scripTileFor(scrAlerts)} {
+			if v.sym != *t.sym {
+				continue
+			}
+			if v.err != nil || v.info == nil {
+				*t.st, *t.info = "failed", nil
+			} else {
+				*t.st, *t.info = "ok", v.info
+			}
 		}
 	}
 }
@@ -1334,7 +1348,7 @@ func (a *App) onKey(k Key) {
 			a.alertFocus = 2
 			a.lvLog.top()
 		} else if a.screen == scrAlerts && a.alertFocus == 4 {
-			if a.searchText != "" || a.selectedSym != "" {
+			if t := a.scripTile(); *t.text != "" || *t.sym != "" {
 				a.clearSearch()
 			}
 			a.alertFocus = 2
@@ -1441,12 +1455,13 @@ func (a *App) keyScanner(k Key) {
 		a.keySectorSearch(k)
 		return
 	}
-	searching := a.searchText != ""
+	t := a.scripTile()
+	searching := *t.text != ""
 	switch k.Kind {
 	case KEsc:
 		if a.sectorOpen {
 			a.sectorOpen = false
-		} else if searching || a.selectedSym != "" {
+		} else if searching || *t.sym != "" {
 			a.clearSearch()
 		} else {
 			a.setScreen(scrHome)
@@ -1464,8 +1479,8 @@ func (a *App) keyScanner(k Key) {
 	case KUp:
 		switch {
 		case searching:
-			if a.searchCursor > 0 {
-				a.searchCursor--
+			if *t.cursor > 0 {
+				*t.cursor--
 			}
 		case a.sectorOpen:
 			a.scanFocus = 0
@@ -1477,8 +1492,8 @@ func (a *App) keyScanner(k Key) {
 	case KDown:
 		switch {
 		case searching:
-			if a.searchCursor < len(a.matches())-1 {
-				a.searchCursor++
+			if *t.cursor < len(a.matches())-1 {
+				*t.cursor++
 			}
 		case a.sectorOpen:
 			a.scanFocus = 0
@@ -1514,10 +1529,10 @@ func (a *App) keyScanner(k Key) {
 			// every sector back, without leaving the SCANNER.
 			a.sectorOpen = false
 			a.lvSectorStk.top()
-		} else if r := []rune(a.searchText); len(r) > 0 {
-			a.searchText = string(r[:len(r)-1])
-			a.searchCursor = 0
-			a.selectedSym, a.selectedSt, a.selectedInfo = "", "", nil
+		} else if r := []rune(*t.text); len(r) > 0 {
+			*t.text = string(r[:len(r)-1])
+			*t.cursor = 0
+			*t.sym, *t.st, *t.info = "", "", nil
 		} else {
 			a.pickScan(0)
 		}
@@ -1553,11 +1568,11 @@ func (a *App) keyScanner(k Key) {
 			return
 		}
 		if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '.' || r == '-' || r == '_' {
-			if runeLen(a.searchText) < 12 {
-				a.searchText += string(r)
+			if runeLen(*t.text) < 12 {
+				*t.text += string(r)
 			}
-			a.searchCursor = 0
-			a.selectedSym, a.selectedSt, a.selectedInfo = "", "", nil
+			*t.cursor = 0
+			*t.sym, *t.st, *t.info = "", "", nil
 		}
 		if (r == '[' || r == ']') && !searching {
 			if r == '[' {
@@ -1651,9 +1666,34 @@ func (a *App) keySectorSearch(k Key) {
 	}
 }
 
+// scripTile is one page's SEARCH tile: the words typed in its box, the cursor
+// over its matches and the scrip it has picked with its reading. Owner order
+// 2026-12-01 (build 204): the ALERTS page carries its own tile, so a search
+// typed there never opens on the SCANNER page's tile, and the other way round.
+type scripTile struct {
+	text   *string
+	cursor *int
+	sym    *string
+	st     *string
+	info   **StockInfo
+}
+
+// scripTileFor is the SEARCH tile of one page. Every page but ALERTS reads the
+// SCANNER page's tile.
+func (a *App) scripTileFor(s screenID) scripTile {
+	if s == scrAlerts {
+		return scripTile{&a.alertSearchText, &a.alertSearchCursor, &a.alertSearchSym, &a.alertSearchSt, &a.alertSearchInfo}
+	}
+	return scripTile{&a.searchText, &a.searchCursor, &a.selectedSym, &a.selectedSt, &a.selectedInfo}
+}
+
+// scripTile is the tile of the page in use.
+func (a *App) scripTile() scripTile { return a.scripTileFor(a.screen) }
+
 func (a *App) clearSearch() {
-	a.searchText, a.selectedSym, a.selectedSt, a.selectedInfo = "", "", "", nil
-	a.searchCursor = 0
+	t := a.scripTile()
+	*t.text, *t.sym, *t.st, *t.info = "", "", "", nil
+	*t.cursor = 0
 }
 
 // pickMatch opens the highlighted search match.
@@ -1662,10 +1702,11 @@ func (a *App) pickMatch() {
 	if len(m) == 0 {
 		return
 	}
-	if a.searchCursor >= len(m) {
-		a.searchCursor = 0
+	t := a.scripTile()
+	if *t.cursor >= len(m) {
+		*t.cursor = 0
 	}
-	a.pickSymbol(m[a.searchCursor])
+	a.pickSymbol(m[*t.cursor])
 }
 
 func (a *App) pickScan(c int) {
@@ -1725,9 +1766,10 @@ func (a *App) keyAlerts(k Key) {
 	// search, BACKSPACE and DEL edit it, UP and DOWN move through the matches,
 	// ENTER opens one, and ESC clears it before it goes back to the log.
 	if a.alertFocus == 4 {
+		t := a.scripTile()
 		switch k.Kind {
 		case KEsc:
-			if a.searchText != "" || a.selectedSym != "" {
+			if *t.text != "" || *t.sym != "" {
 				a.clearSearch()
 			}
 			a.alertFocus = 2
@@ -1736,24 +1778,24 @@ func (a *App) keyAlerts(k Key) {
 		case KEnter:
 			a.pickMatch()
 		case KBackspace, KDel:
-			if r := []rune(a.searchText); len(r) > 0 {
-				a.searchText = string(r[:len(r)-1])
-				a.searchCursor = 0
-				a.selectedSym, a.selectedSt, a.selectedInfo = "", "", nil
+			if r := []rune(*t.text); len(r) > 0 {
+				*t.text = string(r[:len(r)-1])
+				*t.cursor = 0
+				*t.sym, *t.st, *t.info = "", "", nil
 			} else {
 				a.alertFocus = 2
 			}
 		case KUp:
-			a.searchCursor = max(0, a.searchCursor-1)
+			*t.cursor = max(0, *t.cursor-1)
 		case KDown:
 			if n := len(a.matches()); n > 0 {
-				a.searchCursor = min(a.searchCursor+1, n-1)
+				*t.cursor = min(*t.cursor+1, n-1)
 			}
 		case KHome:
-			a.searchCursor = 0
+			*t.cursor = 0
 		case KEnd:
 			if n := len(a.matches()); n > 0 {
-				a.searchCursor = n - 1
+				*t.cursor = n - 1
 			}
 		case KRune:
 			r := k.R
@@ -1764,11 +1806,11 @@ func (a *App) keyAlerts(k Key) {
 				return
 			}
 			if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '.' || r == '-' || r == '_' {
-				if runeLen(a.searchText) < 12 {
-					a.searchText += string(r)
+				if runeLen(*t.text) < 12 {
+					*t.text += string(r)
 				}
-				a.searchCursor = 0
-				a.selectedSym, a.selectedSt, a.selectedInfo = "", "", nil
+				*t.cursor = 0
+				*t.sym, *t.st, *t.info = "", "", nil
 			}
 		}
 		return

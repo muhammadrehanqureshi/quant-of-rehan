@@ -260,6 +260,9 @@ func (a *App) wheel(d int) {
 	switch a.screen {
 	case scrScanner:
 		sectorHover := a.sectorH > 0 && a.hoverY >= a.sectorY && a.hoverY < a.sectorY+a.sectorH
+		// Owner order 2026-12-01 (build 204): the wheel moves the cursor of the
+		// tile on this page, never the other page's tile.
+		t := a.scripTile()
 		switch {
 		case a.sectorOpen && sectorHover:
 			a.lvSectorStk.scroll(d * 2)
@@ -268,9 +271,9 @@ func (a *App) wheel(d int) {
 			// it and turning the wheel always moves the groups, even while a
 			// search is typed above it.
 			a.lvSector.scroll(d)
-		case a.searchText != "":
+		case *t.text != "":
 			if n := len(a.matches()); n > 0 {
-				a.searchCursor = min(max(0, a.searchCursor+d), n-1)
+				*t.cursor = min(max(0, *t.cursor+d), n-1)
 			}
 		case a.scanChoice > 0:
 			a.lvScan.scroll(d * 2)
@@ -295,8 +298,8 @@ func (a *App) wheel(d int) {
 		switch a.alertFocus {
 		case 3:
 		case 4:
-			if n := len(a.matches()); n > 0 {
-				a.searchCursor = min(max(0, a.searchCursor+d), n-1)
+			if t, n := a.scripTile(), len(a.matches()); n > 0 {
+				*t.cursor = min(max(0, *t.cursor+d), n-1)
 			}
 		default:
 			a.alertList().scroll(d * 2)

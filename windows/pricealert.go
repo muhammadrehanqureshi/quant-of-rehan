@@ -272,15 +272,20 @@ func (a *App) drawPriceTile(c *Canvas, x, y, w, h int) {
 		// alternating shades, with the cursor row lifting over them.
 		a.zebraBand(c, ix, ry, iw, 1, i)
 		bg := a.selectRow(c, ix, ry, iw, cur, func() { a.alertFocus, a.priceCursor = 3, slot })
-		mark := ' '
+		// Owner order 2026-12-01 (build 204): "remove the blue diamond icon from
+		// PRICE ALERTS that appears on the left side of all EMPTYs when I
+		// scroll, also make the numbering highlight when I scroll." The tile
+		// carries no mark any more: the cursor row keeps its lit plate, and its
+		// own number lights up with it, so a scroll reads on the numbering.
+		numInk := th.Soft
 		if cur {
-			mark = '◆'
+			numInk = th.Hot
 		}
-		// Owner order 2026-11-20 (latest): the slot number, the mark and the EMPTY
-		// word stand on the same cells as the BIG BUYING NOW tile's number, mark
-		// and symbol, so the tiles stacked above each other read as one column.
-		c.Text(ix, ry, 4, fmt.Sprintf("%2d.", i+1), th.Soft, false)
-		c.Set(ix+4, ry, mark, th.Accent, bg, true)
+		// Owner order 2026-11-20 (latest): the slot number and the EMPTY word
+		// stand on the same cells as the BIG BUYING NOW tile's number and
+		// symbol, so the tiles stacked above each other read as one column.
+		c.Text(ix, ry, 4, fmt.Sprintf("%2d.", i+1), numInk, cur)
+		c.Set(ix+4, ry, ' ', th.Accent, bg, true)
 		if !p.Set() {
 			c.Text(ix+6, ry, max(1, iw-6), fit("EMPTY", max(1, iw-6)), th.Soft, false)
 			continue

@@ -410,7 +410,13 @@ const appVersion = "4.0.21"
 // Owner order 2026-11-24: the HUD ships as 4.2.5. The version never reads a
 // part above ten on either build: 3.10.10 is followed by 4.0.0, and .11 never
 // exists.
-const hudBuild = "4.6.4"
+//
+// Build 204 is 4.6.5, the owner's order of 2026-12-01, the day's third: the
+// ALERTS page keeps its own SEARCH tile, so a search typed there no longer
+// opens on the SCANNER page, the blue diamond leaves the PRICE ALERTS slots,
+// and the scrolled row's number highlights on PRICE ALERTS, SECTORS and
+// CUSTOM SCRIPS OF VOLUME.
+const hudBuild = "4.6.5"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no
