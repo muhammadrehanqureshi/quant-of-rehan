@@ -650,6 +650,30 @@ func phaseLine(m *Market) string {
 	return "Market is closed right now."
 }
 
+// marketBody is the sentence a market notification carries under its title,
+// built from the very market frame that raised the event. Owner order
+// 2026-12-01 (build 202): "when the market was open, I got notification from
+// powershell, market was open and below was written market is closed right now"
+// - the title came from the /market poll while the body came from the older
+// /health poll, so one frame answers both now and the body cannot contradict
+// the title it stands under.
+func marketBody(m *Market) string {
+	if m == nil {
+		return ""
+	}
+	body := ""
+	if now := strings.TrimSpace(m.KarachiNow); now != "" {
+		body = "Karachi: " + now
+	}
+	if pl := phaseLine(m); pl != "" {
+		if body != "" {
+			body += "\n"
+		}
+		body += pl
+	}
+	return body
+}
+
 // selfTest hits every read endpoint once and prints what came back. It is the
 // quickest way to check the PC can reach the relay.
 func selfTest(base string) int {

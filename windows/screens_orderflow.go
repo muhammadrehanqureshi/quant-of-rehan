@@ -377,6 +377,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	// and every row stand on the same cells.
 	var cols [10]flowCell
 	barX := 0
+	barSpan := 0
 	pctX := 0
 	barFieldW := 0
 	showNetPct := false
@@ -425,7 +426,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 			// DELTA column of its own after it, over the value every row writes.
 			// The bar's own span: its share of the field, never more than the
 			// sixteen cells, and never so short that the NET DELTA has no room.
-			barSpan := min(shareBarSpan, barFieldW-shareNetW-shareBarGap)
+			barSpan = min(shareBarSpan, barFieldW-shareNetW-shareBarGap)
 			if barSpan < 1 {
 				barSpan = 1
 			}
@@ -559,7 +560,12 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 			// Owner order 2026-11-30 (build 196): the bar column and NET DELTA
 			// read a dash when the row carries no measured split; a measured
 			// row's own bar and figure are then drawn over it.
+			// Owner order 2026-12-01 (build 202): "when there is no data to show
+			// on the values of BAR ... show dash bar" - the BAR span itself reads
+			// the page's one dash now, on the bar's own first cell, so an empty
+			// bar reads as empty instead of as a blank run of cells.
 			if iw-barX >= barFieldW {
+				c.Text(ix+barX, row, barSpan, dash, th.Soft, true)
 				c.Text(ix+barX+barFieldW-shareNetW, row, shareNetW, dash, th.Soft, true)
 			}
 			if iw-barX >= barFieldW && r.Measured() && *r.Buy+*r.Sell > 0 {

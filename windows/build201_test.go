@@ -110,7 +110,7 @@ func TestBuild201TheTileReadsTheTwoNewHeadings(t *testing.T) {
 }
 
 func TestBuild201TheHudShipsAs462(t *testing.T) {
-	if hudBuild != "4.6.2" {
-		t.Fatalf("hudBuild is %q, want 4.6.2", hudBuild)
+	if hudBuild != "4.6.3" {
+		t.Fatalf("hudBuild is %q, want 4.6.3", hudBuild)
 	}
 }

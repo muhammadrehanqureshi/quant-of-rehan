@@ -1062,11 +1062,12 @@ func (a *App) beat() {
 		case a.cfg.LastMarketEvent == "":
 			a.cfg.LastMarketEvent, a.dirty = ev, true
 		case ev != a.cfg.LastMarketEvent:
-			detail := ""
-			if a.head != nil {
-				detail = strings.TrimSpace(a.head.Detail)
-			}
-			a.alert(marketEventTitle(ev, a.karachiNow()), detail)
+			// Owner order 2026-12-01 (build 202): the OPEN notification read
+			// "Market is closed right now." under it, because the title came from
+			// the /market frame that flipped the phase while the body came from
+			// the older /health frame. One frame answers both now, so the body
+			// can never contradict the title it stands under.
+			a.alert(marketEventTitle(ev, a.karachiNow()), marketBody(a.market))
 			a.cfg.LastMarketEvent, a.dirty = ev, true
 		}
 	}

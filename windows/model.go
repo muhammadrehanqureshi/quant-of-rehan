@@ -362,6 +362,12 @@ const appVersion = "4.0.21"
 // scrip fewer so a blank line stands between its last row and the U foot, and
 // the blue cursor diamond leaves the SECTORS and CUSTOM SCRIPS lists.
 //
+// Build 202 is 4.6.3, the owner's order of 2026-12-01: the BAR column on the
+// WATCH LIST and ORDER FLOW pages reads the page's one dash when the row has no
+// measured split, the notification body is built from the very market frame
+// that raised it so an open market can never be told it is closed, and both
+// ALERTS boards stand their transactions newest first.
+//
 // Build 201 is 4.6.2, the owner's order of 2026-11-30: "on the TELEMETRY tile,
 // change NET DELTA word to \"KMIALL'S NET DELTA\". and write \"FLOW/S\" instead
 // of \"FLOW\"" - the flow row's heading is FLOW/S and the delta row's heading
@@ -398,7 +404,7 @@ const appVersion = "4.0.21"
 // Owner order 2026-11-24: the HUD ships as 4.2.5. The version never reads a
 // part above ten on either build: 3.10.10 is followed by 4.0.0, and .11 never
 // exists.
-const hudBuild = "4.6.2"
+const hudBuild = "4.6.3"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no
