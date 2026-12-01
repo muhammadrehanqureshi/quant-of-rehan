@@ -214,6 +214,10 @@
          wording always appears exactly as written. Owner order 2026-10-13:
          the resume sentence that used to follow them is retired, so the
          status tile carries the condition alone. -->
+    <!-- Owner order 2026-11-30 (build 155): "On quant status tile, type Market
+         is closed right now. in red and Market is open right now. in green."
+         The open half of the pair; market_closed_now stays the shut half. -->
+    <string name="market_open_now">Market is open right now.</string>
     <string name="market_closed_now">Market is closed right now.</string>
     <string name="market_on_break">Market is on a break right now.</string>
     <string name="market_halted_now">Market is halted now. Quant is sleeping until the market reopens.</string>

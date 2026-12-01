@@ -243,6 +243,9 @@ public class MainActivity extends Activity {
     /** The word that, with the colour, carries the state. */
     private TextView statusWord;
     private TextView statusDetail, signalList;
+    /** Owner order 2026-11-30 (build 155): the sentence the QUANT STATUS tile
+     *  prints under its badge, the market's own condition in words. */
+    private TextView statusCondition;
     /** The relay's own status detail, held so the clock can step every tick
      *  without waiting for the next health answer (owner order 2026-11-26). */
     private String statusDetailRaw = "";
@@ -579,6 +582,7 @@ public class MainActivity extends Activity {
         statusDot = findViewById(R.id.status_dot);
         statusWord = findViewById(R.id.status_word);
         statusDetail = findViewById(R.id.status_detail);
+        statusCondition = findViewById(R.id.status_condition);
         signalList = findViewById(R.id.signal_list);
         marketIndex = findViewById(R.id.market_index);
         marketLeaders = findViewById(R.id.market_leaders);
@@ -3182,6 +3186,11 @@ public class MainActivity extends Activity {
         // the burn at once.
         orbGate(online);
 
+        // Owner order 2026-11-30 (build 155): the tile names the market's own
+        // condition in its own sentence, in red while it is shut and in green
+        // while it trades.
+        paintCondition(online, market);
+
         statusDetailRaw = actualDetail;
         if (actualDetail.isEmpty()) {
             statusDetail.setText(getString(R.string.checking));
@@ -3212,6 +3221,37 @@ public class MainActivity extends Activity {
         // The W/L tile rides the same card pass as the rest of the console:
         // one repaint, one truth, never a second clock.
         renderWinLoss(market);
+    }
+
+    /**
+     * Owner order 2026-11-30 (build 155): "On quant status tile, type Market is
+     * closed right now. in red and Market is open right now. in green." The
+     * sentence follows the state that is already on screen: a live market reads
+     * the open sentence on the brand green, a shut one reads the relay's own
+     * closed or break sentence on the brand red, a halted feed reads its own
+     * sentence on the same red, and a relay that names no session still says so
+     * in the tile's own ink rather than claiming a market that was never
+     * confirmed (SO-3).
+     */
+    private void paintCondition(boolean online, Watcher.Market market) {
+        if (statusCondition == null) {
+            return;
+        }
+        if (online) {
+            statusCondition.setText(R.string.market_open_now);
+            statusCondition.setTextColor(getColor(R.color.green));
+            return;
+        }
+        String line = market == null
+                ? getString(R.string.market_status_unreported)
+                : Watcher.phaseLine(this, market);
+        if (line == null || line.isEmpty()) {
+            line = getString(R.string.market_status_unreported);
+        }
+        statusCondition.setText(line);
+        statusCondition.setTextColor(
+                line.equals(getString(R.string.market_status_unreported))
+                        ? themeBodyInk : getColor(R.color.red));
     }
 
     /** The W/L tile (owner order 2026-10-31, "W/L = W/L RATE"): W green,
@@ -3819,23 +3859,55 @@ public class MainActivity extends Activity {
         if (fieldRow == null) {
             return;
         }
-        int want = dp(show || carriesText(fieldRow) ? 32 : 43);
-        ViewGroup.LayoutParams lp = fieldRow.getLayoutParams();
-        if (lp != null && lp.height != want) {
-            lp.height = want;
-            fieldRow.setLayoutParams(lp);
-        }
+        centerFieldLine(fieldRow);
     }
 
-    /** Whether the field inside this row already carries his letters. */
-    private boolean carriesText(View fieldRow) {
-        if (fieldRow instanceof ViewGroup && ((ViewGroup) fieldRow).getChildCount() > 0) {
-            View first = ((ViewGroup) fieldRow).getChildAt(0);
-            if (first instanceof EditText) {
-                return ((EditText) first).length() > 0;
+    /**
+     * Owner order 2026-11-30 (build 155): "Look at the top PR in search box of
+     * both tiles. Its alignment going to the top, it has to be on the center,
+     * on the exact center in height. Look at the alignment of PRL an PREMA on
+     * both tiles. That is just right." The row and its field are one cell now:
+     * the row is the option row's own 32dp in the layout, it never takes a
+     * taller plate for an empty box and never swaps heights while he types, and
+     * the field inside is only as tall as its one line and centred on the row by
+     * the layout. The typed scrip therefore stands on the exact centre the PRL
+     * and PREMA rows stand on, at every keystroke and after every pick.
+     */
+    private void centerFieldLine(View fieldRow) {
+        if (!(fieldRow instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup group = (ViewGroup) fieldRow;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (!(child instanceof EditText)) {
+                continue;
+            }
+            EditText field = (EditText) child;
+            field.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            field.setIncludeFontPadding(false);
+            field.setPadding(field.getPaddingLeft(), 0, field.getPaddingRight(), 0);
+            ViewGroup.LayoutParams lp = field.getLayoutParams();
+            if (lp == null) {
+                continue;
+            }
+            boolean moved = false;
+            if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                moved = true;
+            }
+            if (lp instanceof android.widget.FrameLayout.LayoutParams) {
+                android.widget.FrameLayout.LayoutParams frame =
+                        (android.widget.FrameLayout.LayoutParams) lp;
+                if (frame.gravity != Gravity.CENTER_VERTICAL) {
+                    frame.gravity = Gravity.CENTER_VERTICAL;
+                    moved = true;
+                }
+            }
+            if (moved) {
+                field.setLayoutParams(lp);
             }
         }
-        return false;
     }
 
     /** The SEARCH box's caret and its own pull-down, the volume box's law. */
@@ -5606,6 +5678,7 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         List<int[]> spans = new ArrayList<>();   // {from, to, colour resource}
         List<int[]> glyphs = new ArrayList<>();  // {from, to} system-face ranges
+        List<int[]> bolds = new ArrayList<>();   // {from, to} sequence numbers
         for (int i = 0; i < leaders.size(); i++) {
             Watcher.Leader row = leaders.get(i);
             if (i > 0) {
@@ -5617,7 +5690,14 @@ public class MainActivity extends Activity {
             // line, and the volumes with NET DELTA close it. This is the
             // exact order CUSTOM SCRIPS OF VOLUME prints now, so one scrip
             // reads the same way on both tiles.
+            // Owner order 2026-11-30 (build 155): "Wherever there is numbering
+            // throughout the app, make all the numbers bold so they all stand
+            // out." The row's sequence number and its dot are one bold run, the
+            // same law the SECTORS and CUSTOM SCRIPS OF VOLUME lists keep.
+            int numberFrom = sb.length();
             sb.append(String.format(Locale.US, "%d. %s", i + 1, row.symbol));
+            bolds.add(new int[]{numberFrom, numberFrom
+                    + String.format(Locale.US, "%d.", i + 1).length()});
             if (row.price != null || row.changePct != null) {
                 sb.append("  ");
             }
@@ -5714,6 +5794,10 @@ public class MainActivity extends Activity {
         // own, and no tag follows the group.
         for (int[] range : glyphs) {
             sp.setSpan(new TypefaceSpan(ARROW_FACE), range[0], range[1], 0);
+        }
+        // The sequence numbering last, so no colour span can claim its run.
+        for (int[] range : bolds) {
+            sp.setSpan(new StyleSpan(Typeface.BOLD), range[0], range[1], 0);
         }
         return sp;
     }

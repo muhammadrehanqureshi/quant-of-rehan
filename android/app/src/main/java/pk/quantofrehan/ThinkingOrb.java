@@ -264,8 +264,14 @@ public class ThinkingOrb extends View {
         // brightest; the outside circle is drawn at that same 150 now instead
         // of its faint 70, so it burns like they do and its ticks still start
         // on it. The faint circle inside keeps its 26.
+        // Owner order 2026-11-30 (build 155): "The very outer ring on the ORB,
+        // make that ring darker in color." The outside circle steps back from
+        // the arcs' 150 to 110 of the ink, still 2dp on the same radius and
+        // still the line every tick starts on, so it reads as a ring under the
+        // broken circles instead of a second, bright edge beside them. The
+        // faint circle inside keeps its 26.
         ringPaint.setStrokeWidth(Math.max(1f, dp(2f)));
-        ringPaint.setAlpha((int) (150f * wake));
+        ringPaint.setAlpha((int) (110f * wake));
         canvas.drawCircle(cx, cy, tickOuter, ringPaint);
         ringPaint.setStrokeWidth(Math.max(1f, dp(1f)));
         ringPaint.setAlpha((int) (26f * wake));
