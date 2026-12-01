@@ -233,11 +233,12 @@ class TestMetricsAndLaw(unittest.TestCase):
         self.assertEqual(audit["outside_band"], 1)
         self.assertEqual(audit["trades"], 1)
 
-    def test_the_cost_and_cgt_law_is_the_repository_law(self):
+    def test_the_cost_law_is_the_repository_law(self):
+        # Owner order 2026-12-01: one 0.35% round trip, taxes inside it.
         self.assertAlmostEqual(fx.ROUND_TRIP_COST, config.round_trip_cost())
-        self.assertAlmostEqual(fx.CGT_RATE, config.CGT_RATE)
+        self.assertEqual(fx.CGT_RATE, 0.0)
         self.assertEqual(fx.TARGET, config.TARGET_PCT)
-        self.assertEqual(fx.STOP, config.KALMAN_STOP_PCT)
+        self.assertEqual(fx.STOP, config.VWAP_SD_STOP_PCT)
 
 
 if __name__ == "__main__":

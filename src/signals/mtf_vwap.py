@@ -1,4 +1,10 @@
-"""Multi-timeframe VWAP and Kalman confirmation for the intraday signal.
+"""Multi-timeframe VWAP and Kalman confirmation for the frozen research.
+
+Owner order 2026-12-01 (Karachi, build 203): the live entry law is the VWAP
+Reclaim and -1 sigma Band Bounce (src/signals/vwap_sd_bounce.py). This module
+no longer votes on a call; the research ledgers that were frozen against it
+still read it, so it stays as it was. The unchanged pieces are the 5, 15 and
+30 minute frames and the rolling VWAP on each of them.
 
 Owner order 2026-11-16: the intraday signal is read on the 5 minute, 15
 minute and 30 minute charts. The one minute tape stays the execution clock:
@@ -41,11 +47,11 @@ Nothing in this module executes, sleeps or touches a network.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import datetime, time
 
 from src import config
 from src.data.sessions import band_bounds, current_band, open_time
+from src.signals.bars import Frame, completed
 from src.signals.kalman_trend import filter_series
 
 MTF_VERSION = "vwap_mtf_v4"
@@ -63,60 +69,11 @@ VWAP_LOOKBACK = config.MTF_VWAP_LOOKBACK
 MIN_BARS = config.MTF_MIN_BARS
 
 
-@dataclass(frozen=True)
-class Frame:
-    """One completed higher-timeframe bar."""
-
-    timestamp: datetime
-    open: float
-    high: float
-    low: float
-    close: float
-    volume: float
-
-
-def completed(rows: list, minutes: int, session_open: datetime,
-              as_of: datetime) -> list[Frame]:
-    """Aggregate 1 minute bars into completed, session-aligned *minutes* bars.
-
-    A bucket is emitted only when it holds exactly `minutes` consecutive one
-    minute bars, so a gap is a hole in the higher timeframe rather than a bar
-    carrying a fabricated open or close. `as_of` is exclusive.
-    """
-    if minutes <= 1:
-        raise ValueError("minutes must be greater than one")
-    buckets: dict[int, list] = {}
-    for bar in rows:
-        if bar.timestamp < session_open:
-            continue
-        if bar.timestamp + timedelta(minutes=1) > as_of:
-            continue
-        offset = int((bar.timestamp - session_open).total_seconds() // 60)
-        if offset < 0:
-            continue
-        buckets.setdefault(offset // minutes, []).append(bar)
-
-    out: list[Frame] = []
-    for index in sorted(buckets):
-        group = sorted(buckets[index], key=lambda bar: bar.timestamp)
-        if len(group) != minutes:
-            continue
-        start = group[0].timestamp
-        if any(bar.timestamp != start + timedelta(minutes=position)
-               for position, bar in enumerate(group)):
-            continue
-        if any(bar.volume is None or not math.isfinite(bar.volume)
-               or bar.volume < 0 for bar in group):
-            continue
-        out.append(Frame(
-            timestamp=start,
-            open=group[0].open,
-            high=max(bar.high for bar in group),
-            low=min(bar.low for bar in group),
-            close=group[-1].close,
-            volume=sum(float(bar.volume) for bar in group),
-        ))
-    return out
+#: The frame type and the 1 minute aggregation are shared with the live law
+#: (owner order 2026-12-01, build 203); they are re-exported here so every
+#: frozen research reader keeps its import.
+__all__ = ["Frame", "completed", "MTF_VERSION", "TIMEFRAMES", "VWAP_LOOKBACK",
+           "MIN_BARS", "rolling_vwap", "kalman_state", "evaluate"]
 
 
 def rolling_vwap(bars: list[Frame], lookback: int) -> float | None:

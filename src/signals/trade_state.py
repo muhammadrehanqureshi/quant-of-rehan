@@ -265,8 +265,8 @@ class SessionState:
               strategy: str | None = None) -> None:
         """Record one paper entry and spend one of the day's calls.
 
-        `strategy` is the entry law that actually spoke (the z-score spread law
-        today); None keeps the scanner's own label.
+        `strategy` is the entry law that actually spoke (the VWAP reclaim and
+        -1 sigma bounce law today); None keeps the scanner's own label.
         """
         import math
 
@@ -326,6 +326,21 @@ class SessionState:
         self.exit_time = hit_at.isoformat()
         self.return_pct = round(self.exit_price / self.entry_price - 1.0, 6)
         self.last_reason = "structural stop hit, paper position closed"
+
+    def exit_before_close(self, exit_price: float, closed_at: datetime) -> None:
+        """Owner order 2026-12-01: the law closes every position 10 minutes
+        before the bell.
+
+        The call stays spent and the exit is its own reason, so a W/L banked
+        early is never read as a target or a stop that did not happen.
+        """
+        self.state = State.TRADE_CLOSED
+        self.exit_reason = "EXIT_BEFORE_CLOSE"
+        self.exit_price = float(exit_price)
+        self.exit_time = closed_at.isoformat()
+        self.return_pct = round(self.exit_price / self.entry_price - 1.0, 6)
+        self.last_reason = ("closed by the law 10 minutes before the bell, "
+                            "paper position closed")
 
     def close_day(self, last_price: float | None, closed_at: datetime) -> None:
         """Close out the session: value the position if it is still open, then

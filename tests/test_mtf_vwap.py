@@ -36,10 +36,9 @@ def minute_rows(count: int, start: float = 100.0, step: float = 0.05,
 
 
 def session_of(rows: list) -> scanner.SessionData:
-    # Owner order 2026-11-19: the candidate path also gates on the day's move
-    # and on a measured buy/sell split. The fixture anchors the venue's
-    # previous close at the latest close (a 0% day) and measures twice the
-    # buyers, so a refusal here is the frame law's own and nothing else.
+    # Owner order 2026-12-01: this module is frozen research. The fixture just
+    # needs a measured venue previous close, so it anchors it at the latest
+    # close (a 0% day).
     last = rows[-1].close if rows else 0.0
     return scanner.SessionData(
         day=DAY, as_of=SESSION_OPEN + timedelta(minutes=len(rows)),
@@ -158,33 +157,7 @@ class LawTest(unittest.TestCase):
         self.assertNotIn("1d", view["frames"])
 
 
-class CandidateContractTest(unittest.TestCase):
-    def test_without_frames_the_law_refuses_and_names_it(self):
-        """The one running law cannot be evaluated without its frames."""
-        from src.signals import kalman_zscore_vwap
-        from tests.kalman_fixture import setup_rows
 
-        rows = setup_rows(scanner, SESSION_OPEN)
-        tally: dict = {}
-        result = kalman_zscore_vwap.candidate("OGDC", rows,
-                                              session_of(rows), tally)
-        self.assertIsNone(result)
-        self.assertIn("zscore_frames_not_read", tally)
-
-    def test_when_the_frames_are_read_a_short_session_fails_closed(self):
-        from src.signals import kalman_zscore_vwap
-        from tests.kalman_fixture import setup_rows
-
-        # Twenty five minutes hold no completed five minute z history, so the
-        # fast frame cannot vote and the law names that refusal.
-        rows = setup_rows(scanner, SESSION_OPEN, count=25)
-        tally: dict = {}
-        result = kalman_zscore_vwap.candidate("OGDC", rows,
-                                              session_of(rows), tally,
-                                              frames=True)
-        self.assertIsNone(result)
-        self.assertTrue(any(key.startswith("zscore_") for key in tally),
-                        tally)
 
 
 if __name__ == "__main__":

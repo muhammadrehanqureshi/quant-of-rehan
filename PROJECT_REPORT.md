@@ -11,8 +11,9 @@ at that time. Test-artifact numbers are labelled as such.
 
 A private, signal-only quantitative research platform for the **PSX KMIALL Shariah
 universe** (Karachi Stock Exchange, all-share Shariah index). It decides, from the
-Kalman Trend law (position versus its own trend, volume expansion, market
-breadth), whether exactly one stock is a buy today, and, since owner order
+VWAP Reclaim and -1 sigma Band Bounce law (cumulative session VWAP, its
+standard deviation bands, relative volume against the previous day close),
+whether exactly one stock is a buy today, and, since owner order
 2026-10-30, may deliver a runner-up full-universe rank as a clearly unvalidated
 call watch when the market veto stands. It never places an order. It is owned and authored solely by Rehan
 (muhammadrehanqureshi); the agent (Buffy / the QUANT) executes and never widens its
@@ -38,49 +39,59 @@ Size of the thing:
 
 ## 2. The strategy, exactly
 
-One law, one trade a day, one target. Since 2026-10-30 (owner order, PRs
-#171 and #172) the law is the Kalman Trend engine
-(`src/signals/kalman_trend.py`), and `src/signals/momentum_scanner.py`
-delegates its scoring to it. The strategy is the flip and only the flip,
-never a probability of winning (SO-3).
+One law, one trade a day, one target. Since owner order 2026-12-01 (build
+203) the law is the VWAP Reclaim and -1 sigma Band Bounce
+(`src/signals/vwap_sd_bounce.py`), and `src/signals/momentum_scanner.py`
+delegates its scoring to it. The strategy is the rule and only the rule,
+never a probability of winning (SO-3). The Kalman Trend and z-score spread
+law of owner order 2026-11-25 is removed with its module and test;
+`src/signals/kalman_trend.py` and `src/signals/mtf_vwap.py` remain as frozen
+research only, with no live gate.
 
-**Universe**: the captured tape bars (`src/data/tape_bars.py`) for the
-session's symbols, exchange-traded funds excluded, the universe and the
-bars as the honesty registry lands them.
+**Universe**: Shariah compliant KMIALL constituents, read from the captured
+tape bars (`src/data/tape_bars.py`), exchange-traded funds excluded.
 
-**Per-symbol filter** (`kalman_trend.filter_series`, one causal local-level
-plus slope Kalman in log space per symbol, one scalar update per completed
-close, no look-ahead):
+**Bars and bands** (`src/signals/bars.py`, `vwap_sd_bounce.session_series`):
+the one minute tape folded into completed 5 minute bars, each bar's typical
+price (H + L + C) / 3, one cumulative VWAP per session from the regular open
+(SUM TP*V / SUM V), and the sigma the owner writes out
+(SQRT(SUM V*(TP - VWAP)^2 / SUM V)), giving the -1 sigma and -1.5 sigma
+bands. Relative volume is the current bar against the mean of the 20
+completed bars before it, so the earliest bar that can carry a setup is bar
+21 (11:12 from the 09:32 open). Nothing is carried overnight: the VWAP, the
+bands and the whole spread reset at the open.
 
-1. predict: level rolls by the slope, Q = diag(0, KALMAN_Q = 2e-08) on the
-   slope;
-2. update: innovation = log(close) - level, the scalar gain splits
-   between level and slope with observation noise KALMAN_R = 1e-06;
-3. hysteresis: the state is +1 above KALMAN_FLIP_THRESHOLD = 1e-05 log
-   slope, -1 below minus it, and stays otherwise, so one noisy print
-   cannot flip the view; an upward flip is the state's move to +1 from
-   anything else.
+**Setup A, VWAP reclaim**: close above the previous day close; VWAP sloping
+up over the last three bars; a dip under the VWAP in the previous one to four
+bars without a close below -1.5 sigma; the current bar closing above the VWAP
+and above its own open; relative volume at or above 1.5.
+
+**Setup B, -1 sigma bounce**: opened above the previous day close and never
+closed below it; a touch of -1 sigma in the previous one to four bars without
+a close below -1.5 sigma; the current bar closing above -1 sigma and above its
+own open; relative volume at or above 1.3. Setup A is read first.
 
 **Hard gates** (a symbol is eligible only if all pass, each rejection
 counted by key so the tell is readable): etf_or_naive_tz; no_market_band;
-near_band_close (KALMAN_LAST_ENTRY_MINUTES off the close); bars under the
-strategy minimum (MIN_BARS_PER_SYMBOL = 20 completed bars, the chain cut
-back to the last continuity gap first); stale print beyond the
-KALMAN_MAX_SIGNAL_AGE_SECONDS limit; impossible rows (OHLC shape or
-volume); too short after the gap or under the MIN_PRICE floor; session
-turnover under MIN_SESSION_TRADED_VALUE = 5,000,000 PKR; no upward flip
-yet; flip not fresh (older than KALMAN_SETUP_BARS = 40 bars); trend not
-currently up; stop not below entry; risk outside the band
-(KALMAN_MAX_RISK_PCT = 1.2%), the owner stop being fixed at 1% below the
-entry, the same number for every name, and the target 2% above it, both
-delivered at the observed last completed close, a paper reference marked
-entry_basis, never a fill (SO-1).
+opening_window (15 minutes after a band opens); closing_window (25 minutes
+before it closes); bars_under_strategy_minimum (MIN_BARS_PER_SYMBOL = 20
+completed bars, the chain cut back to the last continuity gap first);
+stale_print; impossible rows (OHLC shape or volume); too short after the gap
+or under the MIN_PRICE floor; session turnover under
+MIN_SESSION_TRADED_VALUE = 5,000,000 PKR; pdc_unavailable;
+series_under_law_minimum (21 completed 5m bars); near_upper_lock (within 2.5%
+of the daily PSX circuit, built from PSX_CIRCUIT_BAND_PCT = 7.5% over the
+venue's previous close); the two setups, each with its own named refusal; and
+stop_not_below_entry. The owner stop is fixed at 1% below the entry and the
+target 2% above it, both delivered at the last completed close, a paper
+reference marked entry_basis, never a fill (SO-1). The day-gain cap and the
+buyer-led ratio of 2026-11-19 are removed with the law they belonged to.
 
 **Scoring for the rank**, setup quality only, never a probability of
-winning: 50 plus up to 20 for the slope's size against the day's median
-absolute slope, plus up to 15 for how long the up-state has held, plus up
-to 15 for net reward over risk, capped at 100. The rank takes the highest
-scorer; there is no minimum-score gate.
+winning: 62 plus up to 18 for relative volume past 1.0x, plus 4 for the VWAP
+reclaim, capped at 100. The weakest legal entry, a bounce at relative volume
+1.3, prints 65.6, so MIN_CALL_SCORE never refuses the owner's own answer. The
+rank takes the highest scorer.
 
 **Market veto**: a broad selloff is the risk veto, measured as the
 session's median return below MAX_MARKET_DROP = -1%. Ordinary weak
@@ -149,16 +160,15 @@ liveness flags: STOPPED, STALE, UNKNOWN, RUNNING, derived from heartbeat age and
 ### 3.3 The scanner
 
 `src/signals/momentum_scanner.py` is the only place in the repository that
-decides whether a stock is a candidate. Since PRs #171 and #172 its signal
-law is `src/signals/kalman_trend.py`, which holds every symbol's Kalman
-state (level, slope, observation variance) and updates it one closed bar at
-a time, so the state the decision is read from never contains the bar the
-decision is inside. The market gate reading comes from the same capture the
+decides whether a stock is a candidate. Since owner order 2026-12-01 its
+signal law is `src/signals/vwap_sd_bounce.py`, which reads only completed 5
+minute bars closed before the scan instant, so the bar the decision is
+inside is never evidence. The market gate reading comes from the same capture the
 bars do, and `momentum_scanner.market_context` can be replaced by a stub in
 tests, which is how the veto path is exercised without any market dome. The
 test suite refuses any momentum-era law and any naive market mode
 (`tests/test_momentum_scanner.py`, `tests/test_governance_scan_order.py`):
-the engine's only intraday scanner is the Kalman Trend one, ranked and
+the engine's only intraday scanner is the VWAP reclaim and band bounce one, ranked and
 selected by `momentum_scanner.select_one`, with the owner-ordered call watch
 unlocked only by `config.OWNER_ORDERED_CALLS`.
 

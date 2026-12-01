@@ -441,12 +441,12 @@ def claim_signal(day, slot: str, call_no: int = 1) -> tuple[bool, str]:
                    "claimed by another runner; no further entry at that call")
 
 
-def mtf_summary(candidate: dict | None) -> str:
-    """The spread, the three frames and the day's side as one card line."""
-    from src.signals import kalman_zscore_vwap
+def setup_summary(candidate: dict | None) -> str:
+    """The VWAP, bands and relative volume as one card line."""
+    from src.signals import vwap_sd_bounce
 
-    return kalman_zscore_vwap.summary(
-        ((candidate or {}).get("setup") or {}).get("zscore"))
+    return vwap_sd_bounce.summary(
+        ((candidate or {}).get("setup") or {}).get("vwap_sd"))
 
 
 def card_text(day, slot: str, body: str, alert: bool) -> str:
@@ -574,6 +574,10 @@ def monitor_exit(state: SessionState, session: scanner.SessionData) -> tuple | N
     Minute timestamps are opens. Do not skip the first minute starting exactly
     at entry; do skip the minute containing a mid-minute signal. A target is
     valued at its reference, not the arbitrary close of the touching bar.
+
+    Owner order 2026-12-01: the law closes every position 10 minutes before
+    the bell. A target or a stop that filled earlier still wins; when neither
+    did, the last completed bar's close is the exit.
     """
     if not state.in_position() or not state.entry_time:
         return None
@@ -589,6 +593,17 @@ def monitor_exit(state: SessionState, session: scanner.SessionData) -> tuple | N
         if target:
             state.mark_target_hit(state.target_price, bar.timestamp)
             return ("TARGET_HIT", state.target_price, bar.timestamp)
+    close_h, close_m = close_time(session.day)
+    deadline = (datetime(session.day.year, session.day.month, session.day.day,
+                         close_h, close_m, tzinfo=KARACHI)
+                - timedelta(minutes=config.VWAP_SD_EXIT_MINUTES))
+    if session.as_of >= deadline:
+        last = next((bar for bar in reversed(session.bars.get(state.symbol or "", []))
+                     if bar.timestamp + timedelta(minutes=1) <= session.as_of),
+                    None)
+        if last is not None:
+            state.exit_before_close(last.close, last.timestamp)
+            return (state.exit_reason, last.close, last.timestamp)
     return None
 
 
@@ -616,9 +631,8 @@ def archive_exit_close(state: SessionState) -> bool:
         "gross_return": gross,
         "net_return": config.net_return(gross),
         "cost_model": {
-            "cost_side_bps": config.COST_SIDE_BPS,
-            "slippage_side_bps": config.SLIPPAGE_SIDE_BPS,
-            "cgt_rate": config.CGT_RATE,
+            "round_trip_cost_pct": config.ROUND_TRIP_COST_PCT,
+            "basis": "commissions, taxes and levies, both sides together",
         },
         "minutes_held": minutes_held,
         "outcome": state.exit_reason,
@@ -766,8 +780,8 @@ def run_scan(slot: str, capture: Path | None = None,
             "status": scanner.DATA_BLOCKED, "reason": quality.reason,
             "capture": capture_label(path, session),
             "data_quality": quality.as_dict(), "trade_state": state.to_dict(),
-            "ai": {"active": False, "reason": "the z-score spread law has no daily-model routing"},
-            "mtf": None,
+            "ai": {"active": False, "reason": "the VWAP reclaim and -1sd bounce law has no daily-model routing"},
+            "vwap_sd": None,
             "universe_size": len(symbols),
             "universe_sha256": universe_fingerprint(symbols),
             "scanner_version": config.SCANNER_VERSION,
@@ -788,14 +802,10 @@ def run_scan(slot: str, capture: Path | None = None,
         print(json.dumps(payload, indent=2, allow_nan=False))
         return payload
 
-    ai_status = {"active": False, "reason": "the z-score spread law has no daily-model routing"}
-    # The only strategy reads the three VWAP frames, so the frames are always
-    # read here: passing the deployment flag would let a scan run a law it
-    # cannot evaluate (owner order 2026-11-12).
+    ai_status = {"active": False, "reason": "the VWAP reclaim and -1sd bounce law has no daily-model routing"}
     # Owner order 2026-11-21: the day's three calls are three names, so the
     # names already called today are kept out of the call.
     result = scanner.select_one(session, quality,
-                                frames=config.MTF_ENABLED,
                                 exclude=set(state.symbols_called))
     context = result.market
 
@@ -804,7 +814,7 @@ def run_scan(slot: str, capture: Path | None = None,
     # market. Don't go against the market."): the ONE orchestrator consults
     # the measured memory before anything is delivered, so both the
     # one-second band loop and the scheduled slots learn from the closed
-    # trades the research archive banks. The z-score spread law is
+    # trades the research archive banks. The VWAP reclaim and -1sd bounce law is
     # untouched; the memory only refuses what its own record says failed.
     adaptive_note: dict = {"memory": None, "veto": None,
                            "error": None}
@@ -852,9 +862,16 @@ def run_scan(slot: str, capture: Path | None = None,
             _, price, stamp = exit_event
             state.save()
             archive_exit_close(state)
-            text = (scanner.target_hit_message(state.symbol or "", state.entry_price or 0.0,
-                                               state.target_price or 0.0, price, stamp)
-                    if state.target_hit else
+            if state.target_hit:
+                text = scanner.target_hit_message(
+                    state.symbol or "", state.entry_price or 0.0,
+                    state.target_price or 0.0, price, stamp)
+            elif state.exit_reason == "EXIT_BEFORE_CLOSE":
+                text = scanner.before_close_exit_message(
+                    state.symbol or "", state.entry_price or 0.0, price,
+                    stamp, state.return_pct)
+            else:
+                text = (
                     f"STOP HIT\nSymbol: {state.symbol}\nExit reference: {price:.4f}\n"
                     f"Stop Loss: {state.stop_loss:.4f}\nCalls taken today: "
                     f"{state.trades_today} of {config.MAX_TRADES_PER_DAY}.")
@@ -896,9 +913,9 @@ def run_scan(slot: str, capture: Path | None = None,
                         strategy=result.candidate.get("strategy"))
             state.save()
             text = scanner.signal_message(result.candidate, context, entry, as_of)
-            mtf_text = mtf_summary(result.candidate)
-            if mtf_text:
-                text = f"{text}\n{mtf_text}"
+            setup_text = setup_summary(result.candidate)
+            if setup_text:
+                text = f"{text}\n{setup_text}"
             sent = email_signal(text, f"signal-buy:{day.isoformat()}")
             push_card(card_text(day, slot, text, alert=True), state, signature=f"{day}|{text}")
             delivery = {"channel": "owner-email", "kind": "signal-buy",
@@ -930,9 +947,9 @@ def run_scan(slot: str, capture: Path | None = None,
         reason = result.reason
         watch_text = scanner.call_watch_message(result, quality, context,
                                                 as_of)
-        mtf_text = mtf_summary(result.candidate)
-        if mtf_text:
-            watch_text = f"{watch_text}\n{mtf_text}"
+        setup_text = setup_summary(result.candidate)
+        if setup_text:
+            watch_text = f"{watch_text}\n{setup_text}"
         sent = email_signal(watch_text, f"signal-callwatch:{day.isoformat()}")
         delivery = {"channel": "owner-email", "kind": "signal-callwatch",
                     "ok": sent,
@@ -1010,8 +1027,7 @@ def run_scan(slot: str, capture: Path | None = None,
             if held_rows:
                 try:
                     fresh = scanner.score_symbol(
-                        state.symbol, held_rows, session,
-                        frames=config.MTF_ENABLED)
+                        state.symbol, held_rows, session)
                 except Exception:  # noqa: BLE001 - the card still goes out
                     fresh = None
                 if fresh and fresh.get("score") is not None:
@@ -1019,9 +1035,9 @@ def run_scan(slot: str, capture: Path | None = None,
             if score is not None:
                 note = "" if basis == "entry" else " (live)"
                 card_body = f"{card_body}\nScore: {score:.0f}/100{note}"
-            mtf_text = mtf_summary(observed)
-            if mtf_text:
-                card_body = f"{card_body}\n{mtf_text}"
+            setup_text = setup_summary(observed)
+            if setup_text:
+                card_body = f"{card_body}\n{setup_text}"
             push_card(card_text(day, slot, card_body,
                                 alert=state.target_hit), state,
                       signature=f"{day}|{card_body}")
@@ -1059,7 +1075,7 @@ def run_scan(slot: str, capture: Path | None = None,
         "market": context,
         "candidate": entered,
         "observed_candidate": None if entered else observed,
-        "mtf": (((entered or observed) or {}).get("setup") or {}).get("mtf"),
+        "vwap_sd": (((entered or observed) or {}).get("setup") or {}).get("vwap_sd"),
         "ranked_top": [{k: row.get(k) for k in ("symbol", "score", "strategy",
                                                 "setup", "stop_loss", "target",
                                                 "net_reward_risk")}
@@ -1120,6 +1136,12 @@ def run_finalize(capture: Path | None = None,
     elif state.target_hit:
         outcome_label = "TARGET_HIT"
         gross_return = state.return_pct
+    elif state.exit_reason == "EXIT_BEFORE_CLOSE" and state.return_pct is not None:
+        # Owner order 2026-12-01: the law's own exit 10 minutes before the bell
+        # is valued at the bar it closed on, not re-struck at the bell.
+        outcome_label = "EXIT_BEFORE_CLOSE"
+        gross_return = state.return_pct
+        final = state.exit_price
     elif state.entry_price and quality.status == scanner.DATA_BLOCKED:
         # Owner order 2026-11-05 ("always update the signal at the end of
         # the day whether it's winning or losing"): the day's open trade
@@ -1166,9 +1188,9 @@ def run_finalize(capture: Path | None = None,
         end_at = datetime.fromisoformat(state.exit_time) if state.exit_time else as_of
         minutes_held = int((end_at - datetime.fromisoformat(state.entry_time))
                            .total_seconds() // 60)
-    # Net is gross minus the modelled round trip and CGT on a positive result,
-    # using the ONE cost schedule in src/config.py (the same numbers the frozen
-    # research gate labels with, so a paper outcome and a research label agree).
+    # Net is gross minus the owner's 0.35% round-trip friction, using the ONE
+    # cost schedule in src/config.py (the same numbers the frozen research gate
+    # labels with, so a paper outcome and a research label agree).
     net_return = config.net_return(gross_return)
     if state.entry_price:
         # The session-end close the outcome was valued on is also what
@@ -1184,9 +1206,8 @@ def run_finalize(capture: Path | None = None,
         "gross_return": gross_return,
         "net_return": net_return,
         "cost_model": {
-            "cost_side_bps": config.COST_SIDE_BPS,
-            "slippage_side_bps": config.SLIPPAGE_SIDE_BPS,
-            "cgt_rate": config.CGT_RATE,
+            "round_trip_cost_pct": config.ROUND_TRIP_COST_PCT,
+            "basis": "commissions, taxes and levies, both sides together",
         },
         "minutes_held": minutes_held,
         "outcome": outcome_label,
@@ -1253,7 +1274,7 @@ def run_finalize(capture: Path | None = None,
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="KMIALL long-only Kalman trend and z-score spread scan")
+        description="KMIALL long-only VWAP reclaim and -1sd bounce scan")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--scan", action="store_true")
     mode.add_argument("--finalize", action="store_true")

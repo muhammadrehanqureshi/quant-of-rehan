@@ -18,9 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.data.sessions import KARACHI  # noqa: E402
 from src.signals import ai_model  # noqa: E402
-from src.signals import kalman_trend  # noqa: E402
 from src.signals import momentum_scanner as scanner  # noqa: E402
-from src.signals import mtf_vwap  # noqa: E402
 
 HAVE_DATA = ai_model.EVENTS_PATH.is_file() and ai_model.PANEL_PATH.is_file()
 HAVE_MODEL = ai_model.MODEL_PATH.is_file()
@@ -208,14 +206,13 @@ class RoutingTest(unittest.TestCase):
         On a session the one running law calls legal, ranking with and
         without the momentum prior must return the identical rows: the
         prior's weight moves no name past a gate and adds no column of its
-        own. The trend legs are pinned up because they are not what this
-        test measures; the VWAP and the z score run for
-        real on the fixture's washout tape.
+        own. The law's own evaluation is stubbed because what this test
+        measures is the annotation, not the rules.
         """
-        from tests.kalman_fixture import setup_values
+        from tests.law_fixture import setup_values
 
-        # 11:42 is 130 minutes in: the fixture has cleared its opening range
-        # and all three frames sit above their own VWAP (the law's window).
+        # 11:42 is 130 minutes in: the tape has cleared the 21 five minute
+        # bars the law needs before its RVOL can be measured.
         as_of = datetime(2026, 10, 8, 11, 42, tzinfo=KARACHI)
         open_at = as_of.replace(hour=9, minute=32, second=0, microsecond=0)
         bars = {}
@@ -229,10 +226,10 @@ class RoutingTest(unittest.TestCase):
                 rows.append(scanner.MinuteBar(open_at + timedelta(minutes=index),
                                               op, hi, lo, close, volume))
             bars[symbol] = rows
-        # Owner order 2026-11-19: the candidate path also gates on the day's
-        # move and on a measured buy/sell split. The venue's previous close is
-        # anchored at the latest close (a 0% day) and the buyers are twice the
-        # sellers, so any refusal below is the trend law's own.
+        # Owner order 2026-12-01: the candidate path measures the day's move
+        # and the upper circuit from the venue's previous close. It is
+        # anchored at the latest close (a 0% day), so any refusal below is the
+        # law's own.
         session = scanner.SessionData(
             day=as_of.date(), as_of=as_of, bars=bars, volume_available=True,
             bars_seen=130 * len(bars), bars_rejected=0, duplicate_bars=0,
@@ -240,20 +237,12 @@ class RoutingTest(unittest.TestCase):
                             for symbol, rows in bars.items()},
             buy_volume={symbol: 200_000 for symbol in bars},
             sell_volume={symbol: 100_000 for symbol in bars})
-        from tests.kalman_fixture import entry_view_stub
+        from tests.law_fixture import entry_view_stub
 
-        with patch.object(kalman_trend, "filter_series",
-                          lambda closes, q, r, threshold: [
-                              {"level": 0.0, "slope": 1e-4, "state": 1,
-                               "flip_up": index == 0}
-                              for index in range(len(closes))]), \
-                patch.object(mtf_vwap, "kalman_state", lambda bars: 1), \
-                patch("src.signals.kalman_zscore_vwap.entry_view",
-                      entry_view_stub):
-            plain = scanner.rank_candidates(session, frames=True)
+        with patch("src.signals.vwap_sd_bounce.entry_view", entry_view_stub):
+            plain = scanner.rank_candidates(session)
             annotated = scanner.rank_candidates(session,
-                                                ai_prior={"AAA": 0.9},
-                                                frames=True)
+                                                ai_prior={"AAA": 0.9})
         self.assertEqual(plain, annotated)
         self.assertTrue(plain, "the fixture stayed legal for the one law")
         for row in annotated:

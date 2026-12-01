@@ -362,6 +362,12 @@ const appVersion = "4.0.21"
 // scrip fewer so a blank line stands between its last row and the U foot, and
 // the blue cursor diamond leaves the SECTORS and CUSTOM SCRIPS lists.
 //
+// Build 203 is 4.6.4, the owner's order of 2026-12-01, the day's second: the
+// intraday law the HUD relays is the VWAP reclaim and -1 sigma band bounce,
+// long only on completed 5 minute bars, and the Kalman z score law it replaces
+// is gone. No screen changed, because the HUD paints whatever text the relay
+// sends it, so the version moved to carry the new law alone.
+//
 // Build 202 is 4.6.3, the owner's order of 2026-12-01: the BAR column on the
 // WATCH LIST and ORDER FLOW pages reads the page's one dash when the row has no
 // measured split, the notification body is built from the very market frame
@@ -404,7 +410,7 @@ const appVersion = "4.0.21"
 // Owner order 2026-11-24: the HUD ships as 4.2.5. The version never reads a
 // part above ten on either build: 3.10.10 is followed by 4.0.0, and .11 never
 // exists.
-const hudBuild = "4.6.3"
+const hudBuild = "4.6.4"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no

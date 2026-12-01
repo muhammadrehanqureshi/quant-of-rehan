@@ -258,15 +258,14 @@ def is_etf_symbol(symbol: str) -> bool:
 
     return eligibility.is_etf(symbol)
 
-# The scanner's identity is the one law it runs. Owner order 2026-11-25
-# (Karachi): the day trading strategy is the Kalman Trend with the VWAP on the
-# 5, 15 and 30 minute charts and the z-score of the price minus VWAP spread
-# (src/signals/kalman_zscore_vwap.py). The opening range law that ran before
-# it is removed. Owner order 2026-11-26 removed the rule that put the entry
-# closer to the day's low than to the day's high. The name is kept as a
+# The scanner's identity is the one law it runs. Owner order 2026-12-01
+# (Karachi, build 203): the day trading strategy is the VWAP Reclaim and -1
+# sigma Band Bounce (src/signals/vwap_sd_bounce.py), long only, on completed 5
+# minute bars of Shariah-compliant KMIALL names. The Kalman and z-score spread
+# law that ran before it is removed, not disabled. The name is kept as a
 # constant because the relay, the journal and the research gate file every
 # signal under it.
-SCANNER_VERSION = "kalman_vwap_zscore_sa_v2"
+SCANNER_VERSION = "vwap_sd_bounce_v1"
 
 # The Kalman Trend, the owner's sole intraday strategy (owner order
 # 2026-10-30). The filter numbers below are the starting pair; the tuned
@@ -291,10 +290,13 @@ KALMAN_MAX_SIGNAL_AGE_SECONDS = 60
 KALMAN_LAST_ENTRY_MINUTES = 30
 
 # ------------------------------------------------- multi-timeframe VWAP
+# Owner order 2026-12-01 (Karachi, build 203): the live law reads one
+# cumulative session VWAP on 5 minute bars and these three frames no longer
+# vote on a call. Everything in this section is frozen research input
+# (src/signals/mtf_vwap.py), kept because the frozen ledgers still read it.
+#
 # Owner order 2026-11-16: VWAP joins the Kalman Trend on the 5 minute, 15
-# minute and 30 minute charts. The one minute tape stays the execution clock
-# and the trend gate; these three frames are the regime the entry must agree
-# with, each by its own VWAP and Kalman state (src/signals/mtf_vwap.py).
+# minute and 30 minute charts, each by its own VWAP and Kalman state.
 #
 # Owner order 2026-11-19 (Karachi), the later order: all three frames stay, at
 # 5, 15 and 30 minutes, and the call must still arrive early in the session.
@@ -315,13 +317,6 @@ KALMAN_LAST_ENTRY_MINUTES = 30
 # The 1 day frame and the data/mtf_daily.csv.gz file it needed are withdrawn
 # by the same order. The law now reads the session tape alone, so a missing
 # cache can never block it and no daily history has to be built in Actions.
-MTF_ENABLED = _flag("MTF_ENABLED", True)
-# The frame gate is on in the live session workflows, which set this to 1.
-# It defaults off so an offline unit test or a replay without the higher
-# frames runs the one minute law it was written to test instead of failing
-# on frames that a short fixture cannot hold. The live pipeline passes this
-# flag to the scanner, so the three frame law is never half-applied.
-MTF_REQUIRE_FRAMES = _flag("MTF_REQUIRE_FRAMES", False)
 MTF_TIMEFRAMES = (5, 15, 30)
 MTF_VWAP_LOOKBACK = {5: 3, 15: 12, 30: 12}
 # Owner order 2026-11-19 (latest): one completed bar is enough for the slow
@@ -331,41 +326,50 @@ MTF_VWAP_LOOKBACK = {5: 3, 15: 12, 30: 12}
 # the 30 minute window the law reads anyway.
 MTF_MIN_BARS = {5: 3, 15: 2, 30: 1}
 
-# ------------------- the Kalman Trend with the z-score spread law
-# Owner order 2026-11-25 (Karachi): the running intraday strategy is the Kalman
-# Trend with the VWAP on the 5, 15 and 30 minute charts and the z-score of the
-# price minus VWAP spread as the mathematical base
-# (src/signals/kalman_zscore_vwap.py). It is the ONE entry law, not a second
-# engine, and the opening range law that ran before it is removed. Owner order
-# 2026-11-26 removed the low side of the day's range from the entry.
-ZSCORE_ENABLED = _flag("ZSCORE_ENABLED", True)
-ZSCORE_STRATEGY_VERSION = "kalman_vwap_zscore_sa_v2"
-#: The frame whose price-VWAP spread is standardised for the entry.
-ZSCORE_SIGNAL_FRAME_MINUTES = int(_number("ZSCORE_SIGNAL_FRAME_MINUTES", 5))
-#: How many trailing standard deviations below the mean spread the signal
-#: frame must sit before the dislocation counts.
-ZSCORE_Z_MIN = _number("ZSCORE_Z_MIN", 1.0)
-#: The minimum number of earlier spreads used for the mean and sigma.
-ZSCORE_MIN_SPREADS = int(_number("ZSCORE_MIN_SPREADS", 3))
+# ------------- the VWAP reclaim and -1 sigma band bounce law (the one law)
+# Owner order 2026-12-01 (Karachi, build 203): this is the day trading law.
+# One cumulative VWAP and one sigma per completed 5 minute bar of the session,
+# reset at the regular open, and the two long setups of
+# src/signals/vwap_sd_bounce.py. The Kalman and z-score spread law that ran
+# before it is removed, not disabled; its constants above stay only because
+# the frozen research readers still import them.
+VWAP_SD_ENABLED = _flag("VWAP_SD_ENABLED", True)
+VWAP_SD_VERSION = "vwap_sd_bounce_v1"
+VWAP_SD_STRATEGY_VERSION = VWAP_SD_VERSION
+#: The law's bar size: the owner reads 5 minute bars.
+VWAP_SD_BAR_MINUTES = 5
+#: The 20 bar average the owner's RVOL is measured against.
+VWAP_SD_RVOL_LOOKBACK = 20
+#: How far back a dipped-below-VWAP or touched-the-band bar may sit.
+VWAP_SD_LOOKBACK = 4
+#: The window over which the VWAP must slope upward (Setup A).
+VWAP_SD_TREND_BARS = 3
+VWAP_SD_SETUP_A_RVOL = _number("VWAP_SD_SETUP_A_RVOL", 1.5)
+VWAP_SD_SETUP_B_RVOL = _number("VWAP_SD_SETUP_B_RVOL", 1.3)
+#: RVOL needs 20 completed bars behind the current one, so 21 bars is the
+#: earliest a setup can be read at all (11:17 Mon-Thu from the 09:32 open).
+VWAP_SD_MIN_BARS = VWAP_SD_RVOL_LOOKBACK + 1
+#: The owner's no-trade windows, in minutes from the band's open and close.
+VWAP_SD_OPEN_MINUTES = 15
+VWAP_SD_CLOSE_MINUTES = 25
+#: Every position is closed this many minutes before the band's close.
+VWAP_SD_EXIT_MINUTES = 10
+#: The owner's fixed stop; the target stays config.TARGET_PCT (+2%).
+VWAP_SD_STOP_PCT = 0.01
+#: An entry is skipped within this distance of the day's upper circuit.
+VWAP_SD_UPPER_LOCK_PCT = 0.025
+VWAP_SD_MAX_SIGNAL_AGE_SECONDS = 60
+#: PSX's daily circuit band over the previous close. 7.5% is the tightest
+#: band the exchange applies, so the derived cap is never wider than the one
+#: the venue enforces; a live session carries no upper cap of its own.
+PSX_CIRCUIT_BAND_PCT = _number("PSX_CIRCUIT_BAND_PCT", 0.075)
 # Owner order 2026-11-21: a call must score MORE than this out of 100.
-# Owner order 2026-11-25: the law's own weakest legal setup (all three frames
-# aligned and the dislocation at its floor, with the 1% stop and 2% target)
-# prints at least 62, so the floor sits at 60 and never refuses the law's own
-# answer. Stronger setups rank higher. The floor is checked where the call is
-# chosen
-# (src/signals/momentum_scanner.select_one), never inside the entry law, so
-# every refusal keeps its own measured reason.
+# Owner order 2026-12-01: the law's own weakest legal setup (a -1 sigma bounce
+# at RVOL 1.3) prints 65.6, so the floor sits at 60 and never refuses the
+# law's own answer. Stronger setups rank higher. The floor is checked where the
+# call is chosen (src/signals/momentum_scanner.select_one), never inside the
+# entry law, so every refusal keeps its own measured reason.
 MIN_CALL_SCORE = _number("MIN_CALL_SCORE", 60.0)
-# Owner order 2026-11-19 (Karachi): the pick's day gain may not be more than
-# 2%. The reference is the venue's own previous close (the tape's `close`
-# field), never the session's first bar: a name that gapped up at the open
-# must not pass as flat, which is the case the owner named.
-MAX_DAY_GAIN_PCT = _number("MAX_DAY_GAIN_PCT", 0.02)
-# Owner order 2026-11-19 (Karachi): the pick's buyers must be significantly
-# dominant, at least twice its measured sellers. Both sides come from the one
-# side rule in src/data/tick_volume.py, attributed in the same tape pass that
-# builds the bars, so the gate and the phone card read one measurement.
-MIN_BUY_SELL_RATIO = _number("MIN_BUY_SELL_RATIO", 2.0)
 # Legacy momentum constants above are retained only by historical daily-bar
 # research. They have no decision path in the intraday scanner.
 
@@ -584,9 +588,15 @@ MODEL_FILE = "models/kmiall_signal_v1.json"
 # Single source of truth for execution costs. The frozen research gate
 # (src/research/forward_validation.py) and the live paper cycle both read
 # these numbers, so "net return" means exactly one thing everywhere. Live
-# trading is off, so these are paper accounting only: PSX commission, the
-# 16% sales tax on commission, levies, modelled slippage and 15% CGT on
-# positive net returns (owner's cost schedule, 2026-10-07).
+# trading is off, so these are paper accounting only.
+#
+# Owner order 2026-12-01 (Karachi, build 203): the friction is 0.35% round trip
+# and it already covers PSX commissions, taxes and levies, so no second charge
+# is applied on top of it.
+ROUND_TRIP_COST_PCT = _number("ROUND_TRIP_COST_PCT", 0.35)
+# The older side-by-side schedule (owner's cost schedule, 2026-10-07) stays
+# defined for the frozen research scripts that still print it; it is not the
+# number the paper cycle banks against.
 COST_SIDE_BPS = _number("COST_SIDE_BPS", 22.4)
 SLIPPAGE_SIDE_BPS = _number("SLIPPAGE_SIDE_BPS", 10.0)
 CGT_RATE = _number("CGT_RATE", 0.15)
@@ -603,24 +613,23 @@ assert 0.0 <= CGT_RATE < 1.0, "CGT rate must be a fraction"
 
 
 def round_trip_cost() -> float:
-    """Total modelled cost of a round trip, as a fraction of entry value:
-    both sides at COST_SIDE_BPS plus both sides of slippage."""
-    return 2.0 * (COST_SIDE_BPS + SLIPPAGE_SIDE_BPS) / 10000.0
+    """The owner's all-in friction for a round trip, as a fraction of entry
+    value: 0.35%, covering commissions, taxes and levies."""
+    return ROUND_TRIP_COST_PCT / 100.0
 
 
 def net_return(gross_return: float | None) -> float | None:
-    """Net return after round-trip costs and CGT on a positive result.
+    """Net return after the owner's all-in round-trip friction.
 
     Mirrors the frozen research gate exactly (src/research/forward_validation
-    .label_candidate) so a paper outcome and a research label agree. A None
-    input stays None: an unvalued position is never given a made-up net.
+    .label_candidate) so a paper outcome and a research label agree. The
+    friction is the whole charge: CGT sits inside it and is never applied
+    twice. A None input stays None: an unvalued position is never given a
+    made-up net.
     """
     if gross_return is None:
         return None
-    net = float(gross_return) - round_trip_cost()
-    if net > 0:
-        net *= 1.0 - CGT_RATE
-    return round(net, 6)
+    return round(float(gross_return) - round_trip_cost(), 6)
 
 
 def live_trading_enabled() -> bool:
@@ -678,39 +687,39 @@ def config_snapshot() -> dict:
         "min_coverage_pct": MIN_COVERAGE_PCT,
         "min_signal_score": None,  # retired momentum threshold, not a gate
         "secondary_confirmation": {"rule": SCANNER_VERSION},
-        "kalman": {name: value for name, value in globals().items()
-                   if name.startswith("KALMAN_")},
-        "mtf": {
-            "enabled": MTF_ENABLED,
-            "require_frames": MTF_REQUIRE_FRAMES,
-            "timeframes_minutes": list(MTF_TIMEFRAMES),
-            "vwap_lookback": {str(k): v for k, v in MTF_VWAP_LOOKBACK.items()},
-            "min_bars": {str(k): v for k, v in MTF_MIN_BARS.items()},
+        "vwap_sd_bounce": {
+            "enabled": VWAP_SD_ENABLED,
+            "version": VWAP_SD_VERSION,
+            "bar_minutes": VWAP_SD_BAR_MINUTES,
+            "rvol_lookback": VWAP_SD_RVOL_LOOKBACK,
+            "rvol_floors": {"A": VWAP_SD_SETUP_A_RVOL,
+                            "B": VWAP_SD_SETUP_B_RVOL},
+            "min_bars": VWAP_SD_MIN_BARS,
+            "no_trade_minutes": {"after_open": VWAP_SD_OPEN_MINUTES,
+                                 "before_close": VWAP_SD_CLOSE_MINUTES},
+            "exit_before_close_minutes": VWAP_SD_EXIT_MINUTES,
+            "stop_pct": round(VWAP_SD_STOP_PCT * 100, 4),
+            "upper_lock_pct": round(VWAP_SD_UPPER_LOCK_PCT * 100, 4),
+            "circuit_band_pct": round(PSX_CIRCUIT_BAND_PCT * 100, 4),
+            "round_trip_cost_pct": ROUND_TRIP_COST_PCT,
+            "basis": "one cumulative session VWAP and sigma on 5 minute "
+                     "bars: the VWAP reclaim and the -1 sigma bounce, long "
+                     "only, with the previous close as the reference",
         },
-        "zscore_spread_stat_arb": {
-            "enabled": ZSCORE_ENABLED,
-            "version": ZSCORE_STRATEGY_VERSION,
-            "signal_frame_minutes": ZSCORE_SIGNAL_FRAME_MINUTES,
-            "z_min": ZSCORE_Z_MIN,
-            "min_spreads": ZSCORE_MIN_SPREADS,
-            "basis": "z score of the current price minus rolling VWAP "
-                     "spread against that spread's own trailing mean and "
-                     "standard deviation, with every Kalman state up",
-        },
-        "entry_gates": {
-            "max_day_gain_pct": round(MAX_DAY_GAIN_PCT * 100, 4),
-            "min_buy_sell_ratio": MIN_BUY_SELL_RATIO,
-            "day_gain_basis": "the venue's previous close (the tape's close "
-                              "field); the session's first bar only when no "
-                              "previous close exists",
-            "buy_sell_source": "the one tape pass, by the side rule in "
-                               "src/data/tick_volume.py",
+        "frozen_research": {
+            "mtf_timeframes_minutes": list(MTF_TIMEFRAMES),
+            "mtf_vwap_lookback": {str(k): v for k, v in MTF_VWAP_LOOKBACK.items()},
+            "mtf_min_bars": {str(k): v for k, v in MTF_MIN_BARS.items()},
+            "note": "the multi-timeframe frames and the Kalman constants "
+                    "are read by frozen research ledgers only; no live call "
+                    "is gated by them",
         },
         "min_relative_volume": MIN_RELATIVE_VOLUME,
         "min_session_traded_value": MIN_SESSION_TRADED_VALUE,
         "score_weights": dict(SCORE_WEIGHTS),  # historical research only
-        "score_basis": "opening range shape, VWAP strength, breakout "
-                        "clearance and breakout volume, out of 100",
+        "score_basis": "the law's own setup (62), relative volume past its "
+                        "floor (up to 18) and the VWAP reclaim's own 4, out "
+                        "of 100; a ranking number, never a probability",
         "scanner_version": SCANNER_VERSION,
         "ai_signal_enabled": False,
         "ai_tie_break_enabled": False,
