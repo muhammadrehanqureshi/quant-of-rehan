@@ -351,8 +351,14 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 		// marks the menu any more.
 		c.Set(ix+1, ry, ' ', th.Accent, bg, true)
 		// Owner order 2026-11-13: the six sorts carry their sequence numbers,
-		// the same `1.` to `6.` the SECTORS tile uses.
-		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", id), th.Soft, false)
+		// the same `1.` to `6.` the SECTORS tile uses. Owner order 2026-12-01
+		// (build 204): the number of the row the cursor stands on highlights
+		// with its plate, so a scroll reads on the numbering as well.
+		numInk, numBold := th.Soft, false
+		if cur {
+			numInk, numBold = th.Hot, true
+		}
+		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", id), numInk, numBold)
 		c.Text(ix+7, ry, max(1, menuW-7), name, th.Text, a.scanChoice == id)
 	}
 	head := iy + menu + 1 // the row after the menu, or the first row when it is hidden
@@ -565,7 +571,10 @@ func scanBSTCols(tbl map[string]Quote) bstCols {
 // typed, and as many more as the matches and the chosen symbol need, but never
 // more than a third of the screen.
 func (a *App) searchTileHeight(w, h int) int {
-	if a.searchText == "" && a.selectedSym == "" {
+	// Owner order 2026-12-01 (build 204): the tile is the page's own, so its
+	// height follows the words and the scrip typed on that page.
+	t := a.scripTile()
+	if *t.text == "" && *t.sym == "" {
 		if h < 35 {
 			return 3 // the field alone on a short window
 		}
@@ -573,7 +582,7 @@ func (a *App) searchTileHeight(w, h int) int {
 	}
 	m := len(a.matches())
 	need := max(m, 1)
-	if a.selectedSym != "" {
+	if *t.sym != "" {
 		need = max(need, 4)
 	}
 	if w < 64 {
@@ -619,6 +628,9 @@ func (a *App) searchBox(c *Canvas, x, y, w int, text, hint string, focused bool)
 // buying and selling.
 func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 	th := a.th
+	// Owner order 2026-12-01 (build 204): the tile draws the page's own
+	// search, so the ALERTS page never shows the SCANNER page's words.
+	t := a.scripTile()
 	// Owner order 2026-11-12 (latest): the page's search box wears the key
 	// that puts the keys in it while it is empty, and the match count once
 	// there is something to choose.
@@ -630,7 +642,7 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 		// the S key, while the log keeps the slash key for its own box.
 		hint = alertSearchHint
 	}
-	if a.searchText != "" {
+	if *t.text != "" {
 		hint = ""
 	}
 	ix, iy, iw, ih := a.panel(c, x, y, w, h, "SEARCH", hint)
@@ -640,8 +652,8 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 	if a.screen == scrAlerts {
 		focused = a.alertFocus == 4
 	}
-	a.searchBox(c, ix, iy, min(iw, 40), a.searchText, scripSearchHint, focused)
-	if a.searchText == "" && a.selectedSym == "" {
+	a.searchBox(c, ix, iy, min(iw, 40), *t.text, scripSearchHint, focused)
+	if *t.text == "" && *t.sym == "" {
 		return
 	}
 	if len(a.symbols) == 0 {
@@ -649,7 +661,7 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 		return
 	}
 	m := a.matches()
-	q := strings.ToUpper(strings.TrimSpace(a.searchText))
+	q := strings.ToUpper(strings.TrimSpace(*t.text))
 	row := iy + 2
 	if len(m) == 0 && q != "" {
 		c.Text(ix, row, iw, "No KMIALL scrip starts with "+q+".", th.Soft, false)
@@ -662,8 +674,8 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 		}
 		sym := s
 		idx := i
-		bg := a.selectRow(c, ix, row+i, min(iw, listW), i == a.searchCursor, func() {
-			a.searchCursor = idx
+		bg := a.selectRow(c, ix, row+i, min(iw, listW), i == *t.cursor, func() {
+			*t.cursor = idx
 			if a.screen == scrAlerts {
 				a.alertFocus = 4
 			}
@@ -676,7 +688,7 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 		c.Text(ix+3, row+i, len(q), s[:len(q)], th.Hot, true)
 		c.Text(ix+3+len(q), row+i, 20, s[len(q):], th.Text, false)
 	}
-	if a.selectedSym == "" {
+	if *t.sym == "" {
 		return
 	}
 	// The details sit to the right of the matches, or under them in a narrow window.
@@ -690,13 +702,13 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 	if dy >= bottom || dw < 30 {
 		return
 	}
-	if lq, ok := a.liveQuote(a.selectedSym); ok {
-		pxKey := "px:" + a.selectedSym
+	if lq, ok := a.liveQuote(*t.sym); ok {
+		pxKey := "px:" + *t.sym
 		vx := dx
 		put := func(row int, s string, fg RGB, bold bool, keys ...string) {
 			vx += a.flashText(c, vx, row, s, fg, bold, keys...)
 		}
-		put(dy, a.selectedSym+"  ", th.Hot, true)
+		put(dy, *t.sym+"  ", th.Hot, true)
 		put(dy, "PKR ", th.Soft, false)
 		put(dy, commaFloat(lq.Price, 2), th.Text, true, pxKey)
 		if lq.ChangePct != nil {
@@ -719,17 +731,17 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 	if dy+2 >= bottom {
 		return
 	}
-	switch a.selectedSt {
+	switch *t.st {
 	case "loading":
 		c.Text(dx, dy+2, dw, "Reading the symbol.", th.Soft, false)
 		return
 	case "failed", "":
-		if _, ok := a.liveQuote(a.selectedSym); !ok {
+		if _, ok := a.liveQuote(*t.sym); !ok {
 			c.Text(dx, dy, dw, "That symbol has no live quote from the broker feed yet.", th.Warn, false)
 		}
 		return
 	}
-	in := a.selectedInfo
+	in := *t.info
 	var buy, sell, tot *int64
 	if in.Buy != nil && in.Sell != nil {
 		b, sl := int64(math.Round(*in.Buy)), int64(math.Round(*in.Sell))
@@ -963,7 +975,14 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 				pctInk = th.Good
 			}
 		}
-		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", i+1), th.Soft, false)
+		// Owner order 2026-12-01 (build 204): the group the arrows and the wheel
+		// are on carries its number highlighted, so a scroll reads on the
+		// numbering as well.
+		numInk, numBold := th.Soft, false
+		if idx == a.sectorChoice {
+			numInk, numBold = th.Hot, true
+		}
+		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", i+1), numInk, numBold)
 		pctW := 1 + 1 + quotePctW
 		// Owner order 2026-11-20 (latest): with the groups alone on the tile,
 		// the overall percentage moves one cell right, and never into the frame
@@ -2045,8 +2064,9 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 
 // fetchOrDemo loads a symbol's detail the way the search screen does.
 func (a *App) fetchOrDemo(sym string) {
+	t := a.scripTile()
 	if a.demo {
-		a.selectedSt, a.selectedInfo = "ok", demoStock(sym)
+		*t.st, *t.info = "ok", demoStock(sym)
 		return
 	}
 	a.fetchStock(sym)
@@ -2063,6 +2083,7 @@ func (a *App) liveQuote(sym string) (LiveQuote, bool) {
 
 // pickSymbol selects a symbol on the search screen and loads its detail.
 func (a *App) pickSymbol(sym string) {
-	a.selectedSym = sym
+	t := a.scripTile()
+	*t.sym = sym
 	a.fetchOrDemo(sym)
 }
