@@ -34,8 +34,9 @@ target has room. TP is +2.0%, SL is -1.0%, and the owner's friction is 0.35%
 round trip.
 
 A name is refused only for a measured reason, and a refusal that a writer asked
-to count is named in the tally (SO-3). Nothing here executes, sleeps or touches
-a network.
+to count is named in the tally (SO-3). Every session time this module builds is
+Asia/Karachi, UTC+5 (SO-8), and the day is the session's own date. Nothing here
+executes, sleeps or touches a network.
 """
 
 from __future__ import annotations
