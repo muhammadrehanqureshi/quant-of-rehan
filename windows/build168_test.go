@@ -34,7 +34,8 @@ func TestBuild168TheBoardsKeepTheTransactionsOwnPrice(t *testing.T) {
 	if len(rows) != 2 {
 		t.Fatalf("the board carries %d rows, want two transactions: %+v", len(rows), rows)
 	}
-	// Largest first: the 150k step printed at 20.9 and 3.5 percent.
+	// Newest first (owner order 2026-12-01, build 202): the 150k step printed
+	// last, at 20.9 and 3.5 percent.
 	if rows[0].BuyShares != 150_000 || rows[0].Price != 20.9 {
 		t.Fatalf("the 150k row reads %d shares at %v, want 150000 at 20.9", rows[0].BuyShares, rows[0].Price)
 	}

@@ -305,6 +305,13 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 	flowDropHL = false
 	cols, barX := watchColumns(rows)
 	barFieldW, pctX, showNetPct := flowTail(iw, barX)
+	barSpan := 0
+	if iw-barX >= barFieldW {
+		barSpan = min(shareBarSpan, barFieldW-shareNetW-shareBarGap)
+		if barSpan < 1 {
+			barSpan = 1
+		}
+	}
 	if wide {
 		c.Text(ix+flowNumX, row, flowNumW, flowNumHeading, th.Soft, false)
 		c.Text(ix+flowSymX, row, flowSymW, flowSymHeading, th.Soft, false)
@@ -312,10 +319,6 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 			c.Text(ix+cols[k].x, row, cols[k].w, hd, th.Soft, false)
 		}
 		if iw-barX >= barFieldW {
-			barSpan := min(shareBarSpan, barFieldW-shareNetW-shareBarGap)
-			if barSpan < 1 {
-				barSpan = 1
-			}
 			c.Text(ix+barX, row, barSpan, "BAR", th.Soft, false)
 			c.Text(ix+barX+barSpan+shareBarGap, row, shareNetW, "NET DELTA", th.Soft, false)
 			if showNetPct {
@@ -387,6 +390,11 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 			} else if iw-barX >= barFieldW {
 				// Owner order 2026-11-27 (build 187): a row whose bar is not drawn
 				// keeps its NET DELTA column, with the page's one dash.
+				// Owner order 2026-12-01 (build 202): "when there is no data to
+				// show on the values of BAR ... show dash bar" - the BAR's own span
+				// reads that same dash now, on the bar's first cell, so an empty
+				// bar is named instead of left as a blank run of cells.
+				c.Text(ix+barX, ry, barSpan, dash, th.Soft, true)
 				c.Text(ix+barX+barFieldW-shareNetW, ry, shareNetW, dash, th.Soft, true)
 			}
 			if showNetPct {

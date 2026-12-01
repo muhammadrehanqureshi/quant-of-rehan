@@ -1576,7 +1576,10 @@ func (a *App) drawAlerts(c *Canvas, x, y, w, h int) {
 }
 
 // drawBoardPanel draws one side's board: the transactions at or above the 50k
-// floor, each one its own row, the largest first.
+// floor, each one its own row, the newest print first. Owner order 2026-12-01
+// (build 202): both boards stand their rows newest first, so the row under the
+// heading is the print that just happened and the rows under it are the ones
+// before it, in the order they printed.
 func (a *App) drawBoardPanel(c *Canvas, x, y, w, h int, side int) {
 	th := a.th
 	title, on := "BIG BUYING NOW", a.cfg.BigBuy

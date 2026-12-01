@@ -342,9 +342,11 @@ func capRows(rows []FlowStat, limit int) []FlowStat {
 }
 
 // boardRows lists the buying transactions at or above the board floor, each one
-// its own row. Owner order 2026-11-24 (later): a board names transactions, not a
-// stock's running minute total, so the same scrip can stand twice with two
-// different quantities and a row leaves when its own step ages out.
+// its own row, the newest print first. Owner order 2026-11-24 (later): a board
+// names transactions, not a stock's running minute total, so the same scrip can
+// stand twice with two different quantities and a row leaves when its own step
+// ages out. Owner order 2026-12-01 (build 202): the rows stand newest first, so
+// the latest print of the window is the board's first row.
 func (a *App) boardRows(limit int) []FlowStat {
 	return capRows(a.flow.Increments(a.now, boardFloorShares, 0, sideBuy), limit)
 }

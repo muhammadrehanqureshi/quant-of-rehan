@@ -22,8 +22,10 @@ func TestBuild165TheBoardsListEachIncrementItsOwnRow(t *testing.T) {
 	if len(rows) != 2 {
 		t.Fatalf("the board carries %d rows, want one per transaction: %+v", len(rows), rows)
 	}
+	// Owner order 2026-12-01 (build 202): newest first, so the 150k print that
+	// happened last stands over the 60k one before it.
 	if rows[0].BuyShares != 150_000 || rows[1].BuyShares != 60_000 {
-		t.Fatalf("the rows carry %d and %d shares, want 150k and 60k, largest first",
+		t.Fatalf("the rows carry %d and %d shares, want 150k and 60k, newest first",
 			rows[0].BuyShares, rows[1].BuyShares)
 	}
 	for _, r := range rows {

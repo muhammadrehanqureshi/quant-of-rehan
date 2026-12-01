@@ -121,6 +121,10 @@ type FlowStat struct {
 	// never restamped from the live pair.
 	Net      int64
 	NetKnown bool
+	// When is the moment this transaction printed. Owner order 2026-12-01
+	// (build 202): the ALERTS boards stand their rows newest first, so a row
+	// carries the time it printed instead of being ranked on its quantity.
+	When time.Time
 }
 
 // Flow is the detector. Only the UI goroutine uses it.
@@ -442,12 +446,17 @@ func sessionMinutes(now time.Time) float64 {
 }
 
 // Increments lists the single observed volume steps on one side, each one its
-// own row, the largest first. Owner order 2026-11-24 (later): the ALERTS boards
+// own row, the newest first. Owner order 2026-11-24 (later): the ALERTS boards
 // name transactions, not a stock's running minute total, so a 60k buy and a
 // later 90k buy of the same scrip stand as two rows with their own quantities,
 // and a row leaves the board when its own step ages out of the window. A row is
 // marked when its step is at or above the ALERTS LOG floor, so the star on the
-// board is exactly the print the log announced.
+// board is exactly the print the log announced. Owner order 2026-12-01
+// (build 202): "the transaction with the highest volume is at the top, you need
+// to show the latest on the top and then the last one and then the last one and
+// so on" - the older volume ranking is withdrawn, so a row stands where it
+// printed, the newest print on the board's first row, and only two prints of
+// the same second fall back to the larger one.
 //
 // What one row is: the relay's wire carries cumulative counters, so the smallest
 // step anything here can see is what one poll advanced. Two prints inside the
@@ -471,7 +480,7 @@ func (f *Flow) Increments(now time.Time, floor int64, limit, side int) []FlowSta
 				continue
 			}
 			st := FlowStat{Side: word, Symbol: sym, Price: e.px, ChangePct: e.chg,
-				Flagged: e.dv >= f.cfg.MinShares, Net: e.net, NetKnown: e.netKnown}
+				Flagged: e.dv >= f.cfg.MinShares, Net: e.net, NetKnown: e.netKnown, When: e.t}
 			if side == sideSell {
 				st.SellShares = e.dv
 			} else {
@@ -487,6 +496,9 @@ func (f *Flow) Increments(now time.Time, floor int64, limit, side int) []FlowSta
 		return s.BuyShares
 	}
 	sort.SliceStable(out, func(i, j int) bool {
+		if !out[i].When.Equal(out[j].When) {
+			return out[i].When.After(out[j].When)
+		}
 		if val(out[i]) != val(out[j]) {
 			return val(out[i]) > val(out[j])
 		}
