@@ -1641,6 +1641,33 @@ to sixty seconds. The status tile therefore also carries the app's own
      the orphan law stands so every dot still wears a filament.
   5. The version bump is versionCode 82 / versionName 2.3.15.
 
+**Version 4.6.1, versionCode 155.**
+
+Owner order 2026-11-30 (second pass), the two search boxes, the numbering, the
+QUANT STATUS tile and the ORB's outside ring:
+
+- The typed scrip stands on the exact centre the PREMA and PRL rows stand on,
+  in both SEARCH and ORDER FLOW. The box and its list are one cell now: the
+  row is the option row's own 32dp in the layout, at rest and while typing,
+  and the field inside is only as tall as its one line and centred on that
+  row by the layout and by centerFieldLine. No height is decided by whether
+  the box carries letters any more, so the letters cannot ride the top of a
+  taller plate.
+- Every numbered list bolds its sequence number and the dot after it: SECTORS
+  and CUSTOM SCRIPS OF VOLUME as before, and the KSE100 leaders' rows, which
+  printed their "1." through a plain format string, now carry that same bold
+  run.
+- QUANT STATUS prints the market's own sentence under the badge: "Market is
+  open right now." in the brand green while the market trades, the relay's
+  closed or break sentence in the brand red while it is shut or halted, and
+  the unreported sentence in the tile's own ink when the relay names no
+  session at all.
+- The ORB's very outside ring is darker: it still starts every tick and still
+  wears 2dp, but its ink steps back from 150 to 110 of the accent, so the
+  broken circles inside it are the bright edge of the instrument.
+
+The version bump is versionCode 155 / versionName 4.6.1.
+
 **Version 4.6.0, versionCode 154.**
 
 Owner order 2026-11-30, the two search boxes, the SECTORS list, the two numbered

@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Owner order 2026-10-23 (v2.2.1, "why do I need 1 second watch window?
+<!-- Android build 155 / versionName 4.6.1, the owner's order of 2026-11-30
+     (second pass): the two search boxes put the typed scrip on the exact
+     centre the PREMA and PRL rows read on, because the row and its field are
+     one 32dp cell and the field is only its own line; every numbered list
+     bolds its sequence number; the QUANT STATUS tile prints the market's own
+     sentence, green while it trades and red while it is shut; and the ORB's
+     very outside ring steps back to a darker 110 of the ink.
+
+     Owner order 2026-10-23 (v2.2.1, "why do I need 1 second watch window?
      if it's not needed anymore then remove it"): the watch window's
      plumbing left the manifest with its code. The boot receiver (it re-armed
      the alarm loop after a restart) and the two permissions it served
@@ -727,8 +735,8 @@
      Ships as 4.6.0, versionCode 154. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pk.quantofrehan"
-    android:versionCode="154"
-    android:versionName="4.6.0">
+    android:versionCode="155"
+    android:versionName="4.6.1">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="30"/>
 

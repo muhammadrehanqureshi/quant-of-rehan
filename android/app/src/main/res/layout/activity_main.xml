@@ -277,7 +277,7 @@
                 <FrameLayout
                     android:id="@+id/search_field_row"
                     android:layout_width="match_parent"
-                    android:layout_height="43dp">
+                    android:layout_height="32dp">
 
                     <!-- Owner order 2026-11-28: "Make the search boxes of
                          SEARCH and ORDER FLOW tiles bigger like before ...
@@ -328,7 +328,8 @@
                     <EditText
                         android:id="@+id/search_input"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
                         android:minHeight="0dp"
                         android:background="@null"
                         android:gravity="center_vertical|start"
@@ -349,8 +350,7 @@
                         android:id="@+id/search_arrow"
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:layout_gravity="end|top"
-                        android:layout_marginTop="6dp"
+                        android:layout_gravity="end|center_vertical"
                         android:layout_marginEnd="14dp"
                         android:contentDescription="@string/cd_dropdown"
                         android:src="@drawable/dropdown_arrow"
@@ -435,7 +435,7 @@
                 <FrameLayout
                     android:id="@+id/order_flow_field_row"
                     android:layout_width="match_parent"
-                    android:layout_height="43dp">
+                    android:layout_height="32dp">
 
                     <!-- Owner order 2026-11-28: the ORDER FLOW box takes
                          the SEARCH box's own 43dp plate back, and its
@@ -470,7 +470,8 @@
                     <EditText
                         android:id="@+id/order_flow_input"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
                         android:minHeight="0dp"
                         android:background="@null"
                         android:gravity="center_vertical|start"
@@ -491,8 +492,7 @@
                         android:id="@+id/order_flow_arrow"
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:layout_gravity="end|top"
-                        android:layout_marginTop="6dp"
+                        android:layout_gravity="end|center_vertical"
                         android:layout_marginEnd="14dp"
                         android:contentDescription="@string/cd_dropdown"
                         android:src="@drawable/dropdown_arrow"
@@ -1145,6 +1145,21 @@
                  line is the same @dimen/status_gap the badge uses, so the
                  tile's spacing is one number: SYSTEM STATUS to ONLINE is
                  ONLINE to KARACHI, exactly. -->
+            <!-- Owner order 2026-11-30 (build 155): "On quant status tile, type
+                 Market is closed right now. in red and Market is open right now.
+                 in green." The tile names the market's own condition in its own
+                 sentence under the badge: the open sentence on the brand green
+                 while the market trades, the relay's closed or break sentence on
+                 the brand red when it is shut, and the unreported sentence in
+                 the tile's own ink when the relay names no session at all. -->
+            <TextView
+                android:id="@+id/status_condition"
+                style="@style/QorValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"/>
+
             <TextView
                 android:id="@+id/status_detail"
                 style="@style/QorValue"
