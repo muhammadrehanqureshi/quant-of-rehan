@@ -109,8 +109,10 @@ func TestCustomScripsRevealOnTheRight(t *testing.T) {
 }
 
 // Owner order 2026-11-19: the ALERTS LOG keeps everything else on the left and
-// puts the current price and the percentage on fixed right hand columns, so a
-// fall ends on the same cell as a rise and neither is cut off.
+// puts the current price and the percentage on one column of their own, so a
+// fall ends on the same cell as a rise and neither is cut off. Owner order
+// 2026-12-01 (build 205) pulls that column up against the at that leads into
+// it; the price and the percentage keep the cells they had between themselves.
 func TestAlertLogPriceAndPercentageShareTheRightColumns(t *testing.T) {
 	a := demoApp(t, 140, 34)
 	a.flow.Log = []Flag{
@@ -123,14 +125,20 @@ func TestAlertLogPriceAndPercentageShareTheRightColumns(t *testing.T) {
 	a.drawAlertLog(c, 0, 0, 120, 8)
 	rows := c.PlainRows()
 	s := strings.Join(rows, "\n")
-	if strings.Contains(s, " at PKR ") {
-		t.Fatalf("the log still keeps the old price sentence on the left:\n%s", s)
+	if strings.Contains(s, "at  PKR") {
+		t.Fatalf("the log leaves more than one space between at and PKR:\n%s", s)
 	}
-	priceEnd, pctEnd, found := -1, -1, 0
+	if !strings.Contains(s, " at PKR ") {
+		t.Fatalf("the log does not lead into its price with at:\n%s", s)
+	}
+	// Owner order 2026-12-01 (build 205): the group now follows the sentence
+	// that leads into it, so PKR no longer stands on one cell across rows. What
+	// the rows still share is the group's own spacing, measured from PKR: the
+	// price hard against PKR's space, then the arrow, then the percentage.
+	found, arrowOff := 0, 0
 	for _, row := range rows {
 		pkrAt := col(row, "PKR ")
-		pctAt := col(row, "%")
-		if pkrAt < 0 || pctAt < 0 {
+		if pkrAt < 0 || col(row, "%") < 0 {
 			continue
 		}
 		arrowAt := col(row, "▲")
@@ -141,25 +149,21 @@ func TestAlertLogPriceAndPercentageShareTheRightColumns(t *testing.T) {
 			continue
 		}
 		// Owner order 2026-11-28 (build 188): the price starts on the one cell
-		// after PKR's single space, so every row's figure is held by where it
-		// begins and a wider figure takes the room it needs.
+		// after PKR's single space, so a wider figure takes the room it needs.
 		runes := []rune(row)
-		start := pkrAt + 4
-		for start < arrowAt && (runes[start] < '0' || runes[start] > '9') {
-			start++
-		}
-		if start >= arrowAt {
+		if pkrAt+4 >= arrowAt {
 			t.Fatalf("the row carries no price after PKR: %q", row)
 		}
-		if priceEnd < 0 {
-			priceEnd = start
-		} else if start != priceEnd {
-			t.Errorf("a price starts on cell %d, want %d: %q", start, priceEnd, row)
+		if runes[pkrAt+4] < '0' || runes[pkrAt+4] > '9' {
+			t.Errorf("the price does not start on the cell after PKR: %q", row)
 		}
-		if pctEnd < 0 {
-			pctEnd = pctAt
-		} else if pctAt != pctEnd {
-			t.Errorf("a percentage ends on cell %d, want %d: %q", pctAt, pctEnd, row)
+		if arrowOff == 0 {
+			arrowOff = arrowAt - pkrAt
+		} else if arrowAt-pkrAt != arrowOff {
+			t.Errorf("the arrow stands %d cells after PKR, want %d: %q", arrowAt-pkrAt, arrowOff, row)
+		}
+		if pctAt := col(row, "%"); pctAt != pkrAt+arrowOff+6 {
+			t.Errorf("the percentage ends on cell %d, want %d: %q", pctAt, pkrAt+arrowOff+6, row)
 		}
 		found++
 	}

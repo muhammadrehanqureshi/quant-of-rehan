@@ -320,22 +320,6 @@ func (a *App) wheel(d int) {
 // ALERTS boards read "QTY 50k and above", not a PKR amount.
 const boardFloorShares int64 = 50_000
 
-// aboveFloor keeps the rows that traded at least boardFloorShares on the
-// board's own side, so the list and the heading can never disagree.
-func aboveFloor(rows []FlowStat, side int) []FlowStat {
-	out := make([]FlowStat, 0, len(rows))
-	for _, r := range rows {
-		v := r.BuyShares
-		if side == sideSell {
-			v = r.SellShares
-		}
-		if v >= boardFloorShares {
-			out = append(out, r)
-		}
-	}
-	return out
-}
-
 // capRows keeps at most limit rows, and every row when limit is zero.
 func capRows(rows []FlowStat, limit int) []FlowStat {
 	if limit > 0 && len(rows) > limit {
@@ -357,12 +341,6 @@ func (a *App) boardRows(limit int) []FlowStat {
 // sellRows lists the selling transactions at or above the board floor.
 func (a *App) sellRows(limit int) []FlowStat {
 	return capRows(a.flow.Increments(a.now, boardFloorShares, 0, sideSell), limit)
-}
-
-// buyingLeaders is the KSE100 tile's BUYING NOW line: one row per stock, its
-// buying over the window, which is the ranking that line has always used.
-func (a *App) buyingLeaders(limit int) []FlowStat {
-	return capRows(aboveFloor(a.flow.BoardSide(a.now, a.quotes, 0, sideBuy), sideBuy), limit)
 }
 
 // flowRows lists the stocks moving most on either side, for the combined

@@ -353,10 +353,13 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-11-13: the six sorts carry their sequence numbers,
 		// the same `1.` to `6.` the SECTORS tile uses. Owner order 2026-12-01
 		// (build 204): the number of the row the cursor stands on highlights
-		// with its plate, so a scroll reads on the numbering as well.
+		// with its plate, so a scroll reads on the numbering as well. Owner
+		// order 2026-12-01 (build 205): "just highlighting them is enough, don't
+		// need to bold the numbering", so the number keeps the lit ink and loses
+		// the bold.
 		numInk, numBold := th.Soft, false
 		if cur {
-			numInk, numBold = th.Hot, true
+			numInk = th.Hot
 		}
 		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", id), numInk, numBold)
 		c.Text(ix+7, ry, max(1, menuW-7), name, th.Text, a.scanChoice == id)
@@ -977,10 +980,12 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 		}
 		// Owner order 2026-12-01 (build 204): the group the arrows and the wheel
 		// are on carries its number highlighted, so a scroll reads on the
-		// numbering as well.
+		// numbering as well. Owner order 2026-12-01 (build 205): "just
+		// highlighting them is enough, don't need to bold the numbering", so the
+		// number keeps the lit ink and loses the bold.
 		numInk, numBold := th.Soft, false
 		if idx == a.sectorChoice {
-			numInk, numBold = th.Hot, true
+			numInk = th.Hot
 		}
 		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", i+1), numInk, numBold)
 		pctW := 1 + 1 + quotePctW
@@ -2035,6 +2040,20 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 			lead = append(lead, Span{body, th.Hot, true})
 		} else {
 			lead = append(lead, Span{text, th.Hot, true})
+		}
+		// Owner order 2026-12-01 (build 205): "have only one space gap between
+		// at and PKR and its values, and also move the percentage closer". The
+		// quote group follows the sentence's own end, one cell after the at, so
+		// PKR, its values and the percentage stand beside the words that lead
+		// into them. Its own cells do not move: PKR, the price field and the
+		// percentage keep the one rule every tile uses. A sentence long enough to
+		// reach the group's old place keeps the group at the tile's inner edge,
+		// where the clipped words end.
+		if showGroup {
+			if g := lx + spanW(lead) + 1; g < groupX {
+				groupX = g
+			}
+			leadW = max(1, groupX-lx-1)
 		}
 		c.Spans(lx, row, leadW, lead)
 		if showGroup {
