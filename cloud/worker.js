@@ -2708,13 +2708,32 @@ async function flowAnswer(env, now) {
   // says so in its own split source (SO-3): a total from the exchange, never a
   // guessed pair, and the MEASURED count still counts only measured rows.
   try {
-    const heldSymbols = new Set(rows.map((row) => row.symbol));
+    const bySymbol = new Map(rows.map((row) => [row.symbol, row]));
     const table = await portalRowsToday(env, now);
     for (const row of table || []) {
       const symbol = String((row && row.symbol) || "").toUpperCase();
-      if (!symbol || heldSymbols.has(symbol) || !universe.has(symbol)) continue;
+      if (!symbol || !universe.has(symbol)) continue;
       if (!(Number(row.price) >= MIN_TRADE_PRICE)) continue;
-      heldSymbols.add(symbol);
+      const existing = bySymbol.get(symbol);
+      if (existing && Number(existing.volume) > 0) continue;
+      if (existing) {
+        // The hub holds only this morning's pre-open frame for the scrip, so
+        // the exchange's own row carries today's price and volume instead,
+        // with no invented pair and its source named on the row.
+        existing.price = row.price;
+        if (Number.isFinite(row.change_pct)) existing.change_pct = row.change_pct;
+        if (Number.isFinite(row.high) && row.high > 0) existing.high = row.high;
+        if (Number.isFinite(row.low) && row.low > 0) existing.low = row.low;
+        if (Number.isFinite(row.volume)) existing.volume = Math.round(row.volume);
+        existing.buy_volume = null;
+        existing.sell_volume = null;
+        existing.split_method = "unavailable";
+        existing.split_source =
+          "the exchange's table publishes a total, not a measured pair";
+        existing.source = "dps.psx.com.pk KMIALLSHR";
+        continue;
+      }
+      bySymbol.set(symbol, row);
       seenSymbols.add(symbol);
       rows.push({
         symbol,
