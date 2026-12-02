@@ -1968,7 +1968,7 @@ class StatusPulseTest(unittest.TestCase):
         self.assertIn("!quote.optBoolean(\"fresh\", false)", watcher)
         self.assertIn(
             "async function applyLiveQuotes(env, snapshot, quotes, now, "
-            "ackDay)", worker)
+            "ackDay, members)", worker)
         full = watcher[watcher.index("static void fetchStatus("):][:1200]
         self.assertIn("applyLiveQuotes(c, market, base);", full)
         live = watcher[watcher.index("static void fetchLive("):]
