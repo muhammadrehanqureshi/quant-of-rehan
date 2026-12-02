@@ -1,6 +1,6 @@
 package main
 
-// Build 206 is 4.6.7, the owner's order of 2026-12-02: ORDER FLOW and WATCH
+// Build 206 is 4.6.8, the owner's order of 2026-12-02: ORDER FLOW and WATCH
 // LIST read ORDER BY with five cells between it and CHANGE, the ORDER FLOW
 // table holds only the relay's KMIALLSHR members, and no scrip priced under
 // 17 PKR a share is held anywhere in the HUD.
@@ -49,7 +49,7 @@ func TestBuild206TheRelayServesTheFloor(t *testing.T) {
 }
 
 func TestBuild206ShipsAsFourSixSeven(t *testing.T) {
-	if hudBuild != "4.6.7" {
-		t.Fatalf("hudBuild is %q, want 4.6.7", hudBuild)
+	if hudBuild != "4.6.8" {
+		t.Fatalf("hudBuild is %q, want 4.6.8", hudBuild)
 	}
 }

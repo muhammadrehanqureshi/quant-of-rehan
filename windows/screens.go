@@ -722,9 +722,11 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	reqRow := 10
 	if tih > 11 {
 		names := fit(andList(a.topPerformers()), max(1, tw-16))
-		col := th.Text
-		if names != "--" {
-			col = th.Good
+		// Owner order 2026-12-02: a shut or empty day writes ONE green dash in
+		// front of the heading, not the white pair it wrote before.
+		col := th.Good
+		if names == "--" {
+			names = "-"
 		}
 		fullRow(10, "TOP PERFORMERS", []Span{{names, col, true}})
 		reqRow = 11
