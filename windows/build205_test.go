@@ -5,10 +5,10 @@ import (
 	"testing"
 )
 
-// Build 205 ships as 4.6.8.
+// Build 205 ships as 4.6.9.
 func TestBuild205TheHudShipsAs466(t *testing.T) {
-	if hudBuild != "4.6.8" {
-		t.Fatalf("hudBuild is %q, want 4.6.8", hudBuild)
+	if hudBuild != "4.6.9" {
+		t.Fatalf("hudBuild is %q, want 4.6.9", hudBuild)
 	}
 }
 

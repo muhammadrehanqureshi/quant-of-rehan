@@ -864,8 +864,12 @@ func padLeft(s string, w int) string {
 // universeCount is how many scrips the day has. Before the relay's first frame
 // the answer carries none, so the build's own list stands in (owner order
 // 2026-11-30, build 196).
+//
+// Owner order 2026-12-02: once the relay has named its universe, THAT number is
+// the header's, even when the build's own memory holds more scrips; the header
+// read 324 from the build's wider memory while the relay's KMIALL held 297.
 func universeCount(of *OrderFlow, known int) int {
-	if of != nil && of.Universe > known {
+	if of != nil && of.Universe > 0 {
 		return of.Universe
 	}
 	return known

@@ -180,9 +180,9 @@ func TestBuild204TheScrolledNumberHighlights(t *testing.T) {
 	}
 }
 
-// The HUD ships as 4.6.8.
+// The HUD ships as 4.6.9.
 func TestBuild204TheHudShipsAs465(t *testing.T) {
-	if hudBuild != "4.6.8" {
-		t.Fatalf("hudBuild is %q, want 4.6.8", hudBuild)
+	if hudBuild != "4.6.9" {
+		t.Fatalf("hudBuild is %q, want 4.6.9", hudBuild)
 	}
 }

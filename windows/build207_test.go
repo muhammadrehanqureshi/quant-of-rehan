@@ -1,6 +1,6 @@
 package main
 
-// Build 207 is 4.6.8, the owner's order of 2026-12-02: a shut or empty day
+// Build 207 is 4.6.9, the owner's order of 2026-12-02: a shut or empty day
 // writes ONE green dash in front of TOP PERFORMERS, not the white pair the
 // telemetry tile wrote before.
 
@@ -25,7 +25,7 @@ func TestBuild207OneGreenDashForTopPerformers(t *testing.T) {
 	if strings.Contains(src, `names != "--"`) {
 		t.Fatal("the white pair still decides the row's ink")
 	}
-	if hudBuild != "4.6.8" {
-		t.Fatalf("hudBuild is %q, want 4.6.8", hudBuild)
+	if hudBuild != "4.6.9" {
+		t.Fatalf("hudBuild is %q, want 4.6.9", hudBuild)
 	}
 }
