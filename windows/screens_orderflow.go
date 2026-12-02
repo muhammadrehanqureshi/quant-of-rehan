@@ -236,12 +236,16 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	tot := of.Totals()
 	row := iy
 
-	// Owner order 2026-12-02: the day and the age are gone from this line,
-	// and the count is the index itself: every scrip the relay served against
-	// the membership it served, so the page reads SCRIPS: 297 out of 297.
+	// Owner order 2026-12-02 (third pass): the day and the age are gone from
+	// this line, and so is "out of 297". The count is the scrips the page
+	// actually holds, so it can never name a scrip the table does not show.
+	shown := of.Included
+	if shown <= 0 {
+		shown = len(a.flowPageRows())
+	}
 	c.Spans(ix, row, iw, []Span{
 		{"SCRIPS: ", th.Soft, false},
-		{fmt.Sprintf("%d out of %d", of.Included, universeCount(of, len(a.known))), th.Text, true},
+		{fmt.Sprintf("%d", shown), th.Text, true},
 	})
 	row++
 
