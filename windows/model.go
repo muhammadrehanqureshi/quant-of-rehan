@@ -428,7 +428,12 @@ const appVersion = "4.0.21"
 // table holds only the relay's KMIALLSHR members, and no scrip priced under
 // 17 PKR a share is held anywhere in the HUD because its commission eats the
 // trade.
-const hudBuild = "4.6.7"
+//
+// Build 207 is 4.6.8, the owner's order of 2026-12-02 (second pass): the
+// TELEMETRY tile writes ONE green dash in front of TOP PERFORMERS on a shut
+// day instead of the white pair, and ORDER FLOW fills the members the broker's
+// frozen frames left blank from the exchange's own table.
+const hudBuild = "4.6.8"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no

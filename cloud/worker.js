@@ -2701,6 +2701,41 @@ async function flowAnswer(env, now) {
     if (sell !== null) sellTotal += sell;
     if (unclassified !== null) unclassifiedTotal += unclassified;
   }
+  // Owner order 2026-12-02: the broker's frames froze for most of the market
+  // this morning (measured 10:16 PKT: 36 of 240 rows carried a session pair
+  // while the exchange's own table priced 200+), so ORDER FLOW fills a member
+  // the hub has not ticked from that table, exactly as /prices does. The row
+  // says so in its own split source (SO-3): a total from the exchange, never a
+  // guessed pair, and the MEASURED count still counts only measured rows.
+  try {
+    const heldSymbols = new Set(rows.map((row) => row.symbol));
+    const table = await portalRowsToday(env, now);
+    for (const row of table || []) {
+      const symbol = String((row && row.symbol) || "").toUpperCase();
+      if (!symbol || heldSymbols.has(symbol) || !universe.has(symbol)) continue;
+      if (!(Number(row.price) >= MIN_TRADE_PRICE)) continue;
+      heldSymbols.add(symbol);
+      seenSymbols.add(symbol);
+      rows.push({
+        symbol,
+        price: row.price,
+        bid: null, ask: null, bid_size: null, ask_size: null, spread: null,
+        change_pct: Number.isFinite(row.change_pct) ? row.change_pct : null,
+        high: Number.isFinite(row.high) && row.high > 0 ? row.high : null,
+        low: Number.isFinite(row.low) && row.low > 0 ? row.low : null,
+        volume: Number.isFinite(row.volume) ? Math.round(row.volume) : null,
+        buy_volume: null, sell_volume: null,
+        classified_volume: null, unclassified_volume: null,
+        buy_share_pct: null, sell_share_pct: null,
+        split_method: "unavailable",
+        split_source:
+          "the exchange's table publishes a total, not a measured pair",
+        fresh: false,
+        observed_at: null,
+        source: "dps.psx.com.pk KMIALLSHR",
+      });
+    }
+  } catch (_) { /* an unreachable table leaves the answer as it was */ }
   for (const symbol of universe) {
     if (seenSymbols.has(symbol)) continue;
     missing.push({
