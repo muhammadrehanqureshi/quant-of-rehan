@@ -433,7 +433,12 @@ const appVersion = "4.0.21"
 // TELEMETRY tile writes ONE green dash in front of TOP PERFORMERS on a shut
 // day instead of the white pair, and ORDER FLOW fills the members the broker's
 // frozen frames left blank from the exchange's own table.
-const hudBuild = "4.6.8"
+//
+// Build 208 is 4.6.9, the owner's order of 2026-12-02 (third pass): the ORDER
+// FLOW header names the relay's own KMIALL universe and its table lists only
+// the scrips the relay sent, so the page can no longer read 324 scrips when
+// KMIALLSHR holds 297.
+const hudBuild = "4.6.9"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no

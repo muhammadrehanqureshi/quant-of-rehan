@@ -111,6 +111,20 @@ func (a *App) noteUniverse(syms []string) {
 // universeRows is ORDER FLOW's own list when the relay has no frames for the
 // day: every scrip the build knows, in ticker order, with no numbers at all.
 func (a *App) universeRows() []FlowRow {
+	// Owner order 2026-12-02: this table is the relay's KMIALL, never the
+	// build's own wider memory of every scrip it has ever seen. While the
+	// relay has named its universe, a scrip the relay did not send is not on
+	// this page at all, so the header and the rows can never read 324 again.
+	if a.of != nil && a.of.Universe > 0 {
+		rows := make([]FlowRow, 0, len(a.of.Absent))
+		for _, s := range a.of.Absent {
+			rows = append(rows, FlowRow{Symbol: s})
+		}
+		sort.SliceStable(rows, func(i, j int) bool {
+			return rows[i].Symbol < rows[j].Symbol
+		})
+		return rows
+	}
 	rows := make([]FlowRow, 0, len(a.known))
 	for _, s := range a.known {
 		rows = append(rows, FlowRow{Symbol: s})
