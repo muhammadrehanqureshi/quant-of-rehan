@@ -15,11 +15,13 @@ D8, see android/README.md), so these assertions read the layout, the strings,
 the manifest and the sources that ship the contract, exactly as
 tests/test_android_app_ui.py does.
 
-  * The two search boxes are measured, not described: both field rows must be
-    the option row's own 32dp in the layout, and both fields must be one line
-    tall and centred on that row, so the typed scrip and the PREMA and PRL rows
-    read on one centre. The code may never derive a height from whether the box
-    carries letters again, which is the shape that kept putting PR at the top.
+  * The two search boxes are measured, not described: both field rows carry the
+    43dp field plate in the layout, and both fields fill it and centre their
+    one line, so the typed scrip stands on the box's own middle line. The code
+    may never derive a height from whether the box carries letters, which is
+    the shape that kept putting PR at the top. Owner order 2026-12-01 (build
+    156) took the box back from the option row's 32dp to the 43dp plate, so
+    these assertions read the newer law.
   * The status tile's sentence is read as a layout node and as two string
     resources, so "Market is closed right now." and "Market is open right now."
     are the owner's own words and the tile carries a line for them.
@@ -74,21 +76,27 @@ def method(path, signature):
 class TheSearchBoxesShareTheOptionRowsCentre(unittest.TestCase):
     """Owner order 2026-11-30: PR must sit on PRL's and PREMA's centre."""
 
-    def test_both_field_rows_are_the_option_rows_own_height(self):
+    def test_both_field_rows_are_the_field_plate(self):
+        # Owner order 2026-12-01 (build 156): "You have made the search box on
+        # search and order flow tiles small again. Make that box bigger again."
+        # The 43dp plate is back on both searches, at rest and while they list.
         root = layout_root()
         for view_id in ("search_field_row", "order_flow_field_row"):
             row = by_id(root, view_id)
             self.assertIsNotNone(row, view_id)
-            self.assertEqual("32dp", row.get(NS + "layout_height"),
-                             view_id + " is not the option row's 32dp")
+            self.assertEqual("43dp", row.get(NS + "layout_height"),
+                             view_id + " is not the 43dp field plate")
 
     def test_both_fields_are_one_line_centred_on_the_row(self):
         root = layout_root()
         for view_id in ("search_input", "order_flow_input"):
             field = by_id(root, view_id)
             self.assertIsNotNone(field, view_id)
-            self.assertEqual("wrap_content", field.get(NS + "layout_height"),
-                             view_id + " is not only as tall as its line")
+            # Owner order 2026-12-01 (build 156): the field fills the plate, so
+            # its one line is centred by its own height and cannot ride the
+            # top of a taller box.
+            self.assertEqual("match_parent", field.get(NS + "layout_height"),
+                             view_id + " does not fill its row")
             self.assertEqual("center_vertical",
                              field.get(NS + "layout_gravity"),
                              view_id + " is not centred by its row")
@@ -103,7 +111,7 @@ class TheSearchBoxesShareTheOptionRowsCentre(unittest.TestCase):
         self.assertIn("centerFieldLine(fieldRow)", main)
         self.assertIn("field.setGravity(Gravity.START | Gravity.CENTER_VERTICAL)",
                       main)
-        self.assertIn("ViewGroup.LayoutParams.WRAP_CONTENT", main)
+        self.assertIn("ViewGroup.LayoutParams.MATCH_PARENT", main)
         self.assertIn("frame.gravity = Gravity.CENTER_VERTICAL", main)
         # No height may depend on whether the box carries letters any more.
         self.assertNotIn("carriesText", main)
@@ -174,17 +182,17 @@ class EveryNumberedListBoldsItsNumber(unittest.TestCase):
         self.assertGreaterEqual(main.count("appendNumber("), 4)
 
 
-class TheBuildShipsAs461(unittest.TestCase):
+class TheBuildShipsAs462(unittest.TestCase):
     def test_the_manifest_names_the_build(self):
         manifest = MANIFEST.read_text(encoding="utf-8")
-        self.assertIn('android:versionCode="155"', manifest)
-        self.assertIn('android:versionName="4.6.1"', manifest)
+        self.assertIn('android:versionCode="156"', manifest)
+        self.assertIn('android:versionName="4.6.2"', manifest)
         for part in re.findall(r'versionName="([^"]+)"', manifest)[0].split("."):
             self.assertLessEqual(int(part), 10)
 
     def test_the_readme_names_the_build(self):
         readme = README.read_text(encoding="utf-8")
-        self.assertIn("**Version 4.6.1, versionCode 155.**", readme)
+        self.assertIn("**Version 4.6.2, versionCode 156.**", readme)
 
 
 if __name__ == "__main__":

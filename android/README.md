@@ -1641,6 +1641,27 @@ to sixty seconds. The status tile therefore also carries the app's own
      the orphan law stands so every dot still wears a filament.
   5. The version bump is versionCode 82 / versionName 2.3.15.
 
+**Version 4.6.2, versionCode 156.**
+
+Owner order 2026-12-01, the QUANT STATUS tile and the two search boxes:
+
+- QUANT STATUS names its own state again. The capsule reads ONLINE on the
+  brand green and OFFLINE on the dark red, as it did before build 154 turned
+  it into MARKET OPEN and MARKET CLOSED: the tile had been saying the market
+  was closed in the capsule and again in the sentence under it.
+- The day of the week stands directly under the capsule, read from the relay's
+  own date when the relay names one and from Karachi's clock otherwise (SO-8),
+  so the tile reads state, day, then the relay's date and time.
+- The market's own sentence left the line under the capsule and now follows
+  the date and time, once: "Market is closed right now." in the brand red,
+  "Market is open right now." in the brand green, and the relay's own closed,
+  break or unreported sentence when it names one.
+- Both search boxes are the 43dp field plate again, at rest and while the list
+  is open, and the field fills that plate, so the typed scrip stands on the
+  box's own centre line instead of riding its top.
+
+The version bump is versionCode 156 / versionName 4.6.2.
+
 **Version 4.6.1, versionCode 155.**
 
 Owner order 2026-11-30 (second pass), the two search boxes, the numbering, the

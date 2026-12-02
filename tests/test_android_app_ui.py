@@ -2505,10 +2505,14 @@ class VersionTest(unittest.TestCase):
         # 2026-11-30 (second pass): the box and its field are one 32dp cell so
         # the typed scrip holds the PREMA and PRL centre, every numbered list
         # bolds its number, the status tile prints the market's own sentence in
-        # green or red, and the ORB's outside ring is darker, so they ship as
-        # 4.6.1, versionCode 155.
-        self.assertIn('android:versionName="4.6.1"', manifest)
-        self.assertIn('android:versionCode="155"', manifest)
+        # green or red, and the ORB's outside ring is darker, so they shipped as
+        # 4.6.1, versionCode 155. Owner order 2026-12-01: the capsule reads
+        # ONLINE and OFFLINE again with the day of the week under it, the
+        # market's sentence stands under the clock, and both search boxes are
+        # the 43dp plate with the typed scrip on its centre, so they ship as
+        # 4.6.2, versionCode 156.
+        self.assertIn('android:versionName="4.6.2"', manifest)
+        self.assertIn('android:versionCode="156"', manifest)
         # Owner order 2026-11-24: no part of either build's version reads above
         # ten, so 3.10.10 is followed by 4.0.0 and .11 never exists.
         shipped = manifest.split('android:versionName="', 1)[1].split('"', 1)[0]
@@ -2769,9 +2773,10 @@ class VersionTest(unittest.TestCase):
         # 2026-11-29 shipped as 4.5.6, versionCode 150; its second pass that
         # day shipped as 4.5.7, versionCode 151, and its third pass ships as
         # 4.5.8, versionCode 152. Owner order 2026-11-30 shipped as 4.6.0,
-        # versionCode 154; its second pass ships as 4.6.1, versionCode 155.
-        self.assertIn('android:versionCode="155"', manifest)
-        self.assertIn('android:versionName="4.6.1"', manifest)
+        # versionCode 154; its second pass shipped as 4.6.1, versionCode 155,
+        # and owner order 2026-12-01 ships as 4.6.2, versionCode 156.
+        self.assertIn('android:versionCode="156"', manifest)
+        self.assertIn('android:versionName="4.6.2"', manifest)
         self.assertNotIn('android:versionName="4.0.15"', manifest)
         self.assertNotIn('android:versionName="3.7.5"', manifest)
         self.assertNotIn('android:versionName="3.7.4"', manifest)
@@ -3300,13 +3305,14 @@ class SearchBoxGapTest(unittest.TestCase):
         # the field the row itself: it fills the frame with no vertical padding,
         # so its line is centred by the row it lives in, and the row is the
         # 43dp plate only while the box is empty.
-        # Owner order 2026-11-30 (build 155): "Look at the top PR in search box
-        # of both tiles. Its alignment going to the top, it has to be on the
-        # center, on the exact center in height ... That is just right." The
-        # field is only as tall as its one line and the row centres it, so the
-        # line can never ride the top of a taller plate.
+        # Owner order 2026-11-30 (build 155) made the field only as tall as its
+        # one line so the row centred it. Owner order 2026-12-01 (build 156):
+        # "Make that box bigger again ... the typed scrip when i type is still
+        # fucking on the top alignment ... have it on the center." The field
+        # fills the 43dp plate now, so its one line is centred by its own height
+        # and can never ride the top of the box.
         self.assertEqual(self.box.get(f"{ANDROID_NS}layout_height"),
-                         "wrap_content")
+                         "match_parent")
         self.assertEqual(self.box.get(f"{ANDROID_NS}layout_gravity"),
                          "center_vertical")
         self.assertEqual(self.box.get(f"{ANDROID_NS}paddingTop"), "0dp")
@@ -3316,15 +3322,15 @@ class SearchBoxGapTest(unittest.TestCase):
                                 ("order_flow_input", "order_flow_field_row")):
             with self.subTest(box=view_id):
                 box = element(layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="wrap_content"', box)
+                self.assertIn('android:layout_height="match_parent"', box)
                 self.assertIn('android:layout_gravity="center_vertical"', box)
                 self.assertIn('android:paddingTop="0dp"', box)
                 self.assertIn('android:minHeight="0dp"', box)
-                # Build 155: the row is the option row's own 32dp at rest and
-                # while typing, so the box and the PREMA and PRL rows under it
-                # are one cell with one centre.
+                # Build 156: the row is the 43dp field plate at rest and while
+                # typing, and the field fills it, so the box is bigger and the
+                # typed line stands on the box's own centre line.
                 row = element(layout, 'android:id="@+id/%s"' % row_id)
-                self.assertIn('android:layout_height="32dp"', row)
+                self.assertIn('android:layout_height="43dp"', row)
 
     def test_the_hidden_rows_start_hidden_in_the_layout(self):
         # An empty panel must not draw a 6dp or 8dp margin before its first
@@ -4778,21 +4784,21 @@ class AndroidBuild149Test(unittest.TestCase):
         self.assertIn("View.MeasureSpec.makeMeasureSpec(width,", helper)
         self.assertIn("View.MeasureSpec.UNSPECIFIED", helper)
 
-    def test_the_two_search_boxes_are_the_option_rows_own_box(self):
+    def test_the_two_search_boxes_fill_their_field_plate(self):
         # Build 149 put both boxes on the scrip row's 32dp, build 151 took
         # them to 43dp, and owner order 2026-11-29 (third pass, build 152)
         # settles them on the option row's own box: the scripOption geometry,
         # number for number, so the typed line and the rows are one height and
         # one centre. Owner order 2026-11-29 (fourth pass, build 153): the box
         # is only as tall as its line and the row centres it. Owner order
-        # 2026-11-30 (build 155): the row is the option rows' own 32dp at rest
-        # and while typing, so the box and the PREMA and PRL rows are one cell
-        # with one centre and no height is ever switched.
+        # 2026-11-30 (build 155) made the row the option rows' own 32dp; owner
+        # order 2026-12-01 (build 156) put the 43dp plate back and made the field
+        # fill it, so the box is bigger and its line is still centred.
         layout = LAYOUT.read_text(encoding="utf-8")
         for view_id in ("search_input", "order_flow_input"):
             with self.subTest(box=view_id):
                 box = element(layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="wrap_content"', box)
+                self.assertIn('android:layout_height="match_parent"', box)
                 self.assertIn('android:layout_gravity="center_vertical"', box)
                 self.assertIn('android:paddingTop="0dp"', box)
                 self.assertIn('android:paddingBottom="0dp"', box)
@@ -4894,7 +4900,7 @@ class AndroidBuild152Test(unittest.TestCase):
         arcs = arcs[:arcs.index("private void drawSweep(")]
         self.assertIn("arcPaint.setAlpha((int) (150f * wake));", arcs)
 
-    def test_the_box_is_the_option_rows_own_box(self):
+    def test_the_box_fills_its_field_plate(self):
         # Every number of the search box's line is the scripOption row's own:
         # 32dp tall, 5dp of air above and below, 16dp in from the plate, 13sp
         # with the font padding out and the line centred. So the box and the
@@ -4910,12 +4916,13 @@ class AndroidBuild152Test(unittest.TestCase):
         # and it's going to the top of the box, it should stay on the center" -
         # the box is only as tall as its own line and the row centres it, so the
         # typed line cannot float high in it; every other number stands.
-        # Owner order 2026-11-30 (build 155): the field is one line and the row
-        # centres it, the option rows' own 32dp under it.
+        # Owner order 2026-12-01 (build 156): the row is the 43dp field plate and
+        # the field fills it, so the box is bigger and its one line is still
+        # centred on it.
         for view_id in ("search_input", "order_flow_input"):
             with self.subTest(box=view_id):
                 box = element(self.layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="wrap_content"', box)
+                self.assertIn('android:layout_height="match_parent"', box)
                 self.assertIn('android:layout_gravity="center_vertical"', box)
                 self.assertIn('android:paddingTop="0dp"', box)
                 self.assertIn('android:paddingBottom="0dp"', box)
@@ -4936,19 +4943,19 @@ class AndroidBuild153Test(unittest.TestCase):
         self.layout = LAYOUT.read_text(encoding="utf-8")
 
     def test_the_typed_line_is_centred_by_the_row_not_by_the_box(self):
-        # The box is only as tall as its own line, so that line cannot float to
-        # the top of any height; the row that carries the box centres it, and
-        # the box's own gravity only places the letters on the left edge.
+        # Owner order 2026-12-01 (build 156): the box fills its 43dp row, so its
+        # line is centred by its own height; the box's own gravity places the
+        # letters on the left edge and never at the top of a taller plate.
         for view_id, row_id in (("search_input", "search_field_row"),
                                 ("order_flow_input", "order_flow_field_row")):
             with self.subTest(box=view_id):
                 box = element(self.layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="wrap_content"', box)
+                self.assertIn('android:layout_height="match_parent"', box)
                 self.assertIn('android:layout_gravity="center_vertical"', box)
                 self.assertIn('android:minHeight="0dp"', box)
                 self.assertIn('android:gravity="center_vertical|start"', box)
                 row = element(self.layout, 'android:id="@+id/%s"' % row_id)
-                self.assertIn('android:layout_height="32dp"', row)
+                self.assertIn('android:layout_height="43dp"', row)
                 self.assertIn('android:layout_width="match_parent"', row)
 
     def test_the_box_is_the_plate_at_rest_and_the_rows_while_it_lists(self):
@@ -4997,28 +5004,28 @@ class AndroidBuild154Test(unittest.TestCase):
         self.strings = STRINGS.read_text(encoding="utf-8")
 
     def test_the_typed_line_fills_its_row_in_both_search_boxes(self):
-        # Owner order 2026-11-30 (build 155): the row and the field are one cell
-        # again, but the field is only as tall as its line and the row centres
-        # it by the layout, in XML and in centerFieldLine, so no measured height
-        # of its own can leave PR at the top of the box.
+        # Owner order 2026-12-01 (build 156): the field fills the 43dp plate, in
+        # XML and in centerFieldLine, so its one line is centred by its own
+        # height and no measured height of its own can leave PR at the top of
+        # the box.
         for view_id in ("search_input", "order_flow_input"):
             with self.subTest(box=view_id):
                 box = element(self.layout, 'android:id="@+id/%s"' % view_id)
-                self.assertIn('android:layout_height="wrap_content"', box)
+                self.assertIn('android:layout_height="match_parent"', box)
                 self.assertIn('android:layout_gravity="center_vertical"', box)
                 self.assertIn('android:paddingTop="0dp"', box)
                 self.assertIn('android:paddingBottom="0dp"', box)
                 self.assertIn('android:gravity="center_vertical|start"', box)
 
-    def test_the_box_is_the_option_rows_32dp_from_the_first_letter(self):
-        # Owner order 2026-11-30 (build 155): the row is the option rows' 32dp
-        # in the layout, at rest and while typing, so a keystroke can never
-        # leave the typed line in a taller cell than the PREMA and PRL rows
-        # under it, and no height is derived from the box's own text.
+    def test_the_box_is_the_43dp_plate_from_the_first_letter(self):
+        # Owner order 2026-12-01 (build 156): the row is the 43dp field plate in
+        # the layout, at rest and while typing, and its field fills it, so no
+        # height is derived from the box's own text and the box never shrinks as
+        # he types.
         for row_id in ("search_field_row", "order_flow_field_row"):
             with self.subTest(row=row_id):
                 row = element(self.layout, 'android:id="@+id/%s"' % row_id)
-                self.assertIn('android:layout_height="32dp"', row)
+                self.assertIn('android:layout_height="43dp"', row)
         self.assertIn("private void centerFieldLine(View fieldRow) {", self.main)
         self.assertNotIn("carriesText", self.main)
 
@@ -5046,12 +5053,13 @@ class AndroidBuild154Test(unittest.TestCase):
         self.assertIn("row.setEllipsize(android.text.TextUtils.TruncateAt.END);",
                       sectors)
 
-    def test_the_status_pill_names_the_market_condition(self):
-        # MARKET OPEN on the brand green pill while the market trades, MARKET
-        # CLOSED on the dark red one otherwise, and the detail line still
-        # carries the relay's own sentence.
-        self.assertIn('name="status_online">MARKET OPEN<', self.strings)
-        self.assertIn('name="status_offline">MARKET CLOSED<', self.strings)
+    def test_the_status_pill_names_the_apps_own_state(self):
+        # Owner order 2026-12-01 (build 156): "Change Market closed that is in
+        # red capsule type button and reinstate online and offline there." ONLINE
+        # on the brand green pill while the market trades, OFFLINE on the dark
+        # red one otherwise; the market's own sentence stands under the clock.
+        self.assertIn('name="status_online">ONLINE<', self.strings)
+        self.assertIn('name="status_offline">OFFLINE<', self.strings)
         self.assertIn("statusBadge.setBackground(badge(online));", self.main)
         self.assertIn("R.string.status_online : R.string.status_offline",
                       self.main)

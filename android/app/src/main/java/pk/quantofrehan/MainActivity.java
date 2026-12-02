@@ -244,8 +244,12 @@ public class MainActivity extends Activity {
     private TextView statusWord;
     private TextView statusDetail, signalList;
     /** Owner order 2026-11-30 (build 155): the sentence the QUANT STATUS tile
-     *  prints under its badge, the market's own condition in words. */
+     *  prints under its badge, the market's own condition in words. Owner
+     *  order 2026-12-01 (build 156) moved it under the date and time. */
     private TextView statusCondition;
+    /** Owner order 2026-12-01 (build 156): the day of the week the QUANT
+     *  STATUS tile prints directly under its capsule. */
+    private TextView statusDay;
     /** The relay's own status detail, held so the clock can step every tick
      *  without waiting for the next health answer (owner order 2026-11-26). */
     private String statusDetailRaw = "";
@@ -583,6 +587,7 @@ public class MainActivity extends Activity {
         statusWord = findViewById(R.id.status_word);
         statusDetail = findViewById(R.id.status_detail);
         statusCondition = findViewById(R.id.status_condition);
+        statusDay = findViewById(R.id.status_day);
         signalList = findViewById(R.id.signal_list);
         marketIndex = findViewById(R.id.market_index);
         marketLeaders = findViewById(R.id.market_leaders);
@@ -3186,9 +3191,14 @@ public class MainActivity extends Activity {
         // the burn at once.
         orbGate(online);
 
+        // Owner order 2026-12-01 (build 156): the day of the week stands under
+        // the capsule, over the date and time the relay's clock prints.
+        paintDayOfWeek();
+
         // Owner order 2026-11-30 (build 155): the tile names the market's own
         // condition in its own sentence, in red while it is shut and in green
-        // while it trades.
+        // while it trades. Owner order 2026-12-01 (build 156) moved that
+        // sentence under the date and time.
         paintCondition(online, market);
 
         statusDetailRaw = actualDetail;
@@ -3252,6 +3262,41 @@ public class MainActivity extends Activity {
         statusCondition.setTextColor(
                 line.equals(getString(R.string.market_status_unreported))
                         ? themeBodyInk : getColor(R.color.red));
+    }
+
+    /**
+     * Owner order 2026-12-01 (build 156): "Have day of the week written below
+     * red capsule." The day is the relay's own date when the relay names one
+     * - the same authority the card's session and the clock under it read -
+     * and Karachi's own day only while the relay names none (SO-8). It is
+     * printed whole, one word, centred with the lines around it.
+     */
+    private void paintDayOfWeek() {
+        if (statusDay == null) {
+            return;
+        }
+        java.util.TimeZone karachi = java.util.TimeZone.getTimeZone("Asia/Karachi");
+        java.text.SimpleDateFormat name = new java.text.SimpleDateFormat(
+                "EEEE", Locale.US);
+        name.setTimeZone(karachi);
+        // The day this lines up with is the relay's own when the relay names
+        // one, never a session guessed from the handset's clock (SO-8).
+        java.util.Date day = new java.util.Date();
+        if (relayDate != null && !relayDate.isEmpty()) {
+            java.text.SimpleDateFormat stamp = new java.text.SimpleDateFormat(
+                    "yyyy-MM-dd", Locale.US);
+            stamp.setTimeZone(karachi);
+            try {
+                java.util.Date parsed = stamp.parse(relayDate);
+                if (parsed != null) {
+                    day = parsed;
+                }
+            } catch (java.text.ParseException e) {
+                // A relay date this law does not know leaves the tile on
+                // Karachi's own day rather than printing nothing (SO-3).
+            }
+        }
+        statusDay.setText(name.format(day).toUpperCase(Locale.US));
     }
 
     /** The W/L tile (owner order 2026-10-31, "W/L = W/L RATE"): W green,
@@ -3836,21 +3881,18 @@ public class MainActivity extends Activity {
      * Owner order 2026-11-29 (fourth pass, build 153): "you have got the PR and
      * it's going to the top of the box, it should stay on the center ... also the
      * search boxes of both these tiles when I didn't even start typing anything,
-     * that box was too small in height." The box and its list are one law here:
-     * the row stands on the 43dp field plate while the list is closed, so the
-     * resting box is the field he asked for, and takes its own option row's 32dp
-     * the moment the list opens, so the box and PREMA and PRL are one height
-     * while he types. The EditText is only as tall as its line and the row
-     * centres it, so the typed scrip can never sit at the top of either height.
-     * Every place that shows or hides these two lists comes through here, so the
-     * box and its list cannot drift apart again.
+     * that box was too small in height." Every place that shows or hides these
+     * two lists comes through here, so the box and its list cannot drift apart
+     * again.
      *
-     * Owner order 2026-11-30 (build 154): "the top PRL ... should sit on the
-     * center ... make that top PRL also sit on the same alignment as the
-     * second PRL's alignment." The row wears the option rows' own 32dp the
-     * moment it carries a letter, match or no match, so a keystroke can never
-     * leave the line he is typing in a taller plate than the rows under it.
-     * The 43dp plate is what an EMPTY box wears at rest.
+     * Owner order 2026-12-01 (build 156): "You have made the search box on
+     * search and order flow tiles small again. Make that box bigger again ...
+     * the typed scrip when i type is still fucking on the top alignment ... have
+     * it on the center." The two rows hold the 43dp field plate in the layout,
+     * at rest and while the list is open, and centerFieldLine makes the field
+     * fill that plate, so the typed scrip stands on the box's own middle line
+     * with no measured height of its own to float in, and no keystroke can
+     * shrink the box again.
      */
     private void showResultsList(View results, View fieldRow, boolean show) {
         if (results != null) {
@@ -3866,12 +3908,15 @@ public class MainActivity extends Activity {
      * Owner order 2026-11-30 (build 155): "Look at the top PR in search box of
      * both tiles. Its alignment going to the top, it has to be on the center,
      * on the exact center in height. Look at the alignment of PRL an PREMA on
-     * both tiles. That is just right." The row and its field are one cell now:
-     * the row is the option row's own 32dp in the layout, it never takes a
-     * taller plate for an empty box and never swaps heights while he types, and
-     * the field inside is only as tall as its one line and centred on the row by
-     * the layout. The typed scrip therefore stands on the exact centre the PRL
-     * and PREMA rows stand on, at every keystroke and after every pick.
+     * both tiles. That is just right."
+     *
+     * Owner order 2026-12-01 (build 156): "You have made the search box on
+     * search and order flow tiles small again. Make that box bigger again ...
+     * the typed scrip when i type is still fucking on the top alignment ... have
+     * it on the center." The row is the 43dp field plate and the field FILLS it,
+     * so the typed line is centred by its own height and not by the difference
+     * between a shorter line and a taller plate. The box never swaps heights
+     * while he types, so the letters cannot ride the top of it.
      */
     private void centerFieldLine(View fieldRow) {
         if (!(fieldRow instanceof ViewGroup)) {
@@ -3892,8 +3937,8 @@ public class MainActivity extends Activity {
                 continue;
             }
             boolean moved = false;
-            if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
-                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
                 moved = true;
             }
             if (lp instanceof android.widget.FrameLayout.LayoutParams) {

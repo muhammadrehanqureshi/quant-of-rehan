@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android build 155 / versionName 4.6.1, the owner's order of 2026-11-30
+<!-- Android build 156 / versionName 4.6.2, the owner's order of 2026-12-01:
+     the QUANT STATUS capsule names the app's own state again, ONLINE on the
+     brand green and OFFLINE on the dark red, the day of the week stands
+     directly under it, and the market's own sentence moved under the date and
+     time, red while it is shut and green while it trades, so one tile never
+     says the market is closed twice; and both search boxes are the 43dp field
+     plate at rest and while they list, with the field filling the plate so the
+     typed scrip stands on the box's own centre line.
+
+     Android build 155 / versionName 4.6.1, the owner's order of 2026-11-30
      (second pass): the two search boxes put the typed scrip on the exact
      centre the PREMA and PRL rows read on, because the row and its field are
      one 32dp cell and the field is only its own line; every numbered list
@@ -735,8 +744,8 @@
      Ships as 4.6.0, versionCode 154. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pk.quantofrehan"
-    android:versionCode="155"
-    android:versionName="4.6.1">
+    android:versionCode="156"
+    android:versionName="4.6.2">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="30"/>
 
