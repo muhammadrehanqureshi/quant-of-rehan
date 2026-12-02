@@ -6,7 +6,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // flowSorts are the orders the ORDER FLOW list can be in. O (or LEFT and
@@ -219,18 +218,6 @@ func (a *App) putBSUT(c *Canvas, x, y int, r FlowRow, keys ...string) int {
 	return vx - x
 }
 
-// ofAge words how old the relay's frame is, from its own as_of stamp.
-func (a *App) ofAge() (string, bool) {
-	if a.of == nil || a.of.AsOfTime.IsZero() {
-		return "", false
-	}
-	d := a.now.Sub(a.of.AsOfTime)
-	if d < 0 {
-		d = 0
-	}
-	return d.Round(time.Second).String(), true
-}
-
 func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	th := a.th
 	// Owner order 2026-11-12 (latest): the scroll hint is withdrawn from the
@@ -249,22 +236,13 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	tot := of.Totals()
 	row := iy
 
-	// Line 1: what this answer is and how old it is.
-	day := of.Day
-	if day == "" {
-		day = dash
-	}
-	sp := []Span{{"DAY ", th.Soft, false}, {day, th.Text, true}}
-	if t := of.AsOfTime; !t.IsZero() {
-		age, _ := a.ofAge()
-		sp = append(sp, Span{"   AS OF ", th.Soft, false}, Span{t.In(pkt).Format("15:04:05") + " PKT", th.Text, true},
-			Span{"  (" + age + " ago)", th.Soft, false})
-	}
-	sp = append(sp, Span{"   STOCKS ", th.Soft, false}, Span{fmt.Sprintf("%d of %d", of.Included, universeCount(of, len(a.known))), th.Text, true})
-	if of.Missing > 0 {
-		sp = append(sp, Span{fmt.Sprintf("  (%d without a frame)", of.Missing), th.Warn, false})
-	}
-	c.Spans(ix, row, iw, sp)
+	// Owner order 2026-12-02: the day and the age are gone from this line,
+	// and the count is the index itself: every scrip the relay served against
+	// the membership it served, so the page reads SCRIPS: 297 out of 297.
+	c.Spans(ix, row, iw, []Span{
+		{"SCRIPS: ", th.Soft, false},
+		{fmt.Sprintf("%d out of %d", of.Included, universeCount(of, len(a.known))), th.Text, true},
+	})
 	row++
 
 	// Line 2: the measured totals, added up from the measured stocks only.

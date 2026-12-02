@@ -1098,10 +1098,13 @@ const KMIALL_UNIVERSE = ["AABS","ABOT","ACPL","ADAMS","AGIL","AGP","AGTL","AHTM"
 // intersection: a reconstitution reaches both apps without a build, and the
 // list below is the fallback while a source is unreachable.
 //
-// Owner order 2026-12-02: nothing under 17 PKR a share is shown any more, on
+// Owner order 2026-12-02: nothing under 17 PKR a share is ranked any more, on
 // either client, because the broker's commission on those makes the trade
 // pointless. The floor sits in this relay so one number covers both apps, and
-// the clients carry the same floor as their own guard.
+// the clients carry the same floor as their own guard. It governs the two
+// rankings (the card's three busiest, the large board) and the price lists;
+// ORDER FLOW still names every index scrip, because the index has cheap
+// constituents and the page accounts for all of them.
 const MIN_TRADE_PRICE = 17;
 const SHARIAH_URLS = [
   "https://nxg2.eclear.com.pk/pero/GetShariahSymbol?check=1",
@@ -1144,30 +1147,23 @@ async function refreshMembership(env, now) {
       if (set.size >= 100) { shariah = set; break; }
     } catch (_) { /* the next host, or the fallback */ }
   }
-  // Owner order 2026-12-02 (after the terminal refresh): the broker's own
-  // SHARIAH/KMIALLSHR watch has been updated from the official PSX list, so
-  // its answer LEADS here. The portal table is the second opinion and the
-  // baked list the last resort. The portal only leads when the broker list is
-  // much broader than the index (the shariah master rather than the watch),
-  // which this rule measures instead of guessing; `overlap_count` names how
-  // many names the two official sources agree on.
+  // Owner order 2026-12-02 (evening, after the count read 301): the index has
+  // 297 scrips and its own table on dps.psx.com.pk is the membership. The
+  // broker's SHARIAH/KMIALLSHR watch answers the Shariah master (301 names:
+  // ETFs and scrips that are not constituents), so it is the fallback for an
+  // unreachable table, never an addition to it. Both source counts and
+  // `overlap_count` still travel on the answer.
   const broker = shariah ? Array.from(shariah).sort() : [];
   const overlap = shariah && portal.length
     ? portal.filter((symbol) => shariah.has(symbol)).length : 0;
   let symbols = [];
   let source = "the KMIALL list this build carries";
-  const brokerLeads = broker.length >= 100 &&
-    (portal.length < 100 || broker.length <= Math.round(portal.length * 1.15));
-  if (brokerLeads) {
+  if (portal.length >= 100) {
+    symbols = portal.slice();
+    source = "KMIALLSHR on dps.psx.com.pk";
+  } else if (broker.length >= 100) {
     symbols = broker;
     source = "the broker's SHARIAH/KMIALLSHR watch (GetShariahSymbol)";
-  } else if (portal.length >= 100) {
-    symbols = shariah
-      ? portal.filter((symbol) => shariah.has(symbol))
-      : portal.slice();
-    source = shariah
-      ? "KMIALLSHR on dps.psx.com.pk filtered to the broker shariah list"
-      : "KMIALLSHR on dps.psx.com.pk";
   }
   if (symbols.length < 100) {
     symbols = KMIALL_UNIVERSE.slice();
@@ -2628,10 +2624,11 @@ async function flowAnswer(env, now) {
     if (symbol) seenSymbols.add(symbol);
     if (!quote || !Number.isFinite(Number(quote.price)) ||
         Number(quote.price) <= 0) continue;
-    // Owner order 2026-12-02: a scrip outside KMIALLSHR membership, or priced
-    // under 17 PKR a share, is not this owner's market, so it is not a row.
+    // Owner order 2026-12-02: a scrip outside KMIALLSHR membership is not this
+    // owner's market, so it is not a row. The 17 PKR floor stays on the two
+    // rankings (the card's three busiest and the large board) and comes off
+    // this list: the index is 297 scrips and the page names every one.
     if (universe.size && !universe.has(symbol)) continue;
-    if (Number(quote.price) < MIN_TRADE_PRICE) continue;
     if (day && quoteDay(quote) !== day) {
       missing.push({
         symbol,
@@ -2741,7 +2738,6 @@ async function flowAnswer(env, now) {
     for (const row of table || []) {
       const symbol = String((row && row.symbol) || "").toUpperCase();
       if (!symbol || !universe.has(symbol)) continue;
-      if (!(Number(row.price) >= MIN_TRADE_PRICE)) continue;
       const existing = bySymbol.get(symbol);
       if (existing && Number(existing.volume) > 0) continue;
       if (existing) {
@@ -2792,7 +2788,29 @@ async function flowAnswer(env, now) {
       reason: "no quote frame for this day",
     });
   }
-  rows.sort((a, b) => (b.volume - a.volume) || a.symbol.localeCompare(b.symbol));
+  // Owner order 2026-12-02: the page accounts for every index scrip, so a
+  // member with no row of its own (no frame this day, and no row from the
+  // exchange's table) stands on the list with a dash in every column instead
+  // of leaving the count short of the index.
+  const listed = new Set(rows.map((row) => row.symbol));
+  for (const symbol of universe) {
+    if (listed.has(symbol)) continue;
+    rows.push({
+      symbol,
+      price: null, bid: null, ask: null, bid_size: null, ask_size: null,
+      spread: null, change_pct: null, high: null, low: null, volume: null,
+      buy_volume: null, sell_volume: null,
+      classified_volume: null, unclassified_volume: null,
+      buy_share_pct: null, sell_share_pct: null,
+      split_method: "unavailable",
+      split_source: "no frame for this day",
+      fresh: false,
+      observed_at: null,
+      source: "no frame for this day",
+    });
+  }
+  rows.sort((a, b) => ((Number(b.volume) || 0) - (Number(a.volume) || 0)) ||
+    a.symbol.localeCompare(b.symbol));
   // Owner order 2026-12-02: the large-print board is a view of the same
   // universe and the same 17 PKR floor as every other page, so a 13 rupee
   // scrip the wire printed before the floor existed no longer reaches it.
@@ -2849,17 +2867,46 @@ async function flowAnswer(env, now) {
     },
     basis: {
       split: "quote_rule: every observed increment of the venue counter is sided once by the book that stood before it, the previous frame's bid/ask first and the frame's own only when that book cannot decide; buy and sell never decrease",
-      coverage: "frames for the named Karachi day; a pre-open frame is listed with zero session volume, and a symbol with no frame that day appears in missing, never with an invented number",
+      coverage: "frames for the named Karachi day; a pre-open frame is listed with zero session volume, and a symbol with no frame that day appears in missing, never with an invented number; it still stands on the list with a dash in every column",
       unclassified: "shares traded before the capture or hub first observed the symbol, plus increments the wire did not decide; they are reported separately and never guessed into buy or sell",
       large: "one relay update carrying at least 100,000 shares on one side; the broker wire has no individual order id, so this is a large observed increment, not a claimed order ticket",
     },
   };
 }
 
-async function applyLiveQuotes(env, snapshot, quotes, now, ackDay) {
+// One card leader row from one hub frame. A fresh frame and the day's last
+// published one carry the same shape, so a filled ranking is one list of rows
+// and only each row's own basis says which frame it came from (owner order
+// 2026-12-02: the tile names three scrips).
+function leaderRowFromFrame(row, fresh) {
+  const split = splitFromQuote(row);
+  return {
+    ...row,
+    volume: Math.round(row.volume),
+    ...splitFields(split, row),
+    feed_as_of: row.observed_at,
+    feed_age_seconds: row.age_seconds,
+    feed_tick_age_seconds: row.tick_age_seconds,
+    observed_at: row.observed_at,
+    source_tick_time: row.source_tick_time,
+    basis: fresh
+      ? "current session volume (fresh eClear REG quote)"
+      : "the symbol's last published regular-session frame",
+    quote_fresh: fresh,
+    quote_source: row.source,
+  };
+}
+
+async function applyLiveQuotes(env, snapshot, quotes, now, ackDay, members) {
   if (!quotes) return refreshMarketFeed(snapshot, now);
-  const freshQuotes = quotes.quotes.filter((row) => row.fresh &&
-    Number.isFinite(row.price) && row.price > 0);
+  // Owner order 2026-12-02: the card's three busiest are index members at or
+  // above the 17 PKR floor, and the floor is a test on every candidate, not on
+  // the finished list: a ranking cut to three and filtered afterwards answered
+  // the KSE100 tile with one or two scrips.
+  const ranked = (row) => Boolean(row) && Number.isFinite(row.price) &&
+    row.price >= MIN_TRADE_PRICE &&
+    (!members || members.has(String(row.symbol || "").toUpperCase()));
+  const freshQuotes = quotes.quotes.filter((row) => row.fresh && ranked(row));
   if (freshQuotes.length) {
     // One frame per symbol, the newest the hub holds (owner order
     // 2026-11-01): a retried push can never answer the card with an older
@@ -2873,21 +2920,8 @@ async function applyLiveQuotes(env, snapshot, quotes, now, ackDay) {
     const merged = [];
     for (const quote of liveBySymbol.values()) {
       if (!Number.isFinite(quote.volume) || quote.volume <= 0) continue;
-      const volume = quote.volume;
-      const split = splitFromQuote(quote);
-      merged.push({
-        ...quote,
-        volume,
-        ...splitFields(split, quote),
-        feed_as_of: quote.observed_at,
-        feed_age_seconds: quote.age_seconds,
-        feed_tick_age_seconds: quote.tick_age_seconds,
-        observed_at: quote.observed_at,
-        source_tick_time: quote.source_tick_time,
-        quote_fresh: true,
-        quote_source: quote.source,
-        basis: "current session volume (fresh eClear REG quote)",
-      });
+      if (!ranked(quote)) continue;
+      merged.push(leaderRowFromFrame(quote, true));
     }
     // The card's as_of is the clock a reader sees, so it is the newest frame
     // in this answer, never the build time of the pushed body: a body built
@@ -2901,11 +2935,25 @@ async function applyLiveQuotes(env, snapshot, quotes, now, ackDay) {
       || newest || quotes.updated_at;
     if (stamp) snapshot.as_of = stamp;
     snapshot.top_volume = merged
-      .filter((row) => Number.isFinite(row.volume) && row.volume > 0)
       .sort((a, b) => (b.volume - a.volume) || a.symbol.localeCompare(b.symbol))
       .slice(0, MARKET_TOP_N);
+    // Owner order 2026-12-02: the tile always names three scrips, so when only
+    // one or two fresh frames carry volume the ranking is filled from the
+    // hub's own last published frames of today, in the same one list.
+    if (snapshot.top_volume.length < MARKET_TOP_N) {
+      const have = new Set(snapshot.top_volume.map((row) => row.symbol));
+      const rest = Array.from(newestQuoteRows(quotes.quotes).values())
+        .filter((row) => ranked(row) && quoteIsFromToday(row) &&
+          Number.isFinite(row.volume) && row.volume > 0 &&
+          !have.has(String(row.symbol || "").toUpperCase()))
+        .map((row) => leaderRowFromFrame(row, Boolean(row.fresh)))
+        .sort((a, b) => (b.volume - a.volume) ||
+          a.symbol.localeCompare(b.symbol));
+      snapshot.top_volume = snapshot.top_volume.concat(rest)
+        .slice(0, MARKET_TOP_N);
+    }
     snapshot.top_volume_basis = snapshot.top_volume.length
-      ? `current session volume, top ${snapshot.top_volume.length} from fresh REG feed`
+      ? `current session volume, top ${snapshot.top_volume.length}`
       : snapshot.top_volume_basis;
     snapshot.volume_split_basis = splitLabel(snapshot.top_volume || []);
     // Every displayed value has now come from a live frame, so the older
@@ -2918,30 +2966,11 @@ async function applyLiveQuotes(env, snapshot, quotes, now, ackDay) {
     // cache's separate copy. One frame, one answer, every surface.
     const todayFrames = Array.from(newestQuoteRows(quotes.quotes).values())
       .filter((row) =>
-      quoteIsFromToday(row) && Number.isFinite(row.price) && row.price > 0 &&
+      quoteIsFromToday(row) && ranked(row) &&
       Number.isFinite(row.volume) && row.volume > 0);
     if (todayFrames.length) {
-      snapshot.top_volume = todayFrames.map((row) => {
-        const split = splitFromQuote(row);
-        return {
-          symbol: row.symbol,
-          volume: Math.round(row.volume),
-          price: row.price,
-          change_pct: Number.isFinite(row.change_pct) ? row.change_pct : null,
-          ...splitFields(split, row),
-          basis: row.fresh
-            ? "current session volume (fresh eClear REG quote)"
-            : "the symbol's last published regular-session frame",
-          feed_as_of: row.observed_at,
-          feed_age_seconds: row.age_seconds,
-          feed_tick_age_seconds: row.tick_age_seconds,
-          observed_at: row.observed_at,
-          source_tick_time: row.source_tick_time,
-          tick_age_seconds: row.tick_age_seconds,
-          quote_fresh: Boolean(row.fresh),
-          quote_source: row.source,
-        };
-      })
+      snapshot.top_volume = todayFrames
+        .map((row) => leaderRowFromFrame(row, Boolean(row.fresh)))
         .sort((a, b) => (b.volume - a.volume) || a.symbol.localeCompare(b.symbol))
         .slice(0, MARKET_TOP_N);
       snapshot.top_volume_basis = snapshot.top_volume.length
@@ -2993,8 +3022,18 @@ async function marketResponseSnapshot(env, now, ctx) {
     snapshot.market_open = marketOpenNow(now);
     snapshot.market_state = marketState(now);
   }
+  // Owner order 2026-12-02: the card's three busiest are index members, so the
+  // ranking is filtered by the membership this answer serves, not by whatever
+  // the wire happened to quote.
+  let members = null;
+  try {
+    const membership = await kmiallUniverse(env, now, ctx);
+    if (membership && Array.isArray(membership.symbols)) {
+      members = new Set(membership.symbols);
+    }
+  } catch (_) { /* an unreachable membership leaves the ranking as it was */ }
   const answered = applyLiveQuotes(env, snapshot,
-    await readQuoteSnapshot(env), now, ackDay);
+    await readQuoteSnapshot(env), now, ackDay, members);
   // Owner order 2026-12-02: the live quote is attached LAST, so the 17 PKR
   // floor is applied last too, or a cheap scrip would be re-priced back onto
   // the card after the normalizer had already dropped it.
