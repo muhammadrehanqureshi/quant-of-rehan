@@ -48,7 +48,7 @@ func TestBuild206TheRelayServesTheFloor(t *testing.T) {
 	if !strings.Contains(relay, "if (!(Number(quote.price) >= MIN_TRADE_PRICE)) continue;") {
 		t.Fatal("the order flow lists scrips under the floor")
 	}
-	if strings.Contains(relay, 'split_source: "no frame for this day"') {
+	if strings.Contains(relay, `split_source: "no frame for this day"`) {
 		t.Fatal("the order flow still writes a dash row for a member with no frame")
 	}
 }
