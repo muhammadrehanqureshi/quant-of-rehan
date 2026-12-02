@@ -145,6 +145,32 @@ class FlowEndpointContractTest(unittest.TestCase):
         self.assertIn("side: print.side === \"S\" ? \"SELL\" : \"BUY\"",
                       self.source)
 
+    def test_the_broker_watch_leads_the_membership(self):
+        """Owner order 2026-12-02: the terminal's refreshed watch is the list.
+
+        The broker updated SHARIAH/KMIALLSHR from the official PSX list, so
+        the relay takes that answer first; the portal table is the second
+        opinion and the baked list the last resort. The portal only leads
+        when the broker list is far broader than the index, and the overlap
+        of the two official sources travels on the answer.
+        """
+        start = self.source.index("async function refreshMembership(env, now)")
+        end = self.source.index("async function kmiallUniverse", start)
+        body = self.source[start:end]
+        self.assertIn("brokerLeads", body)
+        self.assertIn("the broker's SHARIAH/KMIALLSHR watch (GetShariahSymbol)",
+                      body)
+        self.assertIn("overlap_count: overlap", body)
+        self.assertIn("signal: AbortSignal.timeout(9000)", body)
+
+    def test_the_large_board_keeps_the_universe_and_the_price_floor(self):
+        """A 13 rupee scrip the wire printed used to reach the large board."""
+        start = self.source.index("const dayPrints = largePrints")
+        end = self.source.index("const stocks = ", start)
+        body = self.source[start:end]
+        self.assertIn("universe.has(symbol)", body)
+        self.assertIn("Number(print.price) >= MIN_TRADE_PRICE", body)
+
 
 if __name__ == "__main__":
     unittest.main()
