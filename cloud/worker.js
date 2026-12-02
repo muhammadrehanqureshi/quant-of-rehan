@@ -1137,31 +1137,48 @@ async function refreshMembership(env, now) {
     try {
       const response = await fetch(url, {
         headers: { "user-agent": "okhttp/4.9.3", accept: "*/*" },
+        signal: AbortSignal.timeout(9000),
       });
       if (!response.ok) continue;
       const set = parseShariahSymbols(await response.text());
       if (set.size >= 100) { shariah = set; break; }
     } catch (_) { /* the next host, or the fallback */ }
   }
+  // Owner order 2026-12-02 (after the terminal refresh): the broker's own
+  // SHARIAH/KMIALLSHR watch has been updated from the official PSX list, so
+  // its answer LEADS here. The portal table is the second opinion and the
+  // baked list the last resort. The portal only leads when the broker list is
+  // much broader than the index (the shariah master rather than the watch),
+  // which this rule measures instead of guessing; `overlap_count` names how
+  // many names the two official sources agree on.
+  const broker = shariah ? Array.from(shariah).sort() : [];
+  const overlap = shariah && portal.length
+    ? portal.filter((symbol) => shariah.has(symbol)).length : 0;
   let symbols = [];
   let source = "the KMIALL list this build carries";
-  if (portal.length >= 100) {
-    if (shariah) {
-      symbols = portal.filter((symbol) => shariah.has(symbol));
-      source = "KMIALLSHR on dps.psx.com.pk filtered to the broker shariah list";
-    } else {
-      symbols = portal.slice();
-      source = "KMIALLSHR on dps.psx.com.pk";
-    }
+  const brokerLeads = broker.length >= 100 &&
+    (portal.length < 100 || broker.length <= Math.round(portal.length * 1.15));
+  if (brokerLeads) {
+    symbols = broker;
+    source = "the broker's SHARIAH/KMIALLSHR watch (GetShariahSymbol)";
+  } else if (portal.length >= 100) {
+    symbols = shariah
+      ? portal.filter((symbol) => shariah.has(symbol))
+      : portal.slice();
+    source = shariah
+      ? "KMIALLSHR on dps.psx.com.pk filtered to the broker shariah list"
+      : "KMIALLSHR on dps.psx.com.pk";
   }
   if (symbols.length < 100) {
     symbols = KMIALL_UNIVERSE.slice();
     source = "the KMIALL list this build carries";
   }
   const value = {
-    symbols, source,
+    symbols: Array.from(new Set(symbols)),
+    source,
     portal_count: portal.length,
-    broker_count: shariah ? shariah.size : 0,
+    broker_count: broker.length,
+    overlap_count: overlap,
     at: new Date(now.getTime()).toISOString(),
   };
   membershipMemo = { at: now.getTime(), value };
@@ -2026,6 +2043,7 @@ async function buildMarketSnapshot(env, now) {
       source: held ? held.source : "the KMIALL list this build carries",
       portal_count: held ? held.portal_count : rows.length,
       broker_count: held ? held.broker_count : 0,
+      overlap_count: held ? (held.overlap_count || 0) : 0,
       at: held ? held.at : null,
     };
     if (!rows.length) {
@@ -2161,16 +2179,26 @@ function normalizeMarket(raw) {
     : null;
   const members = Number.isFinite(Number(s.kmiall_members))
     ? Number(s.kmiall_members) : (rows ? rows.length : 0);
+  // Owner order 2026-12-02: one membership, one number. A snapshot the PC
+  // runner pushed carries its own count of whatever table it read, which is
+  // how the card said 324 while ORDER FLOW said 297; the served universe wins
+  // here, and where it came from travels with the card either way.
+  const held = membershipMemo.value;
   const marketFeed = (s.market_feed && typeof s.market_feed === "object")
     ? s.market_feed
     : { status: "UNKNOWN", raw_status: null, as_of: null,
         age_seconds: null, source: "eClear REG market feed", fresh: false };
   return { ...s,
     index,
-    kmiall_members: members,
+    kmiall_members: held ? held.symbols.length : members,
     kmiall_universe:
       (s.kmiall_universe && typeof s.kmiall_universe === "object")
-        ? s.kmiall_universe : null,
+        ? s.kmiall_universe
+        : (held
+          ? { count: held.symbols.length, source: held.source,
+              portal_count: held.portal_count, broker_count: held.broker_count,
+              overlap_count: held.overlap_count || 0, at: held.at }
+          : null),
     top_volume: rows,
     market_feed: marketFeed,
     top_volume_basis:
@@ -2765,8 +2793,16 @@ async function flowAnswer(env, now) {
     });
   }
   rows.sort((a, b) => (b.volume - a.volume) || a.symbol.localeCompare(b.symbol));
+  // Owner order 2026-12-02: the large-print board is a view of the same
+  // universe and the same 17 PKR floor as every other page, so a 13 rupee
+  // scrip the wire printed before the floor existed no longer reaches it.
   const dayPrints = largePrints
-    .filter((print) => print && print.day === day)
+    .filter((print) => {
+      if (!print || print.day !== day) return false;
+      const symbol = String(print.symbol || "").toUpperCase();
+      if (universe.size && !universe.has(symbol)) return false;
+      return Number(print.price) >= MIN_TRADE_PRICE;
+    })
     .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const prints = dayPrints.map((print) => ({
     symbol: print.symbol,
@@ -2778,7 +2814,7 @@ async function flowAnswer(env, now) {
     tick: print.tick || null,
     rule: print.rule || null,
   }));
-  const stocks = Array.from(largeStats.values())
+  const stocks = Array.from(largeStatsBySymbol(dayPrints, day).values())
     .map((row) => ({ ...row,
       total_value_pkr: row.buy_value_pkr + row.sell_value_pkr,
     }))
@@ -2805,9 +2841,9 @@ async function flowAnswer(env, now) {
     missing,
     large: {
       threshold_shares: LARGE_PRINT_SHARES,
-      total: Number(snapshot.large_prints_total) || dayPrints.length,
+      total: prints.length,
       shown: prints.length,
-      truncated: (Number(snapshot.large_prints_total) || dayPrints.length) > prints.length,
+      truncated: false,
       prints,
       stocks,
     },
@@ -3387,6 +3423,12 @@ export default {
       // reads this answer; the phone does not need a new screen. This is a
       // pure read of the durable snapshot, so polling it can never spend
       // the Durable Objects write budget.
+      // Owner order 2026-12-02: ORDER FLOW is the page the terminal is read
+      // against, so its poll is also what refreshes the membership when the
+      // six hour window has passed; /prices is no longer the only trigger.
+      if (ctx && typeof ctx.waitUntil === "function") {
+        ctx.waitUntil(kmiallUniverse(env, new Date(), ctx).catch(() => {}));
+      }
       return json(await flowAnswer(env, new Date()), 200, {
         "access-control-allow-origin": "*",
         "cache-control": "no-store",
