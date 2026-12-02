@@ -2903,8 +2903,16 @@ async function marketResponseSnapshot(env, now, ctx) {
     snapshot.market_open = marketOpenNow(now);
     snapshot.market_state = marketState(now);
   }
-  return applyLiveQuotes(env, snapshot, await readQuoteSnapshot(env), now,
-    ackDay);
+  const answered = applyLiveQuotes(env, snapshot,
+    await readQuoteSnapshot(env), now, ackDay);
+  // Owner order 2026-12-02: the live quote is attached LAST, so the 17 PKR
+  // floor is applied last too, or a cheap scrip would be re-priced back onto
+  // the card after the normalizer had already dropped it.
+  if (Array.isArray(answered.top_volume)) {
+    answered.top_volume = answered.top_volume.filter((row) =>
+      row && Number(row.price) >= MIN_TRADE_PRICE);
+  }
+  return answered;
 }
 
 async function trackMarketTransitions(env, snapshot, now, ctx) {
