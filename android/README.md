@@ -1641,6 +1641,20 @@ to sixty seconds. The status tile therefore also carries the app's own
      the orphan law stands so every dot still wears a filament.
   5. The version bump is versionCode 82 / versionName 2.3.15.
 
+**Version 4.6.3, versionCode 157.**
+
+Owner order 2026-12-02, the KMIALLSHR membership and the 17 PKR floor:
+
+- The list, the sector reveal and every price row carry only the relay's
+  KMIALLSHR members: the relay now derives that membership from the exchange's
+  own KMIALLSHR table on dps.psx.com.pk, filtered to the broker's shariah
+  list, so a reconstitution reaches the phone without a new APK.
+- No scrip priced under 17 PKR a share is held at all. The relay filters its
+  answers at the same number, and the phone drops such a quote while it reads
+  the snapshot, so an older answer cannot put one back on the screen.
+
+The version bump is versionCode 157 / versionName 4.6.3.
+
 **Version 4.6.2, versionCode 156.**
 
 Owner order 2026-12-01, the QUANT STATUS tile and the two search boxes:

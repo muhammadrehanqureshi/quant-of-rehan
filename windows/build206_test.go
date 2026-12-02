@@ -1,0 +1,55 @@
+package main
+
+// Build 206 is 4.6.7, the owner's order of 2026-12-02: ORDER FLOW and WATCH
+// LIST read ORDER BY with five cells between it and CHANGE, the ORDER FLOW
+// table holds only the relay's KMIALLSHR members, and no scrip priced under
+// 17 PKR a share is held anywhere in the HUD.
+
+import (
+	"os"
+	"strings"
+	"testing"
+)
+
+func build206Source(t *testing.T, name string) string {
+	t.Helper()
+	b, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatalf("read %s: %v", name, err)
+	}
+	return string(b)
+}
+
+func TestBuild206BothPagesReadOrderBy(t *testing.T) {
+	for _, name := range []string{"screens_orderflow.go", "screens_watch.go"} {
+		src := build206Source(t, name)
+		if !strings.Contains(src, `c.Text(ix, row, 13, "ORDER BY     ", th.Soft, false)`) {
+			t.Fatalf("%s does not draw ORDER BY with five cells", name)
+		}
+		if !strings.Contains(src, "cx := ix + 13") {
+			t.Fatalf("%s starts its chips too close to ORDER BY", name)
+		}
+		if strings.Contains(src, `"ORDER "`) {
+			t.Fatalf("%s still draws the old ORDER label", name)
+		}
+	}
+}
+
+func TestBuild206TheRelayServesTheFloor(t *testing.T) {
+	relay := build206Source(t, "../cloud/worker.js")
+	if !strings.Contains(relay, "const MIN_TRADE_PRICE = 17;") {
+		t.Fatal("the relay does not state the 17 PKR floor")
+	}
+	if !strings.Contains(relay, "if (quote.price < MIN_TRADE_PRICE) continue;") {
+		t.Fatal("the search answer keeps scrips under the floor")
+	}
+	if !strings.Contains(relay, "if (Number(quote.price) < MIN_TRADE_PRICE) continue;") {
+		t.Fatal("the order flow keeps scrips under the floor")
+	}
+}
+
+func TestBuild206ShipsAsFourSixSeven(t *testing.T) {
+	if hudBuild != "4.6.7" {
+		t.Fatalf("hudBuild is %q, want 4.6.7", hudBuild)
+	}
+}

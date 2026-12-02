@@ -1091,6 +1091,105 @@ const LARGE_PRINT_MAX = 2000;
 // this list drifts from src/data/universe_kmiall.json.
 const KMIALL_UNIVERSE = ["AABS","ABOT","ACPL","ADAMS","AGIL","AGP","AGTL","AHTM","AIRLINK","ALNRS","ANL","ANTM","APL","ARCTM","ARPL","ASC","ASHT","ASL","ASTM","ATBA","ATRL","AVN","AWTX","BAFS","BBFL","BCL","BECO","BERG","BFAGRO","BFBIO","BFMOD","BHAT","BIFO","BIPL","BLUEX","BNL","BNWM","BPL","BTL","BUXL","BWHL","CCM","CEPB","CFL","CHCC","CLOV","CNERGY","COLG","CPHL","CPPL","CRTM","CSAP","CWHC","DAAG","DADX","DBSL","DCL","DCR","DFSM","DGKC","DINT","DMC","DOL","DYNO","ECOP","EFERT","ELCM","EMCO","ENGROH","EPCL","EPQL","EXIDE","FABL","FANM","FATIMA","FCCL","FCEPL","FCL","FECM","FECTC","FEM","FEROZ","FFC","FFL","FFLM","FHAM","FIBLM","FIL","FIMM","FLYNG","FML","FNBM","FPJM","FPRM","FRCL","FRSM","FTMM","FTSM","FZCM","GADT","GAL","GAMON","GATI","GATM","GCIL","GCWL","GDL","GEMBCEM","GEMMEL","GEMPACRA","GEMPAPL","GFIL","GGGL","GGL","GHGL","GHNI","GIL","GLAXO","GOC","GTYR","GVGL","GWLC","HAEL","HALEON","HATM","HCAR","HINO","HINOON","HPL","HRPL","HTL","HUBC","IBFL","IBLHL","ICCI","ICL","IDEAL","IDRT","ILP","IMAGE","INIL","IPAK","IREIT","ISIL","ISL","ITANZ","ITTEFAQ","JATM","JDMT","JSML","JUBS","JVDC","KCL","KHYT","KOHE","KOHTM","KPUS","KSBP","KSTM","KTML","LCI","LEUL","LIVEN","LOADS","LPGL","LUCK","MACFL","MACTER","MARI","MEBL","MERIT","MFFL","MIRKS","MLCF","MRNS","MSCL","MSOT","MTL","MUBT","MUGHAL","MWMP","NCML","NCPL","NESTLE","NETSOL","NML","NNAR","NOVENTRA","NRL","NRSL","NSRM","OCTOPUS","OGDC","OLPM","OML","ORM","OTSU","PAEL","PAKD","PAKOXY","PAKQATAR","PECONC","PIBTL","PICT","PIM","PIOC","PKGS","POML","POWER","PPL","PPP","PQGTL","PREMA","PRL","PSO","PSYL","PTL","QTECH","QUET","QUICE","REDCO","REWM","RMPL","RPL","RUBY","RUPL","SANSM","SAPT","SARC","SASML","SAZEW","SEARL","SEL","SERT","SGABL","SGF","SHCM","SHDT","SHEZ","SHFA","SHSML","SIEM","SINDM","SITC","SKRS","SLGL","SLM","SMCPL","SML","SNAI","SNGP","SOYASUP","SPEL","SPL","SPSL","SRR","SRVI","SSGC","SSML","SSOM","STCL","STJT","STL","STYLERS","SUHJ","SURC","SWL","SYM","SYS","SZTM","TATM","TCORP","TELE","TGL","THCCL","TICL","TISL","TOMCL","TOWL","TPLP","TPLRF1","TREET","TRSM","UBDL","UDLI","UDPL","UPFL","WAFI","WAHDAT","WAHN","WASL","WAVES","WAVESAPP","ZAHID","ZAL","ZIL","ZTL"];
 
+// Owner order 2026-12-02: the universe is no longer ONLY the list baked into
+// this file. The exchange's own KMIALLSHR table on dps.psx.com.pk is the
+// membership, and the broker's shariah list is the tradable half the terminal
+// answers for, so the universe served to Windows and the phone is that
+// intersection: a reconstitution reaches both apps without a build, and the
+// list below is the fallback while a source is unreachable.
+//
+// Owner order 2026-12-02: nothing under 17 PKR a share is shown any more, on
+// either client, because the broker's commission on those makes the trade
+// pointless. The floor sits in this relay so one number covers both apps, and
+// the clients carry the same floor as their own guard.
+const MIN_TRADE_PRICE = 17;
+const SHARIAH_URLS = [
+  "https://nxg2.eclear.com.pk/pero/GetShariahSymbol?check=1",
+  "https://nxg1.eclear.com.pk/pero/GetShariahSymbol?check=1",
+];
+const MEMBERSHIP_TTL_MS = 6 * 60 * 60 * 1000;
+let membershipMemo = { at: 0, value: null };
+let membershipRefresh = null;
+
+// The broker's answer is one semicolon list: "ShariaSymbol=AASM:REG;...".
+function parseShariahSymbols(text) {
+  const out = new Set();
+  const body = String(text || "");
+  const cut = body.indexOf("ShariaSymbol=");
+  const list = cut >= 0
+    ? body.slice(cut + "ShariaSymbol=".length) : body;
+  for (const part of list.split(/[;,\s]+/)) {
+    const symbol = part.split(":")[0].trim().toUpperCase();
+    if (/^[A-Z0-9]{2,12}$/.test(symbol)) out.add(symbol);
+  }
+  return out;
+}
+
+async function refreshMembership(env, now) {
+  let portal = [];
+  try {
+    portal = parseConstituents(await portalText(PORTAL_INDEX + MARKET_MEMBERSHIP))
+      .map((row) => String((row && row.symbol) || "").toUpperCase())
+      .filter(Boolean);
+  } catch (_) { portal = []; }
+  let shariah = null;
+  for (const url of SHARIAH_URLS) {
+    try {
+      const response = await fetch(url, {
+        headers: { "user-agent": "okhttp/4.9.3", accept: "*/*" },
+      });
+      if (!response.ok) continue;
+      const set = parseShariahSymbols(await response.text());
+      if (set.size >= 100) { shariah = set; break; }
+    } catch (_) { /* the next host, or the fallback */ }
+  }
+  let symbols = [];
+  let source = "the KMIALL list this build carries";
+  if (portal.length >= 100) {
+    if (shariah) {
+      symbols = portal.filter((symbol) => shariah.has(symbol));
+      source = "KMIALLSHR on dps.psx.com.pk filtered to the broker shariah list";
+    } else {
+      symbols = portal.slice();
+      source = "KMIALLSHR on dps.psx.com.pk";
+    }
+  }
+  if (symbols.length < 100) {
+    symbols = KMIALL_UNIVERSE.slice();
+    source = "the KMIALL list this build carries";
+  }
+  const value = {
+    symbols, source,
+    portal_count: portal.length,
+    broker_count: shariah ? shariah.size : 0,
+    at: new Date(now.getTime()).toISOString(),
+  };
+  membershipMemo = { at: now.getTime(), value };
+  return value;
+}
+
+// Served from memory, refreshed behind a poll so a cold start never waits on
+// two external fetches to answer the app's one second repaint.
+async function kmiallUniverse(env, now, ctx) {
+  const stamp = now instanceof Date ? now.getTime() : Date.now();
+  const fresh = membershipMemo.value &&
+    stamp - membershipMemo.at < MEMBERSHIP_TTL_MS;
+  if (!fresh && !membershipRefresh && ctx &&
+      typeof ctx.waitUntil === "function") {
+    membershipRefresh = refreshMembership(env, new Date(stamp))
+      .catch(() => null)
+      .finally(() => { membershipRefresh = null; });
+    ctx.waitUntil(membershipRefresh);
+  }
+  return membershipMemo.value || {
+    symbols: KMIALL_UNIVERSE,
+    source: "the KMIALL list this build carries",
+    portal_count: membershipMemo.value ? membershipMemo.value.portal_count : 0,
+    broker_count: membershipMemo.value ? membershipMemo.value.broker_count : 0,
+    at: null,
+  };
+}
+
 // Owner order 2026-11-06: the phone's SEARCH page carries a SECTORS tile.
 // The classification is the broker's own scrip master (a sectorName on every
 // approved REG scrip), filtered against KMIALL_UNIVERSE, so a scrip outside
@@ -1104,12 +1203,13 @@ const SCRIP_MASTER_URLS = [
 const SECTOR_MASTER_TTL_MS = 6 * 60 * 60 * 1000;
 let sectorMaster = { at: 0, answer: null };
 
-async function sectorsAnswer() {
+async function sectorsAnswer(env, ctx) {
   const now = Date.now();
   if (sectorMaster.answer && now - sectorMaster.at < SECTOR_MASTER_TTL_MS) {
     return sectorMaster.answer;
   }
-  const wanted = new Set(KMIALL_UNIVERSE);
+  const membership = await kmiallUniverse(env, new Date(now), ctx);
+  const wanted = new Set(membership.symbols);
   let lastError = "no source";
   for (const base of SCRIP_MASTER_URLS) {
     try {
@@ -1918,12 +2018,26 @@ async function buildMarketSnapshot(env, now) {
   try {
     const rows = parseConstituents(await portalText(PORTAL_INDEX + MARKET_MEMBERSHIP));
     snapshot.kmiall_members = rows.length;
+    // Owner order 2026-12-02: where the served universe came from travels on
+    // the card, so a stale membership is visible instead of silent.
+    const held = membershipMemo.value;
+    snapshot.kmiall_universe = {
+      count: held ? held.symbols.length : KMIALL_UNIVERSE.length,
+      source: held ? held.source : "the KMIALL list this build carries",
+      portal_count: held ? held.portal_count : rows.length,
+      broker_count: held ? held.broker_count : 0,
+      at: held ? held.at : null,
+    };
     if (!rows.length) {
       snapshot.notes.push("the index constituent table was empty");
       snapshot.volume_split_basis = "no leaders, so there is no split to report";
     } else {
       await rememberPortalRows(env, now, rows);
-      snapshot.top_volume = await attachSplits(topByVolume(rows, MARKET_TOP_N));
+      // Owner order 2026-12-02: the card's three busiest are members priced
+      // at or above the 17 PKR floor, like every other surface.
+      const priced = rows.filter((row) =>
+        Number(row.price) >= MIN_TRADE_PRICE);
+      snapshot.top_volume = await attachSplits(topByVolume(priced, MARKET_TOP_N));
       snapshot.top_volume_basis = snapshot.top_volume.length
         ? `current session volume, top ${snapshot.top_volume.length}`
         : "no stock has traded yet this session";
@@ -2050,6 +2164,9 @@ function normalizeMarket(raw) {
   return { ...s,
     index,
     kmiall_members: members,
+    kmiall_universe:
+      (s.kmiall_universe && typeof s.kmiall_universe === "object")
+        ? s.kmiall_universe : null,
     top_volume: rows,
     market_feed: marketFeed,
     top_volume_basis:
@@ -2453,7 +2570,8 @@ async function flowAnswer(env, now) {
   // a trading day it is the last session the hub holds, never a made-up day.
   const day = tradingToday ? today
     : (snapshot.flow_day || quoteDay((snapshot.quotes || [])[0]) || null);
-  const universe = new Set(KMIALL_UNIVERSE);
+  const universe = new Set(
+    (await kmiallUniverse(env, now, null)).symbols);
   const seenSymbols = new Set();
   // The hub keeps each symbol's newest frame, and before the open that frame
   // is still yesterday's closing volume. Counting it made the order-flow answer
@@ -2478,6 +2596,10 @@ async function flowAnswer(env, now) {
     if (symbol) seenSymbols.add(symbol);
     if (!quote || !Number.isFinite(Number(quote.price)) ||
         Number(quote.price) <= 0) continue;
+    // Owner order 2026-12-02: a scrip outside KMIALLSHR membership, or priced
+    // under 17 PKR a share, is not this owner's market, so it is not a row.
+    if (universe.size && !universe.has(symbol)) continue;
+    if (Number(quote.price) < MIN_TRADE_PRICE) continue;
     if (day && quoteDay(quote) !== day) {
       missing.push({
         symbol,
@@ -3327,7 +3449,7 @@ export default {
     if (request.method === "GET" && path === "/sectors") {
       // Every KMIALL scrip's sector, grouped and filtered on the relay: the
       // phone never receives a scrip outside the universe (2026-11-06).
-      return json(await sectorsAnswer(), 200, {
+      return json(await sectorsAnswer(env, ctx), 200, {
         "access-control-allow-origin": "*",
         "cache-control": "no-store",
       });
@@ -3539,8 +3661,16 @@ export default {
       const storedAll = ackDay ? await ackRowsForDay(env, ackDay) : null;
       const prices = [];
       const rowsBuilt = [];
+      // Owner order 2026-12-02: one universe and one price floor for every
+      // row this answer publishes, so the search, the dropdowns and the card
+      // can never show a scrip outside KMIALLSHR or under 17 PKR a share.
+      const membership = await kmiallUniverse(env, new Date(), ctx);
+      const members = new Set(membership.symbols);
       for (const quote of newestQuoteRows(snapshot && snapshot.quotes).values()) {
         if (!quote || !Number.isFinite(quote.price) || quote.price <= 0) continue;
+        if (members.size &&
+            !members.has(String(quote.symbol || "").toUpperCase())) continue;
+        if (quote.price < MIN_TRADE_PRICE) continue;
         // Owner order 2026-11-01: on a non-trading day every surface answers
         // with the last session's frames, stamped by their own observed_at,
         // so a Saturday's search list and the card's top three carry the
@@ -3592,6 +3722,8 @@ export default {
         }
         for (const row of portalRows || []) {
           if (held.has(row.symbol)) continue;
+          if (members.size && !members.has(row.symbol)) continue;
+          if (!(Number(row.price) >= MIN_TRADE_PRICE)) continue;
           rowsBuilt.push({
             symbol: row.symbol,
             price: row.price,

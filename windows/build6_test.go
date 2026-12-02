@@ -26,7 +26,7 @@ func flowJSON(t *testing.T, s string) J {
 const sampleOrderFlow = `{"ok":true,"day":"2026-11-05","as_of":"2026-11-05T10:15:04.000Z",
 "counts":{"universe":4,"included":4,"missing":0,"fresh":4},
 "rows":[
- {"symbol":"AAA","price":10.5,"bid":10.49,"ask":10.51,"change_pct":1.2,"volume":1000,"buy_volume":600,"sell_volume":300,"classified_volume":900,"unclassified_volume":100,"split_method":"quote_rule","fresh":true},
+ {"symbol":"AAA","price":21.5,"bid":21.49,"ask":21.51,"change_pct":1.2,"volume":1000,"buy_volume":600,"sell_volume":300,"classified_volume":900,"unclassified_volume":100,"split_method":"quote_rule","fresh":true},
  {"symbol":"BBB","price":20,"bid":19.9,"ask":20.1,"volume":5000,"buy_volume":4000,"sell_volume":900,"classified_volume":4900,"unclassified_volume":100,"split_method":"quote_rule","fresh":true},
  {"symbol":"CCC","price":30,"volume":2000,"buy_volume":1200,"sell_volume":800,"split_method":"range_position","fresh":true},
  {"symbol":"DDD","price":40,"volume":3000,"split_method":"unavailable","fresh":false},
@@ -107,7 +107,7 @@ func TestOrderFlowScreenShowsBSUTSeparately(t *testing.T) {
 	}
 	a := orderFlowApp(t, 122, 30, sampleOrderFlow)
 	s := plain(a)
-	for _, want := range []string{"BUYING (B)", "SELLING (S)", "UNCLEAR (U)", "TOTAL (T)", "BID", "ASK", "10.49", "10.51", "no split", "MEASURED 2 stocks"} {
+	for _, want := range []string{"BUYING (B)", "SELLING (S)", "UNCLEAR (U)", "TOTAL (T)", "BID", "ASK", "21.49", "21.51", "no split", "MEASURED 2 stocks"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("wide table is missing %q:\n%s", want, s)
 		}
@@ -115,14 +115,14 @@ func TestOrderFlowScreenShowsBSUTSeparately(t *testing.T) {
 	// The unclassified column for AAA is its own 100, and B stays 600.
 	line := ""
 	for _, r := range rowsOf(a) {
-		if strings.Contains(r, "AAA") && strings.Contains(r, "10.49") {
+		if strings.Contains(r, "AAA") && strings.Contains(r, "21.49") {
 			line = r
 		}
 	}
 	f := strings.Fields(line)
 	at := -1
 	for i, w := range f {
-		if w == "10.51" { // the ask, then B, S, U and T
+		if w == "21.51" { // the ask, then B, S, U and T
 			at = i
 		}
 	}
@@ -441,7 +441,7 @@ func TestFetchOrderFlowFallsBackToFlowAndAcceptsALargeBody(t *testing.T) {
 			big.WriteString(",")
 		}
 		big.WriteString(`{"symbol":"S` + strings.Repeat("A", 4) + string(rune('A'+i%26)) + string(rune('A'+(i/26)%26)) + string(rune('A'+(i/676)%26)) +
-			`","price":10.5,"bid":10.49,"ask":10.51,"volume":1000,"buy_volume":600,"sell_volume":300,"classified_volume":900,"unclassified_volume":100,"split_method":"quote_rule","fresh":true,` +
+			`","price":21.5,"bid":21.49,"ask":21.51,"volume":1000,"buy_volume":600,"sell_volume":300,"classified_volume":900,"unclassified_volume":100,"split_method":"quote_rule","fresh":true,` +
 			`"observed_at":"2026-11-05T10:15:00.000Z","split_source":"quote_rule over the wire's own bid and ask, padding padding padding padding padding"}`)
 	}
 	big.WriteString(`]}`)

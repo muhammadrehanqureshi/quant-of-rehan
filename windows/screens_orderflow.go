@@ -324,9 +324,11 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	c.Text(ix, row, iw, fit(note, iw), nc, false)
 	row++
 
-	// Line 4: the order, as chips that can be clicked.
-	c.Text(ix, row, 6, "ORDER ", th.Soft, false)
-	cx := ix + 6
+	// Line 4: the order, as chips that can be clicked. Owner order
+	// 2026-12-02: the label reads ORDER BY, and five cells sit between it
+	// and the first chip so the two words are not read as one.
+	c.Text(ix, row, 13, "ORDER BY     ", th.Soft, false)
+	cx := ix + 13
 	for i, name := range flowSorts {
 		i := i
 		lab := name

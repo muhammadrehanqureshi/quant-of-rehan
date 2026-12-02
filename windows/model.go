@@ -422,7 +422,13 @@ const appVersion = "4.0.21"
 // bold, the KSE100 tile no longer writes a BUYING NOW line under its three
 // leaders, and the ALERTS LOG pulls PKR, its values and the percentage up
 // against the at that leads into them, with one space between.
-const hudBuild = "4.6.6"
+//
+// Build 206 is 4.6.7, the owner's order of 2026-12-02: ORDER FLOW and WATCH
+// LIST read ORDER BY, with five cells between it and CHANGE, the ORDER FLOW
+// table holds only the relay's KMIALLSHR members, and no scrip priced under
+// 17 PKR a share is held anywhere in the HUD because its commission eats the
+// trade.
+const hudBuild = "4.6.7"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no
