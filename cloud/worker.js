@@ -2151,9 +2151,13 @@ async function refreshPortalRows(env, now) {
 function normalizeMarket(raw) {
   const s = (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
   const index = (s.index && typeof s.index === "object") ? s.index : null;
+  // Owner order 2026-12-02: the card's three busiest carry the same 17 PKR
+  // floor as every other surface, whichever builder made the snapshot (the
+  // edge's own portal read or the runner's pushed one).
   const rows = Array.isArray(s.top_volume)
     ? s.top_volume.filter((row) => row && typeof row === "object" &&
-                                  typeof row.symbol === "string")
+                                  typeof row.symbol === "string" &&
+                                  Number(row.price) >= MIN_TRADE_PRICE)
     : null;
   const members = Number.isFinite(Number(s.kmiall_members))
     ? Number(s.kmiall_members) : (rows ? rows.length : 0);
