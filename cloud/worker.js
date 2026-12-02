@@ -3817,7 +3817,8 @@ export default {
       const edgeState = marketState(now);
       const transitions = await trackMarketTransitions(env, snapshot, now, ctx);
       const winLoss = await marketWinLoss(env);
-      return json({ ok: true, karachi_now: `${dayStamp(k)} ${hhmmss(k)} PKT`,
+      const card = { ok: true,
+        karachi_now: `${dayStamp(k)} ${hhmmss(k)} PKT`,
         ...snapshot,
         win_loss: winLoss,
         market_transition: transitions,
@@ -3829,7 +3830,15 @@ export default {
         // 2026-10-10). Otherwise a stale local push could report ONLINE
         // during the Friday break.
         market_open: edgeState.market_open,
-        market_state: edgeState });
+        market_state: edgeState };
+      // Owner order 2026-12-02: the card can be a snapshot the owner's own
+      // runner pushed, so its volume ranking is filtered here, on the answer
+      // itself, and never by the builder that happened to make it.
+      if (Array.isArray(card.top_volume)) {
+        card.top_volume = card.top_volume.filter((row) =>
+          row && Number(row.price) >= MIN_TRADE_PRICE);
+      }
+      return json(card);
     }
 
     if (request.method === "POST" && path === "/market") {
