@@ -206,8 +206,10 @@ func netDeltaText(r FlowRow) string {
 // list takes, and the chip the list is in wears the diamond.
 func (a *App) drawWatchSorts(c *Canvas, ix, row, iw int) {
 	th := a.th
-	c.Text(ix, row, 6, "ORDER ", th.Soft, false)
-	cx := ix + 6
+	// Owner order 2026-12-02: ORDER BY, with five cells before the first
+	// chip, exactly as the ORDER FLOW page draws it.
+	c.Text(ix, row, 13, "ORDER BY     ", th.Soft, false)
+	cx := ix + 13
 	for i, name := range watchSorts {
 		i := i
 		lab := name

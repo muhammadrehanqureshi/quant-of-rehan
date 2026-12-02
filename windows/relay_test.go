@@ -111,7 +111,7 @@ func TestParseHead(t *testing.T) {
 
 func TestParsePricesAndQuotes(t *testing.T) {
 	p := ParsePrices(mustJ(t, `{"prices": [["ENGRO", 285.5, 1.25, 1000, 400], ["LUCK", 700, -0.5],
-	  ["BAD", 0, 1], ["NEG", -3, 1], [7, 1, 1], ["SHORT"], ["NAN", "x", 1], ["NOCHG", 10, "n/a"]]}`))
+	  ["BAD", 0, 1], ["NEG", -3, 1], [7, 1, 1], ["SHORT"], ["NAN", "x", 1], ["NOCHG", 22, "n/a"]]}`))
 	if len(p) != 3 {
 		t.Fatalf("rows kept: %v", sortedKeys(p))
 	}
@@ -122,7 +122,7 @@ func TestParsePricesAndQuotes(t *testing.T) {
 	if l := p["LUCK"]; l.Buy != nil || l.Sell != nil || *l.ChangePct != -0.5 {
 		t.Errorf("LUCK: %+v", l)
 	}
-	if n := p["NOCHG"]; n.ChangePct != nil || n.Price != 10 {
+	if n := p["NOCHG"]; n.ChangePct != nil || n.Price != 22 {
 		t.Errorf("NOCHG: %+v", n)
 	}
 
@@ -234,7 +234,7 @@ func TestQuotesLargerThanTheOldCeilingAreAccepted(t *testing.T) {
 	// whole-market table cannot bring the frozen FEED back.
 	pad := strings.Repeat("a", 5<<20)
 	body := `{"ok": true, "pad": "` + pad + `", "quotes": [
-		{"symbol": "AAA", "price": 10.5, "fresh": true, "age_seconds": 7,
+		{"symbol": "AAA", "price": 21.5, "fresh": true, "age_seconds": 7,
 		 "observed_at": "2026-11-16T11:10:00+05:00"}]}`
 	m := newMock(t, map[string]func(http.ResponseWriter, *http.Request){
 		"/quotes": func(w http.ResponseWriter, r *http.Request) {

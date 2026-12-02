@@ -185,8 +185,8 @@ class EveryNumberedListBoldsItsNumber(unittest.TestCase):
 class TheBuildShipsAs462(unittest.TestCase):
     def test_the_manifest_names_the_build(self):
         manifest = MANIFEST.read_text(encoding="utf-8")
-        self.assertIn('android:versionCode="156"', manifest)
-        self.assertIn('android:versionName="4.6.2"', manifest)
+        self.assertIn('android:versionCode="157"', manifest)
+        self.assertIn('android:versionName="4.6.3"', manifest)
         for part in re.findall(r'versionName="([^"]+)"', manifest)[0].split("."):
             self.assertLessEqual(int(part), 10)
 

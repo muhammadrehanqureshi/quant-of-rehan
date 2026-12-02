@@ -37,6 +37,11 @@ public final class Watcher {
 
     static final String DEFAULT_RELAY =
             "https://quant-of-rehan-relay.mrmrehanqureshi.workers.dev";
+    /** Owner order 2026-12-02 (build 157): no scrip priced under 17 PKR a
+     *  share is shown, because the broker's commission eats the trade. The
+     *  relay serves the same floor; this constant is the phone's own guard. */
+    static final double MIN_SCRIP_PRICE = 17.0;
+
     private static final String CHANNEL_STATUS = "system_status";
     private static final String CHANNEL_SIGNALS = "signals";
 
@@ -853,6 +858,15 @@ public final class Watcher {
         for (int i = 0; i < quotes.length(); i++) {
             JSONObject quote = quotes.optJSONObject(i);
             if (quote != null) {
+                // Owner order 2026-12-02 (build 157): a scrip priced under
+                // 17 PKR a share costs more in the broker's commission than
+                // it can return, so neither the search list nor the watcher
+                // holds one. The relay serves the same floor; this is the
+                // phone's own guard against an older or cached answer.
+                Double price = numberOrNull(quote, "price");
+                if (price == null || price < MIN_SCRIP_PRICE) {
+                    continue;
+                }
                 live.put(quote.optString("symbol", ""), quote);
             }
         }

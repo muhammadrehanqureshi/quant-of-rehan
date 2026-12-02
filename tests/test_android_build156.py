@@ -1,4 +1,4 @@
-"""Owner order 2026-12-01 (build 156) for the phone app.
+"""Owner order 2026-12-01 (build 157) for the phone app.
 
 Owner order 2026-12-01, verbatim: "You have removed OFFLINE and ONLINE from
 Quant status tile, and you have written market closed 3 times in the same tile.
@@ -182,18 +182,18 @@ class TheSearchBoxesAreThePlateAgain(unittest.TestCase):
 class TheBuildShipsAs462(unittest.TestCase):
     def test_the_manifest_names_the_build(self):
         manifest = MANIFEST.read_text(encoding="utf-8")
-        self.assertIn('android:versionCode="156"', manifest)
-        self.assertIn('android:versionName="4.6.2"', manifest)
+        self.assertIn('android:versionCode="157"', manifest)
+        self.assertIn('android:versionName="4.6.3"', manifest)
         for part in re.findall(r'versionName="([^"]+)"', manifest)[0].split("."):
             self.assertLessEqual(int(part), 10)
 
     def test_the_manifest_note_names_the_order(self):
         manifest = MANIFEST.read_text(encoding="utf-8")
-        self.assertIn("Android build 156 / versionName 4.6.2", manifest)
+        self.assertIn("Android build 157 / versionName 4.6.3", manifest)
 
     def test_the_readme_names_the_build(self):
         readme = README.read_text(encoding="utf-8")
-        self.assertIn("**Version 4.6.2, versionCode 156.**", readme)
+        self.assertIn("**Version 4.6.3, versionCode 157.**", readme)
 
 
 if __name__ == "__main__":

@@ -31,8 +31,8 @@ func TestBuild199TheBoardQuantitiesStartOnOneCell(t *testing.T) {
 }
 
 func TestBuild199TheHudShipsAs460(t *testing.T) {
-	// Owner order 2026-12-01 (build 205): the HUD ships as 4.6.6.
-	if hudBuild != "4.6.6" {
-		t.Fatalf("hudBuild is %q, want 4.6.6", hudBuild)
+	// Owner order 2026-12-01 (build 205): the HUD ships as 4.6.7.
+	if hudBuild != "4.6.7" {
+		t.Fatalf("hudBuild is %q, want 4.6.7", hudBuild)
 	}
 }

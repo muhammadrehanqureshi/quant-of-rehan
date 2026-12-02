@@ -946,7 +946,7 @@ class SettingsControlTest(unittest.TestCase):
         # The relay groups the broker's own master, KMIALL only.
         worker = (ROOT / "cloud" / "worker.js").read_text(encoding="utf-8")
         self.assertIn('path === "/sectors"', worker)
-        self.assertIn("const wanted = new Set(KMIALL_UNIVERSE);", worker)
+        self.assertIn("const wanted = new Set(membership.symbols);", worker)
         self.assertIn("if (!wanted.has(symbol)) continue;", worker)
         self.assertIn("row.approved !== \"Approved\"", worker)
         self.assertIn("sectorMaster = { at: now, answer };", worker)
@@ -2511,8 +2511,8 @@ class VersionTest(unittest.TestCase):
         # market's sentence stands under the clock, and both search boxes are
         # the 43dp plate with the typed scrip on its centre, so they ship as
         # 4.6.2, versionCode 156.
-        self.assertIn('android:versionName="4.6.2"', manifest)
-        self.assertIn('android:versionCode="156"', manifest)
+        self.assertIn('android:versionName="4.6.3"', manifest)
+        self.assertIn('android:versionCode="157"', manifest)
         # Owner order 2026-11-24: no part of either build's version reads above
         # ten, so 3.10.10 is followed by 4.0.0 and .11 never exists.
         shipped = manifest.split('android:versionName="', 1)[1].split('"', 1)[0]
@@ -2775,8 +2775,8 @@ class VersionTest(unittest.TestCase):
         # 4.5.8, versionCode 152. Owner order 2026-11-30 shipped as 4.6.0,
         # versionCode 154; its second pass shipped as 4.6.1, versionCode 155,
         # and owner order 2026-12-01 ships as 4.6.2, versionCode 156.
-        self.assertIn('android:versionCode="156"', manifest)
-        self.assertIn('android:versionName="4.6.2"', manifest)
+        self.assertIn('android:versionCode="157"', manifest)
+        self.assertIn('android:versionName="4.6.3"', manifest)
         self.assertNotIn('android:versionName="4.0.15"', manifest)
         self.assertNotIn('android:versionName="3.7.5"', manifest)
         self.assertNotIn('android:versionName="3.7.4"', manifest)
