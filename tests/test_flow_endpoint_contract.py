@@ -164,22 +164,23 @@ class FlowEndpointContractTest(unittest.TestCase):
         self.assertIn("overlap_count: overlap", body)
         self.assertIn("signal: AbortSignal.timeout(9000)", body)
 
-    def test_every_member_stands_on_the_order_flow_list(self):
-        """Owner order 2026-12-02: the header says 297 out of 297.
+    def test_the_order_flow_keeps_the_floor_and_lists_no_placeholder(self):
+        """Owner order 2026-12-02 (third pass): no scrip under 17 PKR a share.
 
-        A member with no frame this day, and no row from the exchange's own
-        table, is listed with a dash in every column instead of leaving the
-        count short; the 17 PKR floor stays on the two rankings and not on
-        this list.
+        The floor holds on ORDER FLOW as it does on every other page, and a
+        member the relay holds no priced row for is not a row at all: it stays
+        in the missing list, so the header counts only scrips the page shows.
         """
         start = self.source.index("async function flowAnswer")
         end = self.source.index("async function applyLiveQuotes", start)
         body = self.source[start:end]
-        self.assertIn("const listed = new Set(rows.map((row) => row.symbol));",
+        self.assertIn("if (!(Number(quote.price) >= MIN_TRADE_PRICE)) continue;",
                       body)
-        self.assertIn("if (listed.has(symbol)) continue;", body)
-        self.assertNotIn("Number(quote.price) < MIN_TRADE_PRICE", body)
-        self.assertNotIn("!(Number(row.price) >= MIN_TRADE_PRICE)", body)
+        self.assertIn("if (!(Number(row.price) >= MIN_TRADE_PRICE)) continue;",
+                      body)
+        self.assertNotIn("const listed = new Set(rows.map((row) => row.symbol));",
+                         body)
+        self.assertNotIn('split_source: "no frame for this day"', body)
 
     def test_the_card_names_three_leaders(self):
         """Owner order 2026-12-02: the KSE100 tile kept answering with one.

@@ -1098,13 +1098,14 @@ const KMIALL_UNIVERSE = ["AABS","ABOT","ACPL","ADAMS","AGIL","AGP","AGTL","AHTM"
 // intersection: a reconstitution reaches both apps without a build, and the
 // list below is the fallback while a source is unreachable.
 //
-// Owner order 2026-12-02: nothing under 17 PKR a share is ranked any more, on
+// Owner order 2026-12-02: nothing under 17 PKR a share is listed any more, on
 // either client, because the broker's commission on those makes the trade
 // pointless. The floor sits in this relay so one number covers both apps, and
 // the clients carry the same floor as their own guard. It governs the two
-// rankings (the card's three busiest, the large board) and the price lists;
-// ORDER FLOW still names every index scrip, because the index has cheap
-// constituents and the page accounts for all of them.
+// rankings (the card's three busiest, the large board), the price lists and
+// ORDER FLOW: a 9 rupee scrip is not on this owner's pages at all, so ORDER
+// FLOW's count is the scrips the relay actually holds a priced row for, never
+// the index's 297 names.
 const MIN_TRADE_PRICE = 17;
 const SHARIAH_URLS = [
   "https://nxg2.eclear.com.pk/pero/GetShariahSymbol?check=1",
@@ -2625,10 +2626,11 @@ async function flowAnswer(env, now) {
     if (!quote || !Number.isFinite(Number(quote.price)) ||
         Number(quote.price) <= 0) continue;
     // Owner order 2026-12-02: a scrip outside KMIALLSHR membership is not this
-    // owner's market, so it is not a row. The 17 PKR floor stays on the two
-    // rankings (the card's three busiest and the large board) and comes off
-    // this list: the index is 297 scrips and the page names every one.
+    // owner's market, so it is not a row, and neither is one trading under the
+    // 17 PKR floor. The owner was clear twice: nothing below 17 belongs on his
+    // build, so the floor holds here as it does on every other page.
     if (universe.size && !universe.has(symbol)) continue;
+    if (!(Number(quote.price) >= MIN_TRADE_PRICE)) continue;
     if (day && quoteDay(quote) !== day) {
       missing.push({
         symbol,
@@ -2735,9 +2737,18 @@ async function flowAnswer(env, now) {
   try {
     const bySymbol = new Map(rows.map((row) => [row.symbol, row]));
     const table = await portalRowsToday(env, now);
+    // A member the exchange itself prices under the floor leaves the answer
+    // completely: it is not a row and it is not named as missing either, so
+    // no page, fallback list or count can bring it back.
+    for (const row of table || []) {
+      if (row && !(Number(row.price) >= MIN_TRADE_PRICE)) {
+        seenSymbols.add(String(row.symbol || "").toUpperCase());
+      }
+    }
     for (const row of table || []) {
       const symbol = String((row && row.symbol) || "").toUpperCase();
       if (!symbol || !universe.has(symbol)) continue;
+      if (!(Number(row.price) >= MIN_TRADE_PRICE)) continue;
       const existing = bySymbol.get(symbol);
       if (existing && Number(existing.volume) > 0) continue;
       if (existing) {
@@ -2788,27 +2799,9 @@ async function flowAnswer(env, now) {
       reason: "no quote frame for this day",
     });
   }
-  // Owner order 2026-12-02: the page accounts for every index scrip, so a
-  // member with no row of its own (no frame this day, and no row from the
-  // exchange's table) stands on the list with a dash in every column instead
-  // of leaving the count short of the index.
-  const listed = new Set(rows.map((row) => row.symbol));
-  for (const symbol of universe) {
-    if (listed.has(symbol)) continue;
-    rows.push({
-      symbol,
-      price: null, bid: null, ask: null, bid_size: null, ask_size: null,
-      spread: null, change_pct: null, high: null, low: null, volume: null,
-      buy_volume: null, sell_volume: null,
-      classified_volume: null, unclassified_volume: null,
-      buy_share_pct: null, sell_share_pct: null,
-      split_method: "unavailable",
-      split_source: "no frame for this day",
-      fresh: false,
-      observed_at: null,
-      source: "no frame for this day",
-    });
-  }
+  // Owner order 2026-12-02 (second order): the page lists the scrips the relay
+  // actually has, not a placeholder for every index name. A member with no
+  // priced row stays in the missing list and is not a row at all.
   rows.sort((a, b) => ((Number(b.volume) || 0) - (Number(a.volume) || 0)) ||
     a.symbol.localeCompare(b.symbol));
   // Owner order 2026-12-02: the large-print board is a view of the same
@@ -2867,7 +2860,7 @@ async function flowAnswer(env, now) {
     },
     basis: {
       split: "quote_rule: every observed increment of the venue counter is sided once by the book that stood before it, the previous frame's bid/ask first and the frame's own only when that book cannot decide; buy and sell never decrease",
-      coverage: "frames for the named Karachi day; a pre-open frame is listed with zero session volume, and a symbol with no frame that day appears in missing, never with an invented number; it still stands on the list with a dash in every column",
+      coverage: "frames for the named Karachi day at or above the 17 PKR floor; a pre-open frame is listed with zero session volume, and a symbol with no frame that day appears in missing, never with an invented number and never as a row",
       unclassified: "shares traded before the capture or hub first observed the symbol, plus increments the wire did not decide; they are reported separately and never guessed into buy or sell",
       large: "one relay update carrying at least 100,000 shares on one side; the broker wire has no individual order id, so this is a large observed increment, not a claimed order ticket",
     },
