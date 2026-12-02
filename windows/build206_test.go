@@ -43,8 +43,11 @@ func TestBuild206TheRelayServesTheFloor(t *testing.T) {
 	if !strings.Contains(relay, "if (quote.price < MIN_TRADE_PRICE) continue;") {
 		t.Fatal("the search answer keeps scrips under the floor")
 	}
-	if !strings.Contains(relay, "if (Number(quote.price) < MIN_TRADE_PRICE) continue;") {
-		t.Fatal("the order flow keeps scrips under the floor")
+	// Owner order 2026-12-02 (evening): the floor governs the two rankings and
+	// the price lists, and ORDER FLOW names every index scrip, so its rows are
+	// not filtered by price: the index's own cheap constituents stand there.
+	if strings.Contains(relay, "if (Number(quote.price) < MIN_TRADE_PRICE) continue;") {
+		t.Fatal("the order flow still drops the index's cheap scrips")
 	}
 }
 

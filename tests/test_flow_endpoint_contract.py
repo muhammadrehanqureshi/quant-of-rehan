@@ -145,23 +145,59 @@ class FlowEndpointContractTest(unittest.TestCase):
         self.assertIn("side: print.side === \"S\" ? \"SELL\" : \"BUY\"",
                       self.source)
 
-    def test_the_broker_watch_leads_the_membership(self):
-        """Owner order 2026-12-02: the terminal's refreshed watch is the list.
+    def test_the_portal_table_is_the_membership(self):
+        """Owner order 2026-12-02 (evening): the index has 297 scrips.
 
-        The broker updated SHARIAH/KMIALLSHR from the official PSX list, so
-        the relay takes that answer first; the portal table is the second
-        opinion and the baked list the last resort. The portal only leads
-        when the broker list is far broader than the index, and the overlap
-        of the two official sources travels on the answer.
+        The exchange's own KMIALLSHR table on dps.psx.com.pk leads; the
+        broker's SHARIAH/KMIALLSHR watch answers the Shariah master (301
+        names: ETFs and scrips that are not constituents) and is only the
+        fallback for an unreachable table. The overlap of the two sources
+        travels on the answer.
         """
         start = self.source.index("async function refreshMembership(env, now)")
         end = self.source.index("async function kmiallUniverse", start)
         body = self.source[start:end]
-        self.assertIn("brokerLeads", body)
-        self.assertIn("the broker's SHARIAH/KMIALLSHR watch (GetShariahSymbol)",
-                      body)
+        self.assertIn('source = "KMIALLSHR on dps.psx.com.pk";', body)
+        self.assertNotIn("brokerLeads", body)
+        self.assertLess(body.index("if (portal.length >= 100) {"),
+                        body.index("} else if (broker.length >= 100) {"))
         self.assertIn("overlap_count: overlap", body)
         self.assertIn("signal: AbortSignal.timeout(9000)", body)
+
+    def test_every_member_stands_on_the_order_flow_list(self):
+        """Owner order 2026-12-02: the header says 297 out of 297.
+
+        A member with no frame this day, and no row from the exchange's own
+        table, is listed with a dash in every column instead of leaving the
+        count short; the 17 PKR floor stays on the two rankings and not on
+        this list.
+        """
+        start = self.source.index("async function flowAnswer")
+        end = self.source.index("async function applyLiveQuotes", start)
+        body = self.source[start:end]
+        self.assertIn("const listed = new Set(rows.map((row) => row.symbol));",
+                      body)
+        self.assertIn("if (listed.has(symbol)) continue;", body)
+        self.assertNotIn("Number(quote.price) < MIN_TRADE_PRICE", body)
+        self.assertNotIn("!(Number(row.price) >= MIN_TRADE_PRICE)", body)
+
+    def test_the_card_names_three_leaders(self):
+        """Owner order 2026-12-02: the KSE100 tile kept answering with one.
+
+        The floor and the membership are tested on every candidate before the
+        ranking is cut to three, and a short ranking is filled from the day's
+        own last published frames.
+        """
+        start = self.source.index("async function applyLiveQuotes")
+        end = self.source.index("async function marketResponseSnapshot", start)
+        body = self.source[start:end]
+        self.assertIn("function leaderRowFromFrame(row, fresh)", self.source)
+        self.assertLess(body.index("const ranked = (row) =>"),
+                        body.index("if (!ranked(quote)) continue;"))
+        self.assertLess(body.index("if (!ranked(quote)) continue;"),
+                        body.index(".slice(0, MARKET_TOP_N);",
+                                   body.index("if (!ranked(quote)) continue;")))
+        self.assertIn("snapshot.top_volume.length < MARKET_TOP_N", body)
 
     def test_the_large_board_keeps_the_universe_and_the_price_floor(self):
         """A 13 rupee scrip the wire printed used to reach the large board."""

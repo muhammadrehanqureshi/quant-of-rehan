@@ -170,7 +170,9 @@ func TestOrderFlowEmptyAndFailedStates(t *testing.T) {
 	a.known = []string{"OGDC", "PRL"}
 	a.screen = scrOrderFlow
 	page := plain(a)
-	if !strings.Contains(page, "STOCKS 0 of 2") {
+	// Owner order 2026-12-02: the top line reads SCRIPS, never STOCKS, and
+	// carries no day or age.
+	if !strings.Contains(page, "SCRIPS: 0 out of 2") {
 		t.Errorf("the empty page does not count the build's own scrips: %q", page)
 	}
 	if !strings.Contains(page, "OGDC") || !strings.Contains(page, "PRL") {
