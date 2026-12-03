@@ -1,10 +1,11 @@
 """Synthetic tape for the one running law, used by plumbing tests only.
 
-Owner order 2026-12-01: the only strategy is the VWAP Reclaim and -1 sigma
-Band Bounce. A plumbing test is about what the pipeline does with a signal, so
-it patches the law's own evaluation (src.signals.vwap_sd_bounce.entry_view)
-with the stub below and never asserts the rules. tests/test_vwap_sd_bounce.py
-holds the rules themselves against tapes built for each condition.
+Owner order 2026-12-03: the only strategy is the PSX Rehan Theory Intraday
+Long. A plumbing test is about what the pipeline does with a signal, so it
+patches the law's own evaluation (src.signals.rehan_theory_intraday.entry_view)
+with the stub below and never asserts the rules.
+tests/test_rehan_theory_intraday.py holds the rules themselves against tapes
+built for each condition.
 
 The tape keeps the shape these tests already measured:
 
@@ -60,18 +61,19 @@ def setup_rows(scanner, opens, count: int = FULL_MINUTES):
             for i in range(count)]
 
 
-def entry_view_stub(symbol, series, session=None):
-    """A legal VWAP reclaim for PLUMBING tests, built from the 5m series.
+def entry_view_stub(symbol, frames, session=None):
+    """A legal Rehan Theory long for PLUMBING tests, built from the 5m frame.
 
     It reads the closing bar the candidate already measured and reports the
-    shape the card and the email expect. A tape that has not moved is not a
-    setup: the plumbing fixtures carry one moving name and a flat tail, and
-    only the moving name may be called.
+    shape the card, the email and the relay payload expect. A tape that has not
+    moved is not a setup: the plumbing fixtures carry one moving name and a
+    flat tail, and only the moving name may be called.
     """
     from src import config
 
+    series = (frames or {}).get("five") or []
     if not series:
-        return None, "series_under_law_minimum"
+        return None, "five_minute_history_short"
     last = series[-1]
     close = float(last["close"])
     recent = series[-4:]
@@ -79,25 +81,34 @@ def entry_view_stub(symbol, series, session=None):
     low = min(float(bar["low"]) for bar in recent)
     if close <= 0 or (high - low) / close < 0.002:
         return None, "no_setup"
-    vwap = float(last.get("vwap") or close - 0.10)
-    sigma = float(last.get("sigma") or 0.0)
-    rvol = float(last.get("rvol") or 1.8)
-    slope = [float(bar.get("vwap") or close - 0.10)
-             for bar in series[-config.VWAP_SD_TREND_BARS:]]
-    dip = series[-2]
-    previous_close = (getattr(session, "previous_close", None) or {}).get(symbol)
+    vwap = close - 0.10
+    volume_ratio = 1.8
+    book = 1.6
+    checks = {
+        "1h_trend_valid": True,
+        "false_breakdown_low": round(low, 4),
+        "bullish_price_gap": [round(low, 4), round(high, 4)],
+        "vwap_aligned": True,
+        "volume_surge_ratio": volume_ratio,
+        "distance_to_upper_lock_pct": None,
+    }
     return {
-        "rule": config.VWAP_SD_VERSION,
-        "setup": "A",
-        "setup_name": "vwap_reclaim",
+        "rule": config.REHAN_VERSION,
+        "setup_name": "rehan_theory_long",
+        "symbol": symbol,
         "vwap": round(vwap, 6),
-        "sigma": round(sigma, 6),
-        "lower_1": round(vwap - sigma, 6),
-        "lower_1_5": round(vwap - 1.5 * sigma, 6),
-        "rvol": round(rvol, 4),
-        "rvol_floor": config.VWAP_SD_SETUP_A_RVOL,
-        "vwap_slope": slope,
-        "dip_bar": dip["timestamp"].isoformat(),
-        "dip_low": round(float(dip["low"]), 6),
-        "previous_close": previous_close or round(close - 0.10, 6),
+        "ema20_1h": round(close - 0.20, 6),
+        "adv20": float(config.REHAN_ADV_FLOOR),
+        "spread_pct": 0.1,
+        "book_ratio": book,
+        "book_levels": 1,
+        "price_gap": [round(low, 4), round(high, 4)],
+        "zone_kind": "price_gap",
+        "body_atr": 1.8,
+        "false_breakdown_low": round(low, 4),
+        "false_breakdown_level": "morning_low",
+        "dipped_low": round(low - 0.05, 4),
+        "reclaim_candles": 1,
+        "volume_surge_ratio": volume_ratio,
+        "checks": checks,
     }, "ok"

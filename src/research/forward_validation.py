@@ -54,8 +54,8 @@ MAX_MONITOR_LOSING_STREAK = 8
 #: interval. Adding it makes the family-wise correction STRICTER (the alpha
 #: is divided across the registered rules), never weaker.
 LIVE_RULE = config.SCANNER_VERSION
-# Owner order 2026-12-01: the one running law is the VWAP Reclaim and -1 sigma
-# Band Bounce (`vwap_sd_bounce_v1`), long only, on 5 minute bars.
+# Owner order 2026-12-03: the one running law is the PSX Rehan Theory Intraday
+# Long (`rehan_theory_intraday_v1`), long only, on 5, 15 and 60 minute bars.
 # Every previous strategy is removed, so only the live rule is registered
 # beside the frozen historical cohorts, and a row is always scored under the
 # scanner version that produced it.

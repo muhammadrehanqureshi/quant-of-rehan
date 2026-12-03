@@ -1,15 +1,16 @@
 """The authoritative intraday scanner: one strategy, the one the owner named.
 
-Owner order 2026-12-01 (Karachi, build 203): the day trading strategy is the
-VWAP Reclaim and -1 sigma Band Bounce (src/signals/vwap_sd_bounce.py), long
-only, on completed 5 minute bars of Shariah-compliant KMIALL names. The Kalman
-and z-score spread law that ran before it is removed, not disabled. The
-capture validation and the public SessionData/ScanResult contracts stay stable
-for all runners. The scanner builds its single entry through that law: either
-the VWAP reclaim (above the previous close, a dip under a rising session VWAP,
-now closing back above it, RVOL at least 1.5) or the -1 sigma bounce (opened
-and held above the previous close, a touch of the lower band without closing
-below -1.5 sigma, now closing back above -1 sigma, RVOL at least 1.3).
+Owner order 2026-12-03 (Karachi): the day trading strategy is the PSX Rehan
+Theory Intraday Long (src/signals/rehan_theory_intraday.py), long only, on
+Shariah-compliant KMIALLSHR names. The VWAP reclaim and -1 sigma band bounce
+that ran before it is removed, not disabled. The capture validation and the
+public SessionData/ScanResult contracts stay stable for all runners. The
+scanner builds its single entry through that law: the 1H close above its
+20-EMA and the session VWAP with a higher high and higher low, a 15 minute
+false breakdown reclaimed within three candles, a bullish impulse leaving an
+unfilled gap or a demand zone, and a 5 minute bullish bar at or above VWAP
+whose volume is at least 1.5x its 20 bar average with bids at least 1.3x the
+offers.
 
 Every call carries a score out of 100 and the day carries at most three
 (config.MAX_TRADES_PER_DAY). The older day-gain and buy/sell gates are gone
@@ -31,7 +32,7 @@ from statistics import median
 from src import config
 from src.data import tape_bars
 from src.data.sessions import KARACHI, is_trading_day, open_time
-from src.signals import vwap_sd_bounce
+from src.signals import rehan_theory_intraday
 
 DATA_BLOCKED = "DATA_BLOCKED"
 NO_TRADE = "NO_TRADE"
@@ -89,6 +90,11 @@ class SessionData:
     previous_close: dict[str, float] = field(default_factory=dict)
     buy_volume: dict[str, int] = field(default_factory=dict)
     sell_volume: dict[str, int] = field(default_factory=dict)
+    #: The relay history reader (src/data/rehan_history.py) the Rehan Theory
+    #: law needs for its 1H, 15 minute and daily frames and its touch quote.
+    #: It is a separate source with its own named failures, so a scan without
+    #: it refuses with the reader's own reason rather than inventing bars.
+    rehan: object | None = None
 
 
 @dataclass(frozen=True)
@@ -184,7 +190,7 @@ class ScanResult:
     ranked: list[dict] = field(default_factory=list)
     coverage_text: str = ""
     # Why no candidate: the per-gate rejection counts summed across the whole
-    # universe during this scan (src/signals/vwap_sd_bounce.py fills it).
+    # universe during this scan (src/signals/rehan_theory_intraday.py fills it).
     # A NO
     # TRADE can
     # now name the gates that ran and how many symbols each one rejected,
@@ -672,15 +678,15 @@ def _wilder_rsi(closes: list[float], period: int = 14) -> float | None:
 
 def score_symbol(symbol: str, rows: list[MinuteBar], session: SessionData,
                  tally: dict | None = None) -> dict | None:
-    """Score one symbol under the VWAP reclaim and -1 sigma bounce law."""
-    return vwap_sd_bounce.candidate(symbol, rows, session, tally)
+    """Score one symbol under the Rehan Theory Intraday Long law."""
+    return rehan_theory_intraday.candidate(symbol, rows, session, tally)
 
 
 def _signal_extension(row: dict) -> float:
-    """The relative volume a ranked row was built on, for ties."""
-    view = ((row.get("setup") or {}).get("vwap_sd") or {})
+    """The volume surge a ranked row was built on, for ties."""
+    view = ((row.get("setup") or {}).get("rehan") or {})
     try:
-        return float(view.get("rvol") or 0.0)
+        return float(view.get("volume_surge_ratio") or 0.0)
     except (TypeError, ValueError):
         return 0.0
 
@@ -807,17 +813,21 @@ def signal_message(candidate: dict, market: dict, entry: float,
     setup = candidate.get("setup") or {}
     stop = candidate["stop_loss"]
     strategy = candidate.get("strategy") or config.SCANNER_VERSION
-    view = setup.get("vwap_sd") or {}
+    view = setup.get("rehan") or {}
     if view.get("vwap") is not None:
-        leg = ("VWAP reclaim" if view.get("setup") == "A"
-               else "-1sd band bounce")
-        reason = (f"{leg}: the 5m close is back above the session VWAP "
-                  f"{float(view['vwap']):.4f} (bands {float(view.get('lower_1') or 0.0):.4f} "
-                  f"and {float(view.get('lower_1_5') or 0.0):.4f}) with RVOL "
-                  f"{float(view.get('rvol') or 0.0):.2f}x against a "
-                  f"{float(view.get('rvol_floor') or 0.0):.1f}x floor")
+        gap = view.get("price_gap") or [0.0, 0.0]
+        reason = (f"Rehan Theory long: the 1H close holds above its 20-EMA "
+                  f"{float(view.get('ema20_1h') or 0.0):.4f} and the session "
+                  f"VWAP {float(view['vwap']):.4f}, the 15m sweep of "
+                  f"{view.get('false_breakdown_level')} "
+                  f"{float(view.get('false_breakdown_low') or 0.0):.4f} was "
+                  f"reclaimed in {view.get('reclaim_candles')} candles, and "
+                  f"the {view.get('zone_kind')} {float(gap[0]):.4f}-"
+                  f"{float(gap[1]):.4f} held on volume "
+                  f"{float(view.get('volume_surge_ratio') or 0.0):.2f}x with "
+                  f"bids {float(view.get('book_ratio') or 0.0):.2f}x offers")
     else:
-        reason = ("the setup the VWAP reclaim and -1sd bounce law requires "
+        reason = ("the setup the Rehan Theory Intraday Long law requires "
                   "is not readable on this session's bars")
     lines = [
         "QUANT LONG SIGNAL - PAPER REFERENCE",

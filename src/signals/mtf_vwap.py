@@ -1,9 +1,9 @@
 """Multi-timeframe VWAP and Kalman confirmation for the frozen research.
 
-Owner order 2026-12-01 (Karachi, build 203): the live entry law is the VWAP
-Reclaim and -1 sigma Band Bounce (src/signals/vwap_sd_bounce.py). This module
-no longer votes on a call; the research ledgers that were frozen against it
-still read it, so it stays as it was. The unchanged pieces are the 5, 15 and
+Owner order 2026-12-03 (Karachi): the live entry law is the PSX Rehan Theory
+Intraday Long (src/signals/rehan_theory_intraday.py). This module no longer
+votes on a call; the research ledgers that were frozen against it still read
+it, so it stays as it was. The unchanged pieces are the 5, 15 and
 30 minute frames and the rolling VWAP on each of them.
 
 Owner order 2026-11-16: the intraday signal is read on the 5 minute, 15

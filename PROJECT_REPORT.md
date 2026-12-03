@@ -39,24 +39,25 @@ Size of the thing:
 
 ## 2. The strategy, exactly
 
-One law, one trade a day, one target. Since owner order 2026-12-01 (build
-203) the law is the VWAP Reclaim and -1 sigma Band Bounce
-(`src/signals/vwap_sd_bounce.py`), and `src/signals/momentum_scanner.py`
-delegates its scoring to it. The strategy is the rule and only the rule,
-never a probability of winning (SO-3). The Kalman Trend and z-score spread
-law of owner order 2026-11-25 is removed with its module and test;
-`src/signals/kalman_trend.py` and `src/signals/mtf_vwap.py` remain as frozen
-research only, with no live gate.
+One law, one target. Since owner order 2026-12-03 the law is the PSX Rehan
+Theory Intraday Long (`src/signals/rehan_theory_intraday.py`), and
+`src/signals/momentum_scanner.py` delegates its scoring to it. The strategy is
+the rule and only the rule, never a probability of winning (SO-3). The VWAP
+Reclaim and -1 sigma Band Bounce of owner order 2026-12-01 is removed with its
+module and test, and so is the Kalman Trend and z-score spread law of
+2026-11-25; `src/signals/kalman_trend.py` and `src/signals/mtf_vwap.py`
+remain as frozen research only, with no live gate.
 
-**Universe**: Shariah compliant KMIALL constituents, read from the captured
-tape bars (`src/data/tape_bars.py`), exchange-traded funds excluded.
+**Universe**: Shariah compliant KMIALLSHR constituents, read from the captured
+tape bars (`src/data/tape_bars.py`), exchange-traded funds excluded, with a 20
+day average daily volume above 500,000 shares and a spread under 0.35% taken
+from the relay's snapshot.
 
-**Bars and bands** (`src/signals/bars.py`, `vwap_sd_bounce.session_series`):
-the one minute tape folded into completed 5 minute bars, each bar's typical
-price (H + L + C) / 3, one cumulative VWAP per session from the regular open
-(SUM TP*V / SUM V), and the sigma the owner writes out
-(SQRT(SUM V*(TP - VWAP)^2 / SUM V)), giving the -1 sigma and -1.5 sigma
-bands. Relative volume is the current bar against the mean of the 20
+**Frames** (`src/signals/bars.py`, `src/data/rehan_history.py`): the one
+minute tape folded into completed 5, 15 and 60 minute bars, with the relay's
+own `/bars` history merged in for the frames the young session cannot fill on
+its own. The session VWAP is cumulative from the regular open (SUM TP*V /
+SUM V); relative volume is the current 5 minute bar against the mean of the 20
 completed bars before it, so the earliest bar that can carry a setup is bar
 21 (11:12 from the 09:32 open). Nothing is carried overnight: the VWAP, the
 bands and the whole spread reset at the open.
@@ -161,14 +162,15 @@ liveness flags: STOPPED, STALE, UNKNOWN, RUNNING, derived from heartbeat age and
 
 `src/signals/momentum_scanner.py` is the only place in the repository that
 decides whether a stock is a candidate. Since owner order 2026-12-01 its
-signal law is `src/signals/vwap_sd_bounce.py`, which reads only completed 5
-minute bars closed before the scan instant, so the bar the decision is
-inside is never evidence. The market gate reading comes from the same capture the
+signal law is `src/signals/rehan_theory_intraday.py`, which reads only frames
+whose bucket has closed by the scan instant, so the bar the decision is inside
+is never evidence. The market gate reading comes from the same capture the
 bars do, and `momentum_scanner.market_context` can be replaced by a stub in
 tests, which is how the veto path is exercised without any market dome. The
 test suite refuses any momentum-era law and any naive market mode
 (`tests/test_momentum_scanner.py`, `tests/test_governance_scan_order.py`):
-the engine's only intraday scanner is the VWAP reclaim and band bounce one, ranked and
+the engine's only intraday scanner is the PSX Rehan Theory Intraday Long one
+(`src/signals/rehan_theory_intraday.py`), ranked and
 selected by `momentum_scanner.select_one`, with the owner-ordered call watch
 unlocked only by `config.OWNER_ORDERED_CALLS`.
 

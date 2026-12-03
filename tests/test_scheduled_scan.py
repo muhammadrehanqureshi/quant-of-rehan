@@ -245,7 +245,7 @@ class ScheduledScanTest(unittest.IsolatedAsyncioTestCase):
         # schedule and the real pipeline, so the law's evaluation is stubbed.
         from tests.law_fixture import entry_view_stub
 
-        with patch("src.signals.vwap_sd_bounce.entry_view",
+        with patch("src.signals.rehan_theory_intraday.entry_view",
                    entry_view_stub):
             report, fires = await self.run_schedule(
                 stop_after=OPEN_AT + timedelta(minutes=145))

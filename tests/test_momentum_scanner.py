@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT))
 from src import config  # noqa: E402
 from src.data.sessions import KARACHI, open_time  # noqa: E402
 from src.signals import momentum_scanner as scanner  # noqa: E402
-from src.signals import vwap_sd_bounce  # noqa: E402
+from src.signals import rehan_theory_intraday  # noqa: E402
 
 
 WEDNESDAY = date(2026, 10, 7)      # Mon-Thu session: 09:32 to 15:30 PKT
@@ -372,7 +372,7 @@ class TestHighestScoreSelection(unittest.TestCase):
     def row(symbol: str, score: float, rvol: float) -> dict:
         return {
             "symbol": symbol, "score": score, "strategy": "test",
-            "setup": {"vwap_sd": {"rvol": rvol}},
+            "setup": {"rehan": {"volume_surge_ratio": rvol}},
             "price": {"last": 100.0}, "stop_loss": 99.0, "target": 102.0,
             "net_reward_risk": 1.5,
         }
@@ -495,7 +495,7 @@ class TestOwnerOrderedCallWatch(unittest.TestCase):
 
         from tests.law_fixture import entry_view_stub
 
-        with patch("src.signals.vwap_sd_bounce.entry_view", entry_view_stub):
+        with patch("src.signals.rehan_theory_intraday.entry_view", entry_view_stub):
             config.OWNER_ORDERED_CALLS = True
             watch = scanner.select_one(session, quality)
             config.OWNER_ORDERED_CALLS = False
@@ -566,7 +566,7 @@ class TestUpperLockAndPdcGates(unittest.TestCase):
 
     def tally_for(self, session, rows):
         tally: dict = {}
-        vwap_sd_bounce.candidate("OGDC", rows, session, tally)
+        rehan_theory_intraday.candidate("OGDC", rows, session, tally)
         return tally
 
     def test_a_pick_inside_the_upper_lock_is_refused(self):

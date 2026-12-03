@@ -77,29 +77,33 @@ rather than inventing a fresher number.
   returns exactly one confirmed long under the one running law, NO TRADE, or
   DATA BLOCKED, with market context gating and late-entry refusal instead of
   any fallback signal.
-- **The one strategy**: [src/signals/vwap_sd_bounce.py](src/signals/vwap_sd_bounce.py)
-  is the running law (`vwap_sd_bounce_v1`, owner order 2026-12-01): a long only
-  VWAP reclaim and -1 sigma band bounce on completed 5 minute bars of Shariah
-  compliant KMIALL names. One cumulative VWAP per session from the PSX open,
-  bands at VWAP minus sigma and VWAP minus 1.5 sigma, relative volume against
-  the previous 20 completed bars, and the venue's previous close as the day's
-  reference level. Setup A takes the reclaim of the VWAP after a dip under it;
-  Setup B takes the bounce off -1 sigma. Every call carries a score out of 100
-  and the day carries at most three. The Kalman and z-score spread law (owner
-  order 2026-11-25) is removed with its module and its test, the opening range
-  law of 2026-11-23 is removed the same way, and the 2% day-gain cap and the
-  2:1 buyer gate of 2026-11-19 go with the law they belonged to.
-- **Owner order 2026-12-01 (Karachi)**: no entries in the first 15 minutes
-  after a band opens, through the Friday midday break, inside the last 25
-  minutes of a band, or within 2.5% of the daily upper circuit. Every position
-  is closed 10 minutes before the close. TP is +2.0%, SL is -1.0%, and 0.35%
-  round trip friction (`ROUND_TRIP_COST_PCT`) is the one cost model. The VWAP,
-  sigma and relative volume series reset at the regular open, so the earliest
-  bar that can carry a setup is bar 21 (11:12 from the 09:32 open); on Friday
-  the morning's VWAP and bands carry across the midday break.
+- **The one strategy**: [src/signals/rehan_theory_intraday.py](src/signals/rehan_theory_intraday.py)
+  is the running law (`rehan_theory_intraday_v1`, owner order 2026-12-03): the
+  PSX Rehan Theory Intraday Long on Shariah compliant KMIALLSHR names. Four
+  layers must all hold: the 1H close above its 20-EMA, the session VWAP and its
+  own low; a 15 minute false breakdown under a swing low, the morning low or
+  the previous day low reclaimed within three candles; a bullish impulse body
+  over 1.5x ATR leaving an unfilled bullish gap or a demand zone; and a 5
+  minute bullish bar at or above the VWAP with 1.5x its 20 period volume and
+  bids over 1.3x the offers at the touch. The universe is KMIALLSHR only, with
+  a 20 day average volume above 500,000 shares and a spread under 0.35%.
+  Every call carries a score out of 100. The VWAP reclaim and -1 sigma band
+  bounce of 2026-12-01 is removed with its module and its test, the Kalman and
+  z-score spread law of 2026-11-25 is removed the same way, the opening range
+  law of 2026-11-23 with it, and the 2% day-gain cap and the 2:1 buyer gate of
+  2026-11-19 go with the law they belonged to.
+- **Owner order 2026-12-03 (Karachi)**: entries only in the two Mon-Thu
+  windows (10:00-12:15 and 14:00-15:00 PKT) and, on Friday, outside the
+  11:45-14:30 break and before 16:00 PKT; never within 2.5% of the daily upper
+  circuit. Every position is closed 15 minutes before the close. TP is +2.0%,
+  SL is -1.0%, so the reward to risk is fixed 2:1, and 0.35% round trip
+  friction (`ROUND_TRIP_COST_PCT`) is the one cost model. The 3-level depth
+  the bid/ask gate asks for is not on the relay's wire (`src/data/order_flow.py`
+  reports level 2 book and trade data NOT AVAILABLE), so the gate reads the
+  touch sizes and every view says `book_levels: 1`.
 - **One configuration surface**: [src/config.py](src/config.py) holds the
-  target, the stop, the coverage floor, the VWAP and sigma parameters
-  (`VWAP_SD_*`), the PSX circuit band (`PSX_CIRCUIT_BAND_PCT`), the round trip
+  target, the stop, the coverage floor, the Rehan Theory parameters
+  (`REHAN_*`), the PSX circuit band (`PSX_CIRCUIT_BAND_PCT`), the round trip
   friction (`ROUND_TRIP_COST_PCT`), the scan cadence and the paper/live
   switch. Paper is the default; live is off.
 - **One daily trade state**: [src/signals/trade_state.py](src/signals/trade_state.py),
@@ -248,7 +252,7 @@ Full detail in [charts/README.md](charts/README.md) and
 ```
 src/config.py                     the ONE configuration surface
 src/signals/momentum_scanner.py   the ONE scanner (one law, one winner)
-src/signals/vwap_sd_bounce.py    the ONE strategy: the VWAP reclaim and -1 sd band bounce
+src/signals/rehan_theory_intraday.py  the ONE strategy: the Rehan Theory Intraday Long
 src/signals/bars.py               the one minute tape folded into completed 5m bars
 src/signals/kalman_trend.py       frozen research: the causal Kalman filter
 src/signals/mtf_vwap.py           frozen research: the 5, 15 and 30 minute VWAP frames
@@ -334,16 +338,16 @@ python scripts/intraday_pipeline.py --finalize
 - [android/README.md](android/README.md), [charts/README.md](charts/README.md),
   [cloud/README.md](cloud/README.md): the three components in full.
 
-## Status, 2026-12-01
+## Status, 2026-12-03
 
-- **One strategy only**: the only entry law is the VWAP reclaim and -1 sigma
-  band bounce (`vwap_sd_bounce_v1`) on completed 5 minute bars, with the
-  cumulative session VWAP, its standard deviation bands, relative volume over
-  the previous 20 completed bars and the venue's previous close as the
-  reference level. Every call is scored out of 100, and the day carries at
-  most three. Owner order 2026-12-01 also sets the no-trade windows, the
-  +2.0% / -1.0% exits, the 10 minute pre-close flattening and the 0.35% round
-  trip friction.
+- **One strategy only**: the only entry law is the PSX Rehan Theory Intraday
+  Long (`rehan_theory_intraday_v1`) on 1H, 15 minute and 5 minute frames: the
+  1H trend above its 20-EMA and the session VWAP, the 15 minute false
+  breakdown and reclaim, the impulse leaving an unfilled gap or demand zone,
+  and the 5 minute volume surge with the bid side heavier at the touch. Every
+  call is scored out of 100. Owner order 2026-12-03 also sets the two Mon-Thu
+  windows, the Friday break block, the +2.0% / -1.0% exits, the 15 minute
+  pre-close flattening and the 0.35% round trip friction.
 - **Suite green**: every pull request runs `governance-guard` (the governance
   check, the whole unit suite, the worker's JavaScript) and the HUD's own
   `build` job, and it merges only when all of them pass.
