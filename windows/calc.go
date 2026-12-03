@@ -147,10 +147,10 @@ func (a *App) drawPercentTile(c *Canvas, x, y, w, h int) {
 		hint = "D"
 	}
 	if a.pctOpen {
-		hint = "TAB next, ESC leaves"
-		if w < 56 {
-			hint = "TAB"
-		}
+		// Owner order 2026-12-03: while the tile holds the keys it carries no
+		// hint at all. "TAB next, ESC leaves" was written across the tile he
+		// was typing into, and he does not want it there.
+		hint = ""
 	}
 	ix, iy, iw, _ := a.panel(c, x, y, w, h, "PRICE DIFFERENCE", hint)
 	a.addHit(x, y, w, h, func() { a.openPct() })
@@ -263,10 +263,9 @@ func (a *App) drawCalculatorTile(c *Canvas, x, y, w, h int) {
 		hint = "C"
 	}
 	if a.calcOpen {
-		hint = "TAB next, ESC leaves"
-		if w < 56 {
-			hint = "TAB"
-		}
+		// Owner order 2026-12-03: no hint while the tile holds the keys, the
+		// PRICE DIFFERENCE tile's own law.
+		hint = ""
 	}
 	ix, iy, iw, _ := a.panel(c, x, y, w, h, "POSITION CALCULATOR", hint)
 	a.addHit(x, y, w, h, func() { a.openCalc() })

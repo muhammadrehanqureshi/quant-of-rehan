@@ -237,20 +237,30 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	row := iy
 
 	// Owner order 2026-12-02 (third pass): the day and the age are gone from
-	// this line, and so is "out of 297". The count is the scrips the page
-	// actually holds, so it can never name a scrip the table does not show.
+	// this line. The first count is the scrips the page actually holds, so it
+	// can never name a scrip the table does not show.
+	//
+	// Owner order 2026-12-03: "On the order flow tile, write SCRIPS: (total
+	// scrips with data) out of 297". The line reads both counts now: the rows
+	// the page holds, then the day's own universe as the relay names it.
 	shown := of.Included
 	if shown <= 0 {
 		shown = len(a.flowPageRows())
 	}
+	total := universeCount(of, 297)
 	c.Spans(ix, row, iw, []Span{
 		{"SCRIPS: ", th.Soft, false},
 		{fmt.Sprintf("%d", shown), th.Text, true},
+		{" out of ", th.Soft, false},
+		{fmt.Sprintf("%d", total), th.Text, true},
 	})
 	row++
 
-	// Line 2: the measured totals, added up from the measured stocks only.
-	t2 := []Span{{"MEASURED ", th.Soft, false}, {fmt.Sprintf("%d stocks  ", tot.Measured), th.Text, true},
+	// Line 2: the measured totals, added up from the measured scrips only.
+	// Owner order 2026-12-03: a colon follows MEASURED, the word stocks reads
+	// scrips on this line, a full stop follows the count, and the B, S, U and T
+	// figures start after it. The line reads MEASURED: <n> scrips.  B=...
+	t2 := []Span{{"MEASURED: ", th.Soft, false}, {fmt.Sprintf("%d scrips.  ", tot.Measured), th.Text, true},
 		{"B=", th.Soft, false}}
 	t2 = append(t2, volumeCommaSpans(tot.Buy, th.Good, true, th.Soft)...)
 	t2 = append(t2, Span{"  S=", th.Soft, false})

@@ -107,7 +107,7 @@ func TestOrderFlowScreenShowsBSUTSeparately(t *testing.T) {
 	}
 	a := orderFlowApp(t, 122, 30, sampleOrderFlow)
 	s := plain(a)
-	for _, want := range []string{"BUYING (B)", "SELLING (S)", "UNCLEAR (U)", "TOTAL (T)", "BID", "ASK", "21.49", "21.51", "no split", "MEASURED 2 stocks"} {
+	for _, want := range []string{"BUYING (B)", "SELLING (S)", "UNCLEAR (U)", "TOTAL (T)", "BID", "ASK", "21.49", "21.51", "no split", "MEASURED: 2 scrips."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("wide table is missing %q:\n%s", want, s)
 		}
