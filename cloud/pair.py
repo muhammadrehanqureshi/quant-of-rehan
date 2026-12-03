@@ -49,6 +49,13 @@ SUBDOMAIN = "mrmrehanqureshi"  # workers.dev subdomain of this account
 # abort the deploy AFTER the script upload, leaving the schedules stale while
 # the code was already live. That partial deploy is the trap this fixes.
 #
+# Owner order 2026-12-03: the every-ten-minute failsafe is the edge's own
+# clock, not GitHub's. The first expression is a ten minute grid across the
+# whole watched day (03:45 to 11:45 UTC = 08:45 to 16:45 PKT, Mon-Fri), and
+# every wake calls ensureFeedAlive, so a dead capture is rescued inside the
+# same ten minutes, whatever GitHub's scheduler is doing with its own
+# schedules. The other four carry the band edges themselves.
+#
 # The harmless extra wakes in the list below are safe by construction: the
 # worker's scheduled() handler sends only when the Karachi minute is within
 # two minutes of a real band edge, and dispatchBandScan dispatches only
@@ -56,26 +63,14 @@ SUBDOMAIN = "mrmrehanqureshi"  # workers.dev subdomain of this account
 # without a message. Each edge is still covered by exactly one trigger, so
 # nothing is sent twice.
 CRONS = [
-    "55,15,20,25,32 3,4 * * 1-4",  # Mon-Thu 08:55 PKT pre-open capture
-                                # (owner order 2026-11-13: twenty minutes before
-                                # the 09:15 pre-open), 09:15/09:20/09:25
-                                # pre-open retries (the zero gate is still
-                                # open until 09:30), 09:32 band wake. The
-                                # 08:15/08:20/08:25/08:32 fires are discarded
-                                # as non-edges by the worker's own check.
-    "30 7 * * 1-4",      # Mon-Thu 12:30 PKT afternoon scan dispatch
-    "55,5,10,17 3,4 * * 5",  # Friday 08:55 pre-open capture (owner order
-                             # 2026-11-13: five minutes before the 09:00
-                             # pre-open, so the capture starts first),
-                             # 09:05/09:10 retries, 09:17 session 1 open. The
-                             # 08:05/08:10/08:17 fires are discarded as
-                             # non-edges by the worker's own check.
-    "10,20,25,32 9 * * 5",   # Friday 14:10 second pre-open warm-up,
-                             # 14:20/14:25 retries, 14:32 open
-    "0,30,33,40,45 7,10,11 * * 1-5",  # 12:00/12:30/15:30/16:30 PKT closes,
-                                      # 15:33 post-close wake, 15:40/15:45
-                                      # Mon-Thu retries, 16:40/16:45 Friday
-                                      # retries
+    # The failsafe clock. It also carries the window warm-ups and the retries:
+    # 08:55 and 09:20/09:25 Mon-Thu, 08:55/09:05/09:10 and 14:10/14:20/14:25
+    # Friday, 15:40/15:45 and 16:40/16:45.
+    "5,10,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
+    "32 4 * * 1-4",     # Mon-Thu 09:32 PKT band open edge
+    "17,32 4,9 * * 5",  # Friday 09:17 and 14:32 PKT session opens
+    "30 7,10 * * 1-4",  # 12:30 PKT afternoon dispatch, 15:30 close edge
+    "0,30 7,11 * * 5",  # Friday 12:00 close, 12:30 dispatch, 16:30 close
 ]
 
 

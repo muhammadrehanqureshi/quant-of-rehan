@@ -892,6 +892,74 @@ async function bandRunInFlight(env) {
   return false;
 }
 
+// Owner order 2026-12-03: a band that is running while its feed is dead holds
+// the session concurrency group, so every rescue dispatch queues behind the
+// corpse and GitHub's one-pending-run rule drops each one. The Python failsafe
+// learned this first (scripts/session_failsafe.py: cancel the in_progress run,
+// then dispatch); the edge watchdog needs the same, or it answers "a band run
+// is already queued" for the rest of the session and the feed is never saved.
+// Only an in_progress run is cancelled: a queued run has not started, and
+// cancelling it is the retry-storm bug bandRunInFlight exists to prevent.
+async function bandRunsInFlight(env) {
+  const token = String(env.GH_DISPATCH_TOKEN || "").trim();
+  if (!token) return [];
+  const repo = String(env.GH_REPO || SCAN_REPO_DEFAULT).trim();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SCAN_DISPATCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/`
+        + `${SCAN_WORKFLOW_FILE}/runs?status=in_progress&per_page=10`,
+      {
+        signal: controller.signal,
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: "application/vnd.github+json",
+          "x-github-api-version": "2022-11-28",
+          "user-agent": "quant-of-rehan-relay",
+        },
+      },
+    );
+    if (!response.ok) return [];
+    const answer = await response.json();
+    const runs = (answer && answer.workflow_runs) || [];
+    return runs.filter((run) => run && run.id).map((run) => Number(run.id));
+  } catch (_) {
+    // A failed read is not permission to cancel; the caller keeps the guard.
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function cancelBandRun(env, runId) {
+  const token = String(env.GH_DISPATCH_TOKEN || "").trim();
+  if (!token) return false;
+  const repo = String(env.GH_REPO || SCAN_REPO_DEFAULT).trim();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SCAN_DISPATCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${repo}/actions/runs/${runId}/cancel`,
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: "application/vnd.github+json",
+          "x-github-api-version": "2022-11-28",
+          "user-agent": "quant-of-rehan-relay",
+        },
+      },
+    );
+    return response.ok;
+  } catch (_) {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function ensureFeedAlive(env, now) {
   const k = karachiView(now.getTime());
   if (!isTradingDay(k)) return { dispatched: false, reason: "not a trading day" };
@@ -977,15 +1045,25 @@ async function ensureFeedAlive(env, now) {
   } catch (_) {
     // A failed cooldown write must never withhold the dispatch.
   }
+  let rescued = 0;
   if (await bandRunInFlight(env)) {
-    return { dispatched: false, reason: "a band run is already queued" };
+    // The in-flight band is not publishing (the feed above it is stale), so
+    // it is the corpse of the session, not the rescue. Cancel it before
+    // dispatching, exactly as scripts/session_failsafe.py does.
+    for (const runId of await bandRunsInFlight(env)) {
+      if (await cancelBandRun(env, runId)) rescued += 1;
+    }
+    if (!rescued) {
+      return { dispatched: false, reason: "a band run is already queued" };
+    }
   }
   // The ten minute retry wakes (09:20 and 15:40) are what make a missed
   // pre-open or post-market dispatch recoverable: the watchdog still finds
   // the window open and the zero gate still has time to seed the day.
   const answer = await dispatchBandScan(env, now, window, "watchdog",
     { force: true });
-  return { ...answer, age_seconds: age === null ? null : Math.round(age / 1000) };
+  return { ...answer, cancelled_band_runs: rescued,
+    age_seconds: age === null ? null : Math.round(age / 1000) };
 }
 
 // Which part of the trading day this instant is in. The names are the
@@ -4276,6 +4354,9 @@ export default {
     // Owner order 2026-11-09: the cron is the clock that does not depend on a
     // phone being open, so it also watches that the band it started is still
     // being fed, and starts the band again when the hub's frames go stale.
+    // Owner order 2026-12-03: the ten minute grid in wrangler.toml is
+    // this watchdog's own clock, so it runs every ten minutes across the
+    // watched day instead of only on the band edges.
     ctx.waitUntil(ensureFeedAlive(env, now).catch(() => {}));
 
     // Cron is an edge wake-up, not a substitute for a feed observation.
