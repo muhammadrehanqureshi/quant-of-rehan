@@ -10,6 +10,12 @@ name: Session failsafe
 # delivered, or a band that is running while its feed pushes nothing: GitHub
 # reports that job green and the card goes quiet.
 #
+# Owner order 2026-12-03: the relay's own crons now carry the every-ten-minute
+# clock (cloud/wrangler.toml), because a GitHub `schedule` event can arrive hours
+# late. This workflow is the second layer and stays: it is the one that can run
+# when the relay itself is unreachable, which the relay cannot see from inside
+# Cloudflare. Two clocks, no shared failure.
+#
 # This fires every ten minutes inside the whole trading day and asks the relay
 # two questions. If the relay is silent, or the newest frame is more than four
 # minutes old while a scan window is open, it dispatches the band loop again on
