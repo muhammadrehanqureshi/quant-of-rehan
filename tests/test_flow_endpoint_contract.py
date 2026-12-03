@@ -164,6 +164,22 @@ class FlowEndpointContractTest(unittest.TestCase):
         self.assertIn("overlap_count: overlap", body)
         self.assertIn("signal: AbortSignal.timeout(9000)", body)
 
+    def test_a_short_membership_page_is_never_a_smaller_universe(self):
+        """Owner order 2026-12-03: the whole shariah index, never a slice.
+
+        The exchange's table is a server rendered page, so a refresh caught
+        mid-render answers a short one. A short page used to pass the >= 100
+        gate and be served as the membership, which is how a day's worth of the
+        apps ended up listing only the scrips that happened to be on it. Both
+        sources must carry at least MEMBERSHIP_MIN names, or the whole list
+        answers instead.
+        """
+        self.assertIn("const MEMBERSHIP_MIN = 250;", self.source)
+        self.assertIn("if (portal.length < MEMBERSHIP_MIN) portal = [];",
+                      self.source)
+        self.assertIn("if (set.size >= MEMBERSHIP_MIN) { shariah = set; break; }",
+                      self.source)
+
     def test_the_order_flow_keeps_the_floor_and_lists_no_placeholder(self):
         """Owner order 2026-12-02 (third pass): no scrip under 17 PKR a share.
 

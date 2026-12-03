@@ -1112,6 +1112,15 @@ const SHARIAH_URLS = [
   "https://nxg1.eclear.com.pk/pero/GetShariahSymbol?check=1",
 ];
 const MEMBERSHIP_TTL_MS = 6 * 60 * 60 * 1000;
+// Owner order 2026-12-03: a membership SOURCE has to carry the index, not a
+// slice of it. The exchange's table is a server rendered page; a refresh caught
+// mid-render answers a short one, and a short page used to pass the old >= 100
+// gate and be served as the whole membership, so the apps listed only the
+// scrips that happened to be on it ("yesterday I received data for only a
+// handful of stocks from shariah watch"). The index holds 297 names today and
+// the floor is 250: a shorter answer from either source is treated as a failed
+// fetch, never as a smaller universe, and the whole list answers instead.
+const MEMBERSHIP_MIN = 250;
 let membershipMemo = { at: 0, value: null };
 let membershipRefresh = null;
 
@@ -1136,6 +1145,8 @@ async function refreshMembership(env, now) {
       .map((row) => String((row && row.symbol) || "").toUpperCase())
       .filter(Boolean);
   } catch (_) { portal = []; }
+  // A page that answered a slice of its own table is not a membership.
+  if (portal.length < MEMBERSHIP_MIN) portal = [];
   let shariah = null;
   for (const url of SHARIAH_URLS) {
     try {
@@ -1145,7 +1156,7 @@ async function refreshMembership(env, now) {
       });
       if (!response.ok) continue;
       const set = parseShariahSymbols(await response.text());
-      if (set.size >= 100) { shariah = set; break; }
+      if (set.size >= MEMBERSHIP_MIN) { shariah = set; break; }
     } catch (_) { /* the next host, or the fallback */ }
   }
   // Owner order 2026-12-02 (evening, after the count read 301): the index has
