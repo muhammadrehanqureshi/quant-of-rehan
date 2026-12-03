@@ -71,8 +71,11 @@ func TestCalculatorTileWording(t *testing.T) {
 		}
 	}
 	a.onKey(Key{Kind: KRune, R: 'C'})
-	if !strings.Contains(plain(a), "TAB next, ESC leaves") {
-		t.Error("the calculator hint does not carry the comma")
+	// Owner order 2026-12-03: the two scanner tiles write no key hint while
+	// they hold the keys, so the words he was typing over are gone.
+	if s := plain(a); strings.Contains(s, "TAB next") ||
+		strings.Contains(s, "ESC leaves") {
+		t.Errorf("the calculator still writes its key hint: %q", s)
 	}
 }
 
