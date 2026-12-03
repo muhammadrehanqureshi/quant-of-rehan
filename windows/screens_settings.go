@@ -83,7 +83,11 @@ func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-11-27: the left hand side of SETTINGS wears the same
 		// ink as the small print beside the switches (th.Soft), while every
 		// value on the right hand side is white, whatever state it reports.
-		c.Text(ix+3, row, 22, left, th.Soft, cur)
+		// Owner order 2026-12-03: the left hand side is white too. He read the
+		// old ink as white and it was not, so the whole page now writes its
+		// words in the page's own white; only the green and the red states and
+		// the theme's cyan keep the colour they had.
+		c.Text(ix+3, row, 22, left, inkWhite, cur)
 		c.Spans(ix+26, row, rowW-26, a.whiteInk(right))
 		row++
 	}
@@ -150,8 +154,10 @@ func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 		// cells exactly, key three cells in and value on the column those two
 		// tiles put their values on, so all three tiles line up.
 		// Owner order 2026-11-27: keys keep the left hand ink and every fact on
-		// the right hand side is white, the page's one law.
-		c.Text(bx+3, brow, 22, k, th.Soft, false)
+		// the right hand side is white, the page's one law. Owner order
+		// 2026-12-03: the keys are white as well, the SETTINGS law read across
+		// the whole page.
+		c.Text(bx+3, brow, 22, k, inkWhite, false)
 		c.Text(bx+26, brow, max(1, bw-26), fit(v, max(1, bw-26)), inkWhite, false)
 		brow++
 	}

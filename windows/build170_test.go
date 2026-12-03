@@ -93,8 +93,11 @@ func TestBuild170TheLogSpacesTheScripFromWereAndAlignsAt(t *testing.T) {
 		if were < 2 || at < 0 {
 			t.Fatalf("%s's row is missing a word: %q", sym, row)
 		}
-		if r[were-1] != ' ' || r[were-2] != ' ' {
-			t.Fatalf("%s: the scrip and were are not two blanks apart: %q", sym, row)
+		// Owner order 2026-12-03: one blank stands between the scrip and
+		// were, so were and every word and figure after it moved one cell to
+		// the left with nothing between them realigned.
+		if r[were-1] != ' ' {
+			t.Fatalf("%s: the scrip and were are not one blank apart: %q", sym, row)
 		}
 		if i == 0 {
 			wereAt, atAt = were, at

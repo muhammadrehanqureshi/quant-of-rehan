@@ -336,7 +336,9 @@ func TestNoRingOnSettingsAndAlerts(t *testing.T) {
 		if strings.Contains(s, "QUANT CORE") {
 			t.Errorf("screen %d carries the quant mark", scr)
 		}
-		if strings.Contains(s, "RADAR") || strings.Contains(strings.ReplaceAll(s, "JARVIS CYAN", ""), "JARVIS") {
+		// Owner order 2026-12-03: the first theme is no longer named JARVIS
+		// CYAN, so no exemption stands in front of the check any more.
+		if strings.Contains(s, "RADAR") || strings.Contains(s, "JARVIS") {
 			t.Errorf("screen %d still mentions the ring or the radar", scr)
 		}
 	}

@@ -90,12 +90,13 @@ func TestOrderFlowSortsByNetDelta(t *testing.T) {
 	if last := rows[len(rows)-1].Symbol; last != "DDD" {
 		t.Errorf("a row with no measured delta must go last, not %s", last)
 	}
-	// ENTER with the search box empty sorts by NET DELTA.
-	a.ofSort = 0
+	// Owner order 2026-12-03: ENTER with the search box empty keeps the order
+	// the page is already in, so a chip picked by hand is not thrown away.
+	a.ofSort = flowSortUnclear
 	a.ofQuery, a.ofSearch = "", false
 	a.onKey(Key{Kind: KEnter})
-	if a.ofSort != flowSortNetDelta {
-		t.Fatalf("ENTER did not order by NET DELTA: %d", a.ofSort)
+	if a.ofSort != flowSortUnclear {
+		t.Fatalf("ENTER moved the list off UNCLEAR to %d", a.ofSort)
 	}
 	// While a search is typed, ENTER keeps its old job and closes the field.
 	a.ofSearch, a.ofQuery = true, "AA"
