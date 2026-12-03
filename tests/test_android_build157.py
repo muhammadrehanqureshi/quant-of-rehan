@@ -17,9 +17,9 @@ WATCHER = ROOT / "android/app/src/main/java/pk/quantofrehan/Watcher.java"
 class AndroidBuild157Test(unittest.TestCase):
     def test_manifest_pins_the_build(self):
         manifest = MANIFEST.read_text(encoding="utf-8")
-        self.assertIn('android:versionCode="157"', manifest)
-        self.assertIn('android:versionName="4.6.3"', manifest)
-        self.assertIn("Android build 157 / versionName 4.6.3", manifest)
+        self.assertIn('android:versionCode="158"', manifest)
+        self.assertIn('android:versionName="4.6.4"', manifest)
+        self.assertIn("Android build 158 / versionName 4.6.4", manifest)
 
     def test_readme_names_the_build(self):
         readme = README.read_text(encoding="utf-8")
@@ -34,7 +34,7 @@ class AndroidBuild157Test(unittest.TestCase):
     def test_previous_build_test_pins_the_new_version(self):
         older = (ROOT / "tests/test_android_build156.py").read_text(
             encoding="utf-8")
-        self.assertIn('android:versionCode="157"', older)
+        self.assertIn('android:versionCode="158"', older)
         self.assertNotIn('android:versionCode="156"', older)
 
 

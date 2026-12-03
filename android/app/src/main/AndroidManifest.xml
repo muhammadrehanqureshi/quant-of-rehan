@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android build 158 / versionName 4.6.4, the owner's order of 2026-12-03:
+     the ORB's very outer ring is a dark body drawn over the compass ticks, so
+     the little lines finish inside it and are hidden by it; the market's
+     condition line is off the QUANT STATUS tile and every line of that tile
+     stands one line space apart; both search boxes keep their 43dp the moment
+     they start listing, because the hairline under the typed letter stands on
+     the box's own bottom edge; and the no-match sentence is taken down as soon
+     as the list has rows. -->
 <!-- Android build 157 / versionName 4.6.3, the owner's order of 2026-12-02:
      the search list, the sector reveal and every price row carry only the
      relay's KMIALLSHR members, and no scrip priced under 17 PKR a share is
@@ -748,8 +756,8 @@
      Ships as 4.6.0, versionCode 154. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pk.quantofrehan"
-    android:versionCode="157"
-    android:versionName="4.6.3">
+    android:versionCode="158"
+    android:versionName="4.6.4">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="30"/>
 

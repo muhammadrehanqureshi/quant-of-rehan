@@ -1641,6 +1641,30 @@ to sixty seconds. The status tile therefore also carries the app's own
      the orphan law stands so every dot still wears a filament.
   5. The version bump is versionCode 82 / versionName 2.3.15.
 
+**Version 4.6.4, versionCode 158.**
+
+Owner order 2026-12-03, the ORB, the QUANT STATUS tile and the two search
+boxes:
+
+- The ORB's very outer ring is the last mark the instrument draws now, over
+  the compass ticks and the scan beam, and it carries an opaque near-black body
+  wider than the ink it wears. Every tick's end (the 11dp majors and the 6dp
+  minors alike) and the beam's tip finish inside the ring and are hidden by it
+  instead of burning through it.
+- The market's condition sentence is off the QUANT STATUS tile, the view and
+  the pass that painted it together, so the tile ends on the relay's own date
+  and time. Every line in that tile stands one line of its own 13sp body apart
+  (16dp), the same air at the capsule, the day and the clock.
+- Both search boxes stop growing downward the moment they start listing: the
+  hairline under the typed letter stands on the box's own bottom edge, so the
+  letter has the same space over it as under it and the box is the same 43dp at
+  rest and while it lists.
+- The ORDER FLOW footer is drawn from the rows that are actually on screen, so
+  the "No KMIALL scrip starts with that." sentence can no longer stand under a
+  list of matches.
+
+The version bump is versionCode 158 / versionName 4.6.4.
+
 **Version 4.6.3, versionCode 157.**
 
 Owner order 2026-12-02, the KMIALLSHR membership and the 17 PKR floor:
