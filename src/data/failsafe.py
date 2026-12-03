@@ -24,8 +24,11 @@ The law:
   schedule GitHub never delivered cannot leave the pre-open uncaptured until
   the 09:20 backstop;
 * Friday's second recorder warm-up opens at 14:10, before the 14:15 pre-open;
-* a relay that did not answer at all is the one case that also alerts, because
-  no scan can publish while the relay is down;
+* a relay that did not answer at all alerts, because no scan can publish while
+  the relay is down;
+* a feed that has pushed nothing for four minutes inside a window alerts too
+  (owner order 2026-12-03), not only dispatches: the silent socket that froze
+  2026-12-03 was found by hand because nothing rang;
 * a feed whose newest frame is older than STALE_SECONDS inside a window is
   dispatched again, since a running band that pushes nothing is dead;
 * a healthy feed dispatches nothing at all.
@@ -149,10 +152,15 @@ def decide(moment: datetime, health: Mapping[str, Any] | None,
             False,
         )
     if age > STALE_SECONDS:
+        # Owner order 2026-12-03: "make the relay alarm on a stale feed". A
+        # feed that has pushed nothing for four minutes inside a watched window
+        # is the owner's alarm as well as a dispatch, because the band it
+        # dispatches may be the one whose socket is dead (measured 2026-12-03:
+        # the 09:29 socket death was found by hand, not by an alarm).
         return Decision(
             True,
             f"the newest frame is {age:.0f} s old inside {where}",
-            False,
+            True,
         )
     return Decision(False, f"the feed is {age:.0f} s old inside {where}",
                     False)

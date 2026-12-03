@@ -437,6 +437,14 @@ const QUOTE_HUB_SOCKET_TAG = "live-quotes";
 const CONDITION_BREAK = "Market is on a break right now.";
 const CONDITION_CLOSED = "Market is closed right now.";
 const MARKET_STATUS_MAX_AGE_MS = 90 * 1000;
+
+// Owner order 2026-12-03: the relay rings its own alarm when a feed the session
+// should be receiving has pushed nothing. The recorder's socket to the venue
+// died at 09:29:11 on 2026-12-03 while every read of /health still answered
+// 200 with an old frame, so "fresh: false" was the only sign and nothing read
+// it. An OPEN session with a frame older than this is a dead socket, and
+// /health now says so in words.
+const FEED_ALARM_SECONDS = 60;
 const MARKET_OPEN_GRACE_MS = 5 * 60 * 1000;
 const MARKET_STATE_KEY = "MARKET:LAST_CONFIRMED_STATE";
 // Owner report 2026-10-20 (14:07 PKT): quotes older than half a minute
@@ -2232,6 +2240,14 @@ function refreshMarketFeed(snapshot, now) {
   feed.age_seconds = Number.isFinite(age) ? Math.max(0, Math.round(age)) : null;
   feed.fresh = Number.isFinite(ageMs) && ageMs >= -5000 &&
     ageMs <= MARKET_STATUS_MAX_AGE_MS;
+  // The alarm is measured before the status is reset to UNKNOWN, so it names
+  // what the frame itself last claimed: an OPEN market that has gone quiet is
+  // the owner's alarm, while a closed one is simply closed.
+  feed.alarm = feed.status === "OPEN" && Number.isFinite(age) &&
+    age > FEED_ALARM_SECONDS
+    ? `stale feed: the market was OPEN and no frame has arrived for ` +
+      `${Math.round(age)} s`
+    : null;
   if (!feed.fresh) feed.status = "UNKNOWN";
   return snapshot;
 }

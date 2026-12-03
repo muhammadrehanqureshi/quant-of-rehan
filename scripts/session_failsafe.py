@@ -112,6 +112,22 @@ def band_running(token: str, repo: str) -> bool:
     return False
 
 
+def running_band_runs(token: str, repo: str) -> list[int]:
+    """The ids of the band runs in flight right now, oldest answer first."""
+    answer = api(token, "GET",
+                 f"/repos/{repo}/actions/workflows/{WORKFLOW}/runs"
+                 f"?status=in_progress&per_page=10")
+    runs = (answer or {}).get("workflow_runs") or []
+    return [int(run["id"]) for run in runs
+            if isinstance(run, dict) and run.get("id")]
+
+
+def cancel_band(token: str, repo: str, run_id: int) -> bool:
+    """Ask GitHub to cancel one band run. True when the request was accepted."""
+    return api(token, "POST",
+               f"/repos/{repo}/actions/runs/{run_id}/cancel") is not None
+
+
 def notify(text: str) -> None:
     from datetime import datetime
     from zoneinfo import ZoneInfo
@@ -140,9 +156,25 @@ def main(argv: list[str] | None = None) -> int:
               "dispatched", flush=True)
         return 1
     if band_running(token, repo):
-        print("failsafe: a band job is already running, so no second one is "
-              "started", flush=True)
-        return 0
+        # Owner order 2026-12-03: a band that is running while its feed is dead
+        # holds the concurrency group, so every retry used to queue behind the
+        # corpse and die there. Measured 2026-12-03: the 08:13 band's recorder
+        # stopped pushing at 09:29:11, and this script printed "a band job is
+        # already running" every ten minutes until the owner noticed by hand.
+        # A dead feed means the running band is the dead one: it is cancelled,
+        # and the fresh band is dispatched straight after it.
+        cancelled = 0
+        for run_id in running_band_runs(token, repo):
+            if cancel_band(token, repo, run_id):
+                cancelled += 1
+                print(f"failsafe: cancelled the running band {run_id}, whose "
+                      f"feed is dead ({decision.reason})", flush=True)
+        if not cancelled:
+            print("failsafe: a band job is already running and could not be "
+                  "cancelled, so no second one is started", flush=True)
+            return 1
+        print(f"failsafe: {cancelled} dead band run(s) cancelled; "
+              f"dispatching a fresh one", flush=True)
     answer = api(token, "POST",
                  f"/repos/{repo}/actions/workflows/{WORKFLOW}/dispatches",
                  {"ref": REF, "inputs": {
@@ -155,11 +187,12 @@ def main(argv: list[str] | None = None) -> int:
           f"{failsafe.DISPATCH_SECONDS} s at {moment:%H:%M} PKT", flush=True)
     if decision.alert:
         notify(
-            "Quant of Rehan relay did not answer /health three times at "
-            f"{moment:%H:%M} PKT on {moment:%Y-%m-%d}. The band loop was "
-            "dispatched again from GitHub so the session is still scanned, but "
-            "the card cannot update until the relay answers. This alert "
-            "repeats at most once a day."
+            f"Quant of Rehan: {decision.reason} at {moment:%H:%M} PKT on "
+            f"{moment:%Y-%m-%d}. The band loop was dispatched again from GitHub "
+            "and its recorder restarts itself when its socket goes silent, so "
+            "the session is still scanned; this alert says the feed itself was "
+            "not answering, not that the day stopped. It repeats at most once a "
+            "day."
         )
     return 0
 
