@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -63,6 +64,19 @@ TAPE_LOG = ROOT / "logs" / "feed_capture.log"
 #: dead. The daemon rewrites status.json every 20 seconds, so three missed
 #: beats means it is gone whether or not its pid is still around.
 TAPE_STALE_SECONDS = 70.0
+
+#: How long a *live* recorder may push nothing before it is treated as a dead
+#: socket and hard-restarted. Every clock this rule reads is Asia/Karachi
+#: (UTC+5), through src/data/sessions.py (owner order 2026-12-03: "have the loop hard-restart
+#: a recorder that has pushed nothing for 60s, so a dead socket can never leave
+#: the day half-scanned again").
+#:
+#: The heartbeat is not enough on its own, and that is what measured the hole on
+#: 2026-12-03: the recorder's socket to the venue went quiet at 09:29:11 while its
+#: daemon kept rewriting status.json every 20 seconds, so `tape_state` said "alive"
+#: and every scan after it read a frozen tape. Silence in the FRAMES is the defect
+#: the heartbeat cannot see.
+FEED_STALL_SECONDS = 60.0
 
 #: How long a freshly spawned recorder is watched before start_tape counts it
 #: as started. Long enough for the child to die on its first line (a missing
@@ -167,6 +181,20 @@ def tape_state(now: datetime | None = None) -> tuple[bool, str]:
     if age > TAPE_STALE_SECONDS:
         return False, (f"the broker tape stopped reporting {age:.0f}s ago, "
                        f"so it is not banking ticks")
+    # A recorder whose newest frame is older than FEED_STALL_SECONDS inside a
+    # trading window is a dead socket wearing a live heartbeat (see the constant
+    # above). `last_frame_at` absent or unreadable proves nothing either way, so
+    # it is left to the heartbeat rather than called dead on no evidence.
+    frame_stamp = _parse_stamp(saved.get("last_frame_at") or "")
+    if frame_stamp is not None and moment.tzinfo is not None \
+            and frame_stamp.tzinfo is not None:
+        from src.data.sessions import market_state_at
+
+        silent = (moment - frame_stamp).total_seconds()
+        if silent > FEED_STALL_SECONDS and market_state_at(moment).is_scan_window:
+            return False, (f"the broker tape has pushed no frame for "
+                           f"{silent:.0f}s, so its socket is dead even while "
+                           f"its heartbeat ticks")
     counters = saved.get("counters") or {}
     detail = (f"broker tape alive, last frame "
               f"{saved.get('last_frame_at') or 'unknown'} "
@@ -256,15 +284,44 @@ def start_tape() -> tuple[bool, str]:
                   f"{TAPE_LOG.relative_to(ROOT)}")
 
 
+def stop_tape(why: str = "") -> str:
+    """End the recorder a stale status.json still names, so a new one can start.
+
+    Owner order 2026-12-03: a silent recorder is useless but not harmless:
+    it holds the capture lock and the venue subscription, so the fresh recorder
+    `start_tape` spawns would be refused as a second one. The stale pid is
+    killed first, and the pid we killed is named in the caller's log.
+    """
+    try:
+        saved = json.loads(STATUS_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "no recorder pid to stop"
+    pid = saved.get("pid")
+    if not isinstance(pid, int) or pid <= 0:
+        return "no recorder pid to stop"
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(pid), "/F"],
+                           stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, check=False)
+        else:
+            os.kill(pid, signal.SIGTERM)
+    except OSError as exc:
+        return f"the stale recorder (pid {pid}) could not be stopped: {type(exc).__name__}"
+    return (f"the stale recorder (pid {pid}) was stopped"
+            f"{' after ' + why if why else ''}")
+
+
 def ensure_tape(now: datetime | None = None) -> tuple[bool, str]:
     """Guarantee a tape is running for this session, starting one if needed."""
     alive, detail = tape_state(now)
     if alive:
         return True, detail
+    stopped = stop_tape(detail)
     started, start_detail = start_tape()
     if not started:
-        return False, f"{detail}; {start_detail}"
-    return True, f"{detail}; {start_detail}"
+        return False, f"{detail}; {stopped}; {start_detail}"
+    return True, f"{detail}; {stopped}; {start_detail}"
 
 
 def split_summary(snapshot: dict) -> str:

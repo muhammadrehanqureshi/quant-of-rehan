@@ -72,7 +72,9 @@ class FailsafeDecisionTest(unittest.TestCase):
                 moment, {"market_feed": {"age_seconds": 900}},
                 flow_stamped(moment, 900))
             self.assertTrue(decision.dispatch, f"{hour:02d}:{minute:02d}")
-            self.assertFalse(decision.alert)
+            # Owner order 2026-12-03: a silent feed alerts as well as
+            # dispatches; nothing rang when the socket died on 2026-12-03.
+            self.assertTrue(decision.alert)
             self.assertIn("old inside capture warm-up", decision.reason)
 
     def test_friday_morning_and_second_warmups_are_watched(self):
@@ -84,13 +86,19 @@ class FailsafeDecisionTest(unittest.TestCase):
             self.assertTrue(decision.dispatch, f"{hour:02d}:{minute:02d}")
             self.assertIn("old inside capture warm-up", decision.reason)
 
-    def test_a_stale_feed_in_the_pre_open_dispatches_without_an_email(self):
+    def test_a_stale_feed_in_the_pre_open_dispatches_and_alerts(self):
+        """Owner order 2026-12-03: the stale feed rings the alarm too.
+
+        Measured 2026-12-03: the recorder's last frame was 09:29:11, /health
+        kept answering 200, and the freeze was found by hand. Only a silent
+        relay used to email; a silent feed now emails as well.
+        """
         moment = at(WEDNESDAY, 9, 20)
         decision = failsafe.decide(
             moment, {"market_feed": {"age_seconds": 900}},
             flow_stamped(moment, 900))
         self.assertTrue(decision.dispatch)
-        self.assertFalse(decision.alert)
+        self.assertTrue(decision.alert)
         self.assertIn("old inside PRE_MARKET", decision.reason)
 
     def test_a_fresh_capture_in_the_warmup_dispatches_nothing(self):

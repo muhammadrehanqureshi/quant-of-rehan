@@ -84,6 +84,32 @@ class TapeStateTest(unittest.TestCase):
         self.assertTrue(alive)
         self.assertIn("42 messages", detail)
 
+    def test_a_live_heartbeat_with_a_silent_socket_is_not_a_live_tape(self):
+        """Owner order 2026-12-03: a recorder that pushes nothing for 60 s is
+        dead even while its heartbeat keeps writing status.json.
+
+        Measured 2026-12-03: the last frame was 09:29:11, the daemon rewrote
+        status.json every 20 s until it was killed at 09:42, and every scan read
+        the frozen tape as healthy.
+        """
+        silent = NOW - timedelta(seconds=live_card.FEED_STALL_SECONDS + 1)
+        self.write(running=True, updated_at=NOW.isoformat(),
+                   last_frame_at=silent.isoformat(),
+                   counters={"messages": 12})
+        alive, detail = live_card.tape_state(NOW)
+        self.assertFalse(alive)
+        self.assertIn("pushed no frame for", detail)
+
+    def test_a_silent_socket_outside_a_scan_window_is_left_alone(self):
+        """A closed market is quiet by law, not by fault."""
+        night = NOW.replace(hour=21, minute=0)
+        silent = night - timedelta(seconds=live_card.FEED_STALL_SECONDS + 1)
+        self.write(running=True, updated_at=night.isoformat(),
+                   last_frame_at=silent.isoformat(), counters={})
+        alive, detail = live_card.tape_state(night)
+        self.assertTrue(alive)
+        self.assertIn("broker tape alive", detail)
+
     def test_a_running_tape_names_the_recorders_last_error(self):
         """A tape that cannot reach the venue says why, in the caller's log."""
         self.write(running=True, updated_at=NOW.isoformat(),
@@ -108,16 +134,22 @@ class EnsureTapeTest(unittest.TestCase):
     def test_a_dead_tape_is_restarted_with_the_reason(self):
         with mock.patch.object(live_card, "tape_state",
                                return_value=(False, "no tape")), \
+                mock.patch.object(live_card, "stop_tape",
+                                  return_value="stopped pid 9") as stop, \
                 mock.patch.object(live_card, "start_tape",
                                   return_value=(True, "started pid 7")):
             ok, detail = live_card.ensure_tape(NOW)
+        stop.assert_called_once()
         self.assertTrue(ok)
         self.assertIn("no tape", detail)
+        self.assertIn("stopped pid 9", detail)
         self.assertIn("started pid 7", detail)
 
     def test_a_tape_that_cannot_start_says_so(self):
         with mock.patch.object(live_card, "tape_state",
                                return_value=(False, "no tape")), \
+                mock.patch.object(live_card, "stop_tape",
+                                  return_value="no recorder pid to stop"), \
                 mock.patch.object(live_card, "start_tape",
                                   return_value=(False, "python is missing")):
             ok, detail = live_card.ensure_tape(NOW)
