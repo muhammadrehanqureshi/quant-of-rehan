@@ -327,20 +327,22 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		long = append(long, fmt.Sprintf("%d CHECK: B+S+U is not T", tot.Unbalanced))
 		short = append(short, fmt.Sprintf("%d CHECK B+S+U<>T", tot.Unbalanced))
 	}
-	// Owner order 2026-12-03: the split count has its own line above, so this
-	// one no longer repeats it and only names what the totals leave out.
-	if len(long) == 0 {
-		long, short = []string{"the rest of the book is measured"}, []string{"the rest measured"}
+	// Owner order 2026-12-03 (third pass): with nothing to report the page draws
+	// no note here at all. The split count has its own line above, and the old
+	// filler "the rest of the book is measured" told him nothing, so only a real
+	// note (no frames, estimates, checks) takes this row. The row stays
+	// reserved either way, so ORDER BY and the table keep their cells.
+	if len(long) > 0 {
+		note := strings.Join(long, "  ·  ")
+		if runeLen(note) > iw {
+			note = strings.Join(short, "  ·  ")
+		}
+		nc := th.Soft
+		if tot.Unbalanced > 0 {
+			nc = th.Warn
+		}
+		c.Text(ix, row, iw, fit(note, iw), nc, false)
 	}
-	note := strings.Join(long, "  ·  ")
-	if runeLen(note) > iw {
-		note = strings.Join(short, "  ·  ")
-	}
-	nc := th.Soft
-	if tot.Unbalanced > 0 {
-		nc = th.Warn
-	}
-	c.Text(ix, row, iw, fit(note, iw), nc, false)
 	row++
 
 	// Line 5: the order, as chips that can be clicked. Owner order

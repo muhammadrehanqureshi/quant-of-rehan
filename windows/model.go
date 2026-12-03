@@ -453,6 +453,13 @@ const appVersion = "4.0.21"
 // same row as their own calculate hint, in its place, while they hold the keys,
 // so the pair keeps its four rows, and an opened SECTORS tile shows four of its
 // scrips at once, scrolling only when the sector carries more than four.
+//
+// Build 213 is 4.6.9, the owner's order of 2026-12-03 (third pass): the ORDER
+// FLOW page draws no filler under its split line, so "the rest of the book is
+// measured" is gone while ORDER BY and the table keep their cells, and the
+// SETTINGS names and fact keys wear the soft left hand ink they wore before
+// build 211 again, with every value still white and the green and the red
+// states unchanged.
 const hudBuild = "4.6.9"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
