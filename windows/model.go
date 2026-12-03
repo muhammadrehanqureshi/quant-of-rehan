@@ -447,6 +447,12 @@ const appVersion = "4.0.21"
 // to NET DELTA, the two SCANNER tiles say how to leave them while they hold
 // the keys, the line under MEASURED names the scrips the feed could not split,
 // and the ALERTS LOG moves were and everything after it one cell to the left.
+//
+// Build 212 is 4.6.9, the owner's order of 2026-12-03 (second pass): the two
+// SCANNER tiles write "Press "tab" to go to next and "esc" to leave" on the
+// same row as their own calculate hint, in its place, while they hold the keys,
+// so the pair keeps its four rows, and an opened SECTORS tile shows four of its
+// scrips at once, scrolling only when the sector carries more than four.
 const hudBuild = "4.6.9"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
