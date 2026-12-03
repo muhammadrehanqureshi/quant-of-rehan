@@ -66,18 +66,23 @@ func TestBuild209TheMeasuredLineReadsScripsAfterAColonAndAFullStop(t *testing.T)
 	}
 }
 
-func TestBuild209TheScannerTilesCarryNoKeyHintWhileTheyHoldTheKeys(t *testing.T) {
-	a := demoApp(t, 122, 36)
+// Owner order 2026-12-03: the line he ordered on both tiles was taken away
+// again and he wants it back, inside the tile and without brackets, while the
+// tile holds the keys.
+func TestBuild209TheScannerTilesWriteTheKeyHintWhileTheyHoldTheKeys(t *testing.T) {
+	a := demoApp(t, 158, 41)
 	a.screen = scrScanner
 	a.onKey(Key{Kind: KRune, R: 'C'})
-	if s := plain(a); strings.Contains(s, "TAB next") ||
-		strings.Contains(s, "ESC leaves") {
-		t.Fatalf("the calculator still writes a key hint: %q", s)
+	if s := plain(a); !strings.Contains(s, `Press "tab" to go next and "esc" to leave.`) {
+		t.Fatalf("the calculator carries no key hint: %q", s)
 	}
 	a.onKey(Key{Kind: KEsc})
 	a.onKey(Key{Kind: KRune, R: 'D'})
-	if s := plain(a); strings.Contains(s, "TAB next") ||
-		strings.Contains(s, "ESC leaves") {
-		t.Fatalf("the price difference tile still writes a key hint: %q", s)
+	if s := plain(a); !strings.Contains(s, `Press "tab" to go next and "esc" to leave.`) {
+		t.Fatalf("the price difference tile carries no key hint: %q", s)
+	}
+	a.onKey(Key{Kind: KEsc})
+	if s := plain(a); strings.Contains(s, `to go next and`) {
+		t.Fatalf("the hint is still written with no tile holding the keys: %q", s)
 	}
 }

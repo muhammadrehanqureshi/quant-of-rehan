@@ -28,8 +28,10 @@ func findCells(c *Canvas, word string) (int, int) {
 
 // Owner order 2026-11-27: on SETTINGS everything on the left hand side wears
 // the ink of the small print beside the switches, and every value on the right
-// hand side is white.
-func TestBuild180SettingsReadsLeftSoftAndRightWhite(t *testing.T) {
+// hand side is white. Owner order 2026-12-03: he read that left hand ink as
+// white and it was not, so both sides are white now, and only the green and
+// the red states and the theme's cyan keep a colour of their own.
+func TestBuild180SettingsReadsWhiteThroughout(t *testing.T) {
 	a := demoApp(t, 140, 44)
 	a.screen = scrSettings
 	c := a.render()
@@ -38,9 +40,9 @@ func TestBuild180SettingsReadsLeftSoftAndRightWhite(t *testing.T) {
 		t.Fatalf("the SETTINGS tile has no NOTIFICATIONS row:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
-	if got := c.Cells[y*c.W+x].FG; got != a.th.Soft {
-		t.Fatalf("the NOTIFICATIONS label wears %v, want the small print ink %v",
-			got, a.th.Soft)
+	if got := c.Cells[y*c.W+x].FG; got != inkWhite {
+		t.Fatalf("the NOTIFICATIONS label wears %v, want the white %v",
+			got, inkWhite)
 	}
 	// Owner order 2026-11-27 (build 183): the switch's ON is green now, so the
 	// white law is checked where it still holds, on the sentence after it.

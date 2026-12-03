@@ -438,6 +438,15 @@ const appVersion = "4.0.21"
 // FLOW header names the relay's own KMIALL universe and its table lists only
 // the scrips the relay sent, so the page can no longer read 324 scrips when
 // KMIALLSHR holds 297.
+//
+// Build 211 is 4.6.9, the owner's order of 2026-12-03: the first theme reads
+// CYAN & NAVY BLUE on the THEMES tile, SETTINGS writes every word in the
+// page's white and keeps only the green, the red and the cyan, the ORDER BY
+// chips stand in the middle of the WATCH LIST and the ORDER FLOW pages while
+// the two words keep their cells, ENTER no longer throws the ORDER FLOW list
+// to NET DELTA, the two SCANNER tiles say how to leave them while they hold
+// the keys, the line under MEASURED names the scrips the feed could not split,
+// and the ALERTS LOG moves were and everything after it one cell to the left.
 const hudBuild = "4.6.9"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order

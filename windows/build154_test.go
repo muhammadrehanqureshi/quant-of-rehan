@@ -12,8 +12,11 @@ func TestBuild154NavyThemeIsGone(t *testing.T) {
 	if len(themes) != 3 {
 		t.Fatalf("the palette carries %d themes, want 3", len(themes))
 	}
+	// Owner order 2026-12-03: the first theme is named again after the navy
+	// blue it wears, so the word NAVY is checked on the theme that was deleted
+	// and not on the palette by itself.
 	for i, th := range themes {
-		if strings.Contains(strings.ToUpper(th.Name), "NAVY") {
+		if strings.ToUpper(th.Name) == "NAVY BLUE & WHITE" {
 			t.Errorf("theme %d is still %q", i, th.Name)
 		}
 	}

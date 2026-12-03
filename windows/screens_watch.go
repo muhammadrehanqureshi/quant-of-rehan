@@ -207,9 +207,11 @@ func netDeltaText(r FlowRow) string {
 func (a *App) drawWatchSorts(c *Canvas, ix, row, iw int) {
 	th := a.th
 	// Owner order 2026-12-02: ORDER BY, with five cells before the first
-	// chip, exactly as the ORDER FLOW page draws it.
+	// chip, exactly as the ORDER FLOW page draws it. Owner order 2026-12-03:
+	// the chips stand in the middle of the page on this list too, the two
+	// words where they have always stood.
 	c.Text(ix, row, 13, "ORDER BY     ", th.Soft, false)
-	cx := ix + 13
+	cx := sortChipsStart(ix, iw, watchSorts)
 	for i, name := range watchSorts {
 		i := i
 		lab := name

@@ -250,8 +250,14 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 	// CUSTOM SCRIPS tile. It takes four rows at the bottom of the page and the
 	// scrips list keeps the room above it. A window too short for the tile and
 	// the lists hides the tile rather than cutting the scanner's own rows.
+	// Owner order 2026-12-03: the pair keeps one more row while either tile
+	// holds the keys, so the line that says how to leave them stands inside
+	// the tile and not across the words he is typing into.
 	calcH := 4
-	if !a.calcOpen && y+h-sy-sectorH-1-calcH < 13 {
+	if a.calcOpen || a.pctOpen {
+		calcH = 5
+	}
+	if !a.calcOpen && !a.pctOpen && y+h-sy-sectorH-1-calcH < 13 {
 		calcH = 0
 	}
 	calcReserve := calcH
@@ -2021,17 +2027,20 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 			if f.Side == "SELL" {
 				verb = "were sold"
 			}
-			// Owner order 2026-11-25: one more space stands between the scrip and
-			// the verb, and the verb holds one width whatever the side, so the
-			// word at that leads into the price starts on one cell down the log
-			// for were bought and were sold alike.
+			// Owner order 2026-11-25: the verb holds one width whatever the side,
+			// so the word at that leads into the price starts on one cell down
+			// the log for were bought and were sold alike. Owner order
+			// 2026-12-03: one space stands between the scrip and the verb, so
+			// were and every word and figure after it, through the arrow and
+			// the percentage, moved one cell to the left, with nothing between
+			// them realigned.
 			// Owner order 2026-11-30 (build 197): "start all the quantities from
 			// were they are starting", so a short 100k stands on the very cell a
 			// 248.56k stands on and the pad sits at the field's end instead of in
 			// front of the figure. The field keeps its width, so shares, of, the
 			// scrip and the verb still start on one cell down the whole log.
 			body := padRight(compactNum(float64(f.Shares)), qtyW) + " shares of " +
-				padRight(f.Symbol, symW) + "  " + padRight(verb, len("were bought"))
+				padRight(f.Symbol, symW) + " " + padRight(verb, len("were bought"))
 			if showGroup {
 				body += " at"
 			} else {

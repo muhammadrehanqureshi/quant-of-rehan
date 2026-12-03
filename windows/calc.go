@@ -120,6 +120,11 @@ func calcAmount(priceText, qtyText string) (float64, bool) {
 	return p * q, true
 }
 
+// calcKeyHint is the one line both SCANNER tiles write while they hold the
+// keys. Owner order 2026-12-03: the words stand inside the tile, on the row
+// under its figures, and they carry no brackets.
+const calcKeyHint = `Press "tab" to go next and "esc" to leave.`
+
 // drawCalcPair puts the owner's two SCANNER tiles on one row: POSITION
 // CALCULATOR on the left, PRICE DIFFERENCE on the right. The pair uses the
 // same one cell gutter as every other gap on the SCANNER page. It always
@@ -205,6 +210,11 @@ func (a *App) drawPercentTile(c *Canvas, x, y, w, h int) {
 		}
 	}
 	c.Text(ix, iy+1, iw, label, col, true)
+	// Owner order 2026-12-03: while this tile holds the keys it says how to
+	// leave them, on its own row under the difference.
+	if a.pctOpen && iy+2 < y+h-1 {
+		c.Text(ix, iy+2, iw, fit(calcKeyHint, iw), th.Soft, false)
+	}
 }
 
 // pctChange is the move from the first price to the second, in percent. Both
@@ -304,6 +314,11 @@ func (a *App) drawCalculatorTile(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-11-18: no PKR stands on an empty total. It appears
 		// with the amount only after both boxes hold a number.
 		c.Text(pBox, iy+1, 1, "-", th.Soft, true)
+	}
+	// Owner order 2026-12-03: while this tile holds the keys it says how to
+	// leave them, on its own row under the total.
+	if a.calcOpen && iy+2 < y+h-1 {
+		c.Text(ix, iy+2, iw, fit(calcKeyHint, iw), th.Soft, false)
 	}
 }
 

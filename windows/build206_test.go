@@ -26,8 +26,10 @@ func TestBuild206BothPagesReadOrderBy(t *testing.T) {
 		if !strings.Contains(src, `c.Text(ix, row, 13, "ORDER BY     ", th.Soft, false)`) {
 			t.Fatalf("%s does not draw ORDER BY with five cells", name)
 		}
-		if !strings.Contains(src, "cx := ix + 13") {
-			t.Fatalf("%s starts its chips too close to ORDER BY", name)
+		// Owner order 2026-12-03: the chips stand in the middle of the page
+		// while ORDER BY keeps its cells on the left.
+		if !strings.Contains(src, "cx := sortChipsStart(") {
+			t.Fatalf("%s does not centre its chips", name)
 		}
 		if strings.Contains(src, `"ORDER "`) {
 			t.Fatalf("%s still draws the old ORDER label", name)

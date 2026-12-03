@@ -76,7 +76,9 @@ type Theme struct {
 
 var themes = []Theme{
 	{
-		Name: "JARVIS CYAN",
+		// Owner order 2026-12-03: the first theme reads CYAN & NAVY BLUE on
+		// the THEMES tile.
+		Name: "CYAN & NAVY BLUE",
 		BG:   hexc("#01060c"), Panel: hexc("#04121b"), Field: hexc("#03101a"), Line: hexc("#0e6a8c"),
 		Accent: hexc("#00d4ff"), Hot: hexc("#cffaff"), Text: hexc("#d4f4ff"), Soft: hexc("#6aa6ba"),
 		Good: hexc("#27f2a3"), Bad: hexc("#ff4a5c"), Warn: hexc("#ffb830"),

@@ -32,6 +32,28 @@ const (
 	flowSortUnclear       = 6
 )
 
+// sortsRunWidth is the width the ORDER BY chips take on their row: every chip
+// with the two cells that follow it. The two cells that follow the last chip
+// are never inked, and the two the diamond takes stand in their place, so the
+// run is the same width whichever order is chosen and never moves as the list
+// takes another order.
+func sortsRunWidth(sorts []string) int {
+	w := 0
+	for _, name := range sorts {
+		w += runeLen(name) + 2
+	}
+	return w
+}
+
+// sortChipsStart is the cell the ORDER BY chips start on. Owner order
+// 2026-12-03: the chips stand in the middle of the page, while the two words
+// ORDER BY keep the cells they have always had on the left, so the run never
+// starts before the cell after them. A page too narrow to hold the run beside
+// those words keeps the chips where they were.
+func sortChipsStart(ix, iw int, sorts []string) int {
+	return max(ix+(iw-sortsRunWidth(sorts))/2, ix+13)
+}
+
 // netDeltaPct is the NET DELTA as a share of the classified volume. A row
 // with no measured pair, or with no classified volume, has no percentage.
 func netDeltaPct(r FlowRow) (float64, bool) {
@@ -275,7 +297,14 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	c.Spans(ix, row, iw, t2)
 	row++
 
-	// Line 3: what is not in the totals, and why. A shorter wording is used
+	// Line 3: the scrips the feed could not split. Owner order 2026-12-03: the
+	// line stands just under MEASURED and names the count, so the B and the S
+	// above are never read as the whole book.
+	splitLine := fmt.Sprintf("THE FEED COULD NOT GET THE B/S SPLIT FOR %d SCRIPS.", tot.NoSplit)
+	c.Text(ix, row, iw, fit(splitLine, iw), th.Soft, false)
+	row++
+
+	// Line 4: what is not in the totals, and why. A shorter wording is used
 	// when the long one does not fit the width.
 	var long, short []string
 	// Owner order 2026-11-30 (build 196): with no frame for the day this line
@@ -294,16 +323,14 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		long = append(long, fmt.Sprintf("%d with a range estimate only (B~ S~, left out of the totals)", tot.Estimated))
 		short = append(short, fmt.Sprintf("%d estimated (B~ S~, not in totals)", tot.Estimated))
 	}
-	if tot.NoSplit > 0 {
-		long = append(long, fmt.Sprintf("%d with no buy or sell split", tot.NoSplit))
-		short = append(short, fmt.Sprintf("%d no split", tot.NoSplit))
-	}
 	if tot.Unbalanced > 0 {
 		long = append(long, fmt.Sprintf("%d CHECK: B+S+U is not T", tot.Unbalanced))
 		short = append(short, fmt.Sprintf("%d CHECK B+S+U<>T", tot.Unbalanced))
 	}
+	// Owner order 2026-12-03: the split count has its own line above, so this
+	// one no longer repeats it and only names what the totals leave out.
 	if len(long) == 0 {
-		long, short = []string{"every stock is measured"}, []string{"all measured"}
+		long, short = []string{"the rest of the book is measured"}, []string{"the rest measured"}
 	}
 	note := strings.Join(long, "  ·  ")
 	if runeLen(note) > iw {
@@ -316,11 +343,13 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	c.Text(ix, row, iw, fit(note, iw), nc, false)
 	row++
 
-	// Line 4: the order, as chips that can be clicked. Owner order
+	// Line 5: the order, as chips that can be clicked. Owner order
 	// 2026-12-02: the label reads ORDER BY, and five cells sit between it
-	// and the first chip so the two words are not read as one.
+	// and the first chip so the two words are not read as one. Owner order
+	// 2026-12-03: the chips stand in the middle of the page, the two words
+	// where they have always stood.
 	c.Text(ix, row, 13, "ORDER BY     ", th.Soft, false)
-	cx := ix + 13
+	cx := sortChipsStart(ix, iw, flowSorts)
 	for i, name := range flowSorts {
 		i := i
 		lab := name

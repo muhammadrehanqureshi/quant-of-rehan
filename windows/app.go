@@ -1875,13 +1875,13 @@ func (a *App) keyOrderFlow(k Key) {
 		a.ofSuggest = 0
 		a.lvOF.top()
 	case KEnter:
-		// Owner order 2026-11-13: ENTER on the page orders the stocks by NET
-		// DELTA, highest positive first. Owner order 2026-11-27: while a search
-		// is typed, ENTER highlights the answer the arrows are on, and no scrip
-		// leaves the table.
+		// Owner order 2026-11-27: while a search is typed, ENTER highlights the
+		// answer the arrows are on, and no scrip leaves the table. Owner order
+		// 2026-12-03: with no search typed, ENTER leaves the list in the order
+		// it already has, so a chip he picked with O or a click stays the chip
+		// the list is in. It never sends the page to NET DELTA by itself.
 		if a.ofQuery == "" {
 			a.ofPick = ""
-			a.ofSort = flowSortNetDelta
 			a.lvOF.top()
 		} else if m := a.flowMatches(a.ofQuery); len(m) > 0 {
 			a.ofSuggest = min(max(0, a.ofSuggest), len(m)-1)
