@@ -243,10 +243,6 @@ public class MainActivity extends Activity {
     /** The word that, with the colour, carries the state. */
     private TextView statusWord;
     private TextView statusDetail, signalList;
-    /** Owner order 2026-11-30 (build 155): the sentence the QUANT STATUS tile
-     *  prints under its badge, the market's own condition in words. Owner
-     *  order 2026-12-01 (build 156) moved it under the date and time. */
-    private TextView statusCondition;
     /** Owner order 2026-12-01 (build 156): the day of the week the QUANT
      *  STATUS tile prints directly under its capsule. */
     private TextView statusDay;
@@ -586,7 +582,6 @@ public class MainActivity extends Activity {
         statusDot = findViewById(R.id.status_dot);
         statusWord = findViewById(R.id.status_word);
         statusDetail = findViewById(R.id.status_detail);
-        statusCondition = findViewById(R.id.status_condition);
         statusDay = findViewById(R.id.status_day);
         signalList = findViewById(R.id.signal_list);
         marketIndex = findViewById(R.id.market_index);
@@ -2263,6 +2258,35 @@ public class MainActivity extends Activity {
         return line;
     }
 
+    /**
+     * The two searches' own first hairline (owner order 2026-12-03). It stands
+     * on the field row's own bottom edge, with no air above it, so the letter
+     * he typed has the same space under it as over it and the box never grows
+     * down the moment its list opens. Its 5dp under-gap is the option row's own
+     * air, so the first option still reads like every other one.
+     */
+    private View firstMenuDivider() {
+        View line = new View(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        params.setMargins(dp(14), 0, dp(14), dp(5));
+        line.setLayoutParams(params);
+        line.setBackgroundColor(edgeInk());
+        menuDividers.add(line);
+        return line;
+    }
+
+    /**
+     * A search list's own air: nothing above its first hairline, the menu's 5dp
+     * under its last row. The other menus keep padMenu's top air, because their
+     * box is closed while they list.
+     */
+    private void padSearchResults(LinearLayout menu) {
+        if (menu != null) {
+            menu.setPadding(0, 0, 0, dp(5));
+        }
+    }
+
     /** One theme pass re-inks every open menu's divider (edgeInk is
      *  the same ink the tiles' edge draws from), so a picked theme
      *  never leaves the previous look's line behind (v2.3.21's law). */
@@ -3195,12 +3219,6 @@ public class MainActivity extends Activity {
         // the capsule, over the date and time the relay's clock prints.
         paintDayOfWeek();
 
-        // Owner order 2026-11-30 (build 155): the tile names the market's own
-        // condition in its own sentence, in red while it is shut and in green
-        // while it trades. Owner order 2026-12-01 (build 156) moved that
-        // sentence under the date and time.
-        paintCondition(online, market);
-
         statusDetailRaw = actualDetail;
         if (actualDetail.isEmpty()) {
             statusDetail.setText(getString(R.string.checking));
@@ -3231,37 +3249,6 @@ public class MainActivity extends Activity {
         // The W/L tile rides the same card pass as the rest of the console:
         // one repaint, one truth, never a second clock.
         renderWinLoss(market);
-    }
-
-    /**
-     * Owner order 2026-11-30 (build 155): "On quant status tile, type Market is
-     * closed right now. in red and Market is open right now. in green." The
-     * sentence follows the state that is already on screen: a live market reads
-     * the open sentence on the brand green, a shut one reads the relay's own
-     * closed or break sentence on the brand red, a halted feed reads its own
-     * sentence on the same red, and a relay that names no session still says so
-     * in the tile's own ink rather than claiming a market that was never
-     * confirmed (SO-3).
-     */
-    private void paintCondition(boolean online, Watcher.Market market) {
-        if (statusCondition == null) {
-            return;
-        }
-        if (online) {
-            statusCondition.setText(R.string.market_open_now);
-            statusCondition.setTextColor(getColor(R.color.green));
-            return;
-        }
-        String line = market == null
-                ? getString(R.string.market_status_unreported)
-                : Watcher.phaseLine(this, market);
-        if (line == null || line.isEmpty()) {
-            line = getString(R.string.market_status_unreported);
-        }
-        statusCondition.setText(line);
-        statusCondition.setTextColor(
-                line.equals(getString(R.string.market_status_unreported))
-                        ? themeBodyInk : getColor(R.color.red));
     }
 
     /**
@@ -3787,10 +3774,13 @@ public class MainActivity extends Activity {
                 || visible.size() != flowRenderedCount;
         if (rebuild) {
             orderFlowResults.removeAllViews();
-            padMenu(orderFlowResults);
+            // Owner order 2026-12-03: no air above the list's first line, so
+            // the input box is the same 43dp with its list open as it is at
+            // rest instead of growing 10dp down the moment he types.
+            padSearchResults(orderFlowResults);
             // Owner order 2026-11-26: the hairline between the box and its
             // first instant option, the SEARCH list's own line.
-            orderFlowResults.addView(menuDivider());
+            orderFlowResults.addView(firstMenuDivider());
             // Owner order 2026-11-24: the scrips are the CUSTOM SCRIPS OF
             // VOL. menu's own options - the open menu's divider, the menu's
             // top and bottom air - so the two searches read as the dropdown
@@ -3813,6 +3803,16 @@ public class MainActivity extends Activity {
         if (orderFlowSelected != null && visible.isEmpty() && flowListOpen) {
             orderFlowSelected.setText(R.string.order_flow_none);
             orderFlowSelected.setVisibility(View.VISIBLE);
+        } else if (orderFlowSelected != null
+                && orderFlowSelected.getText().toString()
+                        .equals(getString(R.string.order_flow_none))) {
+            // Owner order 2026-12-03: the footer is drawn from the rows that
+            // are actually there. The no-match sentence used to be set once, on
+            // the letter that had no match, and nothing ever took it down, so
+            // typing U printed UBDL, UDPL and UPFL under a footer that said no
+            // scrip starts with it. That sentence alone is taken down here; the
+            // picked scrip's own answer line (the same view) is left alone.
+            orderFlowSelected.setVisibility(View.GONE);
         }
         refreshFlowSelection();
         rotateDropdownArrow(orderFlowArrow,
@@ -4920,12 +4920,15 @@ public class MainActivity extends Activity {
         if (rebuild) {
             searchResults.removeAllViews();
             searchRows.clear();
-            // Owner order 2026-11-24: the menu's own top and bottom air, the
-            // CUSTOM SCRIPS OF VOL. box's one law.
-            padMenu(searchResults);
+            // Owner order 2026-11-24: the menu's own bottom air, the CUSTOM
+            // SCRIPS OF VOL. box's one law. Owner order 2026-12-03: the top
+            // air is gone from both searches' lists, so the hairline under the
+            // typed letter stands on the box's own bottom edge and the box
+            // stays 43dp the moment it starts listing.
+            padSearchResults(searchResults);
             // Owner order 2026-11-26: one hairline stands between the letter
             // he typed and its first instant option.
-            searchResults.addView(menuDivider());
+            searchResults.addView(firstMenuDivider());
             // Owner order 2026-11-29: a result is the scrip alone while he is
             // still searching; its price, its move and its split belong to the
             // picked scrip's answer under the box, never to a name he has not
