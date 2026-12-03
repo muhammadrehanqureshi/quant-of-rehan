@@ -50,6 +50,13 @@ public class ThinkingOrb extends View {
     /** The console's own instrument cyan, until the theme speaks. */
     private static final int DEFAULT_INK = 0xFF3FE0FF;
 
+    /**
+     * The compass circle's dark body (owner order 2026-12-03). Near black on
+     * every theme, because its job is to hide the tick ends behind it, not to
+     * be read as a colour of its own.
+     */
+    private static final int DARK_RING = 0xFF07050A;
+
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint arcPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -57,6 +64,13 @@ public class ThinkingOrb extends View {
     private final Paint sweepPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint satellitePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint hotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /**
+     * The dark body of the compass circle (owner order 2026-12-03: "make the
+     * very outer ring of the ORB dark in a sense that the little tiny lines in
+     * circle hide behind it"). It is the band the tick ends finish inside, so
+     * they are hidden by the ring instead of burning through it.
+     */
+    private final Paint shadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     /** The three arc rings' own rectangles, rebuilt once per size. */
     private final RectF outerArc = new RectF();
@@ -112,6 +126,8 @@ public class ThinkingOrb extends View {
         hotPaint.setStyle(Paint.Style.FILL);
         corePaint.setStyle(Paint.Style.FILL);
         satellitePaint.setStyle(Paint.Style.FILL);
+        shadePaint.setStyle(Paint.Style.STROKE);
+        shadePaint.setColor(DARK_RING);
         setInk(ink);
     }
 
@@ -234,12 +250,16 @@ public class ThinkingOrb extends View {
         }
         float pulse = 1f + 0.05f * (float) Math.sin(seconds * 2.2f);
         float sweep = (seconds * 54f) % 360f;
-        drawRing(canvas, wake);
         drawTicks(canvas, wake, sweep);
         drawArcs(canvas, wake, seconds);
         drawSweep(canvas, wake, sweep);
         drawOrbiters(canvas, wake, seconds);
         drawCore(canvas, wake, pulse, seconds);
+        // Owner order 2026-12-03: the compass circle is the LAST mark of the
+        // picture now, so it stands in front of the little lines instead of
+        // under them. Every tick ends inside its dark body and disappears
+        // behind it, which is the whole of what he asked for.
+        drawRing(canvas, wake);
     }
 
     /**
@@ -270,6 +290,19 @@ public class ThinkingOrb extends View {
         // still the line every tick starts on, so it reads as a ring under the
         // broken circles instead of a second, bright edge beside them. The
         // faint circle inside keeps its 26.
+        // Owner order 2026-12-03: "make the very outer ring of the ORB dark in
+        // a sense that the little tiny lines in circle hide behind it. Right
+        // now those little lines in the circle are very visible behind the very
+        // outer circle on the ORB." The ring is drawn over the ticks and the
+        // beam now, and it carries an opaque near-black band wider than the ink
+        // it wears, so every tick's end (11dp majors and 6dp minors alike) and
+        // the beam's tip finish INSIDE the ring and are hidden by it. The ink
+        // ring rides on that band at its 110, so the circle is still the
+        // theme's own colour, just dark enough to be a wall.
+        shadePaint.setStrokeWidth(Math.max(1f, dp(4.4f)));
+        shadePaint.setAlpha((int) (255f * wake));
+        canvas.drawCircle(cx, cy, tickOuter, shadePaint);
+        ringPaint.setColor(ink);
         ringPaint.setStrokeWidth(Math.max(1f, dp(2f)));
         ringPaint.setAlpha((int) (110f * wake));
         canvas.drawCircle(cx, cy, tickOuter, ringPaint);

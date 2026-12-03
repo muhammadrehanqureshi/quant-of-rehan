@@ -1159,12 +1159,19 @@
                  written below red capsule." The day stands where the market's
                  sentence used to, directly under the badge, so the tile reads
                  the state first and the day it is second. -->
+            <!-- Owner order 2026-12-03: "make sure all the lines in that tile
+                 are far apart with a single line space." Every line in the tile
+                 now stands one line's height apart, the same
+                 @dimen/status_gap the badge has carried since 2026-10-14: the
+                 day under the capsule, the day to the date and time, and the
+                 date and time to the line under it. The one hand-written 8dp
+                 in this tile moved onto that one number with the order. -->
             <TextView
                 android:id="@+id/status_day"
                 style="@style/QorValue"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/status_gap"
                 android:gravity="center"/>
 
             <TextView
@@ -1175,26 +1182,14 @@
                 android:layout_marginTop="@dimen/status_gap"
                 android:gravity="center"/>
 
-            <!-- Owner order 2026-11-30 (build 155): "On quant status tile, type
-                 Market is closed right now. in red and Market is open right now.
-                 in green." Owner order 2026-12-01 (build 156): "Remove the
-                 Market is closed right now that you have written in red just
-                 below red capsule. Have day of the week written below red
-                 capsule. And the Market is closed right now. That is written
-                 below the date and time, make that red. And when Market is
-                 open right now. Make that green." The sentence follows the
-                 date and time now, once: the open sentence on the brand green
-                 while the market trades, the relay's closed or break sentence
-                 on the brand red when it is shut, and the unreported sentence
-                 in the tile's own ink when the relay names no session at all. -->
-            <TextView
-                android:id="@+id/status_condition"
-                style="@style/QorValue"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"/>
-
+            <!-- Owner order 2026-12-03: "On quant status tile, remove the Market
+                 is closed right now. That is immediately below the date and
+                 time." The condition line is gone from the tile - the view,
+                 the paint pass and the sentence it printed on every state. The
+                 tile ends on the relay's own date and time now. Owner order
+                 2026-11-30 (build 155) had put the sentence there and owner
+                 order 2026-12-01 (build 156) moved it under the clock; this
+                 order takes it off the page. -->
         </LinearLayout>
 
         <!-- Owner order 2026-11-01 ("between quant status and W/L tile,

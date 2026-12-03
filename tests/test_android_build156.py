@@ -94,19 +94,21 @@ class TheDayStandsUnderTheCapsule(unittest.TestCase):
         self.assertIsNotNone(node, "the status tile carries no day line")
         self.assertEqual("center", node.get(NS + "gravity"))
         self.assertEqual("match_parent", node.get(NS + "layout_width"))
-        self.assertEqual("8dp", node.get(NS + "layout_marginTop"))
+        # Owner order 2026-12-03: "make sure all the lines in that tile are far
+        # apart with a single line space." The day reads the tile's one number
+        # now, the same @dimen/status_gap the capsule and the clock use.
+        self.assertEqual("@dimen/status_gap", node.get(NS + "layout_marginTop"))
 
-    def test_the_tile_reads_state_then_day_then_clock_then_sentence(self):
+    def test_the_tile_reads_state_then_day_then_clock(self):
         pill = self.layout.index('android:id="@+id/status_pill"')
         day = self.layout.index('android:id="@+id/status_day"')
         detail = self.layout.index('android:id="@+id/status_detail"')
-        condition = self.layout.index('android:id="@+id/status_condition"')
         self.assertLess(pill, day, "the day is not under the capsule")
         self.assertLess(day, detail, "the day is not over the clock")
-        # Owner order 2026-12-01: the market's sentence follows the date and
-        # time now, so it cannot stand directly under the capsule any more.
-        self.assertLess(detail, condition,
-                        "the market's sentence is not under the clock")
+        # Owner order 2026-12-03: "remove the Market is closed right now. That is
+        # immediately below the date and time." The sentence this build put
+        # under the clock is gone, so the tile ends on the date and time.
+        self.assertNotIn('android:id="@+id/status_condition"', self.layout)
 
     def test_the_day_is_painted_from_the_relays_date_or_karachi(self):
         self.assertIn("paintDayOfWeek();", self.main)
@@ -127,11 +129,12 @@ class TheDayStandsUnderTheCapsule(unittest.TestCase):
         self.assertIn("statusDay = findViewById(R.id.status_day);", self.main)
 
     def test_the_market_sentence_keeps_its_red_and_green(self):
-        body = method(self.main, "private void paintCondition(")
-        self.assertIn("R.string.market_open_now", body)
-        self.assertIn("R.color.green", body)
-        self.assertIn("R.color.red", body)
-        self.assertIn("Watcher.phaseLine(this, market)", body)
+        # Owner order 2026-12-03: "On quant status tile, remove the Market is
+        # closed right now. That is immediately below the date and time." The
+        # sentence this build put under the clock left the tile with the pass
+        # that painted it.
+        self.assertNotIn("private void paintCondition(", self.main)
+        self.assertNotIn("Watcher.phaseLine(this, market)", self.main)
 
 
 class TheSearchBoxesAreThePlateAgain(unittest.TestCase):

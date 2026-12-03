@@ -2213,18 +2213,20 @@ class StatusTileSpacingTest(unittest.TestCase):
         detail = element(self.layout, 'android:id="@+id/status_detail"')
         self.assertIn('android:layout_marginTop="@dimen/status_gap"', badge)
         self.assertIn('android:layout_marginTop="@dimen/status_gap"', detail)
-        # Exactly two views name it: the badge and the detail line. The
-        # HUD's diagnostics line, which briefly rode the same air under
-        # the Karachi clock in v1.8.8's first pass, is retired in v1.8.9,
-        # so a hand-written number still cannot replace either of these
-        # two, and no THIRD gap can quietly join the tile.
+        # Owner order 2026-12-03: "make sure all the lines in that tile are far
+        # apart with a single line space." Exactly three views name it now: the
+        # badge, the day under it and the detail line under that, so every line
+        # of the tile is one number apart and a hand-written margin cannot
+        # creep back in between them.
         self.assertEqual(
-            self.layout.count('android:layout_marginTop="@dimen/status_gap"'), 2)
+            self.layout.count('android:layout_marginTop="@dimen/status_gap"'), 3)
 
     def test_the_gap_is_declared_once(self):
         self.assertEqual(self.dimens.count('name="status_gap"'), 1)
         self.assertEqual(self.dimens.count('name="status_dot_gap"'), 1)
-        self.assertIn('<dimen name="status_gap">10dp</dimen>', self.dimens)
+        # Owner order 2026-12-03: the one number is one line of the tile's own
+        # 13sp body, 16dp, instead of the 10dp it had carried since 2026-10-14.
+        self.assertIn('<dimen name="status_gap">16dp</dimen>', self.dimens)
         self.assertIn('<dimen name="status_dot_gap">8dp</dimen>', self.dimens)
 
     def test_the_badge_keeps_the_air_it_had_between_beacon_and_word(self):
@@ -2971,7 +2973,9 @@ class SearchPanelStabilityTest(unittest.TestCase):
         self.assertIn("searchResults.addView(row);", main)
         # Owner order 2026-11-24: the search options are the volume menu's
         # own rows and its own divider now, not the tighter list line.
-        self.assertIn("searchResults.addView(menuDivider());", main)
+        # Owner order 2026-12-03: the search list's first hairline stands on
+        # the box's own bottom edge, with no air above it.
+        self.assertIn("searchResults.addView(firstMenuDivider());", main)
         # Owner order 2026-11-29 (fourth pass, build 153): the list's sight and
         # the box's height move together, through one method.
         self.assertIn("showResultsList(searchResults, searchFieldRow,\n"
@@ -4713,14 +4717,18 @@ class Build174Test(unittest.TestCase):
         main = MAIN.read_text(encoding="utf-8")
         search = main[main.index("private void renderSearchResults("):]
         search = search[:search.index("private CharSequence scripMatchSpans(")]
-        self.assertIn("padMenu(searchResults);", search)
-        self.assertLess(search.index("padMenu(searchResults);"),
-                        search.index("searchResults.addView(menuDivider());"))
-        self.assertLess(search.index("searchResults.addView(menuDivider());"),
+        # Owner order 2026-12-03: the hairline still comes before the first
+        # option, but it carries no air above it now, so the typed letter has
+        # the same space under it as over it and the box never grows down the
+        # moment its list opens.
+        self.assertIn("padSearchResults(searchResults);", search)
+        self.assertLess(search.index("padSearchResults(searchResults);"),
+                        search.index("searchResults.addView(firstMenuDivider());"))
+        self.assertLess(search.index("searchResults.addView(firstMenuDivider());"),
                         search.index("searchResults.addView(row);"))
         flow = main[main.index("private void renderFlowResults("):]
         flow = flow[:flow.index("private View flowTableRow(")]
-        self.assertIn("orderFlowResults.addView(menuDivider());", flow)
+        self.assertIn("orderFlowResults.addView(firstMenuDivider());", flow)
 
     def test_a_search_option_bolds_its_typed_letters_and_prints_its_quote(self):
         """Owner order 2026-11-27: "as I keep typing for example I type E then
@@ -5063,6 +5071,85 @@ class AndroidBuild154Test(unittest.TestCase):
         self.assertIn("statusBadge.setBackground(badge(online));", self.main)
         self.assertIn("R.string.status_online : R.string.status_offline",
                       self.main)
+
+
+class AndroidBuild158Test(unittest.TestCase):
+    """Owner order 2026-12-03: "make the very outer ring of the ORB dark in a
+    sense that the little tiny lines in circle hide behind it ... On quant
+    status tile, remove the Market is closed right now. That is immediately
+    below the date and time. And make sure all the lines in that tile are far
+    apart with a single line space. The order flow and search tiles search
+    boxes, when i start typing on the search box the search space itself gets
+    bigger from the down side ... When I was even typing U it said no KMIALL
+    scrip starts with that letter."
+    """
+
+    def setUp(self):
+        self.main = MAIN.read_text(encoding="utf-8")
+        self.layout = LAYOUT.read_text(encoding="utf-8")
+        self.dimens = DIMENS.read_text(encoding="utf-8")
+        self.orb = (MAIN.parent / "ThinkingOrb.java").read_text(encoding="utf-8")
+
+    def test_the_compass_circle_is_drawn_over_the_little_lines(self):
+        # The ring is the last mark of the picture now, not the first, so it
+        # stands in front of every tick instead of under it.
+        scene = self.orb[self.orb.index("private void drawScene("):]
+        scene = scene[:scene.index("private void drawRing(")]
+        self.assertLess(scene.index("drawTicks(canvas, wake, sweep);"),
+                        scene.index("drawRing(canvas, wake);"),
+                        "the ring has to land on top of the ticks")
+        self.assertLess(scene.index("drawSweep(canvas, wake, sweep);"),
+                        scene.index("drawRing(canvas, wake);"),
+                        "nor may the beam burn through the ring")
+
+    def test_the_ring_carries_a_dark_body_the_tick_ends_finish_inside(self):
+        # The band is wider than the ink the ring wears, and it is painted
+        # before the ink: every tick's end (11dp majors, 6dp minors) and the
+        # beam's tip stop inside the ring and are hidden by it.
+        self.assertIn("private final Paint shadePaint", self.orb)
+        self.assertIn("private static final int DARK_RING", self.orb)
+        ring = self.orb[self.orb.index("private void drawRing("):]
+        ring = ring[:ring.index("private void drawTicks(")]
+        wide = ring.index("shadePaint.setStrokeWidth(Math.max(1f, dp(4.4f)));")
+        band = ring.index("canvas.drawCircle(cx, cy, tickOuter, shadePaint);")
+        ink = ring.index("canvas.drawCircle(cx, cy, tickOuter, ringPaint);")
+        self.assertLess(wide, band)
+        self.assertLess(band, ink)
+
+    def test_the_status_tile_carries_no_condition_line(self):
+        # The view, its paint pass and its id are all gone; the tile ends on
+        # the relay's own date and time.
+        self.assertNotIn('android:id="@+id/status_condition"', self.layout)
+        self.assertNotIn("R.id.status_condition", self.main)
+        self.assertNotIn("paintCondition", self.main)
+
+    def test_every_line_in_the_tile_stands_one_line_apart(self):
+        self.assertIn('<dimen name="status_gap">16dp</dimen>', self.dimens)
+        self.assertEqual(
+            self.layout.count('android:layout_marginTop="@dimen/status_gap"'), 3,
+            "the capsule, the day and the date and time all read one number")
+        day = element(self.layout, 'android:id="@+id/status_day"')
+        self.assertIn('android:layout_marginTop="@dimen/status_gap"', day)
+
+    def test_both_search_lists_carry_no_air_above_their_first_line(self):
+        # The box's 43dp is the whole of the box at rest AND while the list is
+        # open, because the hairline under the typed letter stands on the box's
+        # own bottom edge instead of 10dp below it.
+        self.assertIn("private View firstMenuDivider() {", self.main)
+        self.assertIn("private void padSearchResults(LinearLayout menu) {", self.main)
+        self.assertIn("params.setMargins(dp(14), 0, dp(14), dp(5));", self.main)
+        for menu in ("searchResults", "orderFlowResults"):
+            with self.subTest(menu=menu):
+                self.assertIn("padSearchResults(%s);" % menu, self.main)
+                self.assertIn("%s.addView(firstMenuDivider());" % menu, self.main)
+
+    def test_the_no_match_sentence_stands_down_when_rows_arrive(self):
+        # The footer is drawn from the rows that are there, so a match can never
+        # print under "No KMIALL scrip starts with that."
+        flow = self.main[self.main.index("private void renderFlowResults("):]
+        flow = flow[:flow.index("private View flowTableRow(")]
+        self.assertIn("orderFlowSelected.setVisibility(View.GONE);", flow)
+        self.assertIn("R.string.order_flow_none", flow)
 
 
 if __name__ == "__main__":

@@ -3,8 +3,13 @@
     <!-- The status tile's spacing, one number (owner order 2026-10-14,
          eighth note). SYSTEM STATUS to ONLINE and ONLINE to KARACHI are the
          same air, so the tile's rhythm is declared here rather than in two
-         margins that could drift apart. -->
-    <dimen name="status_gap">10dp</dimen>
+         margins that could drift apart.
+
+         Owner order 2026-12-03: "make sure all the lines in that tile are far
+         apart with a single line space." The one number is one line of the
+         tile's own 13sp body, 16dp, and every line in the tile reads it now:
+         the capsule, the day under it, and the date and time under that. -->
+    <dimen name="status_gap">16dp</dimen>
 
     <!-- The beacon to the word inside the badge: the 8dp the compound
          drawable used to carry as android:drawablePadding. -->

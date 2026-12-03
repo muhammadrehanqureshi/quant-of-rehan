@@ -130,9 +130,11 @@ class QuantStatusNamesTheMarket(unittest.TestCase):
     """Owner order 2026-11-30: the closed sentence in red, the open one green."""
 
     def test_the_tile_carries_the_sentence_line(self):
-        node = by_id(layout_root(), "status_condition")
-        self.assertIsNotNone(node, "the status tile has no condition line")
-        self.assertEqual("center", node.get(NS + "gravity"))
+        # Owner order 2026-12-03: "On quant status tile, remove the Market is
+        # closed right now. That is immediately below the date and time." The
+        # line this build put in the tile is off the page for good.
+        self.assertIsNone(by_id(layout_root(), "status_condition"),
+                          "the status tile still carries a condition line")
 
     def test_the_two_sentences_are_the_owners_words(self):
         strings = STRINGS.read_text(encoding="utf-8")
@@ -142,13 +144,13 @@ class QuantStatusNamesTheMarket(unittest.TestCase):
                       'Market is open right now.</string>', strings)
 
     def test_open_is_green_and_shut_is_red(self):
-        body = method(MAIN, "private void paintCondition(")
-        self.assertIn("R.string.market_open_now", body)
-        self.assertIn("R.color.green", body)
-        self.assertIn("R.color.red", body)
-        self.assertIn("Watcher.phaseLine(this, market)", body)
-        self.assertIn("paintCondition(online, market);",
-                      MAIN.read_text(encoding="utf-8"))
+        # Owner order 2026-12-03 retires the sentence AND the pass that painted
+        # it; the two strings stay in resources, because the relay and the
+        # Watcher still name the market's state with them.
+        body = MAIN.read_text(encoding="utf-8")
+        self.assertNotIn("private void paintCondition(", body)
+        self.assertNotIn("paintCondition(online, market);", body)
+        self.assertNotIn("R.id.status_condition", body)
 
 
 class TheOrbOutsideRingIsDarker(unittest.TestCase):
