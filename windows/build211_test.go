@@ -2,13 +2,14 @@ package main
 
 // Build 211 is 4.6.9, the owner's order of 2026-12-03, seven changes on the
 // Windows console: the first theme is named CYAN & NAVY BLUE again, SETTINGS
-// writes every word in the page's white and keeps only the green, the red and
-// the theme's cyan, the ORDER BY chips stand in the middle of the WATCH LIST
-// and the ORDER FLOW pages while the two words keep their cells on the left,
-// ENTER no longer throws the list to NET DELTA, the two SCANNER tiles say how
-// to leave them while they hold the keys, the line under MEASURED names the
-// scrips the feed could not split, and the ALERTS LOG puts were and every
-// word and figure after it one cell to the left.
+// wrote every word in the page's white and kept only the green, the red and the
+// theme's cyan (the same day's third pass put the names back in the ink they
+// wore before, so build 213's test holds that law), the ORDER BY chips stand in
+// the middle of the WATCH LIST and the ORDER FLOW pages while the two words
+// keep their cells on the left, ENTER no longer throws the list to NET DELTA,
+// the two SCANNER tiles say how to leave them while they hold the keys, the
+// line under MEASURED names the scrips the feed could not split, and the ALERTS
+// LOG puts were and every word and figure after it one cell to the left.
 
 import (
 	"strings"
@@ -27,57 +28,6 @@ func TestBuild211TheFirstThemeIsNamedCyanAndNavyBlue(t *testing.T) {
 	}
 	if strings.Contains(strings.ToUpper(page), "JARVIS") {
 		t.Fatalf("SETTINGS still reads the old name:\n%s", page)
-	}
-}
-
-// Owner order 2026-12-03: the whole SETTINGS page writes its words in the
-// page's white. Only the states keep a colour of their own, the green and the
-// red, and the first theme keeps the cyan that is already its own.
-func TestBuild211SettingsWritesItsWordsInWhite(t *testing.T) {
-	a := demoApp(t, 158, 41)
-	a.screen = scrSettings
-	c := a.render()
-	for _, word := range []string{"RELAY STATUS", "NOTIFICATIONS", "BIG BUYING FLAG",
-		"BIG SELLING FLAG", "SOUND", "BIG ORDER SIZE", "TEST BUYING ALERT",
-		"TEST SELLING ALERT", "REQUESTS TODAY", "SETTINGS FILE", "SCANNING",
-		"CYAN & NAVY BLUE", "PURPLE & YELLOW", "BLACK & WHITE"} {
-		y, x := findCells(c, word)
-		if y < 0 {
-			t.Fatalf("SETTINGS carries no %q:\n%s", word, strings.Join(c.PlainRows(), "\n"))
-		}
-		if got := c.Cells[y*c.W+x].FG; got != inkWhite {
-			t.Errorf("%q wears %v, want the page's white %v", word, got, inkWhite)
-		}
-	}
-	// The small print beside the switches was already white and stays white.
-	if y, x := findCells(c, "Windows pop-ups"); y < 0 {
-		t.Fatalf("the switch's small print is gone")
-	} else if got := c.Cells[y*c.W+x].FG; got != inkWhite {
-		t.Errorf("the small print wears %v, want white", got)
-	}
-	// The states keep their colours: the OFF is red, the ON beside the flags is
-	// green, and nothing on the page wears the old left hand ink.
-	for y := 2; y < c.H-2; y++ {
-		for x := 0; x < c.W; x++ {
-			cell := c.Cells[y*c.W+x]
-			if cell.Ch == ' ' {
-				continue
-			}
-			if cell.FG == a.th.Soft {
-				t.Fatalf("row %d still wears the old left hand ink at %q: %q",
-					y, string(cell.Ch), strings.Join(c.PlainRows(), "\n"))
-			}
-		}
-	}
-	if y, x := findCells(c, "OFF"); y < 0 {
-		t.Fatalf("the NOTIFICATIONS state is gone")
-	} else if got := c.Cells[y*c.W+x].FG; got != a.th.Bad && got != a.th.Hot {
-		t.Errorf("OFF wears %v, want the page's red", got)
-	}
-	if y, x := findCells(c, "ON  Alerts you when buyers dominate."); y < 0 {
-		t.Fatalf("the BUYING FLAG state is gone")
-	} else if got := c.Cells[y*c.W+x].FG; got != a.th.Good {
-		t.Errorf("ON wears %v, want the page's green", got)
 	}
 }
 
