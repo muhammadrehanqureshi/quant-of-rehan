@@ -444,7 +444,13 @@ const MARKET_STATUS_MAX_AGE_MS = 90 * 1000;
 // 200 with an old frame, so "fresh: false" was the only sign and nothing read
 // it. An OPEN session with a frame older than this is a dead socket, and
 // /health now says so in words.
-const FEED_ALARM_SECONDS = 60;
+//
+// Three minutes, not one, because the card this stamp rides on is throttled
+// (2026-12-03, measured live: the served frame age read 24 s, then 66 s, then
+// 48 s while the tape was healthy, so a one minute window rings on a busy
+// morning). A thirteen minute death rings here long before it can hurt the
+// day; the recorder's own 60 second restart is the fast protection.
+const FEED_ALARM_SECONDS = 180;
 const MARKET_OPEN_GRACE_MS = 5 * 60 * 1000;
 const MARKET_STATE_KEY = "MARKET:LAST_CONFIRMED_STATE";
 // Owner report 2026-10-20 (14:07 PKT): quotes older than half a minute

@@ -18,10 +18,17 @@ SOURCE = (ROOT / "cloud" / "worker.js").read_text(encoding="utf-8")
 
 class RelayFeedAlarmTest(unittest.TestCase):
 
-    def test_the_alarm_window_is_sixty_seconds(self):
+    def test_the_alarm_window_is_three_minutes(self):
+        """The card's stamp is throttled, so one minute would ring when healthy.
+
+        Measured 2026-12-03 with the first cut of this alarm: the served frame
+        age read 24 s, 66 s and 48 s inside one healthy minute, and a 60 s
+        window rang on a working feed. The recorder's own restart covers the
+        first minute; the alarm names the feed every three.
+        """
         found = re.search(r"const FEED_ALARM_SECONDS = (\d+);", SOURCE)
         self.assertIsNotNone(found, "the relay has no feed alarm window")
-        self.assertEqual(found.group(1), "60")
+        self.assertEqual(found.group(1), "180")
 
     def test_a_quiet_open_market_is_named_as_stale(self):
         self.assertIn("feed.alarm = feed.status === \"OPEN\"", SOURCE)
