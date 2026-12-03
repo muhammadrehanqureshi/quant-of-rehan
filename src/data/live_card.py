@@ -308,7 +308,19 @@ def stop_tape(why: str = "") -> str:
             os.kill(pid, signal.SIGTERM)
     except OSError as exc:
         return f"the stale recorder (pid {pid}) could not be stopped: {type(exc).__name__}"
-    return (f"the stale recorder (pid {pid}) was stopped"
+    # The dead recorder's capture lock would keep the replacement out for its
+    # own 70 second stale window, and tape_state reads a fresh lock as "starting",
+    # so the lock is released with the pid it belonged to (owner order
+    # 2026-12-03: the restart is meant to be immediate).
+    lock_note = ""
+    try:
+        from src.data import feed_capture
+
+        feed_capture.CAPTURE_LOCK.unlink(missing_ok=True)
+        lock_note = ", and its capture lock was released"
+    except OSError:
+        lock_note = ", but its capture lock could not be released"
+    return (f"the stale recorder (pid {pid}) was stopped{lock_note}"
             f"{' after ' + why if why else ''}")
 
 
