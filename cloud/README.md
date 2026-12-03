@@ -193,6 +193,14 @@ older than five minutes it dispatches the band scan again with `force`, under a
 ten minute cooldown of its own, so a dead capture is restarted long before the
 close. A live feed costs one cooldown read and nothing else.
 
+A dead band is not the same as a missing one. Owner order 2026-12-03: the band
+that is running while its feed is stale holds the session concurrency group, so
+every rescue dispatch queued behind it and GitHub's one-pending-run rule dropped
+each one; the watchdog then answered "a band run is already queued" for the rest
+of the session. It now cancels the `in_progress` run (never a merely `queued`
+one, which has not started) and then dispatches, the same order
+`scripts/session_failsafe.py` uses on the Python side.
+
 `age_seconds` is the age of the frame the relay holds, so it answers "is the
 feed pushing now". `tick_age_seconds` is the age of the exchange's last print
 for that symbol, so it answers "when did this stock last trade". They are
@@ -308,22 +316,30 @@ Bars are kept for 45 days and pruned once a day. Storing began on
 
 | Event | Mon-Thu | Friday | Trigger (UTC) |
 |---|---|---|---|
-| Open | 09:32 PKT (08:55 pre-open capture, before the 09:15 pre-open) | 08:55 PKT (pre-open capture, before the 09:00 pre-open; band 09:17) | `55,15,20,25,32 3,4 * * 1-4` / `55,5,10,17 3,4 * * 5` |
-| Close | 15:30 PKT | 12:00 PKT (session 1) | shared below |
-| Open | - | 14:10 PKT (pre-open warm-up; band 14:32) | `10,20,25,32 9 * * 5` |
-| Close | - | 16:30 PKT (session 2) | shared below |
+| Failsafe clock | 08:05-15:55 PKT, every ten minutes | 08:05-16:55 PKT, every ten minutes | `5,10,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5` |
+| Open | 09:32 PKT (08:55 pre-open capture, before the 09:15 pre-open) | 09:17 PKT (08:55 pre-open capture, before the 09:00 pre-open) | `32 4 * * 1-4` / `17,32 4,9 * * 5` |
+| Close | 15:30 PKT | 12:00 PKT (session 1) | `30 7,10 * * 1-4` / `0,30 7,11 * * 5` |
+| Open | - | 14:32 PKT (band; the 14:10 warm-up is on the clock) | `17,32 4,9 * * 5` |
+| Close | - | 16:30 PKT (session 2) | `0,30 7,11 * * 5` |
 
-The shared expression (`0,30,33,40,45 7,10,11 * * 1-5`) also carries the
-pre-open and post-market wake and retries: 09:20/09:25 Mon-Thu, 09:05/09:10
-and 14:20/14:25 Friday, 15:33/15:40/15:45 Mon-Thu, and 16:33/16:40/16:45
-Friday. A retry that
-is not a band edge sends no notification, so each edge is still delivered
-exactly once. What the retries do is let the feed watchdog start the capture
-inside the exchange's pre-open or post-market window when the punctual wake was
-lost; the 09:20 retry is the last one that can still seed the day at zero before
-the 09:30 pre-open ends. Six separate expressions are rejected by Cloudflare
-with error 10072, and that rejection used to abort the deploy after the code
-upload, leaving the schedules stale while the new worker was already live.
+The ten minute grid is the failsafe's own clock (owner order 2026-12-03).
+GitHub's `schedule` events arrive hours late in busy periods, so the
+every-ten-minute backstop that lived in `session-failsafe.yml` could not
+promise ten minutes; now every wake on that grid calls `ensureFeedAlive`, and
+the edge rescues a dead capture whatever GitHub is doing. The same grid also
+carries the window warm-ups and retries: 08:55 and 09:20/09:25 Mon-Thu,
+08:55/09:05/09:10 and 14:10/14:20/14:25 Friday, 15:40/15:45 Mon-Thu and
+16:40/16:45 Friday. A wake that is not a band edge sends no notification, so
+each edge is still delivered exactly once. What the retries do is let the feed
+watchdog start the capture inside the exchange's pre-open or post-market window
+when the punctual wake was lost; the 09:20 retry is the last one that can still
+seed the day at zero before the 09:30 pre-open ends. The list's four rules
+(each edge exactly once, no fire within two minutes of an edge it does not own,
+every window retry present, no gap longer than ten minutes) are enforced by
+`tests/test_rebuild_schedule.py`. Six separate expressions are rejected by
+Cloudflare with error 10072, and that rejection used to abort the deploy after
+the code upload, leaving the schedules stale while the new worker was already
+live.
 
 ### Punctual scan dispatch (owner audit, 2026-10-19)
 
@@ -342,7 +358,9 @@ seconds. It is opt-in and fail-open:
 - the feed watchdog never forces a start at a band's own open edge, gives a
   dispatch ten minutes to publish its first frame, and reads GitHub's run list
   before forcing, so a queued band is not replaced by a later retry (GitHub
-  keeps one pending run per concurrency group and cancels the older one);
+  keeps one pending run per concurrency group and cancels the older one); a
+  run that is already `in_progress` on a dead feed is cancelled first, because
+  it holds the group and would swallow the rescue;
 - only a 204 from GitHub claims the band; a failure leaves the key free and is
   recorded in `SCAN:DISPATCH:LAST` for inspection;
 - the call has a ten second timeout and never blocks the open/close text.

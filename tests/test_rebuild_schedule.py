@@ -560,11 +560,12 @@ class TestCloudflareSchedule(unittest.TestCase):
         self.assertTrue(pair_crons, "cloud/pair.py must declare a CRONS list")
         self.assertEqual(
             sorted(pair_crons),
-            ["0,30,33,40,45 7,10,11 * * 1-5",
-             "10,20,25,32 9 * * 5",
-             "30 7 * * 1-4",
-             "55,15,20,25,32 3,4 * * 1-4",
-             "55,5,10,17 3,4 * * 5"],
+            ["0,30 7,11 * * 5",
+             "17,32 4,9 * * 5",
+             "30 7,10 * * 1-4",
+             "32 4 * * 1-4",
+             "5,10,20,25,35,40,45,50,55 "
+             "3,4,5,6,7,8,9,10,11 * * 1-5"],
             "cloud/pair.py and cloud/wrangler.toml disagree about "
             "the cron schedule, so the deploy would set something "
             "other than the schedule this suite just proved")
@@ -602,6 +603,49 @@ class TestCloudflareSchedule(unittest.TestCase):
                     f"no {hour:02d}:{minute:02d} UTC retry covers weekdays "
                     f"{sorted(weekdays)}, so a missed pre or post dispatch "
                     f"can only be recovered after the window")
+
+    def test_the_relay_wakes_at_least_every_ten_minutes(self):
+        """Owner order 2026-12-03: the failsafe must not borrow GitHub's clock.
+
+        The every-ten-minute backstop lived in session-failsafe.yml, and a
+        GitHub `schedule` event is delivered hours late in busy periods, so
+        that promise depended on the one scheduler that could not keep it.
+        The relay's own crons now carry a ten minute grid across the watched
+        day, and every wake runs ensureFeedAlive, so a dead capture is rescued
+        by the edge's clock whatever GitHub is doing.
+        """
+        fires: dict[tuple[int, int], set[int]] = {}
+        for expression in crons_of(WRANGLER):
+            for hour, minute, mask in cron_fires(expression):
+                fires.setdefault((hour, minute), set()).update(mask)
+
+        def minute_of(hm: tuple[int, int]) -> int:
+            return hm[0] * 60 + hm[1]
+
+        watched = (
+            ({1, 2, 3, 4}, (3, 45), (10, 49)),  # 08:45 to 15:49 PKT
+            ({5}, (3, 45), (11, 49)),           # 08:45 to 16:49 PKT
+        )
+        for days, start, end in watched:
+            wakes = sorted({minute_of(hm) for hm, mask in fires.items()
+                            if mask & days
+                            and minute_of(start) <= minute_of(hm)
+                            <= minute_of(end)})
+            gaps = [later - earlier
+                    for earlier, later in zip(wakes, wakes[1:])]
+            with self.subTest(days=sorted(days)):
+                self.assertTrue(wakes, "the watched day has no relay wake")
+                self.assertLessEqual(
+                    wakes[0], minute_of(start) + 10,
+                    f"the first wake is {wakes[0] - minute_of(start)} minutes "
+                    f"after the day starts, so the clock is not yet alive")
+                self.assertLessEqual(
+                    max(gaps), 10,
+                    f"the widest gap is {max(gaps)} minutes, so a capture "
+                    f"that dies in it is dead longer than the failsafe law")
+                self.assertLessEqual(
+                    minute_of(end) - wakes[-1], 10,
+                    "the day's last minutes have no wake")
 
     def test_every_scan_window_has_a_dispatch_wake(self):
         """Every runnable window the session loop offers has a dispatcher wake.

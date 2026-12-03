@@ -440,7 +440,30 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("async function bandRunInFlight(env)", self.source)
         self.assertIn("runs?status=${status}&per_page=1", self.source)
         self.assertIn('reason: "a band run is already queued"', self.source)
+        # The cancel earns the dispatch: the forced dispatch may only happen
+        # after the corpse holding the concurrency group is gone.
+        self.assertLess(
+            self.source.index("cancelBandRun(env, runId)"),
+            self.source.index('dispatchBandScan(env, now, window, "watchdog"'),
+            "the watchdog must cancel the dead band run before it dispatches")
         self.assertIn("function newestFrameAgeMs(snapshot, now)", self.source)
+        # Owner order 2026-12-03: a band that is running while its feed is
+        # dead holds the session concurrency group, so every rescue dispatch
+        # queues behind the corpse and GitHub's one-pending-run rule drops it.
+        # The watchdog cancels the in_progress run first, exactly as
+        # scripts/session_failsafe.py does on the Python side. A queued run is
+        # never cancelled: it has not started.
+        self.assertIn("async function bandRunsInFlight(env)", self.source)
+        self.assertIn("async function cancelBandRun(env, runId)", self.source)
+        self.assertIn("runs?status=in_progress&per_page=10", self.source)
+        self.assertIn("/actions/runs/${runId}/cancel", self.source)
+        self.assertIn('method: "POST"', self.source)
+        body_start = self.source.index("async function bandRunsInFlight(env)")
+        self.assertNotIn(
+            "queued", self.source[body_start:body_start + 2000],
+            "only an in_progress run may be cancelled; a queued one has not "
+            "started and cancelling it is the retry storm")
+
 
         start = self.source.index("async function ensureFeedAlive(env, now)")
         # The slice must reach the end of the watchdog, including the forced
