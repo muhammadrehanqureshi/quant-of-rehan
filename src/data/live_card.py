@@ -66,7 +66,8 @@ TAPE_LOG = ROOT / "logs" / "feed_capture.log"
 TAPE_STALE_SECONDS = 70.0
 
 #: How long a *live* recorder may push nothing before it is treated as a dead
-#: socket and hard-restarted (owner order 2026-12-03: "have the loop hard-restart
+#: socket and hard-restarted. Every clock this rule reads is Asia/Karachi
+#: (UTC+5), through src/data/sessions.py (owner order 2026-12-03: "have the loop hard-restart
 #: a recorder that has pushed nothing for 60s, so a dead socket can never leave
 #: the day half-scanned again").
 #:
@@ -286,7 +287,7 @@ def start_tape() -> tuple[bool, str]:
 def stop_tape(why: str = "") -> str:
     """End the recorder a stale status.json still names, so a new one can start.
 
-    Owner order 2026-12-03: a silent recorder is useless but not harmless —
+    Owner order 2026-12-03: a silent recorder is useless but not harmless:
     it holds the capture lock and the venue subscription, so the fresh recorder
     `start_tape` spawns would be refused as a second one. The stale pid is
     killed first, and the pid we killed is named in the caller's log.
