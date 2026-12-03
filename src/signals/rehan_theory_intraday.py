@@ -39,7 +39,13 @@ import math
 from datetime import datetime, time, timedelta
 
 from src import config
+from src.data.registry import availability
 from src.signals.bars import completed
+
+#: The registry's word on the footprint, read so the depth rule never claims a
+#: feed this engine does not have (SO-3). The relay carries no level two book,
+#: so the bid to offer ratio is the touch ratio and the view says so.
+FOOTPRINT_AVAILABILITY = availability("footprint").value
 
 #: This law's own version, carried on every view it returns.
 LAW_VERSION = config.REHAN_VERSION
