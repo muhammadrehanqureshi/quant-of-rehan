@@ -230,9 +230,13 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 	// 2026-11-13: the tile shows six groups at most; the rest scroll. A tapped
 	// sector opens its scrips inside this tile, and the CUSTOM SCRIPS tile below
 	// stays on screen, so the two lists can be read together.
+	// Owner order 2026-12-03 (second pass): an opened sector shows four of its
+	// scrips at once, so the fourth is never a scroll away, and the tile keeps
+	// one height whatever the sector sends. Four list rows under the title, the
+	// search box and the blank line under it are nine rows.
 	sectorH := 6
 	if a.sectorOpen {
-		sectorH = min(max(len(a.visibleSectorMembers())+3, 8), 9)
+		sectorH = 9
 	} else if n := len(a.visibleSectorIndices()); n > 0 {
 		// Owner order 2026-11-17: the blank row before the search field is
 		// withdrawn, so the six groups fit one row lower than before. On a
@@ -250,14 +254,11 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 	// CUSTOM SCRIPS tile. It takes four rows at the bottom of the page and the
 	// scrips list keeps the room above it. A window too short for the tile and
 	// the lists hides the tile rather than cutting the scanner's own rows.
-	// Owner order 2026-12-03: the pair keeps one more row while either tile
-	// holds the keys, so the line that says how to leave them stands inside
-	// the tile and not across the words he is typing into.
+	// Owner order 2026-12-03 (second pass): the line that says how to leave the
+	// two tiles stands on their own title row, so the pair keeps its four rows
+	// whether or not it holds the keys.
 	calcH := 4
-	if a.calcOpen || a.pctOpen {
-		calcH = 5
-	}
-	if !a.calcOpen && !a.pctOpen && y+h-sy-sectorH-1-calcH < 13 {
+	if y+h-sy-sectorH-1-calcH < 13 {
 		calcH = 0
 	}
 	calcReserve := calcH
@@ -1044,8 +1045,10 @@ func (a *App) inKMIALLSHR(sym string) bool {
 	return false
 }
 
-// sectorStockRows is the rows an opened sector shows before it scrolls.
-const sectorStockRows = 5
+// sectorStockRows is the rows an opened sector shows before it scrolls. Owner
+// order 2026-12-03 (second pass): four scrips stand at once, so a sector of
+// four needs no scroll and the fifth is a scroll away.
+const sectorStockRows = 4
 
 // drawSectorOpen is a tapped sector, shown inside the SECTORS tile: every one
 // of its scrips that is in KMIALLSHR, with the live price when the feed has
@@ -1092,9 +1095,9 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 		c.Text(ix+2, iy+3, max(1, iw-2), "No scrip in this sector starts with "+a.sectorQueryText()+".", th.Soft, false)
 		return
 	}
-	// Owner order 2026-11-19 (latest): an opened sector always shows five
-	// scrips, so one selection reads the same height as the next, and the rest
-	// of its scrips are a scroll away.
+	// Owner order 2026-12-03 (second pass): an opened sector always shows four
+	// scrips, so the fourth is never a scroll away and one selection reads the
+	// same height as the next, and the rest of its scrips are a scroll away.
 	rows := min(sectorStockRows, ih-3)
 	if rows < 1 {
 		return

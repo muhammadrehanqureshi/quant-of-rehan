@@ -77,8 +77,9 @@ func TestBuild146OrderFlowCarriesHighAndLow(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-20: an opened sector shows four of its scrips in the
-// height the scanner gives the tile, so the fourth is not a scroll away.
+// Owner order 2026-12-03 (second pass): an opened sector shows four of its
+// scrips in the height the scanner gives the tile, so the fourth is not a
+// scroll away and the fifth is.
 func TestBuild146OpenSectorShowsFourScrips(t *testing.T) {
 	a := demoApp(t, 158, 41)
 	a.demo = false
@@ -89,15 +90,18 @@ func TestBuild146OpenSectorShowsFourScrips(t *testing.T) {
 	a.symbols = nil
 	a.sectorOpen, a.sectorChoice = true, 0
 	a.lvSectorStk.top()
-	c := NewCanvas(120, 8, a.th.Panel)
-	a.drawSectorOpen(c, 0, 0, 120, 8)
+	// The scanner now gives an opened sector nine rows: the title, the search
+	// box, the blank line under it and four scrips.
+	c := NewCanvas(120, 9, a.th.Panel)
+	a.drawSectorOpen(c, 0, 0, 120, 9)
 	if a.lvSectorStk.total != 4 {
 		t.Fatalf("the open sector lists %d scrips, want four", a.lvSectorStk.total)
 	}
 	// Owner order 2026-11-25: one blank line stands under the sector's search
-	// box, so this height shows three scrips and the fourth is a scroll away.
-	if a.lvSectorStk.view != 3 {
-		t.Fatalf("the open sector shows %d scrips, want three", a.lvSectorStk.view)
+	// box. Owner order 2026-12-03 (second pass): the tile's nine rows still give
+	// all four scrips their room, so the fourth is not a scroll away.
+	if a.lvSectorStk.view != 4 {
+		t.Fatalf("the open sector shows %d scrips, want four", a.lvSectorStk.view)
 	}
 }
 

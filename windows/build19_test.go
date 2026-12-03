@@ -37,7 +37,9 @@ func TestCalculatorOpensOnCNotF6(t *testing.T) {
 		t.Fatal("C must open the calculator")
 	}
 	// Owner order 2026-12-03: the open calculator carries no TAB and ESC hint
-	// any more. The keys are unchanged; the words over the tile are gone.
+	// any more. The keys are unchanged; the words over the tile are gone, and
+	// the second pass writes "Press "tab" to go to next and "esc" to leave"
+	// in their place, on the tile's own hint row.
 	if s := plain(a); strings.Contains(s, "TAB next") ||
 		strings.Contains(s, "ESC leaves") {
 		t.Fatalf("the open calculator still carries a key hint: %q", s)

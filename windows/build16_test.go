@@ -71,8 +71,9 @@ func TestCalculatorTileWording(t *testing.T) {
 		}
 	}
 	a.onKey(Key{Kind: KRune, R: 'C'})
-	// Owner order 2026-12-03: the two scanner tiles write no key hint while
-	// they hold the keys, so the words he was typing over are gone.
+	// Owner order 2026-12-03: the old "TAB next, ESC leaves" pair is gone from
+	// the tiles. Second pass: the one line they write while they hold the keys is
+	// "Press "tab" to go to next and "esc" to leave", on their own hint row.
 	if s := plain(a); strings.Contains(s, "TAB next") ||
 		strings.Contains(s, "ESC leaves") {
 		t.Errorf("the calculator still writes its key hint: %q", s)

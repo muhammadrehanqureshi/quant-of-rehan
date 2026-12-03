@@ -178,42 +178,59 @@ func TestBuild211TheSplitLineStandsUnderMeasured(t *testing.T) {
 	}
 }
 
-// Owner order 2026-12-03: the two tiles write the line that says how to leave
-// them while they hold the keys, inside the tile, on the row under their own
-// figures, and without brackets.
-func TestBuild211TheTilesWriteTheKeyHintInsideTheTile(t *testing.T) {
-	if got := calcKeyHint; got != `Press "tab" to go next and "esc" to leave.` {
+// Owner order 2026-12-03 (second pass): "you have to get this line on the same
+// line where "Press "C/D" to calculate" appears, but when I will interact with
+// either of POSITION CALCULATOR and PRICE DIFFERENCE tiles, I will see "Press
+// "tab" to go to next and "esc" to leave" not "Press "C/D" to calculate"". So
+// the key hint stands where the tile's own calculate hint stands, on the title
+// row, and while the tile holds the keys it is the only line there.
+func TestBuild211TheKeyHintStandsWhereTheCalculateHintStands(t *testing.T) {
+	const hint = `Press "tab" to go to next and "esc" to leave`
+	if got := calcKeyHint; got != hint {
 		t.Fatalf("the hint reads %q", got)
 	}
-	const hint = `Press "tab" to go next and "esc" to leave.`
 	for _, tc := range []struct {
 		name string
 		key  rune
-		figs string
+		calc string
 	}{
-		{"POSITION CALCULATOR", 'C', "TOTAL"},
-		{"PRICE DIFFERENCE", 'D', "DIFFERENCE"},
+		{"POSITION CALCULATOR", 'C', `Press "C" to calculate`},
+		{"PRICE DIFFERENCE", 'D', `Press "D" to calculate`},
 	} {
+		// Idle, the tile writes its calculate hint in that one slot.
+		idle := demoApp(t, 158, 41)
+		idle.screen = scrScanner
+		seen := false
+		for _, row := range rowsOf(idle) {
+			if strings.Contains(row, tc.name) {
+				seen = strings.Contains(row, tc.calc) && !strings.Contains(row, hint)
+			}
+		}
+		if !seen {
+			t.Fatalf("%s does not write %q beside its title while idle:\n%s",
+				tc.name, tc.calc, strings.Join(rowsOf(idle), "\n"))
+		}
+		// With the keys, the same row carries the key hint alone.
 		a := demoApp(t, 158, 41)
 		a.screen = scrScanner
 		a.onKey(Key{Kind: KRune, R: tc.key})
 		rows := rowsOf(a)
 		at := -1
 		for i, row := range rows {
-			if strings.Contains(row, hint) {
+			if strings.Contains(row, tc.name) {
 				at = i
 				break
 			}
 		}
 		if at < 0 {
-			t.Fatalf("%s writes no key hint:\n%s", tc.name, strings.Join(rows, "\n"))
+			t.Fatalf("%s is missing from the page:\n%s", tc.name, strings.Join(rows, "\n"))
 		}
-		if !strings.Contains(rows[at-1], tc.figs) {
-			t.Fatalf("%s writes the hint on %q, want the row under its %s",
-				tc.name, rows[at-1], tc.figs)
+		row := rows[at]
+		if !strings.Contains(row, hint) {
+			t.Fatalf("%s writes the key hint off its title row: %q", tc.name, row)
 		}
-		if !strings.Contains(rows[at+1], "┗") {
-			t.Fatalf("%s has no bottom border under the hint: %q", tc.name, rows[at+1])
+		if strings.Contains(row, tc.calc) {
+			t.Fatalf("%s still writes %q while it holds the keys: %q", tc.name, tc.calc, row)
 		}
 	}
 	// The line is gone the moment no tile holds the keys.
