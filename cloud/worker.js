@@ -2515,6 +2515,15 @@ function budgetSpent(stats) {
   return Math.max(0, Number(stats.requests_today) || 0);
 }
 
+// True only when today's counter was actually read. A null answer means the
+// meter is unreadable, and an unreadable meter is not a day that spent
+// nothing: the 2026-12-04 morning answered "normal" for ninety minutes while
+// the account was already over its row cap.
+function budgetMeasured(stats) {
+  return Boolean(stats) &&
+    String(stats.day || "") === new Date().toISOString().slice(0, 10);
+}
+
 // How long a snapshot read may be reused at the day's measured spend.
 // Rows read today, the same figure Cloudflare's cap is measured in.
 function budgetRows(stats) {
@@ -2560,6 +2569,8 @@ function budgetBrakeState() {
   if (budgetLock.day === day && budgetLock.stopped) return "stopped";
   const spent = budgetSpent(budgetStatsMemo.value);
   const rows = budgetRows(budgetStatsMemo.value);
+  // The counter could not be read: say so instead of claiming normal.
+  if (!budgetMeasured(budgetStatsMemo.value)) return "unknown";
   if (rows >= BUDGET_ROWS_PER_DAY * 0.85) return "emergency";
   if (spent >= BUDGET_HIGH_AT) return "emergency";
   if (spent >= BUDGET_MID_AT) return "high";
@@ -3487,7 +3498,8 @@ async function healthPayload(env) {
     // The figure the free plan's 5,000,000 row daily cap is measured in, and
     // the brake that answers it, so "100% with brake normal" cannot happen
     // unseen again (owner report 2026-12-04).
-    do_rows_today: budgetRows(diagnostics.doRequests),
+    do_rows_today: budgetMeasured(diagnostics.doRequests)
+      ? budgetRows(diagnostics.doRequests) : null,
     do_rows_limit: BUDGET_ROWS_PER_DAY,
     // The commit this script was built from. The deploy workflow sets it from
     // GITHUB_SHA and then asks /health for it, so a deploy that uploaded
