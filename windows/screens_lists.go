@@ -227,95 +227,37 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 	if h-sh < 28 {
 		sy = y + sh
 	}
-	// The sector tile sits between the search and the ranked list. It grows to
-	// show every group it can while leaving the ranked list at least six rows,
-	// and it scrolls when there are more groups than rows. Owner order
-	// 2026-11-13: the tile shows six groups at most; the rest scroll. A tapped
-	// sector opens its scrips inside this tile, and the CUSTOM SCRIPS tile below
-	// stays on screen, so the two lists can be read together.
-	// Owner order 2026-12-03 (second pass): an opened sector shows four of its
-	// scrips at once, so the fourth is never a scroll away, and the tile keeps
-	// one height whatever the sector sends. Four list rows under the title, the
-	// search box and the blank line under it are nine rows.
+	// Owner order 2026-12-04: with the CUSTOM SCRIPS list gone there is no
+	// ranked table left to protect, so the calculator pair always owns the
+	// bottom four rows and the blank line above it, and the SECTORS tile takes
+	// every row between the pair and the search tile.
+	const calcH = 4
+	calcReserve := calcH + 1
+	defer a.drawCalcPair(c, x, y+h-calcH, w, calcH)
+	// The sector tile grows to show every group it can and scrolls when there
+	// are more groups than rows. Owner order 2026-11-13: the tile shows six
+	// groups at most; the rest scroll. Owner order 2026-12-03 (second pass): an
+	// opened sector shows four of its scrips at once, so the fourth is never a
+	// scroll away, and the tile keeps one height whatever the sector sends.
 	sectorH := 6
 	if a.sectorOpen {
 		sectorH = 9
 	} else if n := len(a.visibleSectorIndices()); n > 0 {
-		// Owner order 2026-11-17: the blank row before the search field is
-		// withdrawn, so the six groups fit one row lower than before. On a
-		// short window the tile gives one more row to CUSTOM SCRIPS so all
-		// three scrips and all six sorts fit.
 		if h < 35 {
-			// The short window spends its rows on CUSTOM SCRIPS: the field
-			// stands tight under the title and three groups remain visible.
 			sectorH = min(n+3, 6)
 		} else {
 			sectorH = min(n+4, 10)
 		}
 	}
-	// Owner order 2026-11-13: the calculator is a tile of its own under the
-	// CUSTOM SCRIPS tile. It takes four rows at the bottom of the page and the
-	// scrips list keeps the room above it. A window too short for the tile and
-	// the lists hides the tile rather than cutting the scanner's own rows.
-	// Owner order 2026-12-03 (second pass): the line that says how to leave the
-	// two tiles stands on their own title row, so the pair keeps its four rows
-	// whether or not it holds the keys.
-	calcH := 4
-	if y+h-sy-sectorH-1-calcH < 13 {
-		calcH = 0
+	if room := y + h - sy - calcReserve; room >= 5 && sectorH > room {
+		sectorH = room
 	}
-	calcReserve := calcH
-	if calcH > 0 {
-		// Owner order 2026-11-17: one blank line always stands between CUSTOM
-		// SCRIPS OF VOLUME and the calculator pair.
-		calcReserve++
-		defer a.drawCalcPair(c, x, y+h-calcH, w, calcH)
-	}
-	// The gap costs one row. On a short window, keep the ranked list at four
-	// stocks by letting the sector list scroll instead of taking that row. The
-	// calculator already owns the rows it needs, so this old trade only runs
-	// when the tile is hidden.
-	if calcH == 0 && a.scanChoice != 0 && !a.sectorOpen && sectorH > 5 {
-		for sectorH > 5 {
-			sh2 := y + h - sy - sectorH - 1 - calcReserve
-			if sh2 < 6 {
-				break
-			}
-			ih := sh2 - 2
-			// Owner order 2026-11-11 (fourth pass): the sort rows are part of
-			// the tile and are never traded away to give the sector list room,
-			// so this test always reserves them. A scrip opened from a sector
-			// grows the search tile above, and without this reservation that
-			// growth used to hide the sub menus.
-			//
-			// Owner order 2026-11-12 (latest): the six sorts stand in one
-			// column, so the sector list gives up two of its rows when the three
-			// scrips would not otherwise fit.
-			menu := len(scanChoices)
-			rows := ih - menu - 2
-			if rows/2 >= 3 {
-				break
-			}
-			sectorH--
-		}
-	}
-	if avail := y + h - sy; avail-sectorH-calcReserve < 6 {
-		sectorH = max(5, avail-calcReserve-6)
-	}
-	// Owner order 2026-11-18: the shortest window gives the gutter between the
-	// SECTORS and CUSTOM SCRIPS tiles to the three spaced scrips, after the gap
-	// between SEARCH and SECTORS has already gone.
-	tileGap := 1
-	if h < 28 {
-		tileGap = 0
-	}
-	if y+h-sy >= sectorH+tileGap+calcReserve+6 {
+	if sectorH >= 5 && y+h-sy >= sectorH+calcReserve {
 		if a.sectorOpen {
 			a.drawSectorOpen(c, x, sy, w, sectorH)
 		} else {
 			a.drawSectorTile(c, x, sy, w, sectorH)
 		}
-		sy += sectorH + tileGap
 	}
 }
 
