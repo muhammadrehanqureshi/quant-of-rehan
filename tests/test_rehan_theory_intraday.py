@@ -310,6 +310,9 @@ class TestsAdvFillsFromThePortal(unittest.TestCase):
     """
 
     AS_OF = datetime(2026, 12, 7, 10, 30, tzinfo=KARACHI)
+    #: The first session whose rollup can already carry twenty completed days.
+    AS_OF_ONCE_THE_ROLLUP_IS_LONG = datetime(2026, 12, 8, 10, 30,
+                                              tzinfo=KARACHI)
 
     def relay_days(self, count=18, volume=600000.0):
         rows, day = [], date(2026, 11, 10)
@@ -321,8 +324,9 @@ class TestsAdvFillsFromThePortal(unittest.TestCase):
             day += timedelta(days=1)
         return rows
 
-    def session(self, portal=None):
-        return SimpleNamespace(day=self.AS_OF.date(), as_of=self.AS_OF,
+    def session(self, portal=None, when=None):
+        when = when or self.AS_OF
+        return SimpleNamespace(day=when.date(), as_of=when,
                                daily_portal=portal)
 
     def portal(self, count=20, volume=600000.0):
@@ -367,7 +371,9 @@ class TestsAdvFillsFromThePortal(unittest.TestCase):
     def test_a_complete_rollup_spends_nothing_on_the_exchange(self):
         portal = self.portal()
         relay = self.relay_days(count=config.REHAN_ADV_DAYS)
-        filled = law.adv_daily(self.session(portal), "OGDC", relay)
+        filled = law.adv_daily(
+            self.session(portal, self.AS_OF_ONCE_THE_ROLLUP_IS_LONG),
+            "OGDC", relay)
         self.assertEqual(portal.calls, [])
         self.assertEqual(filled, relay)
 
