@@ -239,7 +239,7 @@ class RoutingTest(unittest.TestCase):
             sell_volume={symbol: 100_000 for symbol in bars})
         from tests.law_fixture import entry_view_stub
 
-        with patch("src.signals.vwap_sd_bounce.entry_view", entry_view_stub):
+        with patch("src.signals.rehan_theory_intraday.entry_view", entry_view_stub):
             plain = scanner.rank_candidates(session)
             annotated = scanner.rank_candidates(session,
                                                 ai_prior={"AAA": 0.9})

@@ -1,8 +1,8 @@
 """The causal level plus slope Kalman, kept for the research scripts only.
 
-Owner order 2026-12-01 (Karachi) removed the Kalman and z-score spread law
-from the live path: the running strategy is the VWAP Reclaim and -1 sigma Band
-Bounce (src/signals/vwap_sd_bounce.py), which reads no Kalman state at all.
+Owner order 2026-12-03 (Karachi) removed the Kalman and z-score spread law
+from the live path: the running strategy is the PSX Rehan Theory Intraday Long
+(src/signals/rehan_theory_intraday.py), which reads no Kalman state at all.
 
 What remains here is the filter itself. ``scripts/kalman_grid_fit.py`` and
 ``scripts/backtest_eleven_intraday.py`` still replay it as historical

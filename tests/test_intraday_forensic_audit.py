@@ -238,7 +238,7 @@ class TestMetricsAndLaw(unittest.TestCase):
         self.assertAlmostEqual(fx.ROUND_TRIP_COST, config.round_trip_cost())
         self.assertEqual(fx.CGT_RATE, 0.0)
         self.assertEqual(fx.TARGET, config.TARGET_PCT)
-        self.assertEqual(fx.STOP, config.VWAP_SD_STOP_PCT)
+        self.assertEqual(fx.STOP, config.REHAN_STOP_PCT)
 
 
 if __name__ == "__main__":

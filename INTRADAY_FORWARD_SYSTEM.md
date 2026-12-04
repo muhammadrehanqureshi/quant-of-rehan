@@ -1,20 +1,34 @@
 # Intraday Forward Validation System
 
-## Active strategy, 2026-12-01 (Karachi)
+## Active strategy, 2026-12-03 (Karachi)
 
-The only intraday strategy is `vwap_sd_bounce_v1` (owner order 2026-12-01,
-build 203): a long only VWAP reclaim and -1 sigma band bounce
-(src/signals/vwap_sd_bounce.py) on completed 5 minute bars of Shariah
-compliant KMIALL names. One cumulative VWAP per session, reset at the PSX
-open, with the bands at VWAP minus sigma and VWAP minus 1.5 sigma, relative
-volume against the previous 20 completed bars, and the venue's previous close
-as the day's reference level. Setup A needs the price above the previous
-close, a VWAP sloping up over the last three bars, a dip under the VWAP in
-the previous one to four bars that did not close below -1.5 sigma, a close
-back above the VWAP and above the open, and relative volume at or above 1.5.
-Setup B needs the name to have opened above the previous close and never
-closed below it, a touch of -1 sigma in the same window, a close back above
-that band and above its own open, and relative volume at or above 1.3.
+The only intraday strategy is `rehan_theory_intraday_v1` (owner order
+2026-12-03): the PSX Rehan Theory Intraday Long
+(src/signals/rehan_theory_intraday.py), long only, on Shariah compliant
+KMIALLSHR names with a 20 day average daily volume above 500,000 shares and a
+spread under 0.35%. Four layers must all hold, and every layer is reported in
+the payload by its own name:
+
+1. the 1H close is above the 1H 20-EMA and above the session VWAP, with higher
+   highs and higher lows;
+2. on 15 minute bars the price dipped below a prior swing low, the morning low
+   or the previous day low and reclaimed it within one to three candles (the
+   stop hunt);
+3. a bullish impulse body above 1.5x ATR broke short term resistance and left
+   an unfilled bullish gap (`Candle[i-2].High < Candle[i].Low`) or a demand
+   zone;
+4. on 5 minute bars the pullback into that gap or zone is at or above the
+   VWAP, the reversal bar carries at least 1.5x its 20 period average volume,
+   and the top three bid levels are more than 1.3x the ask levels.
+
+Entries are only taken in the two Mon-Thu windows (10:00-12:15 and
+14:00-15:00 PKT) and, on Friday, outside the 11:45-14:30 break and before
+16:00 PKT, never within 2.5% of the upper circuit. TP is exactly +2.0% and SL
+exactly -1.0% from the entry, so the reward to risk is 2:1. The 3-level depth
+the bid/ask gate wants is not on the relay's wire: `src/data/order_flow.py`
+reports level_2 book and trade data NOT AVAILABLE, so the gate reads the touch
+sizes and every view carries `book_levels: 1`, saying so rather than implying
+a deeper book.
 
 The Kalman and z-score spread law of owner order 2026-11-25
 (src/signals/kalman_zscore_vwap.py) is removed, not disabled: the module and

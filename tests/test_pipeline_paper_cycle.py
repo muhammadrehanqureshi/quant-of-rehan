@@ -294,10 +294,10 @@ class PipelineCycleTest(unittest.TestCase):
 
         # A paper-cycle test measures the cycle, not the tape, so the law's own
         # evaluation is stubbed while its rules keep their own tests
-        # (tests/test_vwap_sd_bounce.py).
+        # (tests/test_rehan_theory_intraday.py).
         from tests.law_fixture import entry_view_stub
 
-        entry_patcher = patch("src.signals.vwap_sd_bounce.entry_view",
+        entry_patcher = patch("src.signals.rehan_theory_intraday.entry_view",
                               entry_view_stub)
         entry_patcher.start()
         self.addCleanup(entry_patcher.stop)

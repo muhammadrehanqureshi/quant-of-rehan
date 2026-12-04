@@ -258,14 +258,14 @@ def is_etf_symbol(symbol: str) -> bool:
 
     return eligibility.is_etf(symbol)
 
-# The scanner's identity is the one law it runs. Owner order 2026-12-01
-# (Karachi, build 203): the day trading strategy is the VWAP Reclaim and -1
-# sigma Band Bounce (src/signals/vwap_sd_bounce.py), long only, on completed 5
-# minute bars of Shariah-compliant KMIALL names. The Kalman and z-score spread
-# law that ran before it is removed, not disabled. The name is kept as a
-# constant because the relay, the journal and the research gate file every
-# signal under it.
-SCANNER_VERSION = "vwap_sd_bounce_v1"
+# The scanner's identity is the one law it runs. Owner order 2026-12-03
+# (Karachi): the day trading strategy is the PSX Rehan Theory Intraday Long
+# (src/signals/rehan_theory_intraday.py), long only, on Shariah-compliant
+# KMIALLSHR names. The VWAP reclaim and -1 sigma band bounce that ran before
+# it, and the Kalman and z-score spread law before that, are removed, not
+# disabled. The name is kept as a constant because the relay, the journal and
+# the research gate file every signal under it.
+SCANNER_VERSION = "rehan_theory_intraday_v1"
 
 # The Kalman Trend, the owner's sole intraday strategy (owner order
 # 2026-10-30). The filter numbers below are the starting pair; the tuned
@@ -326,39 +326,52 @@ MTF_VWAP_LOOKBACK = {5: 3, 15: 12, 30: 12}
 # the 30 minute window the law reads anyway.
 MTF_MIN_BARS = {5: 3, 15: 2, 30: 1}
 
-# ------------- the VWAP reclaim and -1 sigma band bounce law (the one law)
-# Owner order 2026-12-01 (Karachi, build 203): this is the day trading law.
-# One cumulative VWAP and one sigma per completed 5 minute bar of the session,
-# reset at the regular open, and the two long setups of
-# src/signals/vwap_sd_bounce.py. The Kalman and z-score spread law that ran
-# before it is removed, not disabled; its constants above stay only because
-# the frozen research readers still import them.
-VWAP_SD_ENABLED = _flag("VWAP_SD_ENABLED", True)
-VWAP_SD_VERSION = "vwap_sd_bounce_v1"
-VWAP_SD_STRATEGY_VERSION = VWAP_SD_VERSION
-#: The law's bar size: the owner reads 5 minute bars.
-VWAP_SD_BAR_MINUTES = 5
-#: The 20 bar average the owner's RVOL is measured against.
-VWAP_SD_RVOL_LOOKBACK = 20
-#: How far back a dipped-below-VWAP or touched-the-band bar may sit.
-VWAP_SD_LOOKBACK = 4
-#: The window over which the VWAP must slope upward (Setup A).
-VWAP_SD_TREND_BARS = 3
-VWAP_SD_SETUP_A_RVOL = _number("VWAP_SD_SETUP_A_RVOL", 1.5)
-VWAP_SD_SETUP_B_RVOL = _number("VWAP_SD_SETUP_B_RVOL", 1.3)
-#: RVOL needs 20 completed bars behind the current one, so 21 bars is the
-#: earliest a setup can be read at all (11:17 Mon-Thu from the 09:32 open).
-VWAP_SD_MIN_BARS = VWAP_SD_RVOL_LOOKBACK + 1
-#: The owner's no-trade windows, in minutes from the band's open and close.
-VWAP_SD_OPEN_MINUTES = 15
-VWAP_SD_CLOSE_MINUTES = 25
-#: Every position is closed this many minutes before the band's close.
-VWAP_SD_EXIT_MINUTES = 10
-#: The owner's fixed stop; the target stays config.TARGET_PCT (+2%).
-VWAP_SD_STOP_PCT = 0.01
+# ------------------- the PSX Rehan Theory Intraday Long law (the one law)
+# Owner order 2026-12-03 (Karachi): this is the day trading law, and the VWAP
+# reclaim and -1 sigma band bounce it replaces is removed, not disabled. It is long only, it scans Shariah-compliant KMIALLSHR
+# names, and it reads four frames: the 1H trend, the 15 minute false
+# breakdown and impulse, the 5 minute volume surge and the touch. See
+# src/signals/rehan_theory_intraday.py.
+REHAN_ENABLED = _flag("REHAN_ENABLED", True)
+REHAN_VERSION = "rehan_theory_intraday_v1"
+REHAN_STRATEGY_VERSION = REHAN_VERSION
+#: Layer 1: 20 day average daily volume floor and the touch spread ceiling.
+REHAN_ADV_DAYS = 20
+REHAN_ADV_FLOOR = _number("REHAN_ADV_FLOOR", 500_000)
+REHAN_MAX_SPREAD_PCT = _number("REHAN_MAX_SPREAD_PCT", 0.0035)
+#: Layer 2: the owner's signal windows, as PKT wall clock edges.
+REHAN_WINDOW_A = ("10:00", "12:15")
+REHAN_WINDOW_B = ("14:00", "15:00")
+REHAN_FRIDAY_BREAK = ("11:45", "14:30")
+REHAN_FRIDAY_LAST = "16:00"
+#: Layer 3: the four rules' own numbers.
+REHAN_EMA_BARS = 20
+REHAN_ATR_BARS = 14
+REHAN_BODY_ATR_MULT = _number("REHAN_BODY_ATR_MULT", 1.5)
+REHAN_VOLUME_LOOKBACK = 20
+REHAN_VOLUME_MULT = _number("REHAN_VOLUME_MULT", 1.5)
+REHAN_BOOK_MULT = _number("REHAN_BOOK_MULT", 1.3)
+REHAN_SWING_LOOKBACK = 20
+#: How many 15 minute bars a false breakdown may sit back from the now.
+REHAN_RECLAIM_BARS = 3
+#: How many 15 minute bars back an impulse candle may sit.
+REHAN_IMPULSE_LOOKBACK = 6
+#: How many 5 minute bars back the pullback into the zone may sit.
+REHAN_PULLBACK_BARS = 6
+#: How far above the zone's top the price may be and still count as "in" it.
+REHAN_ZONE_TOLERANCE = _number("REHAN_ZONE_TOLERANCE", 0.004)
+#: Layer 4: the owner's fixed target and stop.
+REHAN_TAKE_PROFIT_PCT = 0.02
+REHAN_STOP_PCT = 0.01
 #: An entry is skipped within this distance of the day's upper circuit.
-VWAP_SD_UPPER_LOCK_PCT = 0.025
-VWAP_SD_MAX_SIGNAL_AGE_SECONDS = 60
+REHAN_UPPER_LOCK_PCT = 0.025
+REHAN_MAX_SIGNAL_AGE_SECONDS = 60
+#: The law's last new signal is 15:00 and the close is 15:30; a paper
+#: position is closed this many minutes before that close.
+REHAN_EXIT_MINUTES = 15
+#: The scan's own history budget: relay requests a single scan may spend.
+#: The law reads four frames per name, so this budget buys 33 full names.
+REHAN_HISTORY_BUDGET = 132
 #: PSX's daily circuit band over the previous close. 7.5% is the tightest
 #: band the exchange applies, so the derived cap is never wider than the one
 #: the venue enforces; a live session carries no upper cap of its own.
@@ -687,24 +700,35 @@ def config_snapshot() -> dict:
         "min_coverage_pct": MIN_COVERAGE_PCT,
         "min_signal_score": None,  # retired momentum threshold, not a gate
         "secondary_confirmation": {"rule": SCANNER_VERSION},
-        "vwap_sd_bounce": {
-            "enabled": VWAP_SD_ENABLED,
-            "version": VWAP_SD_VERSION,
-            "bar_minutes": VWAP_SD_BAR_MINUTES,
-            "rvol_lookback": VWAP_SD_RVOL_LOOKBACK,
-            "rvol_floors": {"A": VWAP_SD_SETUP_A_RVOL,
-                            "B": VWAP_SD_SETUP_B_RVOL},
-            "min_bars": VWAP_SD_MIN_BARS,
-            "no_trade_minutes": {"after_open": VWAP_SD_OPEN_MINUTES,
-                                 "before_close": VWAP_SD_CLOSE_MINUTES},
-            "exit_before_close_minutes": VWAP_SD_EXIT_MINUTES,
-            "stop_pct": round(VWAP_SD_STOP_PCT * 100, 4),
-            "upper_lock_pct": round(VWAP_SD_UPPER_LOCK_PCT * 100, 4),
+        "rehan_theory_intraday": {
+            "enabled": REHAN_ENABLED,
+            "version": REHAN_VERSION,
+            "universe": "KMIALLSHR",
+            "adv_days": REHAN_ADV_DAYS,
+            "adv_floor": REHAN_ADV_FLOOR,
+            "max_spread_pct": round(REHAN_MAX_SPREAD_PCT * 100, 4),
+            "windows": {"mon_thu_a": list(REHAN_WINDOW_A),
+                        "mon_thu_b": list(REHAN_WINDOW_B),
+                        "friday_break": list(REHAN_FRIDAY_BREAK),
+                        "friday_last": REHAN_FRIDAY_LAST},
+            "ema_bars": REHAN_EMA_BARS,
+            "atr_bars": REHAN_ATR_BARS,
+            "body_atr_mult": REHAN_BODY_ATR_MULT,
+            "volume_mult": REHAN_VOLUME_MULT,
+            "book_mult": REHAN_BOOK_MULT,
+            "book_levels": 1,
+            "reclaim_bars": REHAN_RECLAIM_BARS,
+            "take_profit_pct": round(REHAN_TAKE_PROFIT_PCT * 100, 4),
+            "stop_pct": round(REHAN_STOP_PCT * 100, 4),
+            "upper_lock_pct": round(REHAN_UPPER_LOCK_PCT * 100, 4),
             "circuit_band_pct": round(PSX_CIRCUIT_BAND_PCT * 100, 4),
             "round_trip_cost_pct": ROUND_TRIP_COST_PCT,
-            "basis": "one cumulative session VWAP and sigma on 5 minute "
-                     "bars: the VWAP reclaim and the -1 sigma bounce, long "
-                     "only, with the previous close as the reference",
+            "basis": "four frames: the 1H close above its 20-EMA, the "
+                     "session VWAP and its own low; a 15m false breakdown "
+                     "reclaimed within three candles; a bullish impulse "
+                     "leaving an unfilled gap or a demand zone; a 5m "
+                     "bullish bar at or above VWAP with 1.5x volume and "
+                     "bids 1.3x the offers at the touch",
         },
         "frozen_research": {
             "mtf_timeframes_minutes": list(MTF_TIMEFRAMES),

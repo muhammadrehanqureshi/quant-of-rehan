@@ -56,6 +56,7 @@ from src.data.sessions import (  # noqa: E402
     is_trading_day, now_karachi,
 )
 from src.signals import momentum_scanner as scanner  # noqa: E402
+from src.signals import rehan_theory_intraday  # noqa: E402
 from src.signals import trade_state  # noqa: E402
 from src.signals import adaptive_memory  # noqa: E402
 from src.signals.trade_state import SessionState, State  # noqa: E402
@@ -442,11 +443,42 @@ def claim_signal(day, slot: str, call_no: int = 1) -> tuple[bool, str]:
 
 
 def setup_summary(candidate: dict | None) -> str:
-    """The VWAP, bands and relative volume as one card line."""
-    from src.signals import vwap_sd_bounce
+    """The Rehan Theory checks as one card line."""
+    return rehan_theory_intraday.summary(
+        ((candidate or {}).get("setup") or {}).get("rehan"))
 
-    return vwap_sd_bounce.summary(
-        ((candidate or {}).get("setup") or {}).get("vwap_sd"))
+
+def rehan_feed(session, symbols: list[str], calls_per_symbol: int = 4):
+    """Attach the relay history reader to the session, shortlisted by size.
+
+    The law reads four frames per name and the relay serves one frame per
+    request, so a scan cannot afford its whole universe. The names with the
+    heaviest completed session value are nominated first; every other name
+    refuses with the reader's own `history_not_nominated` reason, which the
+    gate tally reports, so a scan never implies it examined them.
+    """
+    from src.data import rehan_history
+
+    reader = rehan_history.open_feed(config.REHAN_HISTORY_BUDGET)
+    if reader is None:
+        print("Rehan history unavailable: the relay URL or its headers are "
+              "not configured, so no name can be measured on 1H or 15m bars")
+        return None
+
+    def traded(symbol: str) -> float:
+        total = 0.0
+        for bar in session.bars.get(symbol, []):
+            if bar.timestamp + timedelta(minutes=1) <= session.as_of:
+                total += bar.close * (bar.volume or 0.0)
+        return total
+
+    ranked = sorted((symbol for symbol in symbols if session.bars.get(symbol)),
+                    key=lambda symbol: (-traded(symbol), symbol))
+    share = max(1, reader.budget // max(1, calls_per_symbol))
+    nominated = reader.nominate(ranked[:share])
+    print(f"rehan history: {reader.budget} requests, {nominated} name(s) "
+          f"nominated by completed session value")
+    return reader
 
 
 def card_text(day, slot: str, body: str, alert: bool) -> str:
@@ -596,7 +628,7 @@ def monitor_exit(state: SessionState, session: scanner.SessionData) -> tuple | N
     close_h, close_m = close_time(session.day)
     deadline = (datetime(session.day.year, session.day.month, session.day.day,
                          close_h, close_m, tzinfo=KARACHI)
-                - timedelta(minutes=config.VWAP_SD_EXIT_MINUTES))
+                - timedelta(minutes=config.REHAN_EXIT_MINUTES))
     if session.as_of >= deadline:
         last = next((bar for bar in reversed(session.bars.get(state.symbol or "", []))
                      if bar.timestamp + timedelta(minutes=1) <= session.as_of),
@@ -780,8 +812,8 @@ def run_scan(slot: str, capture: Path | None = None,
             "status": scanner.DATA_BLOCKED, "reason": quality.reason,
             "capture": capture_label(path, session),
             "data_quality": quality.as_dict(), "trade_state": state.to_dict(),
-            "ai": {"active": False, "reason": "the VWAP reclaim and -1sd bounce law has no daily-model routing"},
-            "vwap_sd": None,
+            "ai": {"active": False, "reason": "the Rehan Theory Intraday Long law has no daily-model routing"},
+            "rehan": None,
             "universe_size": len(symbols),
             "universe_sha256": universe_fingerprint(symbols),
             "scanner_version": config.SCANNER_VERSION,
@@ -802,7 +834,8 @@ def run_scan(slot: str, capture: Path | None = None,
         print(json.dumps(payload, indent=2, allow_nan=False))
         return payload
 
-    ai_status = {"active": False, "reason": "the VWAP reclaim and -1sd bounce law has no daily-model routing"}
+    ai_status = {"active": False, "reason": "the Rehan Theory Intraday Long law has no daily-model routing"}
+    session.rehan = rehan_feed(session, symbols)
     # Owner order 2026-11-21: the day's three calls are three names, so the
     # names already called today are kept out of the call.
     result = scanner.select_one(session, quality,
@@ -1060,6 +1093,16 @@ def run_scan(slot: str, capture: Path | None = None,
                 push_card(card_text(day, slot, no_trade_text, alert=False), state, signature=f"{day}|{no_trade_text}")
             delivered = "NO_TRADE"
 
+    # The strict payload names the ONE rule that refused, so a NO_SIGNAL is as
+    # readable as a BUY. The gate tally already counts every refusal this scan
+    # made; the most frequent one is the law's own answer for the universe, and
+    # with an empty tally the verdict's reason stands.
+    no_signal_reason = None
+    if status != scanner.TRADE:
+        tally = dict(result.gate_tally or {})
+        no_signal_reason = (max(sorted(tally), key=lambda name: tally[name])
+                            if tally else reason)
+
     payload = {
         "date": day.isoformat(),
         "slot": slot,
@@ -1075,7 +1118,21 @@ def run_scan(slot: str, capture: Path | None = None,
         "market": context,
         "candidate": entered,
         "observed_candidate": None if entered else observed,
-        "vwap_sd": (((entered or observed) or {}).get("setup") or {}).get("vwap_sd"),
+        "rehan": (((entered or observed) or {}).get("setup") or {}).get("rehan"),
+        "rehan_history": {"requests": getattr(session.rehan, "requests", 0),
+                          "budget": getattr(session.rehan, "budget", 0),
+                          "nominated": len(getattr(session.rehan, "only", None) or ()),
+                          "failures": list(getattr(session.rehan, "failures", ()))},
+        # The owner's strict signal object (order 2026-12-03): the relay reads
+        # it off the archived snapshot and forwards it unaltered. A verdict
+        # outside a signal window is PAUSED, and its reason names the window
+        # rule rather than pretending a name was measured.
+        "signal_payload": rehan_theory_intraday.signal_payload(
+            entered or observed, as_of,
+            paused_reason=(None if status == scanner.TRADE
+                           or rehan_theory_intraday.clock_reason(session) == "ok"
+                           else reason),
+            no_signal_reason=no_signal_reason),
         "ranked_top": [{k: row.get(k) for k in ("symbol", "score", "strategy",
                                                 "setup", "stop_loss", "target",
                                                 "net_reward_risk")}

@@ -60,7 +60,7 @@ MIN15 = timedelta(minutes=15)
 MIN60 = timedelta(minutes=60)
 
 TARGET = config.TARGET_PCT
-STOP = config.VWAP_SD_STOP_PCT
+STOP = config.REHAN_STOP_PCT
 ROUND_TRIP_COST = config.round_trip_cost()
 # Owner order 2026-12-01: the 0.35% round trip already holds PSX commissions,
 # taxes and levies, so the forensic label charges no separate CGT on top of it.
