@@ -462,6 +462,18 @@ const appVersion = "4.0.21"
 // build 211 again, with every value still white and the green and the red
 // states unchanged.
 //
+// Build 216 is 4.6.9, the owner's order of 2026-12-04 (fourth pass): the
+// intraday strategy is retired, so its LATEST SIGNAL tile and the cards behind
+// it leave the build and TODAY'S CANDIDATE stands in their place, naming the
+// one scrip being bought in a continuous run from a thousand shares up at the
+// highest buy volume, and saying NO SCRIP RIGHT NOW, SIR! when there is none.
+// No scrip under 17 PKR is kept, on any tile or in a saved session, so CNERGY
+// no longer reads on TELEMETRY. The SCANNER page gives the rows the withdrawn
+// CUSTOM SCRIPS list took back, and the calculator pair stands directly under
+// the SECTORS tile with every row below it left empty. /signals is no longer
+// polled, because each answer of it was a Durable Object row read for a card
+// this build no longer draws.
+//
 // Build 215 is 4.6.9, the owner's order of 2026-12-04: the CUSTOM SCRIPS OF
 // VOLUME tile is withdrawn from the build, so its six sorts and their scrip
 // list leave the SCANNER page and the rows it took go back to the SEARCH tile,

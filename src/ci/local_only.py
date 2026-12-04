@@ -29,10 +29,11 @@ repository leaves a resident process on his machine. Where SO-4 keeps cloud
 work off the PC, SO-12 keeps the PC out of cloud work: the two guards below
 are mirror images, and a script belongs to exactly one of them.
 
-SO-13 (owner order 2026-10-14, later amended 2026-10-19): the cloud cadence
-is every second for each PSX band (30 seconds was the 2026-10-14 figure), run
-by .github/workflows/intraday-session.yml through scripts/scan_loop.py, on the
-free minutes of the public repository.
+SO-13 (owner order 2026-10-14, later amended 2026-10-19 and retired
+2026-12-04): the cloud cadence runs on the free minutes of the public
+repository, never on this PC. The intraday strategy that cadence served is
+gone; what runs on a schedule now is .github/workflows/quote-capture.yml,
+the read-only recorder, which does no relay read at all.
 The 4-minute cadence still names the local tick's own triggers, and that tick
 is cloud-only recurring work like everything else in this table.
 
@@ -145,7 +146,6 @@ CLOUD_ONLY_DAEMONS = {
     "scripts/install_scheduler.py":
         "the logon task that keeps the notification runner resident",
     "scripts/kmiall_tick.py": "the 4-minute KMIALL scanner tick",
-    "scripts/scan_loop.py": "the supervised always-on scan loop",
     # src/notify/schedule_runner.py was removed here (owner order 2026-10-29,
     # the chat channel close): its rewrite made it a plain library seam over
     # the owner email issue. No resident loop, no __main__ bootstrap, no

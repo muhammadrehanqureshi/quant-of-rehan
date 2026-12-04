@@ -849,23 +849,19 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	a.drawStatus(c, x, sy, w, statusH)
 	gy := sy + statusH + gap
 
-	// The signal tile lists SYMBOL, ENTRY TIME, ENTRY PRICE, TAKE PROFIT and
-	// STOP LOSS, one under the other. When that would leave the market tile too
-	// short for the blank line above its note (a window under 33 rows), the same
-	// five go in two columns instead, so nothing is squeezed.
-	// Owner order 2026-11-24: a call is the owner's own block, its CALL n/3
-	// heading and six labelled lines under it, so the tile is ten rows tall
-	// with the W/L record on its last one. A window without the room draws the
-	// one card in two columns instead, eight rows tall.
-	sigH := 10
+	// Owner order 2026-12-04: the LATEST SIGNAL tile is gone with the intraday
+	// strategy, and TODAY'S CANDIDATE stands where it did. It lists SCRIP, BUY
+	// VOLUME, SOLD and PRICE, one under the other, and says NO SCRIP RIGHT NOW,
+	// SIR! when the day has no scrip to name. The market tile keeps its own
+	// height: a window without the room gives the candidate the six rows the
+	// old tile fell back to, so no leader is lost.
+	candH := 10
 	const marketFull = 13 // two rows of index, a spacer, three leaders, a gap and the note
-	if mh := y + h - (gy + sigH + gap); mh < marketFull && w >= 60 {
-		// A window without the room keeps the six rows it always had, and the
-		// one card in two columns, so the market tile never loses a leader.
-		sigH = 6
+	if mh := y + h - (gy + candH + gap); mh < marketFull && w >= 60 {
+		candH = 6
 	}
-	a.drawSignal(c, x, gy, w, sigH, sigH == 6)
-	my := gy + sigH + gap
+	a.drawCandidate(c, x, gy, w, candH)
+	my := gy + candH + gap
 	if mh := y + h - my; mh >= 6 {
 		a.drawMarket(c, x, my, w, mh)
 	}
@@ -918,8 +914,8 @@ func (a *App) drawStatus(c *Canvas, x, y, w, h int) {
 	th := a.th
 	ix, iy, iw, _ := a.panel(c, x, y, w, h, "QUANT STATUS", "")
 
-	// Owner order 2026-11-15: the W/L record moved to the LATEST SIGNAL tile,
-	// so the status sentence has the whole panel.
+	// Owner order 2026-11-15: the W/L record left QUANT STATUS, so the status
+	// sentence has the whole panel.
 	textW := iw
 
 	word, fill, ink := "CHECKING", mix(th.Panel, th.Warn, 0.35), th.Text
@@ -968,197 +964,6 @@ func (a *App) drawStatus(c *Canvas, x, y, w, h int) {
 		return
 	}
 	c.Text(ix, iy+1, textW, fit(note, textW), nc, false)
-}
-
-func (a *App) drawSignal(c *Canvas, x, y, w, h int, twoCol bool) {
-	th := a.th
-	hint := "[D] RAW"
-	if a.showRaw {
-		hint = "[D] CARD"
-	}
-	ix, iy, iw, ih := a.panel(c, x, y, w, h, "LATEST SIGNAL", hint)
-	a.addHit(x+w-5-runeLen(hint)-1, y, runeLen(hint)+2, 1, func() { a.showRaw = !a.showRaw })
-	if a.showRaw {
-		raw := strings.TrimSpace(a.signals)
-		if raw == "" {
-			raw = "No answer from the relay yet."
-		}
-		for i, ln := range wrap(raw, iw) {
-			if i >= ih {
-				break
-			}
-			c.Text(ix, iy+i, iw, ln, th.Text, false)
-		}
-		return
-	}
-	// Owner order 2026-11-23: once the day has calls, the tile puts each call
-	// in its own column, all of its details under one another, with six blank
-	// cells between one call and the next. It is drawn ahead of the single
-	// card, because the card's own verdict may be a later NO TRADE while the
-	// calls already made today are still what the owner is watching.
-	calls := parseCalls(a.signals)
-	if len(calls) > 0 && !twoCol {
-		cd := cardDate(a.signals)
-		if cd == "" || a.relayDate() == "" || cd == a.relayDate() {
-			a.drawCalls(c, ix, iy, iw, ih, calls)
-			a.drawWinLossRecord(c, ix, iy+ih-1, iw)
-			return
-		}
-	}
-	disp := latestSignalDisplay(a.signals, a.relayDate())
-	f := parseSignal(a.signals)
-	if disp == signalNone || disp == unavailable || f.State != "trade" {
-		head, col := signalNone, th.Soft
-		if disp == unavailable || (a.signals == "" && !a.checking) {
-			head, col = unavailable, th.Warn
-		}
-		c.Text(ix, iy, iw, head, col, true)
-		reason := signalBody(a.signals)
-		if reason == "" && !a.checking && a.signals != "" {
-			reason = strings.TrimSpace(a.signals)
-		}
-		if f.State == "trade" {
-			// A real trade card from another day. Its prices are never printed
-			// under a "no signal" heading; [D] still shows the raw text.
-			reason = "The latest card is dated " + cardDate(a.signals) + ", not " + a.relayDate() + ". Press D for the raw text."
-		}
-		if a.signals == "" {
-			reason = "No answer from the relay yet."
-			if !a.checking && !a.link {
-				reason = "The relay is not answering."
-			}
-		}
-		lines := wrap(reason, iw-7)
-		for i := 0; i < len(lines) && i < ih-2; i++ {
-			lead := "       "
-			if i == 0 {
-				lead = "RELAY  "
-			}
-			c.Text(ix, iy+1+i, 7, lead, th.Line, false)
-			c.Text(ix+7, iy+1+i, iw-7, lines[i], th.Soft, false)
-		}
-		a.drawWinLossRecord(c, ix, iy+ih-1, iw)
-		return
-	}
-	// The five fields, with these exact words.
-	const lw = 13 // wide enough for "ENTRY PRICE" and "TAKE PROFIT"
-	sym := f.Symbol
-	if sym == "" {
-		sym = notReported
-	}
-	put := func(col, row int, k, v string, vc RGB) {
-		if row >= iy+ih {
-			return
-		}
-		c.Text(col, row, lw, k, th.Soft, false)
-		c.Text(col+lw, row, max(0, ix+iw-col-lw), v, vc, true)
-	}
-	// Owner order 2026-11-10: SCORE sits directly below ENTRY PRICE. It is the
-	// card's own "Score: 72/100" line and nothing is invented when the card
-	// carries none: it says not reported, the same as every other missing field.
-	score := signalScore(a.signals)
-	if twoCol {
-		mid := ix + iw/2
-		put(ix, iy, "SYMBOL", sym, th.Hot)
-		put(ix, iy+1, "ENTRY TIME", f.Time, th.Text)
-		put(ix, iy+2, "ENTRY PRICE", f.Entry, th.Text)
-		put(ix, iy+3, "SCORE", score, th.Accent)
-		put(mid, iy+1, "TAKE PROFIT", f.Exit, th.Good)
-		put(mid, iy+2, "STOP LOSS", f.Stop, th.Bad)
-	} else {
-		put(ix, iy, "SYMBOL", sym, th.Hot)
-		put(ix, iy+1, "ENTRY TIME", f.Time, th.Text)
-		put(ix, iy+2, "ENTRY PRICE", f.Entry, th.Text)
-		put(ix, iy+3, "SCORE", score, th.Accent)
-		put(ix, iy+4, "TAKE PROFIT", f.Exit, th.Good)
-		put(ix, iy+5, "STOP LOSS", f.Stop, th.Bad)
-	}
-	// The signal's own stock, live, at the right of the top row: price and where
-	// it stands today.
-	if f.Symbol != "" {
-		if q, ok := a.liveQuote(f.Symbol); ok {
-			sp := []Span{{"LIVE  PKR ", th.Soft, false}}
-			pxKey := "px:" + f.Symbol
-			right := ix + iw
-			if q.ChangePct != nil {
-				t := "  " + changeText(*q.ChangePct)
-				a.flashRight(c, right, iy, t, a.dirColor(*q.ChangePct), true, pxKey)
-				right -= runeLen(t)
-			}
-			ps := commaFloat(q.Price, 2)
-			a.flashRight(c, right, iy, ps, th.Hot, true, pxKey)
-			c.Spans(right-runeLen(ps)-spanW(sp), iy, spanW(sp), sp)
-		}
-	}
-	a.drawWinLossRecord(c, ix, iy+ih-1, iw)
-}
-
-// drawCalls lays the day's calls side by side, each one written as the owner's
-// own block: its CALL n/3 heading, then SCRIP, SCORE, ENTRY TIME, ENTRY PRICE,
-// TARGET PRICE and STOP LOSS one under the other with every value on one
-// column after the longest label. Owner order 2026-11-24: the next call starts
-// five blank cells after the longest line of the one before it, so the two
-// blocks can never read as one, and a tile too narrow for all of them shows
-// the calls that do fit.
-func (a *App) drawCalls(c *Canvas, ix, iy, iw, ih int, calls []Call) {
-	th := a.th
-	const gap = 5
-	labels := [6]string{"SCRIP:", "SCORE:", "ENTRY TIME:", "ENTRY PRICE:",
-		"TARGET PRICE:", "STOP LOSS:"}
-	labelW := 0
-	for _, l := range labels {
-		labelW = max(labelW, runeLen(l))
-	}
-	// One blank cell stands between the longest label and the value column.
-	labelW++
-	val := func(s string) string {
-		if s == "" {
-			return notReported
-		}
-		return s
-	}
-	x := ix
-	for _, call := range calls {
-		values := [6]string{val(call.Symbol), val(call.Score), val(call.Time),
-			val(call.Entry), val(call.Target), val(call.Stop)}
-		inks := [6]RGB{th.Hot, th.Accent, th.Text, th.Text, th.Good, th.Bad}
-		// The block is as wide as its longest line, so the gutter is measured
-		// from the last character that block writes.
-		w := labelW
-		for _, v := range values {
-			w = max(w, labelW+runeLen(v))
-		}
-		if x > ix && x+w > ix+iw {
-			break
-		}
-		if x+w > ix+iw {
-			w = ix + iw - x
-		}
-		if w <= 0 {
-			break
-		}
-		c.Text(x, iy, w, fit("CALL "+call.N+"/3", w), th.Accent, true)
-		for i, label := range labels {
-			y := iy + 1 + i
-			if y >= iy+ih {
-				break
-			}
-			c.Text(x, y, labelW, label, th.Soft, false)
-			vw := max(0, w-labelW)
-			c.Text(x+labelW, y, vw, fit(values[i], vw), inks[i], true)
-		}
-		x += w + gap
-	}
-}
-
-// drawWinLossRecord is the closed signal record, moved from QUANT STATUS to
-// the foot of the LATEST SIGNAL tile. The label and the wins, losses and rate
-// share the tile's right edge, clear of the card's own fields.
-func (a *App) drawWinLossRecord(c *Canvas, x, y, w int) {
-	th := a.th
-	sp := []Span{{"W/L & W/L RATE  ", th.Soft, false}}
-	sp = append(sp, a.winLossSpans()...)
-	rightAlign(c, x, y, w, sp)
 }
 
 // feedLight is the broker feed's own age, counting each second, shown at the

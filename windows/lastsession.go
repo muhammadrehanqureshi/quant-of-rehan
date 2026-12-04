@@ -138,11 +138,15 @@ func (a *App) restoreSession(s *sessionSnapshot) {
 	if s.Market != nil {
 		a.market, a.marketOpen = s.Market, s.Market.Open
 	}
+	// Owner order 2026-12-04: a stored day is held to the same 17 PKR floor
+	// as a live one, so a scrip read before the floor existed cannot come back
+	// on screen through yesterday's file.
 	if s.Quotes != nil && len(s.Quotes.Items) > 0 {
+		dropSubFloorQuotes(s.Quotes)
 		a.quotes = s.Quotes
 	}
 	if len(s.Prices) > 0 {
-		a.prices = s.Prices
+		a.prices = floorPrices(s.Prices)
 	}
 	if s.Sectors != nil && len(s.Sectors.Items) > 0 {
 		a.sectors = s.Sectors
@@ -151,6 +155,7 @@ func (a *App) restoreSession(s *sessionSnapshot) {
 		a.signals = s.Signals
 	}
 	if s.OrderFlow != nil {
+		dropSubFloorFlow(s.OrderFlow)
 		a.of = s.OrderFlow
 	}
 	a.sessionAt, a.sessionDate = s.SavedAt, s.Session
@@ -210,6 +215,7 @@ func (a *App) rebuildOrderFlowFromSession() {
 	if len(of.Rows) == 0 {
 		return
 	}
+	dropSubFloorFlow(of)
 	of.Included = len(of.Rows)
 	a.of = of
 }

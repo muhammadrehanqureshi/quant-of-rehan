@@ -107,7 +107,7 @@ func TestHomeWordingAndLayoutAt122x30(t *testing.T) {
 		}
 	}
 	// The greeting and status tiles are separated by one blank row, and so are
-	// the status and signal tiles. A thirty row window shows the first two
+	// the status and candidate tiles. A thirty row window shows the first two
 	// leaders; the third arrives when the window is tall enough.
 	var greet, status, signal int
 	for y, r := range rows {
@@ -116,7 +116,7 @@ func TestHomeWordingAndLayoutAt122x30(t *testing.T) {
 			greet = y
 		case strings.Contains(r, "QUANT STATUS"):
 			status = y
-		case strings.Contains(r, "LATEST SIGNAL"):
+		case strings.Contains(r, "TODAY'S CANDIDATE"):
 			signal = y
 		}
 	}

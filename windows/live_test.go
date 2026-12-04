@@ -44,14 +44,9 @@ func TestFooterActionsAreUppercase(t *testing.T) {
 			t.Errorf("the footer is missing %q:\n%s", want, s)
 		}
 	}
-	// Owner order 2026-11-12 (latest): the D DETAILS hint is off the footer,
-	// and the D key itself still flips the card to its raw text.
+	// Owner order 2026-11-12 (latest): the D DETAILS hint is off the footer.
 	if strings.Contains(s, "D DETAILS") {
 		t.Errorf("the footer still carries D DETAILS:\n%s", s)
-	}
-	a.onKey(Key{Kind: KRune, R: 'd'})
-	if !a.showRaw {
-		t.Fatal("D must still flip the card to its raw text")
 	}
 }
 
@@ -384,11 +379,6 @@ func TestMouseOperatesTheTabs(t *testing.T) {
 	a.setScreen(scrHome)
 	if strings.Contains(plain(a), "♪ SOUND") || strings.Contains(plain(a), "BIG BUY FLAG") || strings.Contains(plain(a), "BIG SELL FLAG") {
 		t.Errorf("the footer still carries a switch")
-	}
-	// The raw/card switch of the signal panel.
-	clickText(t, a, "[D] RAW")
-	if !a.showRaw {
-		t.Errorf("[D] RAW click")
 	}
 	// Right click goes home.
 	a.setScreen(scrScanner)

@@ -1,0 +1,149 @@
+name: KMIALL quote capture
+
+# Owner order 2026-12-04: the intraday strategy is retired, root and branch.
+# The one second supervised loop, its per-slot scan pipeline, the session
+# failsafe and their workflows are gone, because that loop was the caller that
+# spent the Durable Object rows budget: every cycle read the whole universe's
+# bars back out of the relay.
+#
+# One thing the loop did is not strategy and may not go with it: the read-only
+# recorder (src/data/feed_capture.py). It holds the broker socket and POSTs
+# every frame to the relay's /quotes, and that is the only writer of the quote
+# snapshot every client reads - the Windows tiles, the scanner, the charts and
+# the phone. With no recorder the relay has nothing to serve, so this workflow
+# keeps the recorder and does nothing else: no scan, no signal, no bar build,
+# no relay read of any kind. It writes quotes and stops.
+#
+# The schedule, the session gate and the band lengths are carried over exactly
+# as they were, so a trading day still has a recorder open from the 08:55
+# warm-up to the last post-close print:
+#
+#   03:55 UTC = 08:55 PKT  Mon-Thu recorder warm-up, twenty minutes before the
+#                          exchange's 09:15 pre-open
+#   07:30 UTC = 12:30 PKT  Mon-Thu afternoon window (12:30 to 15:31)
+#   10:32 UTC = 15:32 PKT  Mon-Thu post-market (15:32 to 15:49)
+#   03:55 UTC = 08:55 PKT  Friday recorder warm-up, five minutes before the
+#                          09:00 pre-open
+#   09:10 UTC = 14:10 PKT  Friday warm-up for the afternoon session
+#   11:32 UTC = 16:32 PKT  Friday post-market (16:32 to 16:49)
+#
+# A window's length reaches the next window's start, never short of it: the
+# owner reported a stale card on 2026-11-12 because band 1 stopped at 11:56
+# and the 12:30 band had not started yet.
+
+on:
+  schedule:
+    - cron: "55 3 * * 1-4"     # 08:55 PKT, Mon-Thu recorder warm-up
+    - cron: "30 7 * * 1-4"     # 12:30 PKT, Mon-Thu afternoon
+    - cron: "32 10 * * 1-4"    # 15:32 PKT, Mon-Thu post-close
+    - cron: "55 3 * * 5"       # 08:55 PKT, Friday recorder warm-up
+    - cron: "10 9 * * 5"       # 14:10 PKT, Friday afternoon warm-up
+    - cron: "32 11 * * 5"      # 16:32 PKT, Friday post-close
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: "how long to keep the recorder open, in seconds (default 3600)"
+        default: "3600"
+      # The relay names the window when it dispatches one (post for the 15:32
+      # and 16:32 windows, band otherwise). GitHub refuses a dispatch whose
+      # body names an input the workflow does not declare, so the name is kept
+      # even though a recorder reads nothing from it; both windows are held
+      # open for the length the relay sends.
+      purpose:
+        description: "window kind: band, or post when this is the post-close window"
+        type: choice
+        options:
+          - "band"
+          - "post"
+        default: "band"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quote-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      # The recorder's own two names: the public relay it pushes to and the
+      # admin token the /quotes write is gated by.
+      RELAY_URL: "https://quant-of-rehan-relay.mrmrehanqureshi.workers.dev"
+      RELAY_ADMIN_TOKEN: ${{ secrets.RELAY_ADMIN_TOKEN }}
+      KMIALL_DATA_RIGHTS_CONFIRMED: ${{ vars.KMIALL_DATA_RIGHTS_CONFIRMED }}
+      KMIALL_DATA_LATENCY_CONFIRMED: ${{ vars.KMIALL_DATA_LATENCY_CONFIRMED }}
+      KMIALL_UNIVERSE_CONFIRMED: ${{ vars.KMIALL_UNIVERSE_CONFIRMED }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # The same schedule aware gate the session workflow used: on a weekend, a
+      # PSX holiday or outside every band the job answers and stops without
+      # opening a socket, so a misfired schedule costs nothing. A scheduled fire
+      # names its own cron so the gate decides with the session law; a manual
+      # dispatch keeps the deliberate --force.
+      - name: Session gate (sleep outside the PSX session)
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -m src.data.session_gate --check --force --purpose scan
+          else
+            case "${{ github.event.schedule }}" in
+              "55 3 * * 1-4"|"55 3 * * 5"|"10 9 * * 5")
+                python -m src.data.session_gate --check --purpose warmup
+                ;;
+              *)
+                python -m src.data.session_gate --check \
+                  --schedule "${{ github.event.schedule }}"
+                ;;
+            esac
+          fi
+
+      - name: Say when this fire arrived outside the session
+        if: steps.gate.outputs.should_run != 'true'
+        run: |
+          echo "## Session gate: SLEEP" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "This fire did no work: ${{ steps.gate.outputs.reason }}" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install dependencies
+        if: steps.gate.outputs.should_run == 'true'
+        run: pip install -r requirements.txt --retries 5 --timeout 60
+
+      - name: Resolve this window's length
+        id: window
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          # A cron changes only when the runner wakes, never what the recorder
+          # may see; the recorder itself stops at the window's own end.
+          case "${{ github.event.schedule }}" in
+            "55 3 * * 1-4") seconds=12960 ;;   # 216 min, ends 12:31
+            "30 7 * * 1-4") seconds=10860 ;;   # 181 min, ends 15:31
+            "32 10 * * 1-4") seconds=1020 ;;   # 17 min, post-market to 15:49
+            "55 3 * * 5")   seconds=12960 ;;   # 216 min, ends 12:31
+            "10 9 * * 5")   seconds=8400  ;;   # 140 min, ends 16:30
+            "32 11 * * 5")  seconds=1020  ;;   # 17 min, post-market to 16:49
+            *)              seconds="${{ inputs.seconds }}" ;;
+          esac
+          echo "seconds=${seconds}" >> "$GITHUB_OUTPUT"
+          echo "the recorder stays open for ${seconds}s of wall clock" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Hold the broker socket open for this window and push every frame
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          python -m src.data.feed_capture \
+            --duration "${{ steps.window.outputs.seconds }}" \
+            | tee feed_capture.log
+
+      - name: Show what the window captured
+        if: always() && steps.gate.outputs.should_run == 'true'
+        run: |
+          tail -n 30 feed_capture.log 2>/dev/null || true

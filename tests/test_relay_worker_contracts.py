@@ -181,13 +181,12 @@ class RelayWorkerContractTest(unittest.TestCase):
                      "src/notify/market_watch.py",):
             self.assertFalse((ROOT / gone).exists(),
                              f"the retired market email path must be gone: {gone}")
-        loop_source = (ROOT / "scripts" / "scan_loop.py").read_text(
-            encoding="utf-8")
-        self.assertNotIn("MarketEventWatcher", loop_source)
-        self.assertNotIn("market_events", loop_source)
-        self.assertNotIn("EMAIL_SLOT_VERDICTS",
-                         (ROOT / ".github" / "workflows" /
-                          "intraday-capture.yml").read_text(encoding="utf-8"))
+        # Owner order 2026-12-04: the scan loop and its workflow are retired,
+        # so the only scheduled job left to inspect is the recorder.
+        recorder = (ROOT / ".github" / "workflows" /
+                    "quote-capture.yml").read_text(encoding="utf-8")
+        self.assertNotIn("EMAIL_SLOT_VERDICTS", recorder)
+        self.assertNotIn("market_events", recorder)
         sessions_source = (ROOT / "src" / "data" / "sessions.py").read_text(
             encoding="utf-8")
         self.assertIn("Market is open. Quant is online now.", sessions_source)
@@ -928,7 +927,7 @@ class RelayWorkerContractTest(unittest.TestCase):
         never blocks the open/close notification path.
         """
         self.assertIn("ctx.waitUntil(dispatchBandScan(env, now));", self.source)
-        self.assertIn("const SCAN_WORKFLOW_FILE = \"intraday-session.yml\";",
+        self.assertIn("const SCAN_WORKFLOW_FILE = \"quote-capture.yml\";",
                       self.source)
         self.assertIn("const SCAN_DISPATCH_GRACE_MINUTES = 3;", self.source)
         # Owner order 2026-11-09: the watchdog is the one caller allowed to
@@ -1020,12 +1019,15 @@ class RelayWorkerContractTest(unittest.TestCase):
         for text in ("09:32", "15:30", "09:17", "12:00", "14:32", "16:30"):
             with self.subTest(edge=text):
                 self.assertIn(text, self.source)
-        workflow = (ROOT / ".github" / "workflows" / "intraday-session.yml").read_text(
+        workflow = (ROOT / ".github" / "workflows" / "quote-capture.yml").read_text(
             encoding="utf-8")
-        # Owner order 2026-10-19: the band loop scans at one second intervals.
-        self.assertIn("--interval 1", workflow)
-        self.assertIn('SCAN_INTERVAL_SECONDS = _number("SCAN_INTERVAL_SECONDS", 1)',
-                      (ROOT / "src" / "config.py").read_text(encoding="utf-8"))
+        # Owner order 2026-12-04: the strategy is retired, so the one scheduled
+        # job holds the recorder open and starts no scan of any kind. A scan
+        # here would put the per-name bar reads back on the rows budget.
+        self.assertIn("python -m src.data.feed_capture", workflow)
+        self.assertNotIn("scan_loop", workflow)
+        self.assertNotIn("--interval", workflow)
+        self.assertNotIn("intraday_pipeline", workflow)
 
     def test_durable_object_deploy_paths_declare_the_same_class(self):
         config = (ROOT / "cloud" / "wrangler.toml").read_text(encoding="utf-8")

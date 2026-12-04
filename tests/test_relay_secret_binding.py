@@ -30,7 +30,7 @@ class BindingWorkflowTest(unittest.TestCase):
         # The name in the workflow and the name the worker reads are one name.
         self.assertIn('env.GH_DISPATCH_TOKEN', self.worker)
         self.assertIn("GH_DISPATCH_TOKEN", self.workflow)
-        self.assertIn("intraday-session.yml", self.worker)
+        self.assertIn("quote-capture.yml", self.worker)
 
     def test_the_value_travels_on_stdin_from_a_secret(self):
         self.assertIn("workflow_dispatch:", self.workflow)
@@ -55,7 +55,7 @@ class BindingWorkflowTest(unittest.TestCase):
         # The last word is a real dispatch POST, the same call the worker makes.
         self.assertIn("/dispatches", self.workflow)
         self.assertIn('test "$post_code" = "204"', self.workflow)
-        self.assertIn("GET intraday-session.yml", self.workflow)
+        self.assertIn("GET quote-capture.yml", self.workflow)
 
     def test_nothing_cloudflare_is_hardcoded(self):
         self.assertIn("secrets.CLOUDFLARE_API_TOKEN", self.workflow)

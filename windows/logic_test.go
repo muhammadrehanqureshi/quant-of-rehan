@@ -829,15 +829,7 @@ func TestKeyNavigation(t *testing.T) {
 	if a.setCursor != settingsRows-1 {
 		t.Fatalf("cursor must stop on the last row: %d", a.setCursor)
 	}
-	press(r('d')) // not on home: ignored
-	if a.showRaw {
-		t.Fatalf("d only works on home")
-	}
 	press(r('1'))
-	press(r('d'))
-	if !a.showRaw {
-		t.Fatalf("d on home")
-	}
 	press(r('q'))
 	if !a.quit {
 		t.Fatalf("q quits outside the scanner")
