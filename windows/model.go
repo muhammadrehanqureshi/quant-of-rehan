@@ -461,6 +461,11 @@ const appVersion = "4.0.21"
 // build 211 again, with every value still white and the green and the red
 // states unchanged.
 //
+// Build 215 is 4.6.9, the owner's order of 2026-12-04: the CUSTOM SCRIPS OF
+// VOLUME tile is withdrawn from the build, so its six sorts and their scrip
+// list leave the SCANNER page and the rows it took go back to the SEARCH tile,
+// which now keeps one size whether or not anything is typed.
+//
 // Build 214 is 4.6.9, the owner's order of 2026-12-04: the two SCANNER tiles
 // name the keys in his own words, "Press "tab" for next box and "esc" to
 // leave", and the SEARCH tile keeps one size whether or not anything is typed,
