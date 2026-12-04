@@ -115,7 +115,7 @@ SCHEDULE_PLAN: dict[str, tuple[str, str | None]] = {
     "37 6 * * 1-5": (PURPOSE_SCAN, "11:30"),     # 11:37 PKT
     "7 8 * * 1-4": (PURPOSE_SCAN, "13:00"),      # 13:07 PKT, Mon-Thu (Friday break)
     "37 9 * * 1-5": (PURPOSE_SCAN, "14:30"),     # 14:37 PKT
-    "7 11 * * 5": (PURPOSE_SCAN, "16:00"),       # 16:07 PKT, Friday session 2
+    "30 10 * * 5": (PURPOSE_SCAN, "15:30"),      # 15:30 PKT, Friday session 2
     "47 10 * * 1-4": (PURPOSE_FINALIZE, None),   # 15:47 PKT, after the close
     "47 11 * * 5": (PURPOSE_FINALIZE, None),     # 16:47 PKT, after the close
     # Owner order 2026-11-09: explicit pre-market and post-market backstops,

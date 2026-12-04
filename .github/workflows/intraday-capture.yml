@@ -11,7 +11,7 @@ name: KMIALL intraday momentum scan
 #   06:37 UTC = 11:37 PKT   scan (inside both sessions)
 #   08:07 UTC = 13:07 PKT   scan (inside both sessions)
 #   09:37 UTC = 14:37 PKT   scan (inside both sessions)
-#   11:07 UTC = 16:07 PKT   scan (Friday only, inside the Friday session)
+#   10:30 UTC = 15:30 PKT   scan (Friday only, inside the Friday session)
 #   10:47 UTC = 15:47 PKT   finalize (Mon-Thu, strictly after the 15:30 close)
 #   11:47 UTC = 16:47 PKT   finalize (Friday, strictly after the 16:30 close)
 #
@@ -61,7 +61,7 @@ on:
     - cron: "37 6 * * 1-5"    # 11:37 PKT
     - cron: "7 8 * * 1-4"     # 13:07 PKT, never on Friday (break)
     - cron: "37 9 * * 1-5"    # 14:37 PKT
-    - cron: "7 11 * * 5"      # 16:07 PKT Friday session 2
+    - cron: "30 10 * * 5"     # 15:30 PKT Friday session 2
     - cron: "47 10 * * 1-4"   # 15:47 PKT finalize
     - cron: "47 11 * * 5"     # 16:47 PKT Friday finalize
     # Owner order 2026-11-09: the pre-market and post-market windows must be
@@ -258,7 +258,8 @@ jobs:
           # cron that fired (SCHEDULE_PLAN in src/data/session_gate.py), so
           # this step keeps no schedule table of its own. Friday's 13:07 PKT
           # slot is Mon-Thu only because it falls inside the exchange's midday
-          # break (12:00 to 14:32); Friday's afternoon coverage is 14:37.
+          # break (12:00 to 14:32); Friday's afternoon coverage is 14:37
+          # and 15:30, both inside the owner's 14:30 to 16:00 signal window.
           #
           # Owner order 2026-10-08, applied here exactly as it already is in
           # the daily push: a scheduled run stays GREEN and a failure raises
