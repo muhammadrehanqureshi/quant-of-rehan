@@ -50,8 +50,11 @@ _FRAME_CACHE: dict[tuple[str, str, str], tuple[float, list[dict]]] = {}
 #: When the relay last said the day's Durable Objects budget was spent.
 _BUDGET_STOP_AT = [0.0]
 #: The cache is bounded: a process that reads many names must not grow it
-#: without end. Past this many frames the oldest half is dropped.
-_FRAME_CACHE_MAX = 400
+#: without end. The bound must still hold one band's whole working set, which
+#: is every KMIALL name at every frame the law reads (about 320 x 4 = 1,280
+#: entries): a smaller cap evicted frames the process had just read, so the
+#: next scan paid for them again and the cache saved nothing.
+_FRAME_CACHE_MAX = 2048
 
 PKT = timezone(timedelta(hours=5), "PKT")
 
@@ -81,11 +84,17 @@ class RelayHistory:
     """Bounded, memoized reader over the relay's bar and quote routes."""
 
     def __init__(self, url: str, get=None, budget: int = 28,
-                 timeout_s: float = 10.0) -> None:
+                 timeout_s: float = 10.0,
+                 bar_limit: int | None = None) -> None:
         self.url = (url or "").rstrip("/")
         self._get = get
         self.budget = max(0, int(budget))
         self.timeout_s = timeout_s
+        #: Buckets asked for per frame. Durable Objects bill every row a query
+        #: reads, so a live reader asks for its own lookback instead of the
+        #: frame's whole retention; None keeps the frame's own depth for the
+        #: history builder, which does need the long series.
+        self.bar_limit = None if bar_limit is None else max(1, int(bar_limit))
         self.requests = 0
         self.failures: list[str] = []
         #: When set, only these names may be fetched. A scan nominates the
@@ -171,7 +180,7 @@ class RelayHistory:
             rows = [dict(bar) for bar in held[1]]
             return self._finish_frame(key, rows, tf, as_of)
         body = self._fetch(f"/bars?symbol={symbol}&tf={tf}"
-                           f"&days={FRAME_DAYS[tf]}&limit={FRAME_LIMIT[tf]}")
+                           f"&days={FRAME_DAYS[tf]}&limit={self._limit_for(tf)}")
         if body is None:
             if any(reason.startswith("history_http_503")
                    for reason in self.failures):
@@ -195,6 +204,12 @@ class RelayHistory:
         rows.sort(key=lambda bar: bar["timestamp"])
         self._remember(store_key, rows)
         return self._finish_frame(key, rows, tf, as_of)
+
+    def _limit_for(self, tf: str) -> int:
+        """Buckets to ask for: the reader's own depth, never past the frame."""
+        if self.bar_limit is None:
+            return FRAME_LIMIT[tf]
+        return min(self.bar_limit, FRAME_LIMIT[tf])
 
     def _remember(self, store_key: tuple[str, str, str],
                   rows: list[dict]) -> None:
@@ -270,10 +285,12 @@ class RelayHistory:
 
 def open_feed(budget: int | None = None) -> RelayHistory | None:
     """A reader pointed at the relay, or None when its URL cannot be found."""
+    bar_limit = None
     try:
         from src import config
 
         budget = config.REHAN_HISTORY_BUDGET if budget is None else budget
+        bar_limit = config.REHAN_HISTORY_BARS
     except Exception:  # noqa: BLE001 - a scan without config still reads
         budget = 28 if budget is None else budget
     try:
@@ -284,4 +301,4 @@ def open_feed(budget: int | None = None) -> RelayHistory | None:
         return None
     if not url:
         return None
-    return RelayHistory(url, budget=budget)
+    return RelayHistory(url, budget=budget, bar_limit=bar_limit)
