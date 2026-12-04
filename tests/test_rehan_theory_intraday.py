@@ -300,6 +300,94 @@ class TestsUniverseMeasurements(unittest.TestCase):
                                100.0 * (1.0 + config.PSX_CIRCUIT_BAND_PCT))
 
 
+class TestsAdvFillsFromThePortal(unittest.TestCase):
+    """Owner order 2026-12-04: a short relay 1D rollup is filled, not waited on.
+
+    The relay's 1D rollup began on 2026-11-10, so before 2026-12-08 it holds
+    fewer than Layer 1's twenty completed sessions and every candidate refused
+    with ``adv_unmeasurable``. The exchange's daily files fill the older days;
+    the relay still wins on a day both carry.
+    """
+
+    AS_OF = datetime(2026, 12, 7, 10, 30, tzinfo=KARACHI)
+    #: The first session whose rollup can already carry twenty completed days.
+    AS_OF_ONCE_THE_ROLLUP_IS_LONG = datetime(2026, 12, 8, 10, 30,
+                                              tzinfo=KARACHI)
+
+    def relay_days(self, count=18, volume=600000.0):
+        rows, day = [], date(2026, 11, 10)
+        while len(rows) < count:
+            if day.weekday() < 5:
+                rows.append(bar(datetime.combine(day, time(0, 0),
+                                                 tzinfo=KARACHI),
+                                100, 101, 99, 100.5, volume))
+            day += timedelta(days=1)
+        return rows
+
+    def session(self, portal=None, when=None):
+        when = when or self.AS_OF
+        return SimpleNamespace(day=when.date(), as_of=when,
+                               daily_portal=portal)
+
+    def portal(self, count=20, volume=600000.0):
+        class FakePortal:
+            def __init__(self):
+                self.calls = []
+
+            def series(self, symbol, as_of, days=None):
+                self.calls.append((symbol, days))
+                rows, day = [], as_of.date() - timedelta(days=1)
+                while len(rows) < count:
+                    if day.weekday() < 5:
+                        rows.append(bar(datetime.combine(day, time(0, 0),
+                                                         tzinfo=KARACHI),
+                                        100, 101, 99, 100.5, volume))
+                    day -= timedelta(days=1)
+                rows.reverse()
+                return rows
+
+        return FakePortal()
+
+    def test_a_short_rollup_is_filled_so_layer_one_is_measurable(self):
+        relay = self.relay_days()
+        portal = self.portal()
+        filled = law.adv_daily(self.session(portal), "OGDC", relay)
+        self.assertEqual(portal.calls, [("OGDC", config.REHAN_ADV_DAYS)])
+        self.assertGreaterEqual(len(filled), config.REHAN_ADV_DAYS)
+        self.assertAlmostEqual(law.average_daily_volume(filled, self.AS_OF),
+                               600000.0)
+        self.assertEqual(law.previous_day_low(filled, self.AS_OF), 99.0)
+
+    def test_the_relay_wins_on_a_day_both_carry(self):
+        relay = self.relay_days()
+        filled = law.adv_daily(self.session(self.portal(volume=1.0)),
+                               "OGDC", relay)
+        shared = {bar["timestamp"].date(): bar for bar in relay}
+        for row in filled:
+            day = row["timestamp"].date()
+            if day in shared:
+                self.assertAlmostEqual(row["volume"], 600000.0)
+
+    def test_a_complete_rollup_spends_nothing_on_the_exchange(self):
+        portal = self.portal()
+        relay = self.relay_days(count=config.REHAN_ADV_DAYS)
+        filled = law.adv_daily(
+            self.session(portal, self.AS_OF_ONCE_THE_ROLLUP_IS_LONG),
+            "OGDC", relay)
+        self.assertEqual(portal.calls, [])
+        self.assertEqual(filled, relay)
+
+    def test_a_portal_that_cannot_reach_the_window_stays_unmeasurable(self):
+        filled = law.adv_daily(self.session(self.portal(count=5)), "OGDC",
+                               self.relay_days())
+        self.assertIsNone(law.average_daily_volume(filled, self.AS_OF))
+
+    def test_no_portal_reader_leaves_the_relay_alone(self):
+        relay = self.relay_days()
+        self.assertEqual(law.adv_daily(self.session(None), "OGDC", relay), relay)
+        self.assertIsNone(law.average_daily_volume(relay, self.AS_OF))
+
+
 class TestsSignalPayload(unittest.TestCase):
     WHEN = datetime(2026, 12, 7, 10, 30, tzinfo=KARACHI)
 
