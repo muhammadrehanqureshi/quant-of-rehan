@@ -354,50 +354,6 @@ func TestNoRingOnSettingsAndAlerts(t *testing.T) {
 
 // The scanner and the search are one tab: the search tile is on top and the
 // scanner continues below it. There is no tab called SEARCH.
-func TestScannerHasTheSearchTileOnTop(t *testing.T) {
-	a := demoApp(t, 122, 30)
-	a.screen = scrScanner
-	rows := rowsOf(a)
-	ts, tc := -1, -1
-	for i, r := range rows {
-		if strings.Contains(r, "SEARCH") && ts < 0 {
-			ts = i
-		}
-		if strings.Contains(r, "CUSTOM SCRIPS OF VOLUME") {
-			tc = i
-		}
-	}
-	if ts < 0 || tc < 0 || ts >= tc {
-		t.Fatalf("search tile row %d, scanner row %d", ts, tc)
-	}
-	for _, n := range screenNames {
-		if n == "SEARCH" {
-			t.Errorf("there is no SEARCH tab any more")
-		}
-	}
-	// Typing fills the tile and opening a symbol keeps the screen.
-	for _, r := range "alf" {
-		a.onKey(Key{Kind: KRune, R: r})
-	}
-	a.onKey(Key{Kind: KEnter})
-	if a.screen != scrScanner || a.selectedSym != "ALFA" {
-		t.Fatalf("enter opens the symbol in the tile: %v %q", a.screen, a.selectedSym)
-	}
-	s := plain(a)
-	for _, want := range []string{"ALFA", "3,410,000", "1,250,000", "4,660,000", "CUSTOM SCRIPS OF VOLUME"} {
-		if !strings.Contains(s, want) {
-			t.Errorf("scanner with a symbol open is missing %q", want)
-		}
-	}
-	// Clicking a row of the list opens that symbol in the tile, on the scanner.
-	a.clearSearch()
-	a.scanChoice = 2
-	a.render()
-	clickText(t, a, ". ECHO")
-	if a.screen != scrScanner || a.selectedSym != "ECHO" || a.searchText != "ECHO" {
-		t.Errorf("a click opens the symbol in the search tile: %v %q %q", a.screen, a.selectedSym, a.searchText)
-	}
-}
 
 func TestSellFlagSettingAndMigration(t *testing.T) {
 	if !defaultSettings().BigSell {

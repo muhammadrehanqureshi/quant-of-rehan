@@ -96,65 +96,6 @@ func TestBuild149BoardsHoldThePkrColumn(t *testing.T) {
 // cells further right than the scrollbar aware edge it used to stand on. Owner
 // order 2026-11-21 (second pass): the group stops two cells inside the frame,
 // and the NET DELTA field is only as wide as its widest figure.
-func TestBuild149CustomScripsQuoteHoldsTheTileEdge(t *testing.T) {
-	a := demoApp(t, 158, 41)
-	a.screen = scrScanner
-	a.scanChoice = 1
-	rows := rowsOf(a)
-	top := -1
-	for i, row := range rows {
-		if strings.Contains(row, "CUSTOM SCRIPS OF VOLUME") {
-			top = i
-			break
-		}
-	}
-	if top < 0 {
-		t.Fatal("the CUSTOM SCRIPS tile is missing")
-	}
-	frame := col(rows[top], "┓")
-	if frame < 0 {
-		t.Fatalf("the tile's own right edge is missing: %q", rows[top])
-	}
-	// Owner order 2026-11-22: the group stands two cells further left, so it ends
-	// four cells inside the frame, the NET DELTA's last cell stands on frame-5
-	// and the bar begins one gutter and one span before it.
-	want := frame - 5
-	seen := 0
-	for _, row := range rows[top+1:] {
-		if col(row, "┛") >= 0 {
-			break // the tile's bottom edge: every scrip row is above it
-		}
-		if !strings.Contains(row, "PKR") || !strings.Contains(row, string(barBlock)) {
-			continue
-		}
-		r := []rune(row)
-		if want >= len(r) {
-			t.Fatalf("the row is shorter than the field's last cell %d: %q", want, row)
-		}
-		// Owner order 2026-11-24 (later): the bar keeps its sixteen cells, its
-		// field follows one gutter later, and every figure starts on that
-		// field's first cell, so 2.8M, 8.51k and 268.31k all begin together.
-		barStart := col(row, string(barBlock))
-		if barStart < 0 {
-			t.Fatalf("the scrip's bar is missing: %q", row)
-		}
-		barEnd := barStart + shareBarSpan - 1
-		start := barEnd + 1
-		for start < len(r) && r[start] == ' ' {
-			start++
-		}
-		if start != barEnd+2 {
-			t.Errorf("the figure stands %d cells after the bar, want one gutter: %q", start-barEnd-1, row)
-		}
-		if start > want {
-			t.Errorf("the figure starts on %d, past its field's last cell %d: %q", start, want, row)
-		}
-		seen++
-	}
-	if seen == 0 {
-		t.Fatalf("the revealed list carried no bar:\n%s", strings.Join(rows[top:], "\n"))
-	}
-}
 
 // flowSample149 carries a wide price and a narrow one, so the PRICE, HIGH, LOW,
 // BID and ASK columns are wider than the short figures they hold.

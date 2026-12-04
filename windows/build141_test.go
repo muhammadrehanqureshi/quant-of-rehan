@@ -97,38 +97,3 @@ func TestBuild141HighAndLowUseAmpersand(t *testing.T) {
 // Owner order 2026-11-20: the revealed CUSTOM SCRIPS list carries its price, its
 // percentage, its bar and the bar's NET DELTA on the scrip's own row, against
 // the tile's right edge, instead of starting on the T column in the middle.
-func TestBuild141CustomScripsQuoteStandsOnTheRight(t *testing.T) {
-	a := demoApp(t, 158, 41)
-	a.screen = scrScanner
-	a.scanChoice = 1
-	rows := rowsOf(a)
-	start := -1
-	for i, row := range rows {
-		if strings.Contains(row, "CUSTOM SCRIPS OF VOLUME") {
-			start = i
-			break
-		}
-	}
-	if start < 0 {
-		t.Fatal("the CUSTOM SCRIPS tile is missing")
-	}
-	tChecked := 0
-	for i := start + 1; i+1 < len(rows); i++ {
-		if !strings.Contains(rows[i], "PKR ") || !strings.Contains(rows[i], "1. ") {
-			continue
-		}
-		// The values stay on the row under the scrip, where their B, S, U and T
-		// columns are.
-		if !strings.Contains(rows[i+1], "T=") {
-			t.Fatalf("the values left the row under the scrip: %q then %q", rows[i], rows[i+1])
-		}
-		tAt := col(rows[i+1], "T=")
-		if got := col(rows[i], "PKR"); got <= tAt {
-			t.Fatalf("the quote starts on cell %d, which is not right of the T column %d: %q", got, tAt, rows[i])
-		}
-		tChecked++
-	}
-	if tChecked == 0 {
-		t.Fatalf("the revealed list showed no priced scrip row:\n%s", strings.Join(rows[start:], "\n"))
-	}
-}

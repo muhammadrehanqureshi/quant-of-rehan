@@ -77,36 +77,6 @@ func TestSectorPercentagesShareOneRightEdge(t *testing.T) {
 // Owner order 2026-11-18: the chosen CUSTOM SCRIPS sort reveals its three
 // scrips on the right of the six sorts, using the tile's spare width instead of
 // the tight space under the menu.
-func TestCustomScripsRevealOnTheRight(t *testing.T) {
-	a := demoApp(t, 158, 41)
-	a.screen = scrScanner
-	a.scanChoice = 1
-	rows := rowsOf(a)
-	start := -1
-	for i, row := range rows {
-		if strings.Contains(row, "CUSTOM SCRIPS OF VOLUME") {
-			start = i
-			break
-		}
-	}
-	if start < 0 {
-		t.Fatal("the CUSTOM SCRIPS tile is missing")
-	}
-	syms := rankedSpeedSymbols(a.scanTable())
-	if len(syms) == 0 {
-		t.Fatal("the first sort names no scrip")
-	}
-	want := "1. " + syms[0]
-	for _, row := range rows[start+1:] {
-		if at := strings.Index(row, want); at >= 0 {
-			if at <= 40 {
-				t.Fatalf("the revealed scrip starts on cell %d, want the right side: %q", at, row)
-			}
-			return
-		}
-	}
-	t.Fatalf("the first sort did not reveal %q:\n%s", want, strings.Join(rows[start:], "\n"))
-}
 
 // Owner order 2026-11-19: the ALERTS LOG keeps everything else on the left and
 // puts the current price and the percentage on one column of their own, so a

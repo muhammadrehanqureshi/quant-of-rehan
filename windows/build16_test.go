@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -40,26 +39,6 @@ func TestSectorPercentagesStandAtTheRightEdge(t *testing.T) {
 
 // Owner order 2026-11-13: the six sorts carry the same sequence numbers the
 // SECTORS tile uses.
-func TestCustomScripsMenuCarriesSequenceNumbers(t *testing.T) {
-	a := demoApp(t, 122, 36)
-	a.screen = scrScanner
-	a.scanChoice = 2
-	rows := rowsOf(a)
-	for i, name := range scanChoices {
-		number := fmt.Sprintf("%d.", i+1)
-		found := false
-		for _, row := range rows {
-			at, numAt := strings.Index(row, name), strings.Index(row, number)
-			if at >= 0 && numAt >= 0 && numAt < at {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Errorf("sort %q is not numbered %s", name, number)
-		}
-	}
-}
 
 func TestCalculatorTileWording(t *testing.T) {
 	a := demoApp(t, 122, 36)

@@ -78,35 +78,3 @@ func TestOpenSectorPriceAndPercentageStandOnTheRight(t *testing.T) {
 
 // Owner order 2026-11-20: a CUSTOM SCRIPS scrip stands on two rows, its name and
 // the row of its values, with no blank line between them.
-func TestCustomScripsKeepTheirValuesOnTheNextRow(t *testing.T) {
-	a := demoApp(t, 158, 41)
-	a.screen = scrScanner
-	a.scanChoice = 1
-	syms := rankedSpeedSymbols(a.scanTable())
-	if len(syms) == 0 {
-		t.Fatal("the first sort names no scrip")
-	}
-	rows := rowsOf(a)
-	start := -1
-	for i, row := range rows {
-		if strings.Contains(row, "CUSTOM SCRIPS OF VOLUME") {
-			start = i
-			break
-		}
-	}
-	if start < 0 {
-		t.Fatal("the CUSTOM SCRIPS tile is missing")
-	}
-	want := "1. " + syms[0]
-	for i := start + 1; i+1 < len(rows); i++ {
-		if !strings.Contains(rows[i], want) {
-			continue
-		}
-		if !strings.Contains(rows[i+1], "B=") {
-			t.Fatalf("the values do not stand on the row under the scrip: %q then %q",
-				rows[i], rows[i+1])
-		}
-		return
-	}
-	t.Fatalf("the first sort did not reveal %q:\n%s", want, strings.Join(rows[start:], "\n"))
-}

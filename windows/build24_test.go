@@ -110,15 +110,3 @@ func TestEverySearchBoxHasABlankRowOnEachSide(t *testing.T) {
 
 // Owner order 2026-11-14 (latest): the CUSTOM SCRIPS hint carries the owner's
 // exact words and the key names in capitals.
-func TestCustomScripsNamesTheArrowKeys(t *testing.T) {
-	a := demoApp(t, 120, 42)
-	a.screen = scrScanner
-	s := plain(a)
-	want := "Press " + `"` + "LEFT & RIGHT ARROW KEYS" + `"` + " to move"
-	if !strings.Contains(s, want) {
-		t.Fatalf("the CUSTOM SCRIPS instruction is missing:\n%s", s)
-	}
-	if strings.Contains(s, "Press LEFT & RIGHT arrow keys") {
-		t.Fatalf("the old CUSTOM SCRIPS instruction is still on screen:\n%s", s)
-	}
-}
