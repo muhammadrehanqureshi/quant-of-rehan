@@ -110,6 +110,13 @@ const BUDGET_SOFT_AT = 60000;
 const BUDGET_MID_AT = 75000;
 const BUDGET_HIGH_AT = 85000;
 const BUDGET_HARD_STOP_AT = 90000;
+// Owner report 2026-12-04 ("at 10:53 I reached my 100% limit of Durable
+// Objects"): the free plan's cap that was crossed is rows_read, 5,000,000 a
+// day, and the request brake above was still reporting "normal" because a
+// one second scan reads four bar frames per name: one request can read up to
+// a thousand rows, so the request count says nothing about the spend. This
+// meter, charged by every /bars answer, is the one Cloudflare bills.
+const BUDGET_ROWS_PER_DAY = 4200000;
 const BUDGET_SOFT_MEMO_MS = 5000;
 const BUDGET_MID_MEMO_MS = 15000;
 const BUDGET_HIGH_MEMO_MS = 60000;
@@ -2509,6 +2516,15 @@ function budgetSpent(stats) {
 }
 
 // How long a snapshot read may be reused at the day's measured spend.
+// Rows read today, the same figure Cloudflare's cap is measured in.
+function budgetRows(stats) {
+  if (!stats) return 0;
+  if (String(stats.day || "") !== new Date().toISOString().slice(0, 10)) {
+    return 0;
+  }
+  return Math.max(0, Number(stats.rows_today) || 0);
+}
+
 function budgetMemoFor(spent) {
   if (spent >= BUDGET_HIGH_AT) return BUDGET_HIGH_MEMO_MS;
   if (spent >= BUDGET_MID_AT) return BUDGET_MID_MEMO_MS;
@@ -2530,9 +2546,10 @@ async function budgetGuard(env) {
   }
   const stats = await budgetStats(env);
   const spent = budgetSpent(stats);
-  if (spent >= BUDGET_HARD_STOP_AT) {
+  const rows = budgetRows(stats);
+  if (spent >= BUDGET_HARD_STOP_AT || rows >= BUDGET_ROWS_PER_DAY) {
     budgetLock = { day, stopped: true, spent };
-    return { day, spent, stopped: true, memoMs: BUDGET_HIGH_MEMO_MS };
+    return { day, spent, rows, stopped: true, memoMs: BUDGET_HIGH_MEMO_MS };
   }
   return { day, spent, stopped: false, memoMs: budgetMemoFor(spent) };
 }
@@ -2542,6 +2559,8 @@ function budgetBrakeState() {
   const day = new Date().toISOString().slice(0, 10);
   if (budgetLock.day === day && budgetLock.stopped) return "stopped";
   const spent = budgetSpent(budgetStatsMemo.value);
+  const rows = budgetRows(budgetStatsMemo.value);
+  if (rows >= BUDGET_ROWS_PER_DAY * 0.85) return "emergency";
   if (spent >= BUDGET_HIGH_AT) return "emergency";
   if (spent >= BUDGET_MID_AT) return "high";
   if (spent >= BUDGET_SOFT_AT) return "throttled";
@@ -3465,6 +3484,11 @@ async function healthPayload(env) {
     // to the reads right now, so the owner and the budget guard can see the
     // relay saving itself instead of guessing from one number.
     do_requests_brake: budgetBrakeState(),
+    // The figure the free plan's 5,000,000 row daily cap is measured in, and
+    // the brake that answers it, so "100% with brake normal" cannot happen
+    // unseen again (owner report 2026-12-04).
+    do_rows_today: budgetRows(diagnostics.doRequests),
+    do_rows_limit: BUDGET_ROWS_PER_DAY,
     // The commit this script was built from. The deploy workflow sets it from
     // GITHUB_SHA and then asks /health for it, so a deploy that uploaded
     // nothing (or uploaded to another account) cannot pass as a success.
@@ -5149,6 +5173,9 @@ export class QuoteHub {
       notes.push("a rollup write was refused at " + this.barRollWriteError.at +
         "; the reason is " + this.barRollWriteError.message);
     }
+    // Charge the rows this answer could read: the query is bounded by the
+    // limit it was asked for, and this is the figure the daily cap counts.
+    this.noteRows(limit);
     return {
       ok: true, symbol, tf, days, bars: newest, bar_count: newest.length,
       first: newest.length ? newest[0].t : null,
@@ -5446,8 +5473,25 @@ export class QuoteHub {
       if (String(stats.day || "") === new Date().toISOString().slice(0, 10)) {
         this.requestDay = String(stats.day || "");
         this.requestCount = Math.max(0, Number(stats.requests_today) || 0);
+        this.rowCount = Math.max(0, Number(stats.rows_today) || 0);
       }
     } catch (_) { /* a first run has no stats yet */ }
+  }
+
+  // Rows read, not requests answered. A /bars answer reads up to the limit
+  // it was asked for, so this is the number the free plan's 5,000,000 row
+  // cap is measured in and the number the edge brake must see.
+  noteRows(count) {
+    const rows = Math.max(0, Number(count) || 0);
+    if (!rows) return;
+    const day = new Date().toISOString().slice(0, 10);
+    if (this.requestDay !== day) {
+      this.requestDay = day;
+      this.requestCount = 0;
+      this.requestSinceWrite = 0;
+      this.rowCount = 0;
+    }
+    this.rowCount = (this.rowCount || 0) + rows;
   }
 
   noteRequest() {
@@ -5465,7 +5509,9 @@ export class QuoteHub {
       this.statePut("REQ:STATS", JSON.stringify({
         day,
         requests_today: this.requestCount,
+        rows_today: this.rowCount || 0,
         limit: BUDGET_REQUESTS_PER_DAY,
+        rows_limit: BUDGET_ROWS_PER_DAY,
         at: new Date().toISOString(),
       }), 0).catch(() => {});
     } catch (_) { /* the count is a courtesy, never a reason to fail a read */ }

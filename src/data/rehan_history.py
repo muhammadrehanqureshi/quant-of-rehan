@@ -21,6 +21,7 @@ with its reason recorded in ``failures``.
 from __future__ import annotations
 
 import math
+import time
 from datetime import datetime, timedelta, timezone
 
 #: The bar frames the law reads and how long a request asks for.
@@ -30,6 +31,27 @@ FRAME_LIMIT = {"5m": 800, "15m": 600, "1h": 500, "1D": 260}
 #: A frame buckets minutes from its own day boundary, so a bar is complete
 #: only once this many minutes have passed inside its bucket.
 FRAME_MINUTES = {"5m": 5, "15m": 15, "1h": 60, "1D": 1440}
+
+#: How long one read of a frame is reused, in seconds. A bar can only change
+#: when its own bucket closes, so a one second scan that re-reads the same
+#: frame spends the relay's Durable Objects rows on a number that cannot have
+#: moved. Owner report 2026-12-04: the account crossed Cloudflare's 5,000,000
+#: row daily cap at 10:53 with the relay still reporting "normal", because
+#: every scan read four frames per name out of the store.
+FRAME_REFRESH = {"5m": 240, "15m": 600, "1h": 2400, "1D": 1800}
+#: Once the relay answers with its budget stop, no frame is asked for again
+#: for this long: a capped account refuses every read, so asking again only
+#: spends Worker requests on an answer that cannot come before 00:00 UTC.
+BUDGET_STOP_MEMO_S = 900
+#: Frames read by any reader in this process, kept across scans: one band
+#: loop runs thousands of scans, so the store is asked once per frame per
+#: refresh window instead of once per frame per scan.
+_FRAME_CACHE: dict[tuple[str, str, str], tuple[float, list[dict]]] = {}
+#: When the relay last said the day's Durable Objects budget was spent.
+_BUDGET_STOP_AT = [0.0]
+#: The cache is bounded: a process that reads many names must not grow it
+#: without end. Past this many frames the oldest half is dropped.
+_FRAME_CACHE_MAX = 400
 
 PKT = timezone(timedelta(hours=5), "PKT")
 
@@ -139,9 +161,21 @@ class RelayHistory:
         if tf not in FRAME_DAYS:
             self._fail("history_unknown_frame")
             return None
+        stopped = _BUDGET_STOP_AT[0]
+        if stopped and time.monotonic() - stopped < BUDGET_STOP_MEMO_S:
+            self._fail("relay_budget_stopped")
+            return None
+        store_key = (self.url, symbol, tf)
+        held = _FRAME_CACHE.get(store_key)
+        if held and time.monotonic() - held[0] < FRAME_REFRESH[tf]:
+            rows = [dict(bar) for bar in held[1]]
+            return self._finish_frame(key, rows, tf, as_of)
         body = self._fetch(f"/bars?symbol={symbol}&tf={tf}"
                            f"&days={FRAME_DAYS[tf]}&limit={FRAME_LIMIT[tf]}")
         if body is None:
+            if any(reason.startswith("history_http_503")
+                   for reason in self.failures):
+                _BUDGET_STOP_AT[0] = time.monotonic()
             return None
         rows = []
         for row in body.get("bars") or []:
@@ -159,6 +193,24 @@ class RelayHistory:
                          "high": values[1], "low": values[2],
                          "close": values[3], "volume": volume})
         rows.sort(key=lambda bar: bar["timestamp"])
+        self._remember(store_key, rows)
+        return self._finish_frame(key, rows, tf, as_of)
+
+    def _remember(self, store_key: tuple[str, str, str],
+                  rows: list[dict]) -> None:
+        """Keep one frame for its refresh window, so scans stop re-reading it."""
+        if not rows:
+            return
+        if len(_FRAME_CACHE) >= _FRAME_CACHE_MAX:
+            keep = sorted(_FRAME_CACHE.items(), key=lambda item: item[1][0])
+            _FRAME_CACHE.clear()
+            _FRAME_CACHE.update(dict(keep[len(keep) // 2:]))
+        _FRAME_CACHE[store_key] = (time.monotonic(), [dict(bar) for bar in rows])
+
+    def _finish_frame(self, key: tuple[str, str], rows: list[dict], tf: str,
+                      as_of: datetime | None) -> list[dict] | None:
+        """Drop the forming bucket and hand the frame back, or name the gap."""
+        rows = list(rows)
         if as_of is not None:
             span = timedelta(minutes=FRAME_MINUTES[tf])
             rows = [bar for bar in rows

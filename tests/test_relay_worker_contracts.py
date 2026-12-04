@@ -860,6 +860,22 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("await this.loadRequestStats();", self.source)
         self.assertIn("this.noteRequest();", self.source)
 
+    def test_the_meter_polices_rows_read_not_only_requests(self):
+        """Owner report 2026-12-04 ("at 10:53 I reached my 100% limit of
+        Durable Objects"): the cap that was crossed is rows_read, 5,000,000 a
+        day, and the request brake was still saying normal, because one /bars
+        answer can read a thousand rows. The meter charges the rows every
+        answer could read, and the wall answers that figure too.
+        """
+        self.assertIn("const BUDGET_ROWS_PER_DAY = 4200000;", self.source)
+        self.assertIn("function budgetRows(stats) {", self.source)
+        self.assertIn("rows_today: this.rowCount || 0,", self.source)
+        self.assertIn("noteRows(count) {", self.source)
+        self.assertIn("this.noteRows(limit);", self.source)
+        self.assertIn("rows >= BUDGET_ROWS_PER_DAY", self.source)
+        self.assertIn("do_rows_today: budgetRows(diagnostics.doRequests),",
+                      self.source)
+
     def test_friday_break_and_reopen_follow_the_session_boundaries(self):
         self.assertIn('edge.condition === "BREAK"', self.source)
         self.assertIn('edge.phase === "POST_CLOSE"', self.source)

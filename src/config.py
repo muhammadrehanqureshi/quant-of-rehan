@@ -374,8 +374,11 @@ REHAN_MAX_SIGNAL_AGE_SECONDS = 60
 #: position is closed this many minutes before that close.
 REHAN_EXIT_MINUTES = 15
 #: The scan's own history budget: relay requests a single scan may spend.
-#: The law reads four frames per name, so this budget buys 33 full names.
-REHAN_HISTORY_BUDGET = 132
+#: Owner report 2026-12-04: a scan every second, four frames per name and a
+#: 132 request budget spent Cloudflare's 5,000,000 row daily cap by 10:53, so
+#: the budget is four full names and the frame cache (src/data/rehan_history)
+#: holds each frame for its own bar instead of re-reading it every scan.
+REHAN_HISTORY_BUDGET = _number("REHAN_HISTORY_BUDGET", 16)
 #: PSX's daily circuit band over the previous close. 7.5% is the tightest
 #: band the exchange applies, so the derived cap is never wider than the one
 #: the venue enforces; a live session carries no upper cap of its own.
