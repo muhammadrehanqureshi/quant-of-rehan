@@ -626,13 +626,13 @@ func (a *App) matches() []string {
 	if q == "" {
 		return nil
 	}
+	// Owner order 2026-12-04: every scrip that starts with the typed letters
+	// matches; the SEARCH tile shows five of them at a time and the list
+	// scrolls to the rest, so no match is dropped here.
 	var out []string
 	for _, s := range a.symbols {
 		if strings.HasPrefix(s, q) {
 			out = append(out, s)
-			if len(out) == 8 {
-				break
-			}
 		}
 	}
 	return out

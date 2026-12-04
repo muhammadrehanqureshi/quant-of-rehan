@@ -460,6 +460,13 @@ const appVersion = "4.0.21"
 // SETTINGS names and fact keys wear the soft left hand ink they wore before
 // build 211 again, with every value still white and the green and the red
 // states unchanged.
+//
+// Build 214 is 4.6.9, the owner's order of 2026-12-04: the two SCANNER tiles
+// name the keys in his own words, "Press "tab" for next box and "esc" to
+// leave", and the SEARCH tile keeps one size whether or not anything is typed,
+// so starting a search never grows it; every scrip that starts with the typed
+// letters matches, five answers stand at a time and the list scrolls to the
+// rest.
 const hudBuild = "4.6.9"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
