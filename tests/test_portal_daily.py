@@ -38,9 +38,11 @@ def market_rows(day: date, volume: float = 600000.0) -> list[dict]:
 class FakePortal:
     """A portal that answers for weekdays, 404s the holiday and errors once."""
 
-    def __init__(self, fail_day: date | None = None) -> None:
+    def __init__(self, fail_day: date | None = None,
+                 bad_day: date | None = None) -> None:
         self.days: list[date] = []
         self.fail_day = fail_day
+        self.bad_day = bad_day
 
     def __call__(self, day, pause=0.0, retries=1):
         self.days.append(day)
@@ -48,6 +50,8 @@ class FakePortal:
             return None, {"date": day.isoformat(), "status": "no_session"}
         if day == self.fail_day:
             return None, {"date": day.isoformat(), "status": "error"}
+        if day == self.bad_day:
+            return None, {"date": day.isoformat(), "status": "bad_payload"}
         return market_rows(day), {"date": day.isoformat(), "status": "ok"}
 
 
@@ -83,19 +87,35 @@ class TestsPortalDaily(unittest.TestCase):
                              "one absent name must not close the window")
 
     def test_a_refused_file_is_named_and_never_filled(self):
-        portal = PortalDaily(days=20, fetch=FakePortal(fail_day=date(2026, 12, 3)))
+        portal = PortalDaily(days=20,
+                             fetch=FakePortal(bad_day=date(2026, 12, 3)))
         bars = portal.series("OGDC", AS_OF)
         self.assertIsNotNone(bars)
         self.assertEqual(len(bars), 20)
         self.assertNotIn(date(2026, 12, 3),
                          [bar["timestamp"].date() for bar in bars])
-        self.assertTrue(any(reason.startswith("portal_daily_error")
-                            for reason in portal.failures))
+        self.assertIn("portal_daily_bad_payload", portal.failures)
 
     def test_a_window_that_cannot_be_reached_is_none_not_short(self):
         portal = PortalDaily(days=20, fetch=FakePortal())
         self.assertIsNone(portal.series("OGDC", AS_OF, days=200))
         self.assertIn("portal_daily_history_short", portal.failures)
+
+    def test_a_dead_portal_costs_one_request_not_a_band_of_timeouts(self):
+        class DeadPortal:
+            def __init__(self):
+                self.calls = 0
+
+            def __call__(self, day, pause=0.0, retries=1):
+                self.calls += 1
+                return None, {"date": day.isoformat(), "status": "error"}
+
+        dead = DeadPortal()
+        portal = PortalDaily(days=20, fetch=dead)
+        self.assertIsNone(portal.series("OGDC", AS_OF))
+        self.assertEqual(dead.calls, 1,
+                         "the reader must stop asking a host that failed")
+        self.assertTrue(portal.unreachable)
 
     def test_the_forming_day_is_never_asked_for(self):
         portal = PortalDaily(days=5, fetch=FakePortal())
