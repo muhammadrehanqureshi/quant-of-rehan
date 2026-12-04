@@ -157,17 +157,6 @@ def pct_text(value) -> tuple[str, tuple[int, int, int]]:
     return f"{arrow} {abs(value):.2f}%", (GREEN if value >= 0 else RED)
 
 
-def spark(values) -> str:
-    levels = " \u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588"
-    clean = [value for value in values if isinstance(value, (int, float))]
-    if len(clean) < 2:
-        return ""
-    lo, hi = min(clean), max(clean)
-    span = (hi - lo) or 1.0
-    return "".join(levels[max(1, min(8, int((v - lo) / span * 7) + 1))]
-                   for v in clean)
-
-
 def _whole(value):
     try:
         return int(float(value))
