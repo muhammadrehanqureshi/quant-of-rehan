@@ -23,7 +23,7 @@ func TestBuild149BoardsHoldThePkrColumn(t *testing.T) {
 		p := px
 		a.quotes.Items[sym] = LiveQuote{Price: p, Fresh: true, ChangePct: f64(2.51)}
 		a.flow.sym[sym] = &symFlow{have: true, px: p, t: a.now,
-			evts: []flowEvt{{t: a.now.Add(-5 * time.Second), dv: shares, px: p, side: 1}}}
+			evts: []flowEvt{{t: a.now.Add(-5 * time.Second), dv: shares, px: p, side: 1, chg: f64(2.51)}}}
 		shares -= 100_000
 	}
 	a.screen = scrAlerts

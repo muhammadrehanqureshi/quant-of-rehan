@@ -79,19 +79,19 @@ func TestPriceAlertRingsOnceWhenTheTargetIsReached(t *testing.T) {
 	a.now = flowT0
 	a.cfg.Sound = true
 	a.cfg.BigBuy, a.cfg.BigSell = false, false
-	a.ingestQuotes(quotesAt(15.00, 1_000_000))
-	a.setPriceAlert(0, "ECHO", 15.50)
+	a.ingestQuotes(quotesAt(25.00, 1_000_000))
+	a.setPriceAlert(0, "ECHO", 25.50)
 	if p := a.cfg.PriceAlerts[0]; !p.Rises || p.Wait {
 		t.Fatalf("a target above the market must wait for a rise: %+v", p)
 	}
-	a.ingestQuotes(quotesAt(15.40, 1_100_000))
+	a.ingestQuotes(quotesAt(25.40, 1_100_000))
 	if a.bannerTitle != "" {
 		t.Fatalf("a price under the target must not ring: %q", a.bannerTitle)
 	}
 	a.now = flowT0.Add(time.Second)
-	a.ingestQuotes(quotesAt(15.55, 1_200_000))
+	a.ingestQuotes(quotesAt(25.55, 1_200_000))
 	p := a.cfg.PriceAlerts[0]
-	if !p.Fired || p.Hit != 15.55 || p.HitAt != "11:00" {
+	if !p.Fired || p.Hit != 25.55 || p.HitAt != "11:00" {
 		t.Fatalf("the hit was not written: %+v", p)
 	}
 	if a.bannerTitle != "PRICE ALERT: ECHO" || a.bannerKind != "price" {
@@ -104,13 +104,13 @@ func TestPriceAlertRingsOnceWhenTheTargetIsReached(t *testing.T) {
 		t.Fatalf("the log must hold one price alert: %+v", a.flow.Log)
 	}
 	a.now = flowT0.Add(2 * time.Second)
-	a.ingestQuotes(quotesAt(15.60, 1_300_000))
+	a.ingestQuotes(quotesAt(25.60, 1_300_000))
 	if n := len(a.flow.Log); n != 1 {
 		t.Fatalf("a hit rings once, not on every tick: %d entries", n)
 	}
 	// Owner order 2026-11-25: the sentence reads "<scrip> hit its price alert
 	// of PKR <price>", the price being the print that rang the alert.
-	if !strings.Contains(a.bannerBody, "hit its price alert of PKR 15.55") {
+	if !strings.Contains(a.bannerBody, "hit its price alert of PKR 25.55") {
 		t.Fatalf("the banner must carry the new wording: %q", a.bannerBody)
 	}
 	a.screen = scrAlerts
@@ -124,14 +124,14 @@ func TestPriceAlertRingsOnTheWayDownToo(t *testing.T) {
 	a := newTestApp(t)
 	a.now = flowT0
 	a.cfg.BigBuy, a.cfg.BigSell = false, false
-	a.ingestQuotes(quotesAt(16.00, 1_000_000))
-	a.setPriceAlert(1, "ECHO", 15.50)
+	a.ingestQuotes(quotesAt(26.00, 1_000_000))
+	a.setPriceAlert(1, "ECHO", 25.50)
 	if p := a.cfg.PriceAlerts[1]; p.Rises {
 		t.Fatalf("a target below the market must wait for a fall: %+v", p)
 	}
-	a.ingestQuotes(quotesAt(15.50, 1_000_000))
+	a.ingestQuotes(quotesAt(25.50, 1_000_000))
 	p := a.cfg.PriceAlerts[1]
-	if !p.Fired || p.Hit != 15.50 {
+	if !p.Fired || p.Hit != 25.50 {
 		t.Fatalf("a fall to the target must ring: %+v", p)
 	}
 	if len(a.flow.Log) != 1 || a.flow.Log[0].Side != "SELL" {
@@ -143,16 +143,16 @@ func TestPriceAlertWaitsForItsFirstPrice(t *testing.T) {
 	a := newTestApp(t)
 	a.now = flowT0
 	a.cfg.BigBuy, a.cfg.BigSell = false, false
-	a.setPriceAlert(0, "ECHO", 15.50)
+	a.setPriceAlert(0, "ECHO", 25.50)
 	if p := a.cfg.PriceAlerts[0]; !p.Wait || !p.Rises {
 		t.Fatalf("with no price at all the slot must wait: %+v", p)
 	}
-	a.ingestQuotes(quotesAt(16.00, 1_000_000))
+	a.ingestQuotes(quotesAt(26.00, 1_000_000))
 	p := a.cfg.PriceAlerts[0]
 	if p.Wait || p.Rises || p.Fired {
 		t.Fatalf("the first price picks the side and must not ring: %+v", p)
 	}
-	a.ingestQuotes(quotesAt(15.40, 1_000_000))
+	a.ingestQuotes(quotesAt(25.40, 1_000_000))
 	if !a.cfg.PriceAlerts[0].Fired {
 		t.Fatal("the second price, under the target, must ring")
 	}

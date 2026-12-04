@@ -13,7 +13,7 @@ func TestFeedGoesLaggingWhenValuesStandStill(t *testing.T) {
 	a := newTestApp(t)
 	a.link, a.checking = true, false
 	a.now = flowT0
-	a.ingestQuotes(quotesAt(15, 1_000_000))
+	a.ingestQuotes(quotesAt(25, 1_000_000))
 
 	for _, step := range []struct {
 		at   time.Duration
@@ -25,7 +25,7 @@ func TestFeedGoesLaggingWhenValuesStandStill(t *testing.T) {
 		{40 * time.Second, "LAGGING"},
 	}{
 		a.now = flowT0.Add(step.at)
-		q := quotesAt(15, 1_000_000)
+		q := quotesAt(25, 1_000_000)
 		q.FetchedAt = a.now
 		a.ingestQuotes(q)
 		if got, age, _ := a.feedState(); got != step.want {
@@ -35,7 +35,7 @@ func TestFeedGoesLaggingWhenValuesStandStill(t *testing.T) {
 
 	// One real change returns the light to LIVE at once.
 	a.now = flowT0.Add(41 * time.Second)
-	q := quotesAt(15.05, 1_001_000)
+	q := quotesAt(25.05, 1_001_000)
 	q.FetchedAt = a.now
 	a.ingestQuotes(q)
 	if got, _, _ := a.feedState(); got != "LIVE" {

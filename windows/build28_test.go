@@ -14,7 +14,7 @@ func TestFreshQuotesKeepTheFeedLive(t *testing.T) {
 	a.now = flowT0
 	a.checking, a.link = false, false
 	a.lastMarketOK = a.now.Add(-47 * time.Second)
-	a.ingestQuotes(quotesAt(15, 1_000_000))
+	a.ingestQuotes(quotesAt(25, 1_000_000))
 	if got, _, ok := a.feedState(); got != "LIVE" || !ok {
 		t.Fatalf("fresh quotes read %q, want LIVE", got)
 	}

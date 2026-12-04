@@ -106,23 +106,23 @@ func TestBuild172PriceAlertNamesItsOwnPrice(t *testing.T) {
 	a := newTestApp(t)
 	a.now = flowT0
 	a.cfg.BigBuy, a.cfg.BigSell = false, false
-	a.ingestQuotes(quotesAt(15.00, 1_000_000))
-	a.setPriceAlert(0, "ECHO", 15.50)
+	a.ingestQuotes(quotesAt(25.00, 1_000_000))
+	a.setPriceAlert(0, "ECHO", 25.50)
 	a.now = flowT0.Add(time.Second)
-	a.ingestQuotes(quotesAt(15.55, 1_200_000))
+	a.ingestQuotes(quotesAt(25.55, 1_200_000))
 	if len(a.flow.Log) != 1 {
 		t.Fatalf("the log holds %d rows, want one price alert", len(a.flow.Log))
 	}
 	row := a.flow.Log[0]
-	want := "ECHO hit its price alert of PKR 15.55"
+	want := "ECHO hit its price alert of PKR 25.55"
 	if row.Text != want {
 		t.Fatalf("the log sentence is %q, want %q", row.Text, want)
 	}
 	if strings.Contains(row.Text, "hit the PKR") {
 		t.Fatalf("the old wording survives: %q", row.Text)
 	}
-	if p := a.cfg.PriceAlerts[0]; p.Hit != 15.55 {
-		t.Fatalf("the slot holds hit %v, want 15.55", p.Hit)
+	if p := a.cfg.PriceAlerts[0]; p.Hit != 25.55 {
+		t.Fatalf("the slot holds hit %v, want 25.55", p.Hit)
 	}
 	a.screen = scrAlerts
 	if s := plain(a); !strings.Contains(s, "hit its price alert of") {

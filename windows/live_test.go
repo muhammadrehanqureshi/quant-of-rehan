@@ -161,24 +161,24 @@ func TestOnlyOneClockOnHome(t *testing.T) {
 func quotesAt(price float64, vol int64) *Quotes {
 	chg := 1.5
 	return &Quotes{OK: true, FetchedAt: flowT0, Items: map[string]LiveQuote{
-		"ECHO": {Price: price, Fresh: true, Volume: vol, High: 16, Low: 14, ChangePct: &chg, AgeSeconds: 0},
+		"ECHO": {Price: price, Fresh: true, Volume: vol, High: price * 1.02, Low: price * 0.98, ChangePct: &chg, AgeSeconds: 0},
 	}, Index: &IndexQuote{Value: 166000 + price, Change: 100, ChangePct: 0.06, AsOf: "2026-11-02 11:00:00", Fresh: true}}
 }
 
 func TestNumbersFlashWhenTheyChangeAndFade(t *testing.T) {
 	a := newTestApp(t)
 	a.now = flowT0
-	a.ingestQuotes(quotesAt(15.00, 1_000_000))
+	a.ingestQuotes(quotesAt(25.00, 1_000_000))
 	if k, _ := a.flashAmount("px:ECHO"); k != 0 {
 		t.Fatalf("the first reading is a baseline, not a change")
 	}
 	a.now = flowT0.Add(time.Second)
-	a.ingestQuotes(quotesAt(15.00, 1_000_000)) // nothing moved
+	a.ingestQuotes(quotesAt(25.00, 1_000_000)) // nothing moved
 	if k, _ := a.flashAmount("px:ECHO"); k != 0 {
 		t.Errorf("no change must not flash")
 	}
 	a.now = flowT0.Add(2 * time.Second)
-	a.ingestQuotes(quotesAt(15.05, 1_020_000))
+	a.ingestQuotes(quotesAt(25.05, 1_020_000))
 	k, dir := a.flashAmount("px:ECHO")
 	if k < 0.99 || dir != 1 {
 		t.Errorf("a rise flashes full and up: %v %d", k, dir)
@@ -195,7 +195,7 @@ func TestNumbersFlashWhenTheyChangeAndFade(t *testing.T) {
 		t.Errorf("after the fade: %v", end)
 	}
 	a.now = flowT0.Add(4 * time.Second)
-	a.ingestQuotes(quotesAt(15.00, 1_030_000))
+	a.ingestQuotes(quotesAt(25.00, 1_030_000))
 	if _, dir := a.flashAmount("px:ECHO"); dir != -1 {
 		t.Errorf("a fall flashes down: %d", dir)
 	}
@@ -222,7 +222,7 @@ func TestFeedAgeCountsUpEverySecond(t *testing.T) {
 	a := newTestApp(t)
 	a.link, a.checking = true, false
 	a.now = flowT0
-	a.ingestQuotes(quotesAt(15, 1_000_000))
+	a.ingestQuotes(quotesAt(25, 1_000_000))
 	// Owner order 2026-11-18: a feed that stands still for more than five
 	// seconds reads LAGGING, even while the broker calls its rows fresh.
 	for i, want := range []string{"LIVE", "LIVE", "LAGGING", "LAGGING"} {
@@ -255,7 +255,7 @@ func TestUpdatesPerSecond(t *testing.T) {
 	a := newTestApp(t)
 	for i := 0; i <= 10; i++ {
 		a.now = flowT0.Add(time.Duration(i) * time.Second)
-		a.ingestQuotes(quotesAt(15, 1_000_000))
+		a.ingestQuotes(quotesAt(25, 1_000_000))
 	}
 	if got := a.updatesPerSecond(); got < 0.99 || got > 1.01 {
 		t.Errorf("updates per second: %v", got)
@@ -268,7 +268,7 @@ func TestSnapshotIndexLandsOnTheCard(t *testing.T) {
 	a := newTestApp(t)
 	a.market = marketIn("OPEN")
 	a.now = flowT0
-	q := quotesAt(15, 1_000_000)
+	q := quotesAt(25, 1_000_000)
 	q.Index = &IndexQuote{Value: 166000.5, Change: -120.25, ChangePct: -0.07, AsOf: "11:42:10", Fresh: true}
 	a.ingestQuotes(q)
 	if !a.market.HasIndex() || *a.market.IndexValue != 166000.5 ||
@@ -302,9 +302,9 @@ func TestLiveLeadersOverlayVolumeAndSplit(t *testing.T) {
 	m.Leaders = []Leader{{Symbol: "ECHO", Buy: &b, Sell: &s, Volume: &v, Price: &p}}
 	a.market = m
 	a.now = flowT0
-	a.ingestQuotes(quotesAt(15, 1_000_000))
+	a.ingestQuotes(quotesAt(25, 1_000_000))
 	l := a.effectiveLeaders()[0]
-	if *l.Price != 15 || *l.Volume != 3 || !l.HasSplit() {
+	if *l.Price != 25 || *l.Volume != 3 || !l.HasSplit() {
 		t.Fatalf("overlay: %+v", l)
 	}
 	// Owner order 2026-11-11: the tile keeps the relay's measured pair and
@@ -498,7 +498,7 @@ func TestAlertsScreenListsTheLogAndBoard(t *testing.T) {
 func TestBigBuyOffStopsFlagsButNotTheFeed(t *testing.T) {
 	a := newTestApp(t)
 	a.cfg.BigBuy = false
-	px, vol := 15.0, int64(1_000_000)
+	px, vol := 25.0, int64(1_000_000)
 	for i := 0; i < 30; i++ {
 		px += 0.01
 		vol += 100_000
