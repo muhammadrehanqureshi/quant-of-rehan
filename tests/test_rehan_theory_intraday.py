@@ -277,9 +277,10 @@ class TestsUniverseMeasurements(unittest.TestCase):
 
     def test_the_forming_day_is_dropped_before_the_mean(self):
         daily = flat(minutes=1440, count=20, volume=600000.0)
-        daily.append(bar(daily[-1]["timestamp"], 100, 100, 100, 100, 9.0))
-        self.assertAlmostEqual(law.average_daily_volume(
-            daily, daily[-1]["timestamp"]), 600000.0)
+        forming = daily[-1]["timestamp"] + timedelta(days=1)
+        daily.append(bar(forming, 100, 100, 100, 100, 9.0))
+        self.assertAlmostEqual(law.average_daily_volume(daily, forming),
+                               600000.0)
 
     def test_thin_history_is_unmeasurable(self):
         self.assertIsNone(law.average_daily_volume(flat(count=5)))
