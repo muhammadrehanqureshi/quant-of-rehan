@@ -3,8 +3,9 @@
 The relay is the one component that cannot be exercised from this machine: a
 Worker runs on Cloudflare's runtime (workerd), there is no local node, and this
 PC is not allowed to be a schedule. So these tests read the deployed source and
-pin the parts of the contract that the Python callers and the phone app depend
-on, in the same spirit as tests/test_android_app_ui.py reading the app's XML.
+pin the parts of the contract that the Python callers and the Windows console
+depend on, reading the deployed source the way the console's own tests read
+its screens.
 
 Each assertion below stands for a defect that was measured on 2026-10-16, not a
 style preference:

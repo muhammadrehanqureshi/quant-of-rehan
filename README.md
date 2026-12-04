@@ -7,7 +7,6 @@
 <p align="center"><sub><code>assets/QoR.png</code> is the project's official mark: the owner's own picture, 2048 by 2048, refreshed on 2026-11-17, and the same bytes are pinned as <code>windows/assets/icon-source.png</code>, so the README and the console's own icon carry one image (owner orders 2026-11-12 and 2026-11-17). The Windows build embeds it from that pinned source.</sub></p>
 
 [![Governance Guard](https://github.com/muhammadrehanqureshi/quant-of-rehan/actions/workflows/governance-guard.yml/badge.svg)](https://github.com/muhammadrehanqureshi/quant-of-rehan/actions/workflows/governance-guard.yml)
-[![Android App](https://github.com/muhammadrehanqureshi/quant-of-rehan/actions/workflows/android-apk.yml/badge.svg)](https://github.com/muhammadrehanqureshi/quant-of-rehan/actions/workflows/android-apk.yml)
 
 **Private, signal-only intraday research platform for PSX KMIALL stocks.**
 No order placement, no broker trading integration: signals and research only.
@@ -61,7 +60,6 @@ cloud/worker.js   Cloudflare Worker + QuoteHub Durable Object
    /quotes /flow /market /prices /signals /history /ack-upsert
    |
    +--> windows/                  the Windows console HUD (Go, one exe)
-   +--> android/                  the phone card
    +--> charts/ + web/            the research charts
    +--> .github/workflows         the scan, the capture bands and the builds
 ```
@@ -115,13 +113,13 @@ rather than inventing a fresher number.
   answers CLOSED, PRE_OPEN, WARMUP, OPEN, BREAK or POST_CLOSE for every
   consumer, and `market_state_at()` answers the owner's four-state law
   (PRE_MARKET, MARKET, POST_MARKET, CLOSED): the quant never scans outside
-  MARKET, and the phone can never show a break as ONLINE.
+  MARKET, and no surface may show a break as ONLINE.
 - **Bars come from the broker tape**, not the dead eClear OHLC servlet:
   [src/data/tape_bars.py](src/data/tape_bars.py) builds one minute of OHLC from
   the tape's own prices and takes volume from the venue's counter.
   [scripts/intraday_pipeline.py](scripts/intraday_pipeline.py) reads the tape
-  first, falls back to an on-disk capture, and carries the source label into
-  the observation and the phone card.
+  first,   falls back to an on-disk capture, and carries the source label into
+  the observation the paper strategy reads.
 - **Buy/sell volume is measured, never guessed**:
   [src/data/tick_volume.py](src/data/tick_volume.py) classifies a print by
   where it landed against the tape's own bid and ask, and records what the
@@ -182,15 +180,14 @@ owner order 2026-10-19). Both paths run with this machine switched off.
 | | GitHub Actions | Cloudflare relay |
 |---|---|---|
 | Files | [intraday-session.yml](.github/workflows/intraday-session.yml) (the session loop) and [intraday-capture.yml](.github/workflows/intraday-capture.yml) (band slots, finalize, backstop) | [cloud/worker.js](cloud/worker.js) |
-| Carries | the KMIALL scan, the post-close finalize, the observation both the phone card and the paper strategy read | the `/health`, `/signals`, `/market`, `/quotes` and `/prices` endpoints the phone reads |
-| Cadence | **every second inside every PSX band** (`config.SCAN_INTERVAL_SECONDS = 1`, owner order 2026-10-19); one cycle costs about 2.9 s, so the loop runs back to back and the achieved rate is its own latency | on every band edge it is triggered for, and on every phone poll |
+| Carries | the KMIALL scan, the post-close finalize, the observation the paper strategy reads | the `/health`, `/signals`, `/market`, `/quotes` and `/prices` endpoints the HUD reads |
+| Cadence | **every second inside every PSX band** (`config.SCAN_INTERVAL_SECONDS = 1`, owner order 2026-10-19); one cycle costs about 2.9 s, so the loop runs back to back and the achieved rate is its own latency | on every band edge it is triggered for, and on every HUD poll |
 | Cost | nothing: free runner minutes on a public repository | the free edge tier |
 | State | its own forward state on the runner | the `QuoteHub` Durable Object |
 | PC off | yes | yes |
 
-One scan serves both readers: the same run, observation and data-quality
-report feed the phone card and the intraday paper strategy, so there is no
-second, cheaper scan for the app.
+One scan serves the console and the paper strategy: the same run, observation
+and data-quality report feeds both, so there is no second, cheaper scan.
 
 ### Monday morning
 
@@ -218,21 +215,6 @@ asks for is enabled per process, in the shell that runs it:
 ```bash
 QOR_OWNER_REQUESTED_LOCAL_RUN=scripts/kmiall_tick.py python scripts/kmiall_tick.py --status
 ```
-
-## The phone app
-
-`android/` is the companion console: v4.3.8 (versionCode 131), the owner's own
-faces and palette, built with aapt2 and D8, no Gradle. It shows the status
-pill with the relay's own phase sentence, the latest signal, and the market
-card (KSE100 points and percentage, then the three volume leaders with their
-counted buy/sell/total volumes). Search finds any symbol and shows a row that
-re-styles in place every second while the panel is open: price, the day's
-percent move in green or red, and the pinned tap answer, with a 30 second
-staleness threshold that anything older is flagged against. It polls the edge
-every second while the relay reports the market open, every 30 seconds when it
-does not, and the broker-backed card on every live round; the status beacon
-breathes only while a session is live, and the app never derives a session
-from its own clock. See [android/README.md](android/README.md).
 
 ## Charts of Rehan
 
@@ -276,7 +258,6 @@ src/data/quote_flow.py            wire-side buy/sell separation and its law
 windows/                          the Windows console HUD (Go, one exe)
 windows/README.md                 the HUD build record, one bullet per build
 windows-desktop.yml               builds the HUD on a Windows runner
-android/                          companion app source
 data/                             gitignored: datasets, journals, forward state
 legacy/                           quarantined code from the deleted sentinel repos
 ```
@@ -335,8 +316,8 @@ python scripts/intraday_pipeline.py --finalize
 - [RUNBOOK.md](RUNBOOK.md): the before-open checks, the hand-start commands and
   what to do when the feed or relay stops.
 - [PROJECT_REPORT.md](PROJECT_REPORT.md): the long-form build record.
-- [android/README.md](android/README.md), [charts/README.md](charts/README.md),
-  [cloud/README.md](cloud/README.md): the three components in full.
+- [charts/README.md](charts/README.md), [cloud/README.md](cloud/README.md):
+  the two components in full.
 
 ## Status, 2026-12-03
 
@@ -356,4 +337,4 @@ python scripts/intraday_pipeline.py --finalize
   standing (SO-24); the checks are never waived.
 - **Signal-only and paper only**: live trading is disabled, and the paper gate
   needs genuinely accumulated forward sessions before it opens.
-- **Versions**: the HUD is v4.3.1 (build 169) and the phone app v4.4.8. No part of either version reads above ten: 3.10.10 is followed by 4.0.0.
+- **Versions**: the HUD is v4.6.9 (build 215). No part of the version reads above ten: 3.10.10 is followed by 4.0.0.

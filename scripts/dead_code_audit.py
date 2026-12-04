@@ -37,7 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 SOURCE_ROOTS = ("src", "scripts")
-CORPUS_ROOTS = ("src", "scripts", "tests", "cloud", ".github", "android")
+CORPUS_ROOTS = ("src", "scripts", "tests", "cloud", ".github")
 CORPUS_SUFFIXES = (".py", ".yml", ".yaml", ".js", ".java", ".md", ".toml",
                    ".xml", ".json", ".cmd", ".bat", ".sh")
 EXTRA_FILES = ("README.md", "GOVERNANCE.md", "DATA_SOURCING.md",

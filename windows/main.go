@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const usage = `Quant of Rehan for Windows, the console edition of the Android app (version ` + appVersion + `).
+const usage = `Quant of Rehan for Windows, the console edition (version ` + appVersion + `).
 
 Keys:  1-5 or F1-F5 or TAB switch screens   R refresh   D signal details (Home)
        Q quit (Ctrl+C anywhere)

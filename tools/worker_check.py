@@ -138,7 +138,7 @@ const SPLITS = {json.dumps({"expected": fx["python_splits"],
 const EXPECT = {json.dumps({"top_symbols": fx["top_symbols"],
                             "python_index": fx["python_index"],
                             "python_leaders": fx["python_leaders"]})};
-// exactly what android/.../Watcher.fetchMarket reads
+// exactly what the HUD's market card reads
 const EXCEPT_KEYS = ["ok", "market_open", "cache_age_seconds", "kmiall_members",
                      "top_volume_basis", "index", "top_volume", "notes", "market_feed"];
 const lines = [];
