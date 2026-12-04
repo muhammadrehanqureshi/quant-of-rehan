@@ -358,31 +358,6 @@ def _today() -> date:
     return now_karachi().date()
 
 
-# ------------------------------------------------------------- loop hooks
-
-
-def restore_best_effort(day: date | None = None) -> None:
-    """Called once at the top of a band loop; logs, never raises."""
-    try:
-        result = restore(day)
-        (result.get("restored") or []) and print(
-            f"band state restored: {', '.join(result['restored'])}")
-        if not result.get("ok"):
-            print(f"band state restore skipped: {result.get('reason')}")
-    except Exception as exc:  # noqa: BLE001 - reported, never fatal
-        print(f"band state restore failed: {type(exc).__name__}: {exc}")
-
-
-def push_best_effort(day: date | None = None) -> None:
-    """Called every PUSH_EVERY_CYCLES cycles and at the loop's finally."""
-    try:
-        result = push(day)
-        if not result.get("ok"):
-            print(f"band state push did not fully succeed: {result.get('reason')}")
-    except Exception as exc:  # noqa: BLE001 - reported, never fatal
-        print(f"band state push failed: {type(exc).__name__}: {exc}")
-
-
 def main(argv: list[str] | None = None) -> int:
     """Status and manual push/restore for the day, for inspection."""
     import argparse
