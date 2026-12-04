@@ -55,6 +55,10 @@ class PortalDaily:
         self._fetch = fetch or fetch_mkt_summary
         self.requests = 0
         self.failures: list[str] = []
+        #: Set by the first transport fault. The portal is then not asked
+        #: again in this process, so a dead host costs one timeout per band,
+        #: never twenty, and a scan is never held behind a hanging socket.
+        self.unreachable = False
         #: Session day -> symbol -> bar values, or None when the portal has no
         #: file for that day. Memoized: one download per session per process.
         self._sessions: dict[date, dict[str, dict] | None] = {}
@@ -71,6 +75,9 @@ class PortalDaily:
         """
         if day in self._sessions:
             return self._sessions[day]
+        if self.unreachable:
+            self._sessions[day] = None
+            return None
         self.requests += 1
         try:
             rows, info = self._fetch(day, pause=0.0, retries=1)
@@ -85,6 +92,8 @@ class PortalDaily:
         status = (info or {}).get("status", "unknown")
         if not rows:
             self._fail(f"portal_daily_{status}")
+            if status == "error":
+                self.unreachable = True
             self._sessions[day] = None
             return None
         close = datetime(day.year, day.month, day.day, *close_time(day),
