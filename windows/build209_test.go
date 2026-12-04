@@ -73,16 +73,16 @@ func TestBuild209TheScannerTilesWriteTheKeyHintWhileTheyHoldTheKeys(t *testing.T
 	a := demoApp(t, 158, 41)
 	a.screen = scrScanner
 	a.onKey(Key{Kind: KRune, R: 'C'})
-	if s := plain(a); !strings.Contains(s, `Press "tab" to go to next and "esc" to leave`) {
+	if s := plain(a); !strings.Contains(s, calcKeyHint) {
 		t.Fatalf("the calculator carries no key hint: %q", s)
 	}
 	a.onKey(Key{Kind: KEsc})
 	a.onKey(Key{Kind: KRune, R: 'D'})
-	if s := plain(a); !strings.Contains(s, `Press "tab" to go to next and "esc" to leave`) {
+	if s := plain(a); !strings.Contains(s, calcKeyHint) {
 		t.Fatalf("the price difference tile carries no key hint: %q", s)
 	}
 	a.onKey(Key{Kind: KEsc})
-	if s := plain(a); strings.Contains(s, `to go to next and`) {
+	if s := plain(a); strings.Contains(s, calcKeyHint) {
 		t.Fatalf("the hint is still written with no tile holding the keys: %q", s)
 	}
 }

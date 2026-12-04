@@ -477,6 +477,11 @@ const appVersionLabel = hudBuild
 // scripSearchHint is the same search line on every desktop search box.
 const scripSearchHint = "Search for a KMIALL scrip"
 
+// searchAnswers is how many matching scrips the SEARCH tile shows at a time.
+// Owner order 2026-12-04: five answers, then the list scrolls, so the tile
+// stops growing on a search that matches more.
+const searchAnswers = 5
+
 // pressSearchHint names the key that gives a page's search box the keys, on
 // every page that has one (owner order 2026-11-12: the slash is that key).
 const pressSearchHint = "Press \"/\" to search"

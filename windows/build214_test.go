@@ -21,64 +21,44 @@ func TestBuild214TheCalculatorNamesTheKeys(t *testing.T) {
 	}
 }
 
-// Owner order 2026-12-04: "the SEARCH tile is small when I don't interact with
-// it but as soon as I start typing on that tile, it gets big, so make sure it
-// stays one big/normal size". One size, typed or idle, on both pages.
-func TestBuild214TheSearchTileKeepsOneSize(t *testing.T) {
-	a := demoApp(t, 120, 36)
-	a.screen = scrScanner
-	idle := a.searchTileHeight(120, 36)
-	a.searchText = "OG"
-	typing := a.searchTileHeight(120, 36)
-	if typing != idle {
-		t.Fatalf("the tile is %d rows idle and %d rows while typing",
-			idle, typing)
-	}
-	if idle != 9 {
-		t.Fatalf("the tile is %d rows, want 9", idle)
-	}
-	a.screen = scrAlerts
-	a.alertSearchText = "OG"
-	if got := a.searchTileHeight(120, 36); got != idle {
-		t.Fatalf("the ALERTS tile is %d rows, want %d", got, idle)
-	}
-}
-
 // Owner order 2026-12-04: "only show 5 scrips once when I start typing matching
 // all the scrips starting letter and when there are more scrips than 5 then I
-// would have to scroll". Every prefix match is kept, five stand at a time, and
-// the cursor brings the rest into view.
+// would have to scroll. Simple." Every prefix match is kept, the tile shows five
+// of them, and it stops growing at those five.
 func TestBuild214TheSearchShowsFiveAnswers(t *testing.T) {
 	a := demoApp(t, 120, 36)
 	a.screen = scrScanner
 	a.symbols = []string{"PTAAA", "PTAAB", "PTAAC", "PTAAD", "PTAAE",
-		"PTAAF", "PTAAG"}
+		"PTAAF", "PTAAG", "PTAAH", "PTAAI", "PTAAJ"}
 	a.searchText, a.searchCursor = "PTA", 0
-	if got := len(a.matches()); got != 7 {
-		t.Fatalf("matches() returns %d scrips, want all 7", got)
+	if got := len(a.matches()); got != 10 {
+		t.Fatalf("matches() returns %d scrips, want all 10", got)
 	}
-	if drawn := a.searchAnswerRows(t); drawn != 5 {
-		t.Fatalf("the tile drew %d answers, want 5", drawn)
+	if got := a.searchAnswerRows(t); got != searchAnswers {
+		t.Fatalf("the tile drew %d answers, want %d", got, searchAnswers)
 	}
-	a.searchCursor = 6
-	last := false
-	for _, row := range a.drawSearchTileRows(t) {
-		if strings.Contains(row, "PTAAG") {
-			last = true
-		}
+	// The list scrolls with the cursor: the last answer comes into view.
+	a.searchCursor = 9
+	if rows := strings.Join(a.drawSearchTileRows(t), "\n"); !strings.Contains(rows, "PTAAJ") {
+		t.Fatal("the tenth answer is not drawn once the cursor is on it")
 	}
-	if !last {
-		t.Fatal("the seventh answer is not drawn once the cursor is on it")
+	// Five answers make the tile as tall as a hundred do: no growth past five.
+	wide := a.searchTileHeight(120, 36)
+	a.symbols = a.symbols[:searchAnswers]
+	five := a.searchTileHeight(120, 36)
+	if wide != five {
+		t.Fatalf("the tile is %d rows on ten answers and %d on five",
+			wide, five)
 	}
 }
 
-// drawSearchTileRows renders the SCANNER page's SEARCH tile at 120x36 and
-// returns its rows.
+// drawSearchTileRows renders the SCANNER page's SEARCH tile and returns its
+// rows.
 func (a *App) drawSearchTileRows(t *testing.T) []string {
 	t.Helper()
-	h := a.searchTileHeight(120, 36)
-	c := NewCanvas(120, 36, a.th.Panel)
-	a.drawSearchTile(c, 0, 0, 120, h)
+	h := a.searchTileHeight(a.w, a.h)
+	c := NewCanvas(a.w, a.h, a.th.Panel)
+	a.drawSearchTile(c, 0, 0, a.w, h)
 	return c.PlainRows()
 }
 

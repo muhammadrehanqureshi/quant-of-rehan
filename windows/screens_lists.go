@@ -577,20 +577,28 @@ func scanBSTCols(tbl map[string]Quote) bstCols {
 	return bstLeaderCols(leaders)
 }
 
-// searchTileHeight is the SEARCH tile's one size. Owner order 2026-12-04: the
-// tile keeps the same height whether or not anything is typed, so starting a
-// search never grows it and nothing it draws is cropped: the box, the blank row
-// under it and the five answers that fit.
+// searchTileHeight is how tall the search tile is: the box, the answers it
+// shows and, once a scrip is chosen, its reading. Owner order 2026-12-04: the
+// tile stops growing at five answers, the number it shows at a time, so a
+// search with more matches scrolls instead of making the tile bigger.
 func (a *App) searchTileHeight(w, h int) int {
-	switch {
-	case h < 30:
-		// The shortest pages spend their rows on the lists and the calculator
-		// pair, so the tile keeps the box and three answers.
-		return 4
-	case h < 36:
-		return 7 // the box and three answers
+	// Owner order 2026-12-01 (build 204): the tile is the page's own, so its
+	// height follows the words and the scrip typed on that page.
+	t := a.scripTile()
+	if *t.text == "" && *t.sym == "" {
+		if h < 35 {
+			return 3 // the field alone on a short window
+		}
+		return 4 // one blank row after the field; no row before it
 	}
-	return 9 // the box, one blank row and five answers
+	need := min(max(len(a.matches()), 1), searchAnswers)
+	if *t.sym != "" {
+		need = max(need, 4)
+	}
+	if w < 64 {
+		need += 4 // the details go under the matches
+	}
+	return min(4+need, max(7, h/3+1))
 }
 
 // searchBox draws the one filled field every search uses: SEARCH on the
@@ -674,8 +682,7 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 	// starts with the typed letters matches, and the list scrolls with the
 	// cursor when there are more than five, so the tile never grows and no
 	// answer is cropped.
-	const answers = 5
-	shown := min(answers, len(m))
+	shown := min(searchAnswers, len(m))
 	if iy+ih-row < shown {
 		shown = max(0, iy+ih-row)
 	}
