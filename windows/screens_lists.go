@@ -582,8 +582,13 @@ func scanBSTCols(tbl map[string]Quote) bstCols {
 // search never grows it and nothing it draws is cropped: the box, the blank row
 // under it and the five answers that fit.
 func (a *App) searchTileHeight(w, h int) int {
-	if h < 32 {
-		return 7 // the box and three answers on a short window
+	switch {
+	case h < 30:
+		// The shortest pages spend their rows on the lists and the calculator
+		// pair, so the tile keeps the box and three answers.
+		return 4
+	case h < 36:
+		return 7 // the box and three answers
 	}
 	return 9 // the box, one blank row and five answers
 }
