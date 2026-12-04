@@ -139,7 +139,7 @@ func TestClosedAndFaultWording(t *testing.T) {
 	a = demoApp(t, 120, 30)
 	snapshotState(a, "fault")
 	s = plain(a)
-	for _, want := range []string{"No route to the relay from this PC", "(UnknownHost)", "STALE 47s", "Signal unavailable", "UNREACHABLE"} {
+	for _, want := range []string{"No route to the relay from this PC", "(UnknownHost)", "STALE 47s", "UNREACHABLE"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("fault is missing %q", want)
 		}

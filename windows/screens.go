@@ -877,31 +877,6 @@ func (a *App) drawGreeting(c *Canvas, x, y, w, h int) {
 	}
 }
 
-// winLossSpans is the W/L & W/L RATE tile of app 3.6.2: wins green, losses
-// red, and the rate green only when wins beat losses.
-func (a *App) winLossSpans() []Span {
-	th := a.th
-	wl := (*WinLoss)(nil)
-	if a.market != nil {
-		wl = a.market.WinLoss
-	}
-	if wl == nil || (wl.Wins+wl.Losses == 0 && (wl.Closed == nil || *wl.Closed == 0)) {
-		return []Span{{"NO CLOSED SIGNAL RIGHT NOW", th.Soft, false}}
-	}
-	rate := "--"
-	if wl.RatePct != nil {
-		rate = strconv.Itoa(*wl.RatePct)
-	}
-	rc := th.Bad
-	if wl.Wins > wl.Losses {
-		rc = th.Good
-	}
-	return []Span{
-		{strconv.Itoa(wl.Wins), th.Good, true}, {"/", th.Soft, false}, {strconv.Itoa(wl.Losses), th.Bad, true},
-		{" & ", th.Soft, false}, {rate + "%", rc, true},
-	}
-}
-
 func spanW(sp []Span) int {
 	n := 0
 	for _, s := range sp {

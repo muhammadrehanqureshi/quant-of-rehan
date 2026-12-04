@@ -513,36 +513,6 @@ func TestBigBuyOffStopsFlagsButNotTheFeed(t *testing.T) {
 	}
 }
 
-func TestWinLossTile(t *testing.T) {
-	a := demoApp(t, 120, 30)
-	text := func() string { return plain(a) }
-	if !strings.Contains(text(), "3/1 & 75%") {
-		t.Fatalf("demo record: wins/losses & rate")
-	}
-	closed, rate := 2, 40
-	a.market.WinLoss = &WinLoss{Wins: 1, Losses: 3, Closed: &closed, RatePct: &rate}
-	if !strings.Contains(text(), "1/3 & 40%") {
-		t.Errorf("record 1/3")
-	}
-	sp := a.winLossSpans()
-	if sp[0].FG != a.th.Good || sp[2].FG != a.th.Bad || sp[len(sp)-1].FG != a.th.Bad {
-		t.Errorf("colours: losses ahead means the rate is red: %+v", sp)
-	}
-	a.market.WinLoss = &WinLoss{Wins: 3, Losses: 1, Closed: &closed, RatePct: &rate}
-	if sp = a.winLossSpans(); sp[len(sp)-1].FG != a.th.Good {
-		t.Errorf("wins ahead means the rate is green")
-	}
-	a.market.WinLoss = nil
-	if !strings.Contains(text(), "NO CLOSED SIGNAL RIGHT NOW") {
-		t.Errorf("no record yet")
-	}
-	zero := 0
-	a.market.WinLoss = &WinLoss{Wins: 0, Losses: 0, Closed: &zero}
-	if !strings.Contains(text(), "NO CLOSED SIGNAL RIGHT NOW") {
-		t.Errorf("zero closed")
-	}
-}
-
 // Owner order 2026-11-09: buying, selling and unclear stay three separate
 // numbers on the telemetry row. A side is never printed as a combined figure
 // and U never joins either of them.
