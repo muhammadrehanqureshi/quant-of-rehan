@@ -317,7 +317,7 @@ class TestsSignalPayload(unittest.TestCase):
                            "false_breakdown_low": 98.5,
                            "bullish_price_gap": [99.0, 99.6],
                            "vwap_aligned": True,
-                           "volume_surge_ratio": 1.8}},
+                           "volume_surge_ratio": 1.8}}},
         }
 
     def test_a_buy_carries_the_fixed_two_to_one_levels(self):
