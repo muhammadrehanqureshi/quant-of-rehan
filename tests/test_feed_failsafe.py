@@ -119,13 +119,6 @@ class ScanAuditFixesTest(unittest.TestCase):
                       "the tape is the evidence that the window was captured")
         self.assertIn("post_market_captured", text)
 
-    def test_the_failsafe_watches_the_whole_friday_second_band(self):
-        text = self._read("session-failsafe.yml")
-        self.assertIn('cron: "55 10 * * 1-5"', text,
-                      "15:55 PKT closes the 15:50 to 16:05 hole in Friday's band")
-        self.assertNotIn('cron: "0,5,15,25,35,45 11 * * 1-5"', text,
-                         "a fire on the hour is the one GitHub drops")
-
     def test_the_signal_safety_net_runs_on_the_trading_week(self):
         text = self._read("signal-push.yml")
         self.assertIn('cron: "45 3 * * 1-5"', text)

@@ -227,13 +227,11 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 	if h-sh < 28 {
 		sy = y + sh
 	}
-	// Owner order 2026-12-04: with the CUSTOM SCRIPS list gone there is no
-	// ranked table left to protect, so the calculator pair always owns the
-	// bottom four rows and the blank line above it, and the SECTORS tile takes
-	// every row between the pair and the search tile.
+	// Owner order 2026-12-04: with the CUSTOM SCRIPS list gone the calculator
+	// pair sits directly under the SECTORS tile, with one blank row between
+	// them, and every row below the pair is left empty for what the owner adds
+	// there later.
 	const calcH = 4
-	calcReserve := calcH + 1
-	defer a.drawCalcPair(c, x, y+h-calcH, w, calcH)
 	// The sector tile grows to show every group it can and scrolls when there
 	// are more groups than rows. Owner order 2026-11-13: the tile shows six
 	// groups at most; the rest scroll. Owner order 2026-12-03 (second pass): an
@@ -249,15 +247,20 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 			sectorH = min(n+4, 10)
 		}
 	}
-	if room := y + h - sy - calcReserve; room >= 5 && sectorH > room {
+	if room := y + h - sy; room >= 5 && sectorH > room {
 		sectorH = room
 	}
-	if sectorH >= 5 && y+h-sy >= sectorH+calcReserve {
+	pairY := sy
+	if sectorH >= 5 && y+h-sy >= sectorH {
 		if a.sectorOpen {
 			a.drawSectorOpen(c, x, sy, w, sectorH)
 		} else {
 			a.drawSectorTile(c, x, sy, w, sectorH)
 		}
+		pairY = sy + sectorH + 1
+	}
+	if pairY+calcH <= y+h {
+		a.drawCalcPair(c, x, pairY, w, calcH)
 	}
 }
 
@@ -1171,7 +1174,6 @@ const shareNetW = 9
 // Owner order 2026-11-20 (latest): that gutter is one cell, so the two NET DELTA
 // columns fit beside the bar on the owner's window.
 const shareBarGap = 1
-
 
 // shareBarWidth is the field a labelled bar asks for: its span, the gutter and
 // the NET DELTA after it.

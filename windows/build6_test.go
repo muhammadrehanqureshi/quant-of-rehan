@@ -274,22 +274,6 @@ func TestHomeHasOneBlankLineBeforeTheFeedNote(t *testing.T) {
 	}
 }
 
-func TestLatestSignalTileWords(t *testing.T) {
-	a := demoApp(t, 122, 30)
-	s := plain(a)
-	for _, want := range []string{"SYMBOL", "ENTRY TIME", "ENTRY PRICE", "TAKE PROFIT", "STOP LOSS", "11:30:02 PKT", "42.10", "42.94", "41.68"} {
-		if !strings.Contains(s, want) {
-			t.Errorf("latest signal is missing %q", want)
-		}
-	}
-	for _, old := range []string{"EXIT", "ENTRY  ", "STOP   "} {
-		if strings.Contains(s, old) {
-			t.Errorf("the old word %q is still on screen", old)
-		}
-	}
-
-}
-
 // Owner order 2026-11-07: the ORDER FLOW page carries its own search box.
 // Owner order 2026-11-27: the search reads exactly like the WATCH LIST's. Its
 // answers stand in a drop down, the table keeps every stock while he types, and

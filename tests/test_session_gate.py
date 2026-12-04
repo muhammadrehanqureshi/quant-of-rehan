@@ -400,29 +400,25 @@ class TestWarmupPurpose(unittest.TestCase):
 
 
 class TestSchedulePlan(unittest.TestCase):
-    """The cron -> work mapping lives in Python so it can be tested at all."""
+    """The cron -> work mapping lives in Python so it can be tested at all.
 
-    WORKFLOW = (Path(__file__).resolve().parents[1] / ".github" / "workflows"
-                / "intraday-capture.yml")
+    The scan workflow that used to own these twelve fires is retired (owner
+    order 2026-12-04), so the table is now historical: it is kept because the
+    gate still answers a hand-dispatched scan with its slot, and because the
+    arithmetic below is the one place the cadence can be checked at all.
+    """
 
-    def test_workflow_crons_all_have_a_plan(self):
-        import re
-        crons = re.findall(r'^\s*-\s*cron:\s*"([^"]+)"',
-                           self.WORKFLOW.read_text(encoding="utf-8"), re.M)
-        # 7 in-band and finalize slots, plus the five pre/post backstops the
-        # owner ordered on 2026-11-09.
-        self.assertEqual(len(crons), 12,
-                         "the workflow should declare 12 crons")
-        for cron in crons:
-            with self.subTest(cron=cron):
-                self.assertIn(gate.normalise_schedule(cron), gate.SCHEDULE_PLAN)
-
-    def test_plan_has_no_crons_the_workflow_does_not_declare(self):
-        import re
-        declared = {gate.normalise_schedule(c) for c in re.findall(
-            r'^\s*-\s*cron:\s*"([^"]+)"',
-            self.WORKFLOW.read_text(encoding="utf-8"), re.M)}
-        self.assertEqual(declared, set(gate.SCHEDULE_PLAN))
+    def test_no_workflow_carries_a_scan_slot_any_more(self):
+        # A cron that scans is what put a per-name bar read on the Durable
+        # Object rows budget every few seconds. The one scheduled job left is
+        # the recorder, and it holds a socket: it reads no bars.
+        workflows = (Path(__file__).resolve().parents[1] / ".github"
+                     / "workflows").glob("*.yml")
+        for wf in sorted(workflows):
+            text = wf.read_text(encoding="utf-8", errors="replace")
+            with self.subTest(workflow=wf.name):
+                self.assertNotIn("scan_loop", text)
+                self.assertNotIn("--interval 1", text)
 
     def test_scan_schedules_carry_their_slot(self):
         for cron, slot in (("7 5 * * 1-5", "10:00"),

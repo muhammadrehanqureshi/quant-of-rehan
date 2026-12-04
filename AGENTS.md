@@ -98,6 +98,13 @@ grid search, no full test suite, and no local validation of a pull request.
   `.github/workflows/intraday-session.yml`, with
   `.github/workflows/intraday-capture.yml` keeping the scheduled band slots,
   the post-close finalize and the backstop if a band job dies mid-session.
+- Owner order 2026-12-04 retires that strategy and the two workflows above:
+  the scan loop, its per-slot pipeline and the session failsafe are gone, and
+  `.github/workflows/quote-capture.yml` is the one scheduled job left. It only
+  holds the broker socket and pushes every frame to the relay's `/quotes`; it
+  scans nothing and reads no bars, because the per-name bar reads are what
+  spent the Durable Object rows budget. The cadence is now the recorder's six
+  windows a day, not the one second loop.
 - A defect that has to be reproduced is reproduced in Actions, on a fixture,
   or not at all. If a bug genuinely cannot be seen without this machine, ask
   the owner first and quote this line; do not decide it alone.

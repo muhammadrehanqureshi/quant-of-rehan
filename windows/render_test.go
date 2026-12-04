@@ -40,7 +40,6 @@ func TestRenderSweep(t *testing.T) {
 						a.scanChoice = 1 + th%2
 					}
 					snapshotState(a, st)
-					a.showRaw = th%3 == 2
 					name := fmt.Sprintf("%dx%d state=%q screen=%d theme=%d", sz[0], sz[1], st, scr, th)
 					func() {
 						defer func() {
@@ -80,12 +79,10 @@ func TestScreensShowTheAppsText(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	home := plain(a)
 	for _, want := range []string{
-		"GREETING", "Good morning, Mr. Rehan!", "QUANT STATUS", "ONLINE", "LATEST SIGNAL", "ALFA", "42.94",
+		"GREETING", "Good morning, Mr. Rehan!", "QUANT STATUS", "ONLINE", "TODAY'S CANDIDATE",
 		"KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME", "KSE100  166,4", "B=", "S=", "T=",
 		"QUANT CORE", "TELEMETRY", "DEMO DATA", "FRI 30 OCT 2026 11:42:18 UTC+5",
 		"1 HOME", "2 ALERTS", "3 ORDER FLOW", "4 SCANNER", "5 WATCH LIST", "6 SETTINGS",
-		"SYMBOL", "ENTRY TIME", "ENTRY PRICE", "TAKE PROFIT", "STOP LOSS",
-		"W/L & W/L RATE", "3/1 & 75%",
 	} {
 		if !strings.Contains(home, want) {
 			t.Errorf("home is missing %q", want)
@@ -134,7 +131,7 @@ func TestClosedAndFaultWording(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	snapshotState(a, "closed")
 	s := plain(a)
-	for _, want := range []string{"OFFLINE", "NO SIGNAL AVAILABLE RIGHT NOW", "Scan blocked: WARMING UP", "Volume leaders unavailable right now.", "Market is closed and the quant is sleeping now."} {
+	for _, want := range []string{"OFFLINE", "NO SCRIP RIGHT NOW, SIR!", "Volume leaders unavailable right now.", "Market is closed and the quant is sleeping now."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("closed is missing %q", want)
 		}
@@ -142,7 +139,7 @@ func TestClosedAndFaultWording(t *testing.T) {
 	a = demoApp(t, 120, 30)
 	snapshotState(a, "fault")
 	s = plain(a)
-	for _, want := range []string{"No route to the relay from this PC", "(UnknownHost)", "STALE 47s", "Signal unavailable", "UNREACHABLE"} {
+	for _, want := range []string{"No route to the relay from this PC", "(UnknownHost)", "STALE 47s", "UNREACHABLE"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("fault is missing %q", want)
 		}
@@ -157,22 +154,6 @@ func TestClosedAndFaultWording(t *testing.T) {
 	}
 	if strings.Contains(s, "STALE") {
 		t.Errorf("nothing is stale before the first answer")
-	}
-}
-
-func TestDifferentDaySignalIsHidden(t *testing.T) {
-	a := demoApp(t, 120, 30)
-	a.signals = "QUANT OF REHAN 10:00 PKT 2026-10-29\nSymbol: OLDX\nEntry price: 9.99\nTarget: 10.19\nStop Loss: 9.89"
-	s := plain(a)
-	if strings.Contains(s, "OLDX") || strings.Contains(s, "9.99") || !strings.Contains(s, "NO SIGNAL AVAILABLE RIGHT NOW") {
-		t.Errorf("yesterday's card must show as no signal, with none of its prices:\n%s", s)
-	}
-	if !strings.Contains(s, "dated 2026-10-29, not 2026-10-30") {
-		t.Errorf("the screen should say why:\n%s", s)
-	}
-	a.showRaw = true
-	if s := plain(a); !strings.Contains(s, "OLDX") {
-		t.Errorf("raw view shows the relay text as sent")
 	}
 }
 

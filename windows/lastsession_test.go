@@ -53,13 +53,13 @@ func TestSessionFileRoundTrip(t *testing.T) {
 func TestStartRestoresTheLastSession(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, "settings.json")
-	px := 5.79
+	px := 25.79
 	snap := &sessionSnapshot{
 		Ver:     sessionVer,
 		SavedAt: time.Date(2026, 11, 6, 15, 30, 0, 0, pkt),
 		Session: "2026-11-06",
 		Market:  &Market{Date: "2026-11-06"},
-		Prices:  map[string]Quote{"KEL": {Price: 5.79, ChangePct: &px}},
+		Prices:  map[string]Quote{"KEL": {Price: 25.79, ChangePct: &px}},
 	}
 	if err := saveSession(sessionPath(cfgPath), snap); err != nil {
 		t.Fatalf("save: %v", err)
@@ -111,7 +111,7 @@ func TestOldSessionRebuildsOrderFlowFromStoredQuotes(t *testing.T) {
 		SavedAt: time.Date(2026, 11, 6, 15, 30, 0, 0, pkt),
 		Session: "2026-11-06",
 		Market: &Market{Date: "2026-11-06"},
-		Quotes: &Quotes{OK: true, Items: map[string]LiveQuote{"KEL": {Price: 5.79, Volume: 21000, Fresh: true}}},
+		Quotes: &Quotes{OK: true, Items: map[string]LiveQuote{"KEL": {Price: 25.79, Volume: 21000, Fresh: true}}},
 	}
 	if err := saveSession(sessionPath(cfgPath), snap); err != nil {
 		t.Fatalf("save: %v", err)

@@ -72,8 +72,8 @@ jobs:
           # The workflow the relay dispatches must be visible to this token.
           read_code=$(curl -sS -o /dev/null -w '%{http_code}' \
             -H "$AUTH" -H "Accept: application/vnd.github+json" \
-            "$API/intraday-session.yml")
-          echo "GET intraday-session.yml -> $read_code"
+            "$API/quote-capture.yml")
+          echo "GET quote-capture.yml -> $read_code"
           test "$read_code" = "200" || {
             echo "::error::the token cannot read the workflow the relay dispatches (HTTP $read_code)"
             exit 1

@@ -388,16 +388,15 @@ def check_tape_before_scanner(errors: list) -> None:
     source before asking for the recorder, so a fresh checkout with no tape
     fell through to the dead eClear OHLC servlet, five straight 30 second
     cycles faulted, and the loop gave up without banking a bar. This check
-    holds the two halves of the fix in place: the recorder subscribes to the
-    tracked KMIALL universe (the gitignored legacy copy does not exist on a
-    fresh checkout), a start that dies is watched and named rather than
-    reported as success, and the loop asks for the tape before it chooses a
-    bar source.
+    holds the surviving half of the fix in place: the recorder subscribes to
+    the tracked KMIALL universe (the gitignored legacy copy does not exist on
+    a fresh checkout), so the tape every chart and every tile reads has a
+    source on any machine. The scan path itself is retired (owner order
+    2026-12-04), so there is no bar-source order left to read.
     """
     watched = {
         "src/data/feed_capture.py": "the recorder's universe",
         "src/data/live_card.py": "the tape's liveness",
-        "scripts/scan_loop.py": "the scan path's bar source",
     }
     for rel, what in watched.items():
         p = ROOT / rel
@@ -446,29 +445,6 @@ def check_tape_before_scanner(errors: list) -> None:
             ):
                 if needle not in body:
                     errors.append(f"[SO-20] src/data/live_card.py: {why}")
-        if rel == "scripts/scan_loop.py":
-            if "_capture(self) -> bool" not in body:
-                errors.append(
-                    "[SO-20] scripts/scan_loop.py has no _capture method, so "
-                    "the loop's bar-source order cannot be read at all"
-                )
-            else:
-                marker = body.find("def _capture(self) -> bool:")
-                end = body.find(chr(10) + "    def ", marker + 10)
-                window = body[marker:end if end > marker else len(body)]
-                asks = window.find("ensure_tape")
-                falls = window.find("_poller_capture")
-                if asks < 0:
-                    errors.append(
-                        "[SO-20] scripts/scan_loop._capture does not ask for "
-                        "the recorder before choosing a bar source"
-                    )
-                elif falls >= 0 and falls < asks:
-                    errors.append(
-                        "[SO-20] scripts/scan_loop._capture falls through to "
-                        "the dead OHLC servlet before the recorder was asked "
-                        "for; the tape comes first"
-                    )
 
 def check_em_dashes(errors: list) -> None:
     for p in iter_text_files():

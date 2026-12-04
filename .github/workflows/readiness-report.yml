@@ -70,7 +70,7 @@ jobs:
             -H "accept: application/vnd.github+json" \
             -H "x-github-api-version: 2022-11-28" \
             -H "user-agent: quant-of-rehan-relay" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/intraday-session.yml")
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/quote-capture.yml")
           case "$code" in
             200) echo "DISPATCH TOKEN ok: the relay can still start a band" ;;
             401) echo "DISPATCH TOKEN EXPIRED: HTTP 401, so the relay's band dispatch cannot start anything and only GitHub's own schedule and the session failsafe remain. Renew the PAT and run Bind the relay's dispatch token." ;;
@@ -159,7 +159,7 @@ jobs:
           # audit read it as MISSING while the run existed). Owner order
           # 2026-11-24.
           runs = []
-          for workflow in ("intraday-session.yml", "intraday-capture.yml"):
+          for workflow in ("quote-capture.yml",):
               raw = subprocess.run(
                   ["gh", "run", "list", "--workflow", workflow,
                    "--limit", "40", "--json",

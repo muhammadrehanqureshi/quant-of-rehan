@@ -98,6 +98,9 @@ type App struct {
 	signalsOK    bool
 	quotes       *Quotes
 	prices       map[string]Quote
+	// buyRuns is TODAY'S CANDIDATE's history: the last measured buy readings
+	// per scrip, one per /quotes answer (owner order 2026-12-04).
+	buyRuns map[string][]int64
 	symbols      []string
 	// known is every ticker the relay or the live table has carried, kept
 	// across the 08:55 clear and across a restart (owner order 2026-11-30,
@@ -241,7 +244,6 @@ type App struct {
 	alertSearchInfo   *StockInfo
 	alertSearchSt     string // "", "loading", "failed", "ok"
 	setCursor    int
-	showRaw      bool
 	bannerTitle  string
 	bannerBody   string
 	bannerUntil  time.Time
@@ -986,7 +988,7 @@ func (a *App) onMsg(m any) {
 			if len(v.p) == 0 && len(a.prices) > 0 {
 				break // keep the last table, like the phone app
 			}
-			a.prices = v.p
+			a.prices = floorPrices(v.p)
 			a.rebuildSymbols()
 			if len(v.p) > 0 {
 				a.sessionDirty = true
@@ -998,6 +1000,7 @@ func (a *App) onMsg(m any) {
 		if ok {
 			if v.f != nil && (len(v.f.Rows) > 0 || a.of == nil || len(a.of.Rows) == 0) {
 				a.of = v.f
+				dropSubFloorFlow(a.of)
 				a.ofErr = ""
 				// An empty answer must not relabel a stored day as today.
 				if v.f.Day != "" && (len(v.f.Rows) > 0 || a.sessionDate == "") {
@@ -1222,7 +1225,11 @@ func (a *App) onTick(now time.Time) {
 	// the next one goes out at once with the failure backoff cleared, so the
 	// FEED can never stay frozen behind a metadata or network hiccup.
 	a.watchQuotes(now)
-	names := []string{"market", "health", "signals", "quotes", "prices", "sectors", "orderflow"}
+	// Owner order 2026-12-04: /signals is no longer polled. The intraday
+	// strategy that wrote it is retired and its tile is gone, and every answer
+	// of it was a Durable Object row read for a card this build no longer
+	// draws. The saved session's own card still shows, from the stored day.
+	names := []string{"market", "health", "quotes", "prices", "sectors", "orderflow"}
 	for _, n := range names {
 		if !a.inflight[n] && !now.Before(a.next[n]) {
 			a.fetch(n)
@@ -1408,10 +1415,6 @@ func (a *App) onKey(k Key) {
 			a.quit = true
 		case 'r', 'R':
 			a.refreshNow()
-		case 'd', 'D':
-			if a.screen == scrHome {
-				a.showRaw = !a.showRaw
-			}
 		case 'o', 'O':
 			if a.screen == scrOrderFlow {
 				a.stepFlowSort(1)

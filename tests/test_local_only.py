@@ -242,7 +242,6 @@ class TestCloudOnlyEntryPoints(unittest.TestCase):
         # to guard any more.
         bootstraps = (
             ("scripts/kmiall_tick.py", "raise SystemExit(main())"),
-            ("scripts/scan_loop.py", "raise SystemExit(main())"),
         )
         for rel, call in bootstraps:
             with self.subTest(entry_point=rel):

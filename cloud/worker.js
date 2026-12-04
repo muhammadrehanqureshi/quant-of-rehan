@@ -541,8 +541,8 @@ function bandsFor(k) {
   return k.getUTCDay() === 5 ? FRIDAY_BANDS : WEEKDAY_BANDS;
 }
 
-// The RUNNABLE windows, not the band law. The session loop
-// (intraday-session.yml) is one job per window, and its window close is
+// The RUNNABLE windows, not the band law. The recorder job
+// (quote-capture.yml) is one job per window, and its window close is
 // 12:30 PKT
 // on Mon-Thu, so a loop started at the 09:32 open stops at 12:30 and the
 // afternoon had no publisher at all (measured 2026-10-20: /quotes froze
@@ -605,7 +605,11 @@ function bandsText(k) {
 // secret (never in the repo, SO-5). One dispatch per window per day is
 // recorded in KV, so a retried cron can never start a second loop for the
 // same edge.
-const SCAN_WORKFLOW_FILE = "intraday-session.yml";
+// Owner order 2026-12-04: the intraday strategy is retired, so the workflow
+// this wake starts is the read-only recorder, not a scan loop. The name is
+// kept because every caller in this file already speaks it, and the job it
+// dispatches now writes quotes and does no relay read of any kind.
+const SCAN_WORKFLOW_FILE = "quote-capture.yml";
 const SCAN_REPO_DEFAULT = "muhammadrehanqureshi/quant-of-rehan";
 const SCAN_DISPATCH_GRACE_MINUTES = 3;
 const SCAN_DISPATCH_TIMEOUT_MS = 10000;
