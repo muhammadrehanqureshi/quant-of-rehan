@@ -5,7 +5,7 @@ Intraday Long strategy. It reads a 1H trend, 15 minute structure, a 5 minute
 volume surge and the previous day's low, so it needs bars older than today's
 tape. The relay already stores those bars: ``GET /bars?symbol&tf&days&limit``
 over ``quote_bars_tf`` with 180 day retention for 5m and 365 days for 15m, 1h
-and 1D, and ``GET /snapshot`` carries every name's touch in one answer.
+and 1D, and ``GET /quotes`` carries every name's touch in one answer.
 
 This module is that reader and nothing else. It is bounded on purpose: a scan
 may spend at most ``budget`` requests, a name is fetched at most once, and a
@@ -72,7 +72,7 @@ class RelayHistory:
         self.only: set[str] | None = None
         self._frames: dict[tuple[str, str], list[dict] | None] = {}
         self._quotes: dict[str, dict] = {}
-        self._snapshot_loaded = False
+        self._quotes_loaded = False
 
     def nominate(self, symbols) -> int:
         """Restrict this reader to ``symbols``; returns how many it will read."""
@@ -169,15 +169,21 @@ class RelayHistory:
         self._frames[key] = rows
         return rows
 
-    def _load_snapshot(self) -> None:
-        """Read every quote once; the route carries the whole book's touch."""
-        if self._snapshot_loaded:
+    def _load_quotes(self) -> None:
+        """Read every quote once; the route carries the whole book's touch.
+
+        The route is `/quotes`, the one the deployed Worker actually serves.
+        `/snapshot` exists only inside the quote hub's own handler and answers
+        404 on the public origin (measured 2026-12-04), so a reader pointed at
+        it would refuse every candidate as unmeasurable.
+        """
+        if self._quotes_loaded:
             return
-        self._snapshot_loaded = True
-        body = self._fetch("/snapshot")
+        self._quotes_loaded = True
+        body = self._fetch("/quotes")
         rows = body.get("quotes") if isinstance(body, dict) else None
         if not isinstance(rows, list):
-            self._fail("snapshot_unavailable")
+            self._fail("quotes_unavailable")
             return
         for quote in rows:
             if not isinstance(quote, dict):
@@ -190,14 +196,14 @@ class RelayHistory:
                 "ask": _number(quote.get("ask")),
                 "bid_size": _number(quote.get("bid_size")),
                 "ask_size": _number(quote.get("ask_size")),
-                "last": _number(quote.get("last")),
+                "last": _number(quote.get("last") or quote.get("price")),
                 "spread": _number(quote.get("spread")),
-                "at": quote.get("at"),
+                "at": quote.get("at") or quote.get("observed_at"),
             }
 
     def quote(self, symbol: str) -> dict | None:
         """The relay's latest touch for one name, or None with a reason."""
-        self._load_snapshot()
+        self._load_quotes()
         quote = self._quotes.get(symbol)
         if quote is None:
             self._fail("quote_unavailable")
