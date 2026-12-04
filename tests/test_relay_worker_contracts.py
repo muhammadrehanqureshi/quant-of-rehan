@@ -876,6 +876,26 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("do_rows_today: budgetMeasured(diagnostics.doRequests)",
                       self.source)
 
+    def test_one_book_read_serves_the_whole_universe(self):
+        """Owner report 2026-12-04: a scan read four frames per name, so the
+        same buckets were billed again for the next name and the 5,000,000 row
+        cap was gone by 10:53. A book answer is the same `limit` rows grouped
+        by scrip, so 314 names cost one read per frame refresh instead of 314.
+        """
+        self.assertIn('const BAR_BOOK_TFS = ["1m", "5m", "15m", "30m", '
+                      '"1h", "1D"];', self.source)
+        self.assertIn("barsBook(rows, limit, tf, days) {", self.source)
+        self.assertIn("if (book) return this.barsBook(rows, limit, tf, days);",
+                      self.source)
+        self.assertIn('if (book) params.book = "1";', self.source)
+        self.assertIn("if (!book && (!symbol ||", self.source)
+        book_body = self.source.split(
+            "barsBook(rows, limit, tf, days) {", 1)[1].split(
+            "async barsAnswer", 1)[0]
+        self.assertIn("this.noteRows(limit);", book_body,
+                      "a book answer is charged the rows it read")
+        self.assertIn("book: true,", book_body)
+
     def test_an_unreadable_meter_says_unknown_not_normal(self):
         """Owner report 2026-12-04: /health answered do_requests null and brake
         "normal" for the whole morning the account was over its row cap. An

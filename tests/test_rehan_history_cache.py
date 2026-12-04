@@ -61,11 +61,15 @@ def reader(transport: Transport, budget: int = 20) -> RelayHistory:
 class TestsFrameCache(unittest.TestCase):
     def setUp(self) -> None:
         rehan_history._FRAME_CACHE.clear()
+        rehan_history._BOOK_CACHE.clear()
         rehan_history._BUDGET_STOP_AT[0] = 0.0
+        rehan_history._BOOK_OFF_AT[0] = 0.0
 
     def tearDown(self) -> None:
         rehan_history._FRAME_CACHE.clear()
+        rehan_history._BOOK_CACHE.clear()
         rehan_history._BUDGET_STOP_AT[0] = 0.0
+        rehan_history._BOOK_OFF_AT[0] = 0.0
 
     def test_one_scan_reads_a_frame_once_and_the_next_scan_reads_nothing(self):
         transport = Transport()
@@ -116,11 +120,15 @@ class TestsFrameCache(unittest.TestCase):
 class TestsBudgetStop(unittest.TestCase):
     def setUp(self) -> None:
         rehan_history._FRAME_CACHE.clear()
+        rehan_history._BOOK_CACHE.clear()
         rehan_history._BUDGET_STOP_AT[0] = 0.0
+        rehan_history._BOOK_OFF_AT[0] = 0.0
 
     def tearDown(self) -> None:
         rehan_history._FRAME_CACHE.clear()
+        rehan_history._BOOK_CACHE.clear()
         rehan_history._BUDGET_STOP_AT[0] = 0.0
+        rehan_history._BOOK_OFF_AT[0] = 0.0
 
     def test_a_budget_stop_stops_the_reader_for_the_next_scans(self):
         transport = Transport(status=503)
@@ -148,6 +156,140 @@ class TestsBudgetStop(unittest.TestCase):
         self.assertEqual(rehan_history._BUDGET_STOP_AT[0], 0.0)
 
 
+class BookTransport:
+    """A relay that answers /bars?book=1 with the whole frame, one read."""
+
+    def __init__(self, symbols=("OGDC", "TREET"), status: int = 200,
+                 flag: bool = True, single: bool = False,
+                 book_status: int | None = None) -> None:
+        self.symbols = tuple(symbols)
+        self.status = status
+        self.flag = flag
+        self.single = single
+        self.book_status = book_status
+        self.calls: list[str] = []
+
+    def __call__(self, path: str, timeout: float):
+        self.calls.append(path)
+        status = self.status
+        if "book=1" in path and self.book_status is not None:
+            status = self.book_status
+        if status != 200:
+            return SimpleNamespace(status_code=status,
+                                   json=lambda: {"ok": False})
+        tf = path.split("tf=")[1].split("&")[0]
+        if self.single:
+            return SimpleNamespace(status_code=200,
+                                   json=lambda: {"ok": True, "bars": body(tf)["bars"]})
+        if "book=1" not in path:
+            asked = path.split("symbol=")[1].split("&")[0]
+            return SimpleNamespace(status_code=200, json=lambda: {
+                "ok": True, "symbol": asked, "bars": body(tf)["bars"],
+            })
+        frame = {symbol: body(tf)["bars"] for symbol in self.symbols}
+        return SimpleNamespace(status_code=200, json=lambda: {
+            "ok": True, "book": self.flag, "tf": tf, "bars": frame,
+        })
+
+
+def book_reader(transport, budget: int = 20, bar_limit: int = 48) -> RelayHistory:
+    return RelayHistory("https://relay.test", get=transport, budget=budget,
+                        bar_limit=bar_limit)
+
+
+class TestsBookReads(unittest.TestCase):
+    """One book read serves the universe, so rows are not billed per name.
+
+    Owner report 2026-12-04: every scan read four frames per name, and the
+    same buckets were billed again for the next name. A book answer is those
+    same rows grouped by scrip, so 314 names cost one read per frame refresh.
+    """
+
+    def setUp(self) -> None:
+        rehan_history._FRAME_CACHE.clear()
+        rehan_history._BOOK_CACHE.clear()
+        rehan_history._BUDGET_STOP_AT[0] = 0.0
+        rehan_history._BOOK_OFF_AT[0] = 0.0
+
+    def tearDown(self) -> None:
+        rehan_history._FRAME_CACHE.clear()
+        rehan_history._BOOK_CACHE.clear()
+        rehan_history._BUDGET_STOP_AT[0] = 0.0
+        rehan_history._BOOK_OFF_AT[0] = 0.0
+
+    def test_a_whole_universe_costs_one_read_per_frame(self):
+        transport = BookTransport()
+        feed = book_reader(transport)
+        for symbol in ("OGDC", "TREET"):
+            for tf in ("5m", "15m", "1h", "1D"):
+                self.assertTrue(feed.frame(symbol, tf, AS_OF))
+        self.assertEqual(len(transport.calls), 4,
+                         "two names at four frames is four reads, not eight")
+        self.assertTrue(all("book=1" in call for call in transport.calls))
+
+    def test_the_book_serves_the_bars_a_name_read_would(self):
+        theirs = book_reader(BookTransport()).frame("TREET", "1h", AS_OF)
+        mine = reader(Transport()).frame("TREET", "1h", AS_OF)
+        self.assertEqual([bar["timestamp"] for bar in theirs],
+                         [bar["timestamp"] for bar in mine])
+        self.assertEqual([bar["close"] for bar in theirs],
+                         [bar["close"] for bar in mine])
+
+    def test_the_book_is_shared_by_every_scan_in_the_process(self):
+        transport = BookTransport()
+        book_reader(transport).frame("OGDC", "5m", AS_OF)
+        book_reader(transport).frame("TREET", "5m", AS_OF)
+        self.assertEqual(len(transport.calls), 1,
+                         "the next scan must not re-read the same frame")
+
+    def test_the_book_expires_with_its_own_frame(self):
+        transport = BookTransport()
+        book_reader(transport).frame("OGDC", "5m", AS_OF)
+        key = ("https://relay.test", "5m")
+        at, frames = rehan_history._BOOK_CACHE[key]
+        rehan_history._BOOK_CACHE[key] = (
+            at - rehan_history.FRAME_REFRESH["5m"] - 1.0, frames)
+        book_reader(transport).frame("TREET", "5m", AS_OF)
+        self.assertEqual(len(transport.calls), 2)
+
+    def test_a_relay_without_the_book_is_read_one_name_at_a_time(self):
+        transport = BookTransport(book_status=400)
+        feed = book_reader(transport)
+        self.assertTrue(feed.frame("OGDC", "1h", AS_OF))
+        self.assertTrue(any("symbol=OGDC" in call for call in transport.calls),
+                        "a 400 on the book must fall back to a name read")
+        self.assertGreater(rehan_history._BOOK_OFF_AT[0], 0.0)
+        self.assertEqual(rehan_history._BUDGET_STOP_AT[0], 0.0,
+                         "an unknown route is not a spent budget")
+        book_reader(transport).frame("TREET", "1h", AS_OF)
+        self.assertEqual(len([call for call in transport.calls
+                              if "book=1" in call]), 1,
+                         "the book must not be asked for by every scan")
+
+    def test_an_answer_without_the_book_is_not_used(self):
+        transport = BookTransport(single=True)
+        feed = book_reader(transport)
+        self.assertTrue(feed.frame("OGDC", "1h", AS_OF))
+        self.assertGreater(rehan_history._BOOK_OFF_AT[0], 0.0)
+        self.assertIn("symbol=OGDC", transport.calls[1])
+
+    def test_a_book_frame_drops_the_forming_bucket(self):
+        frame = book_reader(BookTransport()).frame("OGDC", "5m", AS_OF)
+        self.assertTrue(all(bar["timestamp"] + timedelta(minutes=5) <= AS_OF
+                            for bar in frame))
+
+    def test_a_name_outside_the_book_is_a_named_gap(self):
+        feed = book_reader(BookTransport(symbols=("OGDC",)))
+        self.assertIsNone(feed.frame("TREET", "1h", AS_OF))
+        self.assertIn("history_store_empty", feed.failures)
+
+    def test_the_live_law_reads_the_book(self):
+        from src import config
+
+        self.assertEqual(int(config.REHAN_HISTORY_BOOK), 1)
+        self.assertGreater(int(config.REHAN_HISTORY_BARS), 0)
+
+
 class TestsScanBudget(unittest.TestCase):
     def test_the_scan_budget_is_a_handful_of_frames_not_a_hundred_requests(self):
         from src import config
@@ -166,11 +308,15 @@ class TestsReadDepth(unittest.TestCase):
 
     def setUp(self) -> None:
         rehan_history._FRAME_CACHE.clear()
+        rehan_history._BOOK_CACHE.clear()
         rehan_history._BUDGET_STOP_AT[0] = 0.0
+        rehan_history._BOOK_OFF_AT[0] = 0.0
 
     def tearDown(self) -> None:
         rehan_history._FRAME_CACHE.clear()
+        rehan_history._BOOK_CACHE.clear()
         rehan_history._BUDGET_STOP_AT[0] = 0.0
+        rehan_history._BOOK_OFF_AT[0] = 0.0
 
     def test_the_live_law_asks_for_its_lookback_not_the_whole_frame(self):
         transport = Transport()

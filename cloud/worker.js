@@ -3692,11 +3692,12 @@ export default {
       // can never cost one Durable Object request per candle.
       const symbol = String(url.searchParams.get("symbol") || "").toUpperCase();
       const tf = String(url.searchParams.get("tf") || "1m");
+      const book = String(url.searchParams.get("book") || "") === "1";
       const headers = {
         "access-control-allow-origin": "*",
         "cache-control": "no-store",
       };
-      if (!symbol || !/^[A-Z0-9]{1,12}$/.test(symbol)) {
+      if (!book && (!symbol || !/^[A-Z0-9]{1,12}$/.test(symbol))) {
         return json({ ok: false, error: "invalid symbol" }, 400, headers);
       }
       if (!BAR_TFS.includes(tf)) {
@@ -3711,22 +3712,26 @@ export default {
       const limit = Number.isFinite(askedLimit)
         ? Math.max(1, Math.min(BARS_MAX, Math.round(askedLimit)))
         : BARS_DEFAULT;
-      const key = `${symbol}|${tf}|${days}|${limit}`;
+      // A book answer is a megabyte of bars, so it is not held in this
+      // isolate's five second memo; the whole-universe reader keeps it for its
+      // own bar window instead.
+      const key = book ? "" : `${symbol}|${tf}|${days}|${limit}`;
       const stamp = Date.now();
-      const memo = barsMemo.get(key);
+      const memo = book ? null : barsMemo.get(key);
       if (memo && stamp - memo.at < BARS_MEMO_MS) {
         return json(memo.body, 200, headers);
       }
       const hub = quoteHub(env);
       if (!hub) return json({ ok: false, error: "quote hub not configured" }, 503, headers);
       if ((await budgetGuard(env)).stopped) return budgetStopAnswer();
-      const answer = await hub.fetch("https://quote-hub/bars?" + new URLSearchParams({
-        symbol, tf, days: String(days), limit: String(limit),
-      }).toString());
+      const params = { symbol, tf, days: String(days), limit: String(limit) };
+      if (book) params.book = "1";
+      const answer = await hub.fetch("https://quote-hub/bars?" +
+        new URLSearchParams(params).toString());
       const body = await answer.json().catch(() => ({
         ok: false, error: "quote hub answered invalid JSON",
       }));
-      if (answer.ok && body && body.ok) {
+      if (answer.ok && body && body.ok && !book) {
         if (barsMemo.size >= 64) barsMemo.clear();
         barsMemo.set(key, { at: stamp, body });
       }
@@ -4444,6 +4449,10 @@ const BAR_TF_RETENTION = { "1m": 45, "5m": 180, "15m": 365, "30m": 365,
 const BARS_DEFAULT = 400;
 const BARS_MAX = 2000;
 const BARS_MAX_DAYS = 365;
+// The frames a whole-universe reader can ask for in one answer. A book answer
+// is one read of the same rows a single symbol read bills, grouped by scrip,
+// so 1W and 1M (folded from 1D after the read) stay single symbol.
+const BAR_BOOK_TFS = ["1m", "5m", "15m", "30m", "1h", "1D"];
 const BAR_ROLL_ROWS_PER_DAY = 3000;
 
 // One SQLite-backed object holds the latest broker frame set. Producer
@@ -5041,6 +5050,56 @@ export class QuoteHub {
     }
   }
 
+  // Every scrip in one frame read: the rows a single symbol answer bills are
+  // already a whole book per bucket, so a universe-wide reader pays for them
+  // once instead of once per name (owner report 2026-12-04). Bars are grouped
+  // by scrip, oldest first, and each series is cut to the same `limit` a
+  // single symbol answer would return. The forming minute is not folded in:
+  // an unclosed bucket is not evidence, so a book carries completed bars only.
+  barsBook(rows, limit, tf, days) {
+    const held = new Map();
+    for (const row of rows) {
+      let payload = null;
+      try { payload = JSON.parse(row.payload); } catch (_) { payload = null; }
+      if (!payload || typeof payload !== "object") continue;
+      const bucket = Number(row.bucket === undefined ? row.minute : row.bucket);
+      if (!Number.isFinite(bucket)) continue;
+      for (const symbol of Object.keys(payload)) {
+        const bar = payload[symbol];
+        if (!bar || !Number.isFinite(Number(bar.o))) continue;
+        let series = held.get(symbol);
+        if (!series) { series = []; held.set(symbol, series); }
+        series.push({ t: this.barStamp(String(row.day), bucket),
+          o: Number(bar.o), h: Number(bar.h), l: Number(bar.l),
+          c: Number(bar.c), v: Math.max(0, Number(bar.v) || 0) });
+      }
+    }
+    const bars = {};
+    for (const [symbol, series] of held) {
+      if (!series.length) continue;
+      series.sort((a, b) => a.t.localeCompare(b.t));
+      bars[symbol] = series.slice(-limit);
+    }
+    const symbols = Object.keys(bars).sort();
+    // This answer read `limit` rows of the frame, exactly as one symbol's
+    // answer does, and that is the figure the daily cap counts.
+    this.noteRows(limit);
+    return {
+      ok: true, book: true, tf, days, limit,
+      symbols, bar_count: symbols.reduce((total, symbol) =>
+        total + bars[symbol].length, 0),
+      newest: symbols.reduce((newest, symbol) => {
+        const stamp = bars[symbol][bars[symbol].length - 1].t;
+        return !newest || stamp > newest ? stamp : newest;
+      }, null),
+      retention_days: BAR_TF_RETENTION[tf] || 0,
+      source: tf === "1m"
+        ? "relay minute bars built from accepted broker quote frames"
+        : "relay " + tf + " bars rolled up from its minute bars",
+      bars,
+    };
+  }
+
   // Every frame the desk can draw, for one symbol, newest first in the store
   // but returned oldest first for the chart. A read is bounded by `limit`
   // rows, never by the year, so a 365 day chart costs a few hundred reads.
@@ -5050,12 +5109,25 @@ export class QuoteHub {
     await this.ready;
     const tf = String(url.searchParams.get("tf") || "1m");
     const symbol = String(url.searchParams.get("symbol") || "").toUpperCase();
+    // Owner report 2026-12-04: the law's scan read one symbol's frame at a
+    // time, so the same `limit` rows of the frame were billed once per name.
+    // `book=1` is that read answered for every scrip its rows carry, which
+    // costs one read for the whole universe instead of one read per name.
+    const book = String(url.searchParams.get("book") || "") === "1";
     if (!BAR_TFS.includes(tf)) {
       return { ok: false, error: "tf must be one of " + BAR_TFS.join(", "),
         supported: BAR_TFS };
     }
-    if (!symbol) return { ok: false, error: "symbol required" };
-    if (!/^[A-Z0-9]{1,12}$/.test(symbol)) return { ok: false, error: "invalid symbol" };
+    if (book && !BAR_BOOK_TFS.includes(tf)) {
+      return { ok: false, error: "book answers cover " + BAR_BOOK_TFS.join(", "),
+        supported: BAR_BOOK_TFS };
+    }
+    if (!book) {
+      if (!symbol) return { ok: false, error: "symbol required" };
+      if (!/^[A-Z0-9]{1,12}$/.test(symbol)) {
+        return { ok: false, error: "invalid symbol" };
+      }
+    }
     if (tf === "1s" || tf === "5s") {
       return {
         ok: true, symbol, tf, bars: [], bar_count: 0,
@@ -5084,6 +5156,7 @@ export class QuoteHub {
         "SELECT day, minute, payload FROM quote_bars WHERE day >= ? " +
         "ORDER BY day DESC, minute DESC LIMIT ?", cutoff, limit,
       ).toArray();
+      if (book) return this.barsBook(rows, limit, tf, days);
       for (const row of rows.reverse()) {
         let book = null;
         try { book = JSON.parse(row.payload); } catch (_) { book = null; }
@@ -5099,6 +5172,7 @@ export class QuoteHub {
         "SELECT day, bucket, payload FROM quote_bars_tf WHERE tf = ? AND day >= ? " +
         "ORDER BY day DESC, bucket DESC LIMIT ?", tf, cutoff, limit,
       ).toArray();
+      if (book) return this.barsBook(rows, limit, tf, days);
       for (const row of rows.reverse()) {
         let book = null;
         try { book = JSON.parse(row.payload); } catch (_) { book = null; }

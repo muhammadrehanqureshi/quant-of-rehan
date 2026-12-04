@@ -56,6 +56,22 @@ _BUDGET_STOP_AT = [0.0]
 #: next scan paid for them again and the cache saved nothing.
 _FRAME_CACHE_MAX = 2048
 
+#: One book answer carries every scrip in a frame, so a whole-universe reader
+#: spends one read per frame refresh instead of one read per name: 314 names
+#: at four frames re-read the same buckets 314 times. The book is kept per
+#: frame, for the same window as a single frame, and is what the live law
+#: reads; a reader with the frame's whole depth (the history builder) keeps
+#: asking one name at a time, because a 260 bucket book of every scrip is a
+#: read no scan needs.
+_BOOK_CACHE: dict[tuple[str, str], tuple[float, dict[str, list[dict]]]] = {}
+#: Once a relay answers a book request with an error, it does not serve the
+#: route (an older Worker, or a proxy that strips the query); a single symbol
+#: read still works, so the book is only tried again after this long.
+_BOOK_OFF_AT = [0.0]
+BOOK_RETRY_S = 300
+#: A process reads a handful of frames, so the cache holds a handful.
+_BOOK_CACHE_MAX = 8
+
 PKT = timezone(timedelta(hours=5), "PKT")
 
 
@@ -85,7 +101,8 @@ class RelayHistory:
 
     def __init__(self, url: str, get=None, budget: int = 28,
                  timeout_s: float = 10.0,
-                 bar_limit: int | None = None) -> None:
+                 bar_limit: int | None = None,
+                 book: bool | None = None) -> None:
         self.url = (url or "").rstrip("/")
         self._get = get
         self.budget = max(0, int(budget))
@@ -95,6 +112,10 @@ class RelayHistory:
         #: frame's whole retention; None keeps the frame's own depth for the
         #: history builder, which does need the long series.
         self.bar_limit = None if bar_limit is None else max(1, int(bar_limit))
+        #: Read a whole frame per request and serve every name from it, which
+        #: is what a live scan wants; None follows the depth above, so only a
+        #: reader that asked for its own lookback reads the book.
+        self.book = (self.bar_limit is not None) if book is None else bool(book)
         self.requests = 0
         self.failures: list[str] = []
         #: When set, only these names may be fetched. A scan nominates the
@@ -179,6 +200,18 @@ class RelayHistory:
         if held and time.monotonic() - held[0] < FRAME_REFRESH[tf]:
             rows = [dict(bar) for bar in held[1]]
             return self._finish_frame(key, rows, tf, as_of)
+        stop_before = _BUDGET_STOP_AT[0]
+        if self.book:
+            book = self._book_frame(tf)
+            if book is not None:
+                rows = book.get(symbol) or []
+                if not rows:
+                    self._fail("history_store_empty")
+                    return None
+                self._remember(store_key, rows)
+                return self._finish_frame(key, rows, tf, as_of)
+            if _BUDGET_STOP_AT[0] != stop_before:
+                return None
         body = self._fetch(f"/bars?symbol={symbol}&tf={tf}"
                            f"&days={FRAME_DAYS[tf]}&limit={self._limit_for(tf)}")
         if body is None:
@@ -188,22 +221,81 @@ class RelayHistory:
             return None
         rows = []
         for row in body.get("bars") or []:
-            if not isinstance(row, dict):
-                continue
-            stamp = parse_stamp(row.get("t"))
-            values = [_number(row.get(name)) for name in ("o", "h", "l", "c")]
-            if stamp is None or any(value is None or value <= 0
-                                    for value in values):
-                continue
-            volume = _number(row.get("v"))
-            if volume is None or volume < 0:
-                volume = 0.0
-            rows.append({"timestamp": stamp, "open": values[0],
-                         "high": values[1], "low": values[2],
-                         "close": values[3], "volume": volume})
+            bar = self._bar_row(row)
+            if bar is not None:
+                rows.append(bar)
         rows.sort(key=lambda bar: bar["timestamp"])
         self._remember(store_key, rows)
         return self._finish_frame(key, rows, tf, as_of)
+
+    def _bar_row(self, row) -> dict | None:
+        """One relay bar as a frame row, or None when it is not evidence."""
+        if not isinstance(row, dict):
+            return None
+        stamp = parse_stamp(row.get("t"))
+        values = [_number(row.get(name)) for name in ("o", "h", "l", "c")]
+        if stamp is None or any(value is None or value <= 0
+                                for value in values):
+            return None
+        volume = _number(row.get("v"))
+        if volume is None or volume < 0:
+            volume = 0.0
+        return {"timestamp": stamp, "open": values[0], "high": values[1],
+                "low": values[2], "close": values[3], "volume": volume}
+
+    def _book_frame(self, tf: str) -> dict[str, list[dict]] | None:
+        """Every scrip's frame from one read, or None to read one name.
+
+        The relay's book answer is the same `limit` rows a single symbol read
+        bills, grouped by scrip, so the whole universe costs one read per
+        refresh window. A relay that does not serve it (400, or an answer
+        without the book) is never asked again for ``BOOK_RETRY_S``: the
+        single symbol read is the fallback and the scan never goes blind.
+        """
+        if tf not in FRAME_DAYS:
+            return None
+        off_at = _BOOK_OFF_AT[0]
+        if off_at and time.monotonic() - off_at < BOOK_RETRY_S:
+            return None
+        cache_key = (self.url, tf)
+        held = _BOOK_CACHE.get(cache_key)
+        if held and time.monotonic() - held[0] < FRAME_REFRESH[tf]:
+            return held[1]
+        body = self._fetch(f"/bars?tf={tf}&days={FRAME_DAYS[tf]}"
+                           f"&limit={self._limit_for(tf)}&book=1")
+        if body is None:
+            if any(reason.startswith("history_http_503")
+                   for reason in self.failures):
+                _BUDGET_STOP_AT[0] = time.monotonic()
+            if any(reason.startswith("history_http_4")
+                   for reason in self.failures):
+                _BOOK_OFF_AT[0] = time.monotonic()
+            return None
+        payload = body.get("bars")
+        if not body.get("book") or not isinstance(payload, dict):
+            _BOOK_OFF_AT[0] = time.monotonic()
+            return None
+        frames: dict[str, list[dict]] = {}
+        for symbol, series in payload.items():
+            name = str(symbol).strip().upper()
+            if not name or not isinstance(series, list):
+                continue
+            rows = []
+            for row in series:
+                bar = self._bar_row(row)
+                if bar is not None:
+                    rows.append(bar)
+            if not rows:
+                continue
+            rows.sort(key=lambda bar: bar["timestamp"])
+            frames[name] = rows
+        if not frames:
+            self._fail("history_store_empty")
+            return None
+        if len(_BOOK_CACHE) >= _BOOK_CACHE_MAX:
+            _BOOK_CACHE.clear()
+        _BOOK_CACHE[cache_key] = (time.monotonic(), frames)
+        return frames
 
     def _limit_for(self, tf: str) -> int:
         """Buckets to ask for: the reader's own depth, never past the frame."""
@@ -286,11 +378,13 @@ class RelayHistory:
 def open_feed(budget: int | None = None) -> RelayHistory | None:
     """A reader pointed at the relay, or None when its URL cannot be found."""
     bar_limit = None
+    book = None
     try:
         from src import config
 
         budget = config.REHAN_HISTORY_BUDGET if budget is None else budget
         bar_limit = config.REHAN_HISTORY_BARS
+        book = bool(config.REHAN_HISTORY_BOOK)
     except Exception:  # noqa: BLE001 - a scan without config still reads
         budget = 28 if budget is None else budget
     try:
@@ -301,4 +395,4 @@ def open_feed(budget: int | None = None) -> RelayHistory | None:
         return None
     if not url:
         return None
-    return RelayHistory(url, budget=budget, bar_limit=bar_limit)
+    return RelayHistory(url, budget=budget, bar_limit=bar_limit, book=book)
