@@ -1,7 +1,7 @@
 """Cloud-only PSX intraday research program.
 
 This package is deliberately separate from the live scanner, broker and
-Android paths. It only reads the archived 5m/15m/30m/60m parquet files and
+console paths. It only reads the archived 5m/15m/30m/60m parquet files and
 writes research evidence. The command line entry point is
 ``scripts/intraday100.py`` and it refuses to run outside GitHub Actions.
 """

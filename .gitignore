@@ -45,8 +45,6 @@ desktop.ini
 .freebuff/
 .cloud-attachments/
 
-# --- Android build outputs ---
-android/app/build/
 
 # --- Web app: dependencies and build output are never tracked ---
 web/node_modules/
@@ -63,6 +61,3 @@ web/dist/
 # helpers). Its ring layers are already in windows/assets/ring.
 windows/assets/orb-source/
 
-# Local APK build output, never committed: the release APKs ride a GitHub
-# release, not the tree.
-android/package/

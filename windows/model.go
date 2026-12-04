@@ -2,7 +2,8 @@ package main
 
 import "time"
 
-// appVersion mirrors the Android app this build is ported from.
+// appVersion is the console's own version line, shown in the title and the
+// usage text.
 const appVersion = "4.0.21"
 
 // hudBuild is the build number of this Windows HUD port. Owner order

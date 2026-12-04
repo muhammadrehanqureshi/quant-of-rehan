@@ -348,7 +348,7 @@ jobs:
   # It runs the original replay for reconciliation, an execution-only corrected
   # replay and a strict-data replay, then writes the audit, the corrected
   # ledgers and the per-session quality evidence. Research only: no live
-  # signal, target, stop, notification, broker or Android change. Manual
+  # signal, target, stop, notification or broker change. Manual
   # dispatch only (SO-21); the sessions come from the R2 band store.
   forensic:
     if: inputs.task == 'forensic'

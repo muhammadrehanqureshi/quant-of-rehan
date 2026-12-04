@@ -78,13 +78,15 @@ jobs:
             echo "::error::the token cannot read the workflow the relay dispatches (HTTP $read_code)"
             exit 1
           }
-          # A dispatch POST is the exact call the worker makes. The APK workflow
-          # is the harmless target for it: it only rebuilds the artifact.
+          # A dispatch POST is the exact call the worker makes. The Windows
+          # console workflow is the harmless target for it: it only rebuilds
+          # the artifact. Owner order 2026-12-04 removed the Android app, so
+          # this no longer points at the APK workflow.
           post_code=$(curl -sS -o /dev/null -w '%{http_code}' \
             -X POST -H "$AUTH" -H "Accept: application/vnd.github+json" \
             -H "Content-Type: application/json" \
-            -d '{"ref":"master"}' "$API/android-apk.yml/dispatches")
-          echo "POST android-apk.yml/dispatches -> $post_code"
+            -d '{"ref":"master"}' "$API/windows-desktop.yml/dispatches")
+          echo "POST windows-desktop.yml/dispatches -> $post_code"
           test "$post_code" = "204" || {
             echo "::error::the token cannot dispatch workflows (HTTP $post_code); give the PAT Actions: write on this repository"
             exit 1

@@ -32,7 +32,7 @@ Size of the thing:
 | Tests | 1,395 test methods, all passing in the Actions suite |
 | GitHub Actions workflows | 3 (governance guard, intraday scan, daily signal push) |
 | Cloudflare Workers | 1 relay (`quant-of-rehan-relay`) with 4 crons and 10 KV keys |
-| Android app | versionCode 94 / versionName 3.4.0, APK built in GitHub Actions, not on this PC |
+| Android app | removed from the project on 2026-12-04 on owner order |
 | Research documents | 6 (`DATA_SOURCING`, `INTRADAY_FORWARD_SYSTEM`, `RESEARCH_AUDIT`, `RESEARCH_FINAL_AUDIT`, `RESEARCH_PHASE1`, `RESEARCH_PHASE2A`, `RESEARCH_PHASE2B`) |
 
 ---
@@ -307,7 +307,11 @@ The same parsing exists in `src/data/market_snapshot.py` for the local runner, a
 `tools/worker_check.py` checks the two implementations against each other on live
 markup.
 
-### 3.9 The Android app
+### 3.9 The Android app (removed 2026-12-04)
+
+**Owner order 2026-12-04: the Android application is removed from the project,
+its source, its build workflow and its tests with it. This section is kept as a
+record of what the app was.**
 
 Four source files: `MainActivity.java` (console), `Watcher.java` (network, state,
 notifications), `StatusService.java` (manifest facade), `PollReceiver.java` (alarm and
