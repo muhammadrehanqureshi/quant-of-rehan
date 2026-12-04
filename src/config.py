@@ -379,6 +379,12 @@ REHAN_EXIT_MINUTES = 15
 #: the budget is four full names and the frame cache (src/data/rehan_history)
 #: holds each frame for its own bar instead of re-reading it every scan.
 REHAN_HISTORY_BUDGET = _number("REHAN_HISTORY_BUDGET", 16)
+#: Buckets the live law asks for per frame. Durable Objects bill every row a
+#: query reads, and the law's longest lookback is the 20 bar EMA/ATR/swing
+#: window, which is merged with the day's own tape on top of history; a read
+#: of 48 buckets covers it with room for a holiday gap. The 800 bucket 5m read
+#: the reader used to ask for billed every row of it on every scan.
+REHAN_HISTORY_BARS = int(_number("REHAN_HISTORY_BARS", 48))
 #: PSX's daily circuit band over the previous close. 7.5% is the tightest
 #: band the exchange applies, so the derived cap is never wider than the one
 #: the venue enforces; a live session carries no upper cap of its own.

@@ -156,5 +156,55 @@ class TestsScanBudget(unittest.TestCase):
                              "a scan every second cannot spend a hundred reads")
 
 
+class TestsReadDepth(unittest.TestCase):
+    """A request must not read a whole frame to answer a 20 bar question.
+
+    Durable Objects bill rows_read, so the request's ``limit`` is the bill:
+    the live law asks for its own lookback, and only the history builder, which
+    needs the long series, keeps the frame's full depth.
+    """
+
+    def setUp(self) -> None:
+        rehan_history._FRAME_CACHE.clear()
+        rehan_history._BUDGET_STOP_AT[0] = 0.0
+
+    def tearDown(self) -> None:
+        rehan_history._FRAME_CACHE.clear()
+        rehan_history._BUDGET_STOP_AT[0] = 0.0
+
+    def test_the_live_law_asks_for_its_lookback_not_the_whole_frame(self):
+        transport = Transport()
+        feed = RelayHistory("https://relay.test", get=transport, budget=20,
+                            bar_limit=48)
+        feed.frame("OGDC", "5m", AS_OF)
+        self.assertIn("limit=48", transport.calls[0],
+                      "a 20 bar window must not bill 800 rows")
+
+    def test_a_reader_never_asks_for_more_than_its_frame_holds(self):
+        transport = Transport()
+        feed = RelayHistory("https://relay.test", get=transport, budget=20,
+                            bar_limit=10_000)
+        feed.frame("OGDC", "1D", AS_OF)
+        self.assertIn(f"limit={rehan_history.FRAME_LIMIT['1D']}",
+                      transport.calls[0])
+
+    def test_a_reader_with_no_depth_keeps_the_frame_itself(self):
+        transport = Transport()
+        reader(transport).frame("OGDC", "15m", AS_OF)
+        self.assertIn(f"limit={rehan_history.FRAME_LIMIT['15m']}",
+                      transport.calls[0])
+
+    def test_the_live_depth_is_configured_and_small(self):
+        from src import config
+
+        self.assertLessEqual(config.REHAN_HISTORY_BARS, 64,
+                             "the law's longest lookback is 20 bars")
+
+    def test_the_cache_holds_a_whole_universe_of_frames(self):
+        self.assertGreaterEqual(
+            rehan_history._FRAME_CACHE_MAX, 4 * 320,
+            "a cap below one universe's four frames evicts what it just read")
+
+
 if __name__ == "__main__":
     unittest.main()
