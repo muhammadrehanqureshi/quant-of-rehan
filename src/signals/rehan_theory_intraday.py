@@ -201,6 +201,41 @@ def average_daily_volume(daily: list[dict] | None,
     return sum(volumes) / len(volumes)
 
 
+def adv_daily(session, symbol: str, daily: list[dict] | None
+              ) -> list[dict] | None:
+    """The daily bars Layer 1 averages: the relay's 1D, filled from the portal.
+
+    Owner order 2026-12-04: the relay's 1D rollup only reaches back to
+    2026-11-10, so a scan before 2026-12-08 could not measure the 20 day
+    average and every candidate refused with ``adv_unmeasurable``. When the
+    relay carries fewer completed days than Layer 1 needs, the exchange's own
+    daily files fill the older days (src/data/portal_daily.py); the relay wins
+    on any day both carry, because it is the frame the rest of the law reads.
+    Nothing is invented: a portal that cannot reach the window leaves the list
+    as it came, and the average stays unmeasurable.
+    """
+    rows = list(daily or [])
+    if not config.REHAN_ADV_PORTAL_FALLBACK:
+        return rows or None
+    stamp = session.as_of
+    completed = [bar for bar in rows if bar["timestamp"].date() < stamp.date()]
+    if len(completed) >= config.REHAN_ADV_DAYS:
+        return rows
+    portal = getattr(session, "daily_portal", None)
+    if portal is None:
+        return rows or None
+    try:
+        older = portal.series(symbol, stamp, config.REHAN_ADV_DAYS)
+    except Exception:  # noqa: BLE001 - a reader fault is a named refusal
+        return rows or None
+    if not older:
+        return rows or None
+    held = {bar["timestamp"].date(): bar for bar in older}
+    for bar in rows:                      # the relay wins on a shared day
+        held[bar["timestamp"].date()] = bar
+    return [held[day] for day in sorted(held)]
+
+
 def previous_day_low(daily: list[dict] | None,
                      as_of: datetime | None = None) -> float | None:
     """The last completed day's low, or None."""
@@ -481,7 +516,8 @@ def entry_view(symbol: str, frames: dict, session) -> tuple[dict | None, str]:
         return None, "spread_unmeasurable"
     if spread > config.REHAN_MAX_SPREAD_PCT:
         return None, "spread_too_wide"
-    adv = average_daily_volume(frames.get("daily"), session.as_of)
+    adv = average_daily_volume(frames.get("adv_daily") or frames.get("daily"),
+                               session.as_of)
     if adv is None:
         return None, "adv_unmeasurable"
     if adv < config.REHAN_ADV_FLOOR:
@@ -656,11 +692,15 @@ def candidate(symbol: str, rows: list, session,
         return None
 
     feed = getattr(session, "rehan", None)
+    daily = _history_frame(session, symbol, "1D")
     frames = {
         "five": five,
         "fifteen": frame(session, symbol, tape, "15m", 15),
         "hour": frame(session, symbol, tape, "1h", 60),
-        "daily": _history_frame(session, symbol, "1D"),
+        "daily": daily,
+        # Owner order 2026-12-04: Layer 1 averages the relay's 1D with the
+        # exchange's own daily files filling a short rollup.
+        "adv_daily": adv_daily(session, symbol, daily),
         "quote": feed.quote(symbol) if feed is not None else None,
     }
     view, reason = entry_view(symbol, frames, session)

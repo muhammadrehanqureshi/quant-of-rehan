@@ -478,6 +478,13 @@ def rehan_feed(session, symbols: list[str], calls_per_symbol: int = 4):
     nominated = reader.nominate(ranked[:share])
     print(f"rehan history: {reader.budget} requests, {nominated} name(s) "
           f"nominated by completed session value")
+    # Owner order 2026-12-04: the relay's 1D rollup holds 18 completed sessions
+    # until 2026-12-08, so Layer 1's 20 day average is filled from the
+    # exchange's own daily files while it is short. One reader per process, so
+    # a band downloads each session once and every later scan spends nothing.
+    from src.data import portal_daily
+
+    session.daily_portal = portal_daily.open_portal()
     return reader
 
 

@@ -338,6 +338,10 @@ REHAN_STRATEGY_VERSION = REHAN_VERSION
 #: Layer 1: 20 day average daily volume floor and the touch spread ceiling.
 REHAN_ADV_DAYS = 20
 REHAN_ADV_FLOOR = _number("REHAN_ADV_FLOOR", 500_000)
+#: Owner order 2026-12-04: the relay's 1D rollup is shorter than Layer 1's
+#: window until 2026-12-08, so the exchange's own daily files fill the older
+#: days (src/data/portal_daily.py) and the relay stays the first choice.
+REHAN_ADV_PORTAL_FALLBACK = _flag("REHAN_ADV_PORTAL_FALLBACK", True)
 REHAN_MAX_SPREAD_PCT = _number("REHAN_MAX_SPREAD_PCT", 0.0035)
 #: Layer 2: the owner's signal windows, as PKT wall clock edges.
 REHAN_WINDOW_A = ("10:00", "12:15")
