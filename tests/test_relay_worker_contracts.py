@@ -873,8 +873,17 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("noteRows(count) {", self.source)
         self.assertIn("this.noteRows(limit);", self.source)
         self.assertIn("rows >= BUDGET_ROWS_PER_DAY", self.source)
-        self.assertIn("do_rows_today: budgetRows(diagnostics.doRequests),",
+        self.assertIn("do_rows_today: budgetMeasured(diagnostics.doRequests)",
                       self.source)
+
+    def test_an_unreadable_meter_says_unknown_not_normal(self):
+        """Owner report 2026-12-04: /health answered do_requests null and brake
+        "normal" for the whole morning the account was over its row cap. An
+        unreadable counter must never present as a quiet day.
+        """
+        self.assertIn("function budgetMeasured(stats) {", self.source)
+        self.assertIn("if (!budgetMeasured(budgetStatsMemo.value)) return "
+                      "\"unknown\";", self.source)
 
     def test_friday_break_and_reopen_follow_the_session_boundaries(self):
         self.assertIn('edge.condition === "BREAK"', self.source)
