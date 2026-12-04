@@ -577,9 +577,10 @@ func scanBSTCols(tbl map[string]Quote) bstCols {
 	return bstLeaderCols(leaders)
 }
 
-// searchTileHeight is how tall the search tile is: three rows with nothing
-// typed, and as many more as the matches and the chosen symbol need, but never
-// more than a third of the screen.
+// searchTileHeight is how tall the search tile is: the box, the answers it
+// shows and, once a scrip is chosen, its reading. Owner order 2026-12-04: the
+// tile stops growing at five answers, the number it shows at a time, so a
+// search with more matches scrolls instead of making the tile bigger.
 func (a *App) searchTileHeight(w, h int) int {
 	// Owner order 2026-12-01 (build 204): the tile is the page's own, so its
 	// height follows the words and the scrip typed on that page.
@@ -590,8 +591,7 @@ func (a *App) searchTileHeight(w, h int) int {
 		}
 		return 4 // one blank row after the field; no row before it
 	}
-	m := len(a.matches())
-	need := max(m, 1)
+	need := min(max(len(a.matches()), 1), searchAnswers)
 	if *t.sym != "" {
 		need = max(need, 4)
 	}
@@ -678,25 +678,41 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 		return
 	}
 	listW := 24
-	for i, s := range m {
-		if row+i >= iy+ih {
+	// Owner order 2026-12-04: five answers stand at a time. Every scrip that
+	// starts with the typed letters matches, and the list scrolls with the
+	// cursor when there are more than five, so the tile never grows and no
+	// answer is cropped.
+	shown := min(searchAnswers, len(m))
+	if iy+ih-row < shown {
+		shown = max(0, iy+ih-row)
+	}
+	start := 0
+	if *t.cursor >= shown {
+		start = *t.cursor - shown + 1
+	}
+	if start > len(m)-shown {
+		start = max(0, len(m)-shown)
+	}
+	for n := 0; n < shown; n++ {
+		i := start + n
+		if i >= len(m) {
 			break
 		}
-		sym := s
+		s := m[i]
 		idx := i
-		bg := a.selectRow(c, ix, row+i, min(iw, listW), i == *t.cursor, func() {
+		bg := a.selectRow(c, ix, row+n, min(iw, listW), i == *t.cursor, func() {
 			*t.cursor = idx
 			if a.screen == scrAlerts {
 				a.alertFocus = 4
 			}
-			a.pickSymbol(sym)
+			a.pickSymbol(s)
 		})
 		// Owner order 2026-11-27: the blue diamond is withdrawn from the search's
 		// answers, so the row the arrows are on is the pick, drawn by its own
 		// band instead of by a mark beside it.
-		c.Set(ix+1, row+i, ' ', th.Text, bg, false)
-		c.Text(ix+3, row+i, len(q), s[:len(q)], th.Hot, true)
-		c.Text(ix+3+len(q), row+i, 20, s[len(q):], th.Text, false)
+		c.Set(ix+1, row+n, ' ', th.Text, bg, false)
+		c.Text(ix+3, row+n, len(q), s[:len(q)], th.Hot, true)
+		c.Text(ix+3+len(q), row+n, 20, s[len(q):], th.Text, false)
 	}
 	if *t.sym == "" {
 		return
@@ -706,7 +722,7 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 	// row, so the SEARCH tile no longer leaves the top of the block empty.
 	dx, dy, dw := ix+listW+3, iy, iw-listW-3
 	if iw < 60 {
-		dx, dy, dw = ix, row+len(m)+1, iw
+		dx, dy, dw = ix, row+shown+1, iw
 	}
 	bottom := iy + ih
 	if dy >= bottom || dw < 30 {

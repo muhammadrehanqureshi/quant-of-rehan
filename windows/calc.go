@@ -123,7 +123,10 @@ func calcAmount(priceText, qtyText string) (float64, bool) {
 // calcKeyHint is the one line both SCANNER tiles write while they hold the
 // keys. Owner order 2026-12-03 (second pass): the words stand on the same row
 // as the tile's own calculate hint, in its place, and they carry no brackets.
-const calcKeyHint = `Press "tab" to go to next and "esc" to leave`
+//
+// Owner order 2026-12-04: the owner's own words, "Press "tab" for next box
+// and "esc" to leave".
+const calcKeyHint = `Press "tab" for next box and "esc" to leave`
 
 // drawCalcPair puts the owner's two SCANNER tiles on one row: POSITION
 // CALCULATOR on the left, PRICE DIFFERENCE on the right. The pair uses the

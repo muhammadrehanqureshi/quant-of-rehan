@@ -874,8 +874,10 @@ func TestSearchMatching(t *testing.T) {
 	}
 	a.rebuildSymbols()
 	a.searchText = "X"
-	if len(a.matches()) != 8 {
-		t.Errorf("at most 8 matches, got %d", len(a.matches()))
+	// Owner order 2026-12-04: every scrip that starts with the typed letters
+	// is a match; the SEARCH tile shows five at a time and scrolls to the rest.
+	if got := len(a.matches()); got != 20 {
+		t.Errorf("all 20 matches, got %d", got)
 	}
 }
 

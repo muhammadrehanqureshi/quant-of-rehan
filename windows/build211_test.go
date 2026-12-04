@@ -135,7 +135,7 @@ func TestBuild211TheSplitLineStandsUnderMeasured(t *testing.T) {
 // the key hint stands where the tile's own calculate hint stands, on the title
 // row, and while the tile holds the keys it is the only line there.
 func TestBuild211TheKeyHintStandsWhereTheCalculateHintStands(t *testing.T) {
-	const hint = `Press "tab" to go to next and "esc" to leave`
+	const hint = `Press "tab" for next box and "esc" to leave`
 	if got := calcKeyHint; got != hint {
 		t.Fatalf("the hint reads %q", got)
 	}
