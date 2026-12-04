@@ -54,7 +54,7 @@ func TestScannerShowsSectorsAndCyclesThem(t *testing.T) {
 	a.screen = scrScanner
 	a.sectors = nil // the demo has its own invented groups
 	s := plain(a)
-	for _, want := range []string{"SECTORS", "AUTOMOBILE", "ALFA", "1."} {
+	for _, want := range []string{"SECTORS", "AUTOMOBILE", "1."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("scanner is missing %q", want)
 		}
@@ -72,8 +72,10 @@ func TestScannerShowsSectorsAndCyclesThem(t *testing.T) {
 			t.Errorf("the open sector is missing %q:\n%s", want, opened)
 		}
 	}
-	if !strings.Contains(opened, "CUSTOM SCRIPS OF VOLUME") {
-		t.Errorf("the open sector hid the CUSTOM SCRIPS tile:\n%s", opened)
+	// Owner order 2026-12-04: the CUSTOM SCRIPS tile is gone, so the check is
+	// that the SEARCH tile stays above the opened sector.
+	if !strings.Contains(opened, "SEARCH") {
+		t.Errorf("the open sector hid the SEARCH tile:\n%s", opened)
 	}
 	// Owner order 2026-11-07: BACKSPACE brings every sector back, in place.
 	a.onKey(Key{Kind: KBackspace})
@@ -177,8 +179,8 @@ func TestSectorSearchFiltersGroupsAndScrips(t *testing.T) {
 	if len(vis) != 1 || a.sectorGroups()[vis[0]].Name != "CEMENT" {
 		t.Fatalf("CEM must filter to CEMENT: %v", vis)
 	}
-	if s := plain(a); !strings.Contains(s, "CUSTOM SCRIPS OF VOLUME") {
-		t.Fatalf("the sector search hid the CUSTOM SCRIPS tile:\n%s", s)
+	if s := plain(a); !strings.Contains(s, "SEARCH") {
+		t.Fatalf("the sector search hid the SEARCH tile:\n%s", s)
 	}
 	a.onKey(Key{Kind: KEnter})
 	if !a.sectorOpen || a.sectorChoice != vis[0] {

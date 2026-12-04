@@ -400,16 +400,8 @@ func TestMouseOperatesTheTabs(t *testing.T) {
 
 func TestMouseOnListsAndSettings(t *testing.T) {
 	a := demoApp(t, 120, 30)
-	a.screen = scrScanner
-	a.scanChoice = 0
-	clickText(t, a, "MORE BUYERS & LESS SELLERS")
-	if a.scanChoice != 2 {
-		t.Errorf("scanner choice by click: %d", a.scanChoice)
-	}
-	if strings.Contains(plain(a), "BIG BUYING & SELLING NOW (LIVE FLOW)") {
-		t.Errorf("the flow sort is still on the scanner")
-	}
-
+	// Owner order 2026-12-04: the CUSTOM SCRIPS list left the SCANNER page, so
+	// there is no sort row left to click there.
 	a.screen = scrSettings
 	a.cfg.Notify = false
 	clickText(t, a, "NOTIFICATIONS")

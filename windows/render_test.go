@@ -92,27 +92,18 @@ func TestScreensShowTheAppsText(t *testing.T) {
 		}
 	}
 	a.screen = scrScanner
-	a.scanChoice = 2
 	scan := plain(a)
-	for _, want := range []string{"CUSTOM SCRIPS OF VOLUME", "PRICES RISING FAST", "MORE BUYERS & LESS SELLERS", "MORE SELLERS & LESS BUYERS", "ALMOST NO VOLUME AT ALL",       "SCRIPS WITH LOWER LOCK", "SCRIPS WITH UPPER LOCK", "SECTORS"} {
+	// Owner order 2026-12-04: the scanner carries the SEARCH tile, the SECTORS
+	// tile and the two calculator tiles; the CUSTOM SCRIPS list is gone.
+	for _, want := range []string{"SEARCH", "SECTORS", "POSITION CALCULATOR",
+		"PRICE DIFFERENCE"} {
 		if !strings.Contains(scan, want) {
 			t.Errorf("scanner is missing %q", want)
 		}
 	}
-	// The list is the live table ranked by the app's own rule, in that order.
-	checkOrder := func(name string, ranked []string, text string) {
-		if len(ranked) < 3 {
-			t.Fatalf("%s: only %d ranked", name, len(ranked))
-		}
-		pos := func(sym string) int { return strings.Index(text, ". "+sym) }
-		if !(pos(ranked[0]) >= 0 && pos(ranked[0]) < pos(ranked[1]) && pos(ranked[1]) < pos(ranked[2])) {
-			t.Errorf("%s: %v not shown in that order: %d %d %d", name, ranked[:3], pos(ranked[0]), pos(ranked[1]), pos(ranked[2]))
-		}
+	if strings.Contains(scan, "CUSTOM SCRIPS") {
+		t.Errorf("the scanner still draws the CUSTOM SCRIPS tile:\n%s", scan)
 	}
-	checkOrder("buyers over sellers", rankedSplitSymbols(a.scanTable()), scan)
-	a.scanChoice = 1
-	scan = plain(a)
-	checkOrder("rising fast", rankedSpeedSymbols(a.scanTable()), scan)
 	if strings.Contains(scan, "BIG BUYING & SELLING NOW (LIVE FLOW)") {
 		t.Errorf("the flow sort is still on the scanner:\n%s", scan)
 	}

@@ -72,8 +72,8 @@ func TestBSTFormatEverywhere(t *testing.T) {
 		set  func(a *App)
 	}{
 		{"home", func(a *App) {}},
-		{"scanner rising", func(a *App) { a.screen, a.scanChoice = scrScanner, 1 }},
-		{"scanner buyers", func(a *App) { a.screen, a.scanChoice = scrScanner, 2 }},
+		// Owner order 2026-12-04: the SCANNER page carries no CUSTOM SCRIPS
+		// list, so its B, S, U and T readings are covered by the search case.
 		{"search", func(a *App) {
 			a.screen = scrScanner
 			for _, r := range "alf" {

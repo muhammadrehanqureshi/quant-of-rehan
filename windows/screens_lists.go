@@ -210,7 +210,10 @@ func (a *App) scanTable() map[string]Quote {
 // tall as it needs to be (three rows when nothing is typed), and the scanner
 // continues below it.
 func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
-	th := a.th
+	// Owner order 2026-12-04: the CUSTOM SCRIPS OF VOLUME tile is withdrawn
+	// from the build, so the page carries the SEARCH tile, the SECTORS tile
+	// and the two calculator tiles, and the rows the old list took go back to
+	// them.
 	a.sectorY, a.sectorH = 0, 0
 	sh := a.searchTileHeight(w, h)
 	a.drawSearchTile(c, x, y, w, sh)
@@ -224,256 +227,38 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 	if h-sh < 28 {
 		sy = y + sh
 	}
-	// The sector tile sits between the search and the ranked list. It grows to
-	// show every group it can while leaving the ranked list at least six rows,
-	// and it scrolls when there are more groups than rows. Owner order
-	// 2026-11-13: the tile shows six groups at most; the rest scroll. A tapped
-	// sector opens its scrips inside this tile, and the CUSTOM SCRIPS tile below
-	// stays on screen, so the two lists can be read together.
-	// Owner order 2026-12-03 (second pass): an opened sector shows four of its
-	// scrips at once, so the fourth is never a scroll away, and the tile keeps
-	// one height whatever the sector sends. Four list rows under the title, the
-	// search box and the blank line under it are nine rows.
+	// Owner order 2026-12-04: with the CUSTOM SCRIPS list gone there is no
+	// ranked table left to protect, so the calculator pair always owns the
+	// bottom four rows and the blank line above it, and the SECTORS tile takes
+	// every row between the pair and the search tile.
+	const calcH = 4
+	calcReserve := calcH + 1
+	defer a.drawCalcPair(c, x, y+h-calcH, w, calcH)
+	// The sector tile grows to show every group it can and scrolls when there
+	// are more groups than rows. Owner order 2026-11-13: the tile shows six
+	// groups at most; the rest scroll. Owner order 2026-12-03 (second pass): an
+	// opened sector shows four of its scrips at once, so the fourth is never a
+	// scroll away, and the tile keeps one height whatever the sector sends.
 	sectorH := 6
 	if a.sectorOpen {
 		sectorH = 9
 	} else if n := len(a.visibleSectorIndices()); n > 0 {
-		// Owner order 2026-11-17: the blank row before the search field is
-		// withdrawn, so the six groups fit one row lower than before. On a
-		// short window the tile gives one more row to CUSTOM SCRIPS so all
-		// three scrips and all six sorts fit.
 		if h < 35 {
-			// The short window spends its rows on CUSTOM SCRIPS: the field
-			// stands tight under the title and three groups remain visible.
 			sectorH = min(n+3, 6)
 		} else {
 			sectorH = min(n+4, 10)
 		}
 	}
-	// Owner order 2026-11-13: the calculator is a tile of its own under the
-	// CUSTOM SCRIPS tile. It takes four rows at the bottom of the page and the
-	// scrips list keeps the room above it. A window too short for the tile and
-	// the lists hides the tile rather than cutting the scanner's own rows.
-	// Owner order 2026-12-03 (second pass): the line that says how to leave the
-	// two tiles stands on their own title row, so the pair keeps its four rows
-	// whether or not it holds the keys.
-	calcH := 4
-	if y+h-sy-sectorH-1-calcH < 13 {
-		calcH = 0
+	if room := y + h - sy - calcReserve; room >= 5 && sectorH > room {
+		sectorH = room
 	}
-	calcReserve := calcH
-	if calcH > 0 {
-		// Owner order 2026-11-17: one blank line always stands between CUSTOM
-		// SCRIPS OF VOLUME and the calculator pair.
-		calcReserve++
-		defer a.drawCalcPair(c, x, y+h-calcH, w, calcH)
-	}
-	// The gap costs one row. On a short window, keep the ranked list at four
-	// stocks by letting the sector list scroll instead of taking that row. The
-	// calculator already owns the rows it needs, so this old trade only runs
-	// when the tile is hidden.
-	if calcH == 0 && a.scanChoice != 0 && !a.sectorOpen && sectorH > 5 {
-		for sectorH > 5 {
-			sh2 := y + h - sy - sectorH - 1 - calcReserve
-			if sh2 < 6 {
-				break
-			}
-			ih := sh2 - 2
-			// Owner order 2026-11-11 (fourth pass): the sort rows are part of
-			// the tile and are never traded away to give the sector list room,
-			// so this test always reserves them. A scrip opened from a sector
-			// grows the search tile above, and without this reservation that
-			// growth used to hide the sub menus.
-			//
-			// Owner order 2026-11-12 (latest): the six sorts stand in one
-			// column, so the sector list gives up two of its rows when the three
-			// scrips would not otherwise fit.
-			menu := len(scanChoices)
-			rows := ih - menu - 2
-			if rows/2 >= 3 {
-				break
-			}
-			sectorH--
-		}
-	}
-	if avail := y + h - sy; avail-sectorH-calcReserve < 6 {
-		sectorH = max(5, avail-calcReserve-6)
-	}
-	// Owner order 2026-11-18: the shortest window gives the gutter between the
-	// SECTORS and CUSTOM SCRIPS tiles to the three spaced scrips, after the gap
-	// between SEARCH and SECTORS has already gone.
-	tileGap := 1
-	if h < 28 {
-		tileGap = 0
-	}
-	if y+h-sy >= sectorH+tileGap+calcReserve+6 {
+	if sectorH >= 5 && y+h-sy >= sectorH+calcReserve {
 		if a.sectorOpen {
 			a.drawSectorOpen(c, x, sy, w, sectorH)
 		} else {
 			a.drawSectorTile(c, x, sy, w, sectorH)
 		}
-		sy += sectorH + tileGap
 	}
-	sh2 := y + h - sy - calcReserve
-	if sh2 < 6 {
-		return
-	}
-	// The sort instruction rides in the panel hint so the menu and the list keep
-	// the row back that the sector search above took.
-	// Owner order 2026-11-12 (latest): the UP, DOWN, PGUP, PGDN hint is
-	// withdrawn, and the arrow keys keep working exactly as they did.
-	// Owner order 2026-11-15: the hint carries the owner's exact words, the
-	// keys in capitals, and no full stop after "to move".
-	hint := "Press " + `"LEFT & RIGHT ARROW KEYS"` + " to move"
-	if a.searchText != "" {
-		hint = "ESC clears the search"
-	}
-	ix, iy, iw, ih := a.panel(c, x, sy, w, sh2, "CUSTOM SCRIPS OF VOLUME", hint)
-	// Owner order 2026-11-12 (latest): every sort stands in the one left hand
-	// column, the new ones under the two that were already there. Owner order
-	// 2026-11-18: that column is narrower, so the chosen sort reveals its three
-	// scrips on the right where the tile has room, not under the menu.
-	menuW := min(iw, 40)
-	menu := len(scanChoices)
-	if ih < menu+1 {
-		// Only a tile with no room left at all drops a sort row.
-		menu = max(0, ih-1)
-	}
-	if menu == 0 {
-		return
-	}
-	for i, name := range scanChoices {
-		if i >= menu {
-			break
-		}
-		ry := iy + i
-		id := i + 1
-		cur := i == a.scanCursor
-		bg := a.selectRow(c, ix, ry, menuW, cur, func() { a.pickScan(id) })
-		// Owner order 2026-11-29 (build 195): "remove the blue diamond that
-		// appears on the left of the SECTORS and CUSTOM SCRIPS OF VOLUME tiles
-		// submenus. scrolling through keyboard and mouse should be enough."
-		// The cursor's row keeps its own lit plate and the chosen sort keeps its
-		// bold, so the corner cell stands blank on every row and no diamond
-		// marks the menu any more.
-		c.Set(ix+1, ry, ' ', th.Accent, bg, true)
-		// Owner order 2026-11-13: the six sorts carry their sequence numbers,
-		// the same `1.` to `6.` the SECTORS tile uses. Owner order 2026-12-01
-		// (build 204): the number of the row the cursor stands on highlights
-		// with its plate, so a scroll reads on the numbering as well. Owner
-		// order 2026-12-01 (build 205): "just highlighting them is enough, don't
-		// need to bold the numbering", so the number keeps the lit ink and loses
-		// the bold.
-		numInk, numBold := th.Soft, false
-		if cur {
-			numInk = th.Hot
-		}
-		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", id), numInk, numBold)
-		c.Text(ix+7, ry, max(1, menuW-7), name, th.Text, a.scanChoice == id)
-	}
-	head := iy + menu + 1 // the row after the menu, or the first row when it is hidden
-	listX, listW := ix, iw
-	rightList, showHead := false, true
-	if rx := ix + menuW + 3; ih >= 8 && iw-menuW-3 >= 72 {
-		// The sub menu's scrips stand on the right, beside the six sorts. Each
-		// scrip keeps its three rows; the price, its change and the bar share
-		// the name row, where the width now is.
-		head, listX, listW, rightList = iy, rx, iw-menuW-3, true
-	} else if rows := iy + ih - (head + 1); rows/3 < 3 && head > iy+menu {
-		// Owner order 2026-11-18: the blank row and the duplicate sort heading
-		// go before the third scrip does. The chosen sort already carries its
-		// mark in the menu above.
-		head, showHead = iy+menu-1, false
-	}
-	if a.scanChoice == 0 || head >= iy+ih {
-		return
-	}
-	if showHead {
-		c.Text(listX, head, listW, scanChoices[a.scanChoice-1], th.Accent, true)
-	}
-	top := head + 1
-	rows := iy + ih - top
-	if rows < 2 {
-		return
-	}
-	tbl := a.scanTable()
-	if len(tbl) == 0 {
-		for i, ln := range wrap("No live quotes yet. Quotes arrive when the market is live.", listW) {
-			c.Text(listX, top+i, listW, ln, th.Soft, false)
-		}
-		return
-	}
-	var syms []string
-	switch a.scanChoice {
-	case 1:
-		syms = rankedSpeedSymbols(tbl)
-	case 2:
-		syms = rankedSplitSymbols(tbl)
-	case 3:
-		syms = rankedSellerSymbols(tbl)
-	case 4:
-		syms = rankedQuietSymbols(tbl)
-	case 5:
-		syms = rankedLowerLockSymbols(tbl)
-	case 6:
-		syms = rankedUpperLockSymbols(tbl)
-	}
-	if len(syms) == 0 {
-		c.Text(listX, top, listW, "No scrip qualifies right now.", th.Soft, false)
-		return
-	}
-	// Owner order 2026-11-20: a CUSTOM SCRIPS scrip reads on two rows, its name
-	// and its values, with no blank row between them, so the tile shows more
-	// scrips and no scrip is pushed out by an empty line.
-	a.lvScan.set(len(syms), rows/2)
-	// Owner order 2026-11-12 (latest): the "1 to 3 of 3 scrips" count is
-	// withdrawn from the sort's heading line, which now carries the sort's own
-	// name and nothing else.
-	row := top
-	cw := contentW(&a.lvScan, listW)
-	// Owner order 2026-11-12: the values on every scrip are the KSE100 tile's
-	// own, in its own columns. B, S, U and T start on the same cell on every
-	// scrip, the price follows the widest one, and the change and the bar close
-	// the line, exactly as the three leaders on the KSE100 tile line up.
-	cols := scanBSTCols(tbl)
-	// Owner order 2026-11-26 (later): the quote group is measured on the whole
-	// scan table, not on the three scrips the chosen sort happens to carry, so
-	// PKR, its percentage, the bar and the NET DELTA stand on the same cells in
-	// all six sub menus. Only PRICES RISING FAST lined up before, because its
-	// own three scrips happened to carry the widest figures.
-	pxW := scanPriceW(tbl)
-	netW := scanNetWidth(tbl)
-	for n := 0; n < a.lvScan.view; n++ {
-		i := a.lvScan.off + n
-		if i >= len(syms) {
-			break
-		}
-		s := syms[i]
-		q := tbl[s]
-		pxKey, volKey := "px:"+s, "vol:"+s
-		a.zebra(c, listX, row, cw, 2, i, s)
-		c.Spans(listX, row, cw, []Span{{fmt.Sprintf("%d. ", i+1), th.Soft, false}, {s, th.Hot, true}})
-		if rightList {
-			// Owner order 2026-11-20: the price, the percentage, the bar and
-			// its NET DELTA move to the tile's right edge, on the scrip's own
-			// row, instead of starting on the T column in the middle.
-			// Owner order 2026-11-22: the group stands two cells further left,
-			// so it no longer clings to the tile's frame.
-			a.drawScanQuote(c, row, x+w-6, listX+3+runeLen(s)+2, false, q, pxW, netW, pxKey)
-		}
-		row++ // the values row, on the row under the name
-		// Owner order 2026-11-15: every sort uses one fixed set of B, S, U
-		// and T columns, at every window width. The old narrow fallback packed
-		// the values, so S, U and T started on different cells from row to row.
-		used := a.putBSTCols(c, listX+3, row, q.Buy, q.Sell, q.Volume, cols, volKey, pxKey)
-		if !rightList {
-			// Owner order 2026-11-22: the same two cells back apply when the
-			// group follows the volumes on one row.
-			a.drawScanQuote(c, row, x+w-6, listX+3+used+1, false, q, pxW, netW, pxKey)
-		}
-		row++
-	}
-	a.scrollbar(c, x+w-2, top, a.lvScan.view*2, &a.lvScan)
 }
 
 // scanTTextX is the cell the T label stands on, counted from the B block's
@@ -577,28 +362,16 @@ func scanBSTCols(tbl map[string]Quote) bstCols {
 	return bstLeaderCols(leaders)
 }
 
-// searchTileHeight is how tall the search tile is: the box, the answers it
-// shows and, once a scrip is chosen, its reading. Owner order 2026-12-04: the
-// tile stops growing at five answers, the number it shows at a time, so a
-// search with more matches scrolls instead of making the tile bigger.
+// searchTileHeight is the SEARCH tile's one size. Owner order 2026-12-04: the
+// tile keeps the same height whether or not anything is typed, so starting a
+// search never grows it and nothing it draws is cropped: the box, the blank row
+// under it, the five answers it shows at a time and the reading of the scrip
+// picked from them.
 func (a *App) searchTileHeight(w, h int) int {
-	// Owner order 2026-12-01 (build 204): the tile is the page's own, so its
-	// height follows the words and the scrip typed on that page.
-	t := a.scripTile()
-	if *t.text == "" && *t.sym == "" {
-		if h < 35 {
-			return 3 // the field alone on a short window
-		}
-		return 4 // one blank row after the field; no row before it
+	if h < 24 {
+		return 7 // the box and three answers on the shortest pages
 	}
-	need := min(max(len(a.matches()), 1), searchAnswers)
-	if *t.sym != "" {
-		need = max(need, 4)
-	}
-	if w < 64 {
-		need += 4 // the details go under the matches
-	}
-	return min(4+need, max(7, h/3+1))
+	return 9
 }
 
 // searchBox draws the one filled field every search uses: SEARCH on the

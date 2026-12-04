@@ -67,34 +67,3 @@ func TestCustomScripsMoveWithLeftAndRightOnly(t *testing.T) {
 
 // Owner order 2026-11-16: every B, S, U and T field is followed by the same two
 // cell gutter, and no label carries a leading space of its own.
-func TestScannerValuesUseTheSameGutter(t *testing.T) {
-	a := demoApp(t, 90, 40)
-	a.screen = scrScanner
-	for _, choice := range []int{1, 2} {
-		a.scanChoice = choice
-		a.lvScan = listView{}
-		rows := strings.Split(plain(a), "\n")
-		n := 0
-		for _, row := range rows {
-			if !strings.Contains(row, "B=") || !strings.Contains(row, "S=") ||
-				!strings.Contains(row, "U=") || !strings.Contains(row, "&  T=") {
-				continue
-			}
-			n++
-			for _, want := range []string{"  S=", "  U=", "  &  T="} {
-				if !strings.Contains(row, want) {
-					t.Errorf("sort %d is missing the two cell gutter %q: %q", choice, want, row)
-				}
-			}
-			for _, label := range []string{"B=", "S=", "U=", "&  T="} {
-				at := strings.Index(row, label)
-				if at >= 0 && strings.HasPrefix(row[at+len(label):], " ") {
-					t.Errorf("sort %d writes a gap after %s: %q", choice, label, row)
-				}
-			}
-		}
-		if n != 3 {
-			t.Fatalf("sort %d drew %d value rows, want three:\n%s", choice, n, strings.Join(rows, "\n"))
-		}
-	}
-}
