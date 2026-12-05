@@ -20,7 +20,7 @@ func busyApp(t *testing.T, w, h, n int) *App {
 	for i := 1; i <= n; i++ {
 		sym := fmt.Sprintf("S%02d", i)
 		a.flow.sym[sym] = &symFlow{have: true, px: 10, t: a.now,
-			evts: []flowEvt{{t: a.now.Add(-5 * time.Second), dv: int64(1_000_000 * (n + 1 - i)), px: 10, side: 1}}}
+			evts: []flowEvt{{t: a.now.Add(-5 * time.Second), dv: int64(49_000 - 1_000*i), px: 10, side: 1}}}
 	}
 	return a
 }

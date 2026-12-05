@@ -83,7 +83,10 @@ func (d *demoSim) step(s int64) {
 		y := d.syms[r.sym]
 		tick := math.Max(0.01, math.Round(y.px*0.0004*100)/100)
 		up := d.rng.Float64() < 0.5
-		dv := y.rate/2 + d.rng.Int63n(y.rate+1)
+		// Owner order 2026-12-05: the ALERTS boards name the transactions from
+		// 20k to 50k, so the invented market prints inside that band; the two
+		// bursts below stay the big prints the ALERTS LOG records.
+		dv := 20_000 + (y.rate/2+d.rng.Int63n(y.rate+1))%30_000
 		if r.sym == "ECHO" && d.bursting(s) {
 			up = d.rng.Float64() < 0.9
 			dv = 90_000 + d.rng.Int63n(110_000) // an institution working an order

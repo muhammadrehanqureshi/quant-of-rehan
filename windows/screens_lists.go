@@ -240,11 +240,9 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 	// sector is open or not, so selecting a group never shrinks the tile.
 	sectorH := 6
 	if n := len(a.visibleSectorIndices()); n > 0 {
-		if h < 35 {
-			sectorH = min(n+3, 6)
-		} else {
-			sectorH = min(n+4, 10)
-		}
+		// The tile keeps at least the nine rows an opened sector needs: its
+		// title, its search box, one blank line and five scrips.
+		sectorH = min(max(n+4, 9), 10)
 	}
 	if room := y + h - sy; room >= 5 && sectorH > room {
 		sectorH = room
