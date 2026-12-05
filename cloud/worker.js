@@ -4458,6 +4458,15 @@ const BARS_MAX_DAYS = 365;
 // so 1W and 1M (folded from 1D after the read) stay single symbol.
 const BAR_BOOK_TFS = ["1m", "5m", "15m", "30m", "1h", "1D"];
 const BAR_ROLL_ROWS_PER_DAY = 3000;
+// 2026-12-05: the intraday scan and the phone app are retired, so nothing
+// legitimate reads bars in a loop any more; the day's spend is now the
+// recorder's own pushes and the desk's reads of the snapshot in memory. The
+// two bar routes are still the only reads a client can ask for thousands of
+// rows, so they stop at their own line (which is well inside the free plan's
+// 5,000,000 row day) instead of walking the day into the cap. `/quotes`,
+// `/prices`, `/market`, `/sectors` and `/flow` read the snapshot in memory and
+// keep answering while the charts refuse.
+const BARS_ROWS_BRAKE_AT = 1200000;
 
 // One SQLite-backed object holds the latest broker frame set. Producer
 // requests are coalesced to at most once per second by the cloud capture;
@@ -4939,6 +4948,10 @@ export class QuoteHub {
         }
       }
     } catch (_) { /* an unreadable store answers empty, never invented */ }
+    // A day of minute bars is up to 1,440 rows and it is read outside the
+    // asked-for limit, so the meter the wall reads is charged here. The cache
+    // below is what keeps the second read of the same day free.
+    this.noteRows(rows.size);
     this.barsDayCache = { day, rows };
     return rows;
   }
@@ -5111,6 +5124,8 @@ export class QuoteHub {
   // with the same data the session is writing.
   async barsAnswer(url) {
     await this.ready;
+    const brake = this.rowsBrakeAnswer();
+    if (brake) return brake;
     const tf = String(url.searchParams.get("tf") || "1m");
     const symbol = String(url.searchParams.get("symbol") || "").toUpperCase();
     // Owner report 2026-12-04: the law's scan read one symbol's frame at a
@@ -5280,6 +5295,8 @@ export class QuoteHub {
 
   async historyAnswer(url) {
     await this.ready;
+    const brake = this.rowsBrakeAnswer();
+    if (brake) return brake;
     const resolution = String(url.searchParams.get("resolution") || "1m");
     if (resolution !== "1m") {
       return { ok: false, error: "resolution must be 1m" };
@@ -5321,6 +5338,10 @@ export class QuoteHub {
             last: this.barClock(Math.max(0, Number(row.last_minute) || 0)),
           }));
         } catch (_) { days = []; }
+        // The coverage answer is a GROUP BY over every stored minute bar, so
+        // it reads the whole table; charge it to the same meter the wall
+        // reads, or a chart page could spend the day unseen.
+        this.noteRows(days.reduce((total, held) => total + held.minutes, 0));
         this.coverageMemo = { at: stamp, days };
       }
       return {
@@ -5566,6 +5587,25 @@ export class QuoteHub {
         this.rowCount = Math.max(0, Number(stats.rows_today) || 0);
       }
     } catch (_) { /* a first run has no stats yet */ }
+  }
+
+  // Why a bar answer is refused: the day's measured rows are at the chart
+  // line (2026-12-05, after the intraday scan and the phone were retired).
+  // `null` means the route may read; the live card never asks this, so a chart
+  // client that goes wild cannot take the desk's card down with it.
+  rowsBrakeAnswer() {
+    const day = new Date().toISOString().slice(0, 10);
+    if (this.requestDay !== day) return null;
+    const rows = Math.max(0, Number(this.rowCount) || 0);
+    if (rows < BARS_ROWS_BRAKE_AT) return null;
+    return {
+      ok: false,
+      budget_rows_stop: true,
+      error: "daily durable object rows budget is at the chart line; bar "
+        + "answers resume at 00:00 UTC",
+      rows_today: rows,
+      rows_limit: BUDGET_ROWS_PER_DAY,
+    };
   }
 
   // Rows read, not requests answered. A /bars answer reads up to the limit

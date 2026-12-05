@@ -895,6 +895,29 @@ class RelayWorkerContractTest(unittest.TestCase):
                       "a book answer is charged the rows it read")
         self.assertIn("book: true,", book_body)
 
+    def test_the_chart_routes_stop_before_the_day_can_reach_the_cap(self):
+        """Owner request 2026-12-05 ("I have removed the intraday strategy bot
+        completely ... make sure I don't hit my limit"): with the scan and the
+        phone app retired, nothing legitimate reads bars in a loop, so the two
+        bar routes are the only reads a client can ask for thousands of rows.
+        They stop at their own line, 1,200,000 metered rows, instead of walking
+        the free plan's 5,000,000 row day into the cap, and the desk's card
+        keeps answering from the snapshot in memory while they refuse.
+        """
+        self.assertIn("const BARS_ROWS_BRAKE_AT = 1200000;", self.source)
+        self.assertIn("rowsBrakeAnswer() {", self.source)
+        self.assertIn("if (rows < BARS_ROWS_BRAKE_AT) return null;",
+                      self.source)
+        self.assertIn("budget_rows_stop: true,", self.source)
+        for route in ("async barsAnswer(url) {", "async historyAnswer(url) {"):
+            body = self.source.split(route, 1)[1].split("}\n", 1)[0]
+            self.assertIn("const brake = this.rowsBrakeAnswer();", body,
+                          route + " asks the chart line before it reads")
+        # Both reads that walk stored bars outside the asked-for limit are
+        # charged, so the wall the edge reads cannot miss them.
+        self.assertIn("this.noteRows(rows.size);", self.source)
+        self.assertIn("this.noteRows(days.reduce(", self.source)
+
     def test_an_unreadable_meter_says_unknown_not_normal(self):
         """Owner report 2026-12-04: /health answered do_requests null and brake
         "normal" for the whole morning the account was over its row cap. An
