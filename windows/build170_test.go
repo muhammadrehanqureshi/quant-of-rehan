@@ -15,10 +15,10 @@ func TestBuild170TheBoardsStepThePercentageAndThePkrLabelLeft(t *testing.T) {
 	// One priced transaction with its own move on each side, so both boards
 	// carry the label, the value and the percentage this order is about.
 	up, down := 2.35, 1.25
-	a.flow.sym["TESTB"] = &symFlow{have: true, t: a.now, px: 12.5, vol: 250_000,
-		evts: []flowEvt{{t: a.now, dv: 250_000, px: 12.5, side: 1, chg: &up}}}
-	a.flow.sym["TESTS"] = &symFlow{have: true, t: a.now, px: 9.05, vol: 250_000,
-		evts: []flowEvt{{t: a.now, dv: 250_000, px: 9.05, side: -1, chg: &down}}}
+	a.flow.sym["TESTB"] = &symFlow{have: true, t: a.now, px: 12.5, vol: 45_000,
+		evts: []flowEvt{{t: a.now, dv: 45_000, px: 12.5, side: 1, chg: &up}}}
+	a.flow.sym["TESTS"] = &symFlow{have: true, t: a.now, px: 9.05, vol: 45_000,
+		evts: []flowEvt{{t: a.now, dv: 45_000, px: 9.05, side: -1, chg: &down}}}
 	for _, side := range []int{sideBuy, sideSell} {
 		c := NewCanvas(100, 24, a.th.Panel)
 		a.drawBoardPanel(c, 0, 0, 100, 24, side)

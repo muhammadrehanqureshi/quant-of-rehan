@@ -142,6 +142,11 @@ func (a *App) raiseFlag(fl Flag) {
 	if fl.Silent {
 		return
 	}
+	// Owner order 2026-12-05: the log records every print above the boards,
+	// while the banner, the tone and the toast keep the size Settings names.
+	if fl.Kind == "order" && fl.Shares > 0 && fl.Shares < int64(a.cfg.BigOrderQty) {
+		return
+	}
 	a.bannerTitle, a.bannerBody = fl.Text, fl.Detail
 	// Owner order 2026-11-18: a big-order flash stays on screen for four
 	// seconds.
@@ -319,10 +324,17 @@ func (a *App) wheel(d int) {
 
 // ---------- big buying board ----------
 
-// boardFloorShares is the quantity a stock must have traded on a board's own
-// side in the window before the board names it. Owner order 2026-11-16: both
-// ALERTS boards read "QTY 50k and above", not a PKR amount.
-const boardFloorShares int64 = 50_000
+// boardFloorShares and boardCeilShares are the band a board names. Owner order
+// 2026-12-05: both ALERTS boards read "QTY 20k to 50k" and the ALERTS LOG
+// takes the prints above 50k, so the two tiles never carry the same print.
+const (
+	largePrintShares int64 = 50_000
+	boardFloorShares int64 = 20_000
+	boardCeilShares  int64 = largePrintShares
+)
+
+// boardBandHint is the quantity line both boards carry. Owner order 2026-12-05.
+var boardBandHint = "QTY " + compactNum(float64(boardFloorShares)) + " to " + compactNum(float64(boardCeilShares))
 
 // capRows keeps at most limit rows, and every row when limit is zero.
 func capRows(rows []FlowStat, limit int) []FlowStat {
@@ -339,12 +351,28 @@ func capRows(rows []FlowStat, limit int) []FlowStat {
 // ages out. Owner order 2026-12-01 (build 202): the rows stand newest first, so
 // the latest print of the window is the board's first row.
 func (a *App) boardRows(limit int) []FlowStat {
-	return capRows(a.flow.Increments(a.now, boardFloorShares, 0, sideBuy), limit)
+	return capRows(inBand(a.flow.Increments(a.now, boardFloorShares, 0, sideBuy), sideBuy), limit)
 }
 
-// sellRows lists the selling transactions at or above the board floor.
+// sellRows lists the selling transactions inside the board band.
 func (a *App) sellRows(limit int) []FlowStat {
-	return capRows(a.flow.Increments(a.now, boardFloorShares, 0, sideSell), limit)
+	return capRows(inBand(a.flow.Increments(a.now, boardFloorShares, 0, sideSell), sideSell), limit)
+}
+
+// inBand keeps the rows between the board's 20k floor and its 50k ceiling, so a
+// print the ALERTS LOG records never stands on a board as well.
+func inBand(rows []FlowStat, side int) []FlowStat {
+	out := rows[:0]
+	for _, r := range rows {
+		q := r.BuyShares
+		if side == sideSell {
+			q = r.SellShares
+		}
+		if q >= boardFloorShares && q <= boardCeilShares {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // flowRows lists the stocks moving most on either side, for the combined

@@ -462,6 +462,14 @@ const appVersion = "4.0.21"
 // build 211 again, with every value still white and the green and the red
 // states unchanged.
 //
+// Build 219 is 4.6.9, the owner's order of 2026-12-05 (third pass): the
+// SECTORS tile keeps one height whether a sector is open or shut and an opened
+// sector shows five of its scrips at once, NO SCRIP RIGHT NOW, SIR! stands on
+// the tile's true middle row, the two ALERTS boards are headed BUYING and
+// SELLING with QTY 20k to 50k on both and list the 20k to 50k transactions,
+// and the ALERTS LOG records 50,001 shares and up while the BIG ORDER SIZE
+// setting names only the print that rings.
+//
 // Build 218 is 4.6.9, the owner's order of 2026-12-05 (second pass): the
 // yellow market banner stays four seconds instead of twenty and loses the word
 // Karachi; ORDER FLOW's unsplit scrips read one dash in each of B, S and U

@@ -58,10 +58,16 @@ const (
 	cellShapeStep = 5
 )
 
-// alertFloorShares is the smallest one-second step the ALERTS LOG announces.
-// Owner order 2026-11-16: the boards list 50k and above, while the log and its
-// pop-ups start at 100k and above.
+// alertFloorShares is the default one-second step that rings the banner, the
+// tone and the toast. Owner order 2026-12-05: the ALERTS LOG itself records
+// every print above the boards' 50k ceiling, but the pop-ups keep the size
+// Settings names here.
 const alertFloorShares int64 = 100_000
+
+// logFloorShares is the smallest one-second step the ALERTS LOG keeps. Owner
+// order 2026-12-05: the boards name the transactions from 20k to 50k and the
+// log takes everything above them, 50,001 and up.
+const logFloorShares int64 = 50_001
 
 // bigOrderChoices are the share thresholds the Settings screen steps through.
 // The 50k board floor is not an alert threshold, so the choices start at 100k.

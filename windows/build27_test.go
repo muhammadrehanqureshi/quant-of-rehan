@@ -15,7 +15,7 @@ func TestBuild115ShareThresholds(t *testing.T) {
 	}
 	a.screen = scrAlerts
 	s := plain(a)
-	for _, want := range []string{"BIG BUYING NOW", "BIG SELLING NOW", "QTY 50k and above"} {
+	for _, want := range []string{"BUYING", "SELLING", "QTY 20k to 50k", "QTY 50k and above"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("ALERTS is missing %q:\n%s", want, s)
 		}
@@ -26,8 +26,10 @@ func TestBuild115ShareThresholds(t *testing.T) {
 	if strings.Contains(s, "PKR 1M or above orders") {
 		t.Errorf("the old PKR board floor is still on screen:\n%s", s)
 	}
-	if a.cfg.BigOrderQty != alertFloorShares || a.flow.cfg.MinShares != alertFloorShares {
-		t.Errorf("ALERTS LOG floor is %d/%d, want %d", a.cfg.BigOrderQty, a.flow.cfg.MinShares, alertFloorShares)
+	// Owner order 2026-12-05: the log records 50,001 and up while Settings keeps
+	// only the size that rings the banner.
+	if a.cfg.BigOrderQty != alertFloorShares || a.flow.cfg.MinShares != logFloorShares {
+		t.Errorf("ALERTS LOG floor is %d/%d, want %d/%d", a.cfg.BigOrderQty, a.flow.cfg.MinShares, alertFloorShares, logFloorShares)
 	}
 }
 

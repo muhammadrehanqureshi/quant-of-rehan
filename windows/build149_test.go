@@ -32,7 +32,7 @@ func TestBuild149BoardsHoldThePkrColumn(t *testing.T) {
 	// arrow in its sentences too, on its own columns.
 	from := -1
 	for i, row := range rows {
-		if strings.Contains(row, "BIG BUYING NOW") || strings.Contains(row, "BIG SELLING NOW") {
+		if strings.Contains(row, "BUYING") || strings.Contains(row, "SELLING") {
 			from = i
 			break
 		}

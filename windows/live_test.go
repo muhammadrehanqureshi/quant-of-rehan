@@ -85,7 +85,7 @@ func TestAlertBoardHeadingsUseThePageInk(t *testing.T) {
 		t.Fatalf("the alerts screen has no %q heading", title)
 		return RGB{}
 	}
-	buyInk, sellInk := ink("BIG BUYING NOW"), ink("BIG SELLING NOW")
+	buyInk, sellInk := ink("BUYING"), ink("SELLING")
 	for _, got := range []RGB{buyInk, sellInk} {
 		if got == a.th.Good || got == a.th.Bad {
 			t.Errorf("a board heading stands in the buy or sell ink %v", got)
@@ -404,8 +404,10 @@ func TestMouseOnListsAndSettings(t *testing.T) {
 	}
 	before := a.cfg.BigOrderQty
 	clickText(t, a, "BIG ORDER SIZE")
-	if a.cfg.BigOrderQty == before || a.flow.cfg.MinShares != a.cfg.BigOrderQty {
-		t.Errorf("size by click: %d", a.cfg.BigOrderQty)
+	// Owner order 2026-12-05: the setting names the print that rings, while the
+	// log's own floor stays at 50,001.
+	if a.cfg.BigOrderQty == before || a.flow.cfg.MinShares != logFloorShares {
+		t.Errorf("size by click: %d, log floor %d", a.cfg.BigOrderQty, a.flow.cfg.MinShares)
 	}
 	// Enter walks the quantities and wraps from the top back to the bottom.
 	a.setCursor = 5
@@ -469,7 +471,7 @@ func TestAlertsScreenListsTheLogAndBoard(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	a.screen = scrAlerts
 	s := plain(a)
-	for _, want := range []string{"BIG BUYING NOW", "BIG SELLING NOW", "ALERTS LOG (", "shares of", "QTY 50k and above", "BUY ORDER"} {
+	for _, want := range []string{"BUYING", "SELLING", "ALERTS LOG (", "shares of", "QTY 20k to 50k", "QTY 50k and above", "BUY ORDER"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("alerts screen is missing %q", want)
 		}

@@ -79,7 +79,7 @@ func TestBuild172BoardPrintsTheFrozenNetDelta(t *testing.T) {
 	a.flow = NewFlow(defaultFlowCfg(50_000))
 	a.flow.sym["AAA"] = &symFlow{have: true, t: a.now, px: 10, vol: 1_000_000,
 		buy: liveBuy, sell: liveSell, pair: true,
-		evts: []flowEvt{{t: a.now, dv: 120_000, px: 10, side: 1,
+		evts: []flowEvt{{t: a.now, dv: 45_000, px: 10, side: 1,
 			net: 250_000, netKnown: true}}}
 	c := NewCanvas(79, 20, a.th.Panel)
 	a.drawBoardPanel(c, 0, 0, 79, 20, sideBuy)
