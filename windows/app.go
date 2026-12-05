@@ -291,7 +291,9 @@ func NewApp(cfg Settings, cfgPath string, relay *Relay) *App {
 	// Owner order 2026-11-30 (build 196): the names the last run saw come back
 	// with the window, so ORDER FLOW lists the scrips before the first frame.
 	a.known = loadUniverse(cfgPath)
-	a.flow = NewFlow(defaultFlowCfg(cfg.BigOrderQty))
+	// Owner order 2026-12-05: the flow records every print above the boards'
+	// band; Settings names only the size that rings.
+	a.flow = NewFlow(defaultFlowCfg(logFloorShares))
 	// Owner order 2026-11-24 (later): the chips read CHANGE first, but the list
 	// still opens on TOTAL VOLUME, the order it has always opened in, and the
 	// WATCH LIST opens in the same one.
@@ -2299,7 +2301,6 @@ func (a *App) stepBigOrder(d int) {
 	}
 	i = min(max(0, i+d), len(bigOrderChoices)-1)
 	a.cfg.BigOrderQty = bigOrderChoices[i]
-	a.flow.SetMinShares(a.cfg.BigOrderQty)
 	a.flowTouched, a.dirty = true, true
 }
 
@@ -2392,7 +2393,6 @@ func (a *App) activateSetting(i int) {
 			}
 		}
 		a.cfg.BigOrderQty = bigOrderChoices[(idx+1)%len(bigOrderChoices)]
-		a.flow.SetMinShares(a.cfg.BigOrderQty)
 		a.flowTouched, a.dirty = true, true
 	case i == 6:
 		a.testFlag(false)

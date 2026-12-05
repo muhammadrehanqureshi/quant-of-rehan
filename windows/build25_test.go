@@ -19,7 +19,7 @@ func TestAlertsTilesDoNotHighlightOnFocus(t *testing.T) {
 				name, c.Cells[0].FG, a.th.Line)
 		}
 	}
-	check("BIG BUYING NOW", 0, func(c *Canvas) { a.drawBoardPanel(c, 0, 0, 40, 12, sideBuy) })
+	check("BUYING", 0, func(c *Canvas) { a.drawBoardPanel(c, 0, 0, 40, 12, sideBuy) })
 	check("ALERTS LOG", 2, func(c *Canvas) { a.drawAlertLog(c, 0, 0, 80, 20) })
 	check("PRICE ALERTS", 3, func(c *Canvas) { a.drawPriceTile(c, 0, 0, 80, 5) })
 }

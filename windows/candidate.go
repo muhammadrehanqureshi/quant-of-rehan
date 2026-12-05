@@ -148,7 +148,7 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 	if cand == nil {
 		// Owner order 2026-12-05: the sentence stands in the middle of the tile
 		// and nothing else is written beside it.
-		centerText(c, ix, iy+(ih-1)/2, iw, "NO SCRIP RIGHT NOW, SIR!", th.Soft, true)
+		centerText(c, ix, iy+ih/2, iw, "NO SCRIP RIGHT NOW, SIR!", th.Soft, true)
 		return
 	}
 	const lw = 13

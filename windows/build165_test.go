@@ -40,9 +40,9 @@ func TestBuild165TheBoardsListEachIncrementItsOwnRow(t *testing.T) {
 	// A step below the board floor never reaches the board.
 	small := NewFlow(defaultFlowCfg(alertFloorShares))
 	small.Observe(flowT0, feedOf(map[string]LiveQuote{"PPL": lq(9, 500_000)}), true)
-	small.Observe(flowT0.Add(time.Second), feedOf(map[string]LiveQuote{"PPL": lq(9.1, 540_000)}), true)
+	small.Observe(flowT0.Add(time.Second), feedOf(map[string]LiveQuote{"PPL": lq(9.1, 515_000)}), true)
 	if got := small.Increments(flowT0.Add(time.Second), boardFloorShares, 0, sideBuy); len(got) != 0 {
-		t.Fatalf("a 40k step reached the board: %+v", got)
+		t.Fatalf("a 15k step reached the board: %+v", got)
 	}
 }
 

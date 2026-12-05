@@ -75,7 +75,7 @@ func TestAlertBoardsAreEqualAtOddWidth(t *testing.T) {
 	a.screen = scrAlerts
 	boardRow := ""
 	for _, row := range rowsOf(a) {
-		if strings.Contains(row, "BIG BUYING NOW") && strings.Contains(row, "BIG SELLING NOW") {
+		if strings.Contains(row, "BUYING") && strings.Contains(row, "SELLING") {
 			boardRow = row
 		}
 	}

@@ -105,7 +105,7 @@ func TestBuild162TheAlertsLogNamesItsFloorAndTheSlash(t *testing.T) {
 	a := demoApp(t, 240, 60)
 	a.screen = scrAlerts
 	rows := rowsOf(a)
-	want := `QTY 100k and above. Press "/" to search`
+	want := `QTY 50k and above. Press "/" to search`
 	for _, row := range rows {
 		if strings.Contains(row, "ALERTS LOG (") && strings.Contains(row, want) {
 			return

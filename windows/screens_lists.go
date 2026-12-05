@@ -235,17 +235,14 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 	// The sector tile grows to show every group it can and scrolls when there
 	// are more groups than rows. Owner order 2026-11-13: the tile shows six
 	// groups at most; the rest scroll. Owner order 2026-12-03 (second pass): an
-	// opened sector shows four of its scrips at once, so the fourth is never a
-	// scroll away, and the tile keeps one height whatever the sector sends.
+	// opened sector shows five of its scrips at once, so the fifth is never a
+	// scroll away. Owner order 2026-12-05: the tile keeps one height whether a
+	// sector is open or not, so selecting a group never shrinks the tile.
 	sectorH := 6
-	if a.sectorOpen {
-		sectorH = 9
-	} else if n := len(a.visibleSectorIndices()); n > 0 {
-		if h < 35 {
-			sectorH = min(n+3, 6)
-		} else {
-			sectorH = min(n+4, 10)
-		}
+	if n := len(a.visibleSectorIndices()); n > 0 {
+		// The tile keeps at least the nine rows an opened sector needs: its
+		// title, its search box, one blank line and five scrips.
+		sectorH = min(max(n+4, 9), 10)
 	}
 	if room := y + h - sy; room >= 5 && sectorH > room {
 		sectorH = room
@@ -840,9 +837,9 @@ func (a *App) inKMIALLSHR(sym string) bool {
 }
 
 // sectorStockRows is the rows an opened sector shows before it scrolls. Owner
-// order 2026-12-03 (second pass): four scrips stand at once, so a sector of
-// four needs no scroll and the fifth is a scroll away.
-const sectorStockRows = 4
+// order 2026-12-05: five scrips stand at once, so a sector of five needs no
+// scroll and the sixth is a scroll away.
+const sectorStockRows = 5
 
 // drawSectorOpen is a tapped sector, shown inside the SECTORS tile: every one
 // of its scrips that is in KMIALLSHR, with the live price when the feed has
@@ -1401,21 +1398,21 @@ func (a *App) drawAlerts(c *Canvas, x, y, w, h int) {
 	a.drawAlertLog(c, x, ly, w, lh)
 }
 
-// drawBoardPanel draws one side's board: the transactions at or above the 50k
-// floor, each one its own row, the newest print first. Owner order 2026-12-01
+// drawBoardPanel draws one side's board: the transactions inside the 20k to 50k
+// band, each one its own row, the newest print first. Owner order 2026-12-01
 // (build 202): both boards stand their rows newest first, so the row under the
 // heading is the print that just happened and the rows under it are the ones
 // before it, in the order they printed.
 func (a *App) drawBoardPanel(c *Canvas, x, y, w, h int, side int) {
 	th := a.th
-	title, on := "BIG BUYING NOW", a.cfg.BigBuy
+	title, on := "BUYING", a.cfg.BigBuy
 	lv := &a.lvBoard
 	good := th.Good
 	rows := a.boardRows
 	flagKey := "B"
 	focus := 0
 	if side == sideSell {
-		title, on, focus = "BIG SELLING NOW", a.cfg.BigSell, 1
+		title, on, focus = "SELLING", a.cfg.BigSell, 1
 		lv = &a.lvSell
 		good = th.Bad
 		rows = a.sellRows
@@ -1423,8 +1420,8 @@ func (a *App) drawBoardPanel(c *Canvas, x, y, w, h int, side int) {
 	}
 	hint := "The flag is off."
 	if on {
-		// Owner order 2026-11-16: both boards name the 50k share floor they keep.
-		hint = "QTY " + compactNum(float64(boardFloorShares)) + " and above"
+		// Owner order 2026-12-05: both boards name the 20k to 50k band they keep.
+		hint = boardBandHint
 	}
 	// Owner order 2026-11-15: clicking an ALERTS tile no longer highlights its
 	// frame. The hit still moves the page's keyboard focus.
@@ -1706,7 +1703,8 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 	// Owner order 2026-11-15: the ALERTS LOG frame does not highlight on a click.
 	// Owner order 2026-11-24: the tile's own edge names the quantity the log
 	// keeps and the key that gives its box the keys.
-	hint := "QTY " + compactNum(float64(alertFloorShares)) + " and above. " + pressSearchHint
+	// Owner order 2026-12-05: the log keeps the prints above the boards' band.
+	hint := "QTY " + compactNum(float64(boardCeilShares)) + " and above. " + pressSearchHint
 	lx, liy, liw, lih := a.panel(c, x, y, w, h, title, hint)
 	a.addHit(x, y, w, h, func() { a.alertFocus, a.alertLogSearch = 2, false })
 	searchY := liy

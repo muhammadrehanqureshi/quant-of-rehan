@@ -156,13 +156,13 @@ func TestBuild188PkrStandsOneSpaceBeforeItsFigure(t *testing.T) {
 		a.quotes = &Quotes{OK: true, Items: map[string]LiveQuote{}}
 	}
 	a.flow.sym = map[string]*symFlow{}
-	shares := int64(700_000)
+	shares := int64(49_000)
 	for sym, px := range prices {
 		p := px
 		a.quotes.Items[sym] = LiveQuote{Price: p, Fresh: true, ChangePct: f64(2.51)}
 		a.flow.sym[sym] = &symFlow{have: true, px: p, t: a.now,
 			evts: []flowEvt{{t: a.now.Add(-5 * time.Second), dv: shares, px: p, side: 1}}}
-		shares -= 100_000
+		shares -= 4_000
 	}
 	a.flow.Log = []Flag{
 		{Time: a.now.Add(-2 * time.Second), Symbol: "PRL", Kind: "flow", Side: "BUY", Value: 100_000,

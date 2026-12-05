@@ -68,10 +68,9 @@ func TestBuild145KSE100QuotesStandOnTheRightEdge(t *testing.T) {
 	}
 }
 
-// Owner order 2026-12-03 (second pass): an opened sector shows four scrips
-// whatever height the tile is given, so the fourth is never a scroll away and
-// the fifth is, and the rest of its scrips are a scroll away.
-func TestBuild145OpenSectorShowsFourScripsAtEveryHeight(t *testing.T) {
+// Owner order 2026-12-05: an opened sector shows five scrips whatever height
+// the tile is given, so the fifth is never a scroll away and the sixth is.
+func TestBuild145OpenSectorShowsFiveScripsAtEveryHeight(t *testing.T) {
 	syms := []string{"AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "GGG", "HHH", "III"}
 	for _, h := range []int{13, 20, 26} {
 		a := demoApp(t, 158, 41)
@@ -88,8 +87,8 @@ func TestBuild145OpenSectorShowsFourScripsAtEveryHeight(t *testing.T) {
 		if a.lvSectorStk.total != 9 {
 			t.Fatalf("h %d: the open sector lists %d scrips, want 9", h, a.lvSectorStk.total)
 		}
-		if a.lvSectorStk.view != 4 {
-			t.Fatalf("h %d: the open sector shows %d scrips, want four", h, a.lvSectorStk.view)
+		if a.lvSectorStk.view != 5 {
+			t.Fatalf("h %d: the open sector shows %d scrips, want five", h, a.lvSectorStk.view)
 		}
 	}
 }
