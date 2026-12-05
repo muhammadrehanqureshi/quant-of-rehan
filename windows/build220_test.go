@@ -5,8 +5,10 @@ import (
 	"testing"
 )
 
-// Owner order 2026-12-05 (fourth pass): the empty TODAY'S CANDIDATE line stands
-// one row above the tile's middle.
+// Owner order 2026-12-05 (fourth pass): the empty TODAY'S CANDIDATE line stood
+// one row above the tile's middle. Owner order 2026-12-05 (fifth pass) moves it
+// one line further down, so it stands on that middle row now, and build 221's
+// own test holds the position; this one keeps the fourth pass's dash ink.
 func TestBuild220TheEmptyCandidateStandsOneRowAboveTheMiddle(t *testing.T) {
 	a := flatApp(t)
 	const w, h = 60, 13
@@ -21,9 +23,9 @@ func TestBuild220TheEmptyCandidateStandsOneRowAboveTheMiddle(t *testing.T) {
 	}
 	// The panel's top border is row 0 and its bottom border is row h-1, so the
 	// inner rows are 1 to h-2 and their middle is 1+(h-2)/2 = 6. One row above
-	// that middle is row 5.
-	if at != 5 {
-		t.Fatalf("the empty sentence stands on row %d, want row 5, one above the middle", at)
+	// that middle was row 5; the fifth pass put it back on row 6.
+	if at != 6 {
+		t.Fatalf("the empty sentence stands on row %d, want row 6, the tile's middle", at)
 	}
 }
 
