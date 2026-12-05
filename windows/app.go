@@ -98,9 +98,10 @@ type App struct {
 	signalsOK    bool
 	quotes       *Quotes
 	prices       map[string]Quote
-	// buyRuns is TODAY'S CANDIDATE's history: the last measured buy readings
-	// per scrip, one per /quotes answer (owner order 2026-12-04).
-	buyRuns map[string][]int64
+	// buyRuns is TODAY'S CANDIDATE's history: the last distinct readings per
+	// scrip, a chunk being the difference between two of them (owner orders
+	// 2026-12-04 and 2026-12-05).
+	buyRuns map[string][]buyRead
 	symbols      []string
 	// known is every ticker the relay or the live table has carried, kept
 	// across the 08:55 clear and across a restart (owner order 2026-11-30,
