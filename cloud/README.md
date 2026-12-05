@@ -98,6 +98,25 @@ desk's card (`/market`) and search (`/prices`) polls are pillows beside the
 phone's signal poll. A window is still claimed once, under the same key a cron
 writes, so no path can start it twice.
 
+## The day after the intraday retirement (2026-12-05)
+
+Owner request: "yesterday I hit the daily limit of Durable Objects even before
+11:00 ... I have removed the intraday strategy bot completely ... make sure I
+don't hit my limit". What spent the rows was the scan's bar reads: four `/bars`
+answers per name per second, each charged its limit, and the 5,000,000 row day
+was gone by 10:53. The scan and the phone app are retired, so no client reads
+bars in a loop any more; the desk's reads (`/quotes`, `/prices`, `/market`,
+`/sectors`, `/flow`) come from the snapshot in memory and cost the row budget
+nothing, and the recorder's pushes are writes.
+
+Two chart routes remain (`/bars`, `/history`) and a client can still ask them
+for thousands of rows. They now stop at their own line, `BARS_ROWS_BRAKE_AT`
+(1,200,000 metered rows a UTC day), answering `budget_rows_stop: true` and
+naming the reset, while the card keeps answering. The two reads that walk
+stored bars outside the asked-for limit, a day of minute bars for `/history`
+and the whole-table coverage `GROUP BY`, are charged to the same meter, so the
+wall the edge reads cannot miss them.
+
 ## The complete order flow (`GET /flow`)
 
 Owner order 2026-11-04: the owner's own Windows build reads the cloud, so
