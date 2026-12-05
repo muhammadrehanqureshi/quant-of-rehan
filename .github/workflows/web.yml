@@ -40,31 +40,6 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      # TEMPORARY, removed in the commit that adds the regenerated lockfile:
-      # resolve package.json into a lockfile here, on the runner, because no
-      # npm runs on the owner's PC (SO-21). The resolved file goes up as an
-      # artifact so it can be committed by hand.
-      # A lockfile-only resolve trips an npm bug (a null edge in its own
-      # ideal tree) on this package.json, so the resolve installs the tree and
-      # writes the lockfile on the way through.
-      # vitest's optional peer set crashes npm 10's peer resolver (a null edge
-      # while loading the set), so the resolve uses npm 11.
-      - name: Use npm 11 for the resolve (temporary)
-        run: npm install -g npm@11
-
-      - name: Resolve the lockfile (temporary)
-        run: |
-          node -v
-          npm -v
-          rm -f package-lock.json
-          npm install --no-audit --no-fund
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: web-package-lock
-          path: web/package-lock.json
-
       # npm ci, not npm install: a lockfile that has drifted from package.json
       # fails here instead of quietly resolving a different tree.
       - name: Install from the lockfile
