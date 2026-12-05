@@ -40,6 +40,19 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
+      # TEMPORARY, removed in the commit that adds the regenerated lockfile:
+      # resolve package.json into a lockfile here, on the runner, because no
+      # npm runs on the owner's PC (SO-21). The resolved file goes up as an
+      # artifact so it can be committed by hand.
+      - name: Resolve the lockfile (temporary)
+        run: npm install --package-lock-only --no-audit --no-fund
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-package-lock
+          path: web/package-lock.json
+
       # npm ci, not npm install: a lockfile that has drifted from package.json
       # fails here instead of quietly resolving a different tree.
       - name: Install from the lockfile
