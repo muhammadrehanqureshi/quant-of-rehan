@@ -663,7 +663,9 @@ func marketBody(m *Market) string {
 	}
 	body := ""
 	if now := strings.TrimSpace(m.KarachiNow); now != "" {
-		body = "Karachi: " + now
+		// Owner order 2026-12-05: the word Karachi leaves the banner, so the
+		// line reads the frame's own clock alone.
+		body = now
 	}
 	if pl := phaseLine(m); pl != "" {
 		if body != "" {

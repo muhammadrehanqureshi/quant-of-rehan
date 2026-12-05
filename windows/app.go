@@ -1085,7 +1085,9 @@ func (a *App) beat() {
 			// the /market frame that flipped the phase while the body came from
 			// the older /health frame. One frame answers both now, so the body
 			// can never contradict the title it stands under.
-			a.alert(marketEventTitle(ev, a.karachiNow()), marketBody(a.market))
+			// Owner order 2026-12-05: the yellow banner about the market's
+			// timing stays four seconds instead of twenty.
+			a.alertFor(marketEventTitle(ev, a.karachiNow()), marketBody(a.market), marketBannerFor)
 			a.cfg.LastMarketEvent, a.dirty = ev, true
 		}
 	}
@@ -1096,11 +1098,20 @@ func (a *App) beat() {
 	}
 }
 
+// marketBannerFor is how long the market's own banner stays: the owner's order
+// of 2026-12-05, four seconds, the same life a big-order flash has.
+const marketBannerFor = 4 * time.Second
+
 // alert shows the in-app banner, rings the terminal bell and, when allowed,
 // raises a Windows toast.
 func (a *App) alert(title, body string) {
+	a.alertFor(title, body, 20*time.Second)
+}
+
+// alertFor is alert with the banner's own life.
+func (a *App) alertFor(title, body string, d time.Duration) {
 	a.bannerTitle, a.bannerBody = title, body
-	a.bannerUntil = a.now.Add(20 * time.Second)
+	a.bannerUntil = a.now.Add(d)
 	a.bannerKind = "event"
 	if strings.HasPrefix(title, "Quant of Rehan signal") {
 		a.tone(toneSignal)

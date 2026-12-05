@@ -107,9 +107,21 @@ func TestOrderFlowScreenShowsBSUTSeparately(t *testing.T) {
 	}
 	a := orderFlowApp(t, 122, 30, sampleOrderFlow)
 	s := plain(a)
-	for _, want := range []string{"BUYING (B)", "SELLING (S)", "UNCLEAR (U)", "TOTAL (T)", "BID", "ASK", "21.49", "21.51", "no split", "MEASURED: 2 scrips."} {
+	for _, want := range []string{"BUYING (B)", "SELLING (S)", "UNCLEAR (U)", "TOTAL (T)", "BID", "ASK", "21.49", "21.51", "MEASURED: 2 scrips."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("wide table is missing %q:\n%s", want, s)
+		}
+	}
+	// Owner order 2026-12-05: a scrip the feed could not split reads one dash
+	// in each of B, S and U, and the words no split are gone.
+	if strings.Contains(s, "no split") {
+		t.Errorf("the table still spells the split out:\n%s", s)
+	}
+	for _, r := range rowsOf(a) {
+		if strings.Contains(r, "DDD") {
+			if got := strings.Count(r, "-"); got < 3 {
+				t.Errorf("DDD's unsplit columns read %q, want a dash in each", r)
+			}
 		}
 	}
 	// The unclassified column for AAA is its own 100, and B stays 600.
