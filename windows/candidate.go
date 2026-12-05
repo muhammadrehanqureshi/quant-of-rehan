@@ -148,8 +148,10 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 	if cand == nil {
 		// Owner order 2026-12-05: the sentence stands in the middle of the tile
 		// and nothing else is written beside it. Owner order 2026-12-05 (fourth
-		// pass): it stands one row above that middle.
-		row := max(iy, iy+ih/2-1)
+		// pass) lifted it one row above that middle; the owner's order of
+		// 2026-12-05 (fifth pass) puts it one line lower again, on the middle
+		// row, which is where it stands now.
+		row := max(iy, min(iy+ih/2, iy+ih-1))
 		centerText(c, ix, row, iw, "NO SCRIP RIGHT NOW, SIR!", th.Soft, true)
 		return
 	}

@@ -196,7 +196,7 @@ has no conclusion yet. A run that stopped before its window closed is the fault
 section 3 fixes with one start by hand.
 
 The current HUD is `QuantOfRehan.exe` on the Desktop, with its `SHA256SUMS.txt`
-beside it. It is build 220, version 4.6.9, and the hash proves the file matches
+beside it. It is build 221, version 4.6.9, and the hash proves the file matches
 the one Actions built. The workflow that builds it is `windows-desktop.yml`.
 
 

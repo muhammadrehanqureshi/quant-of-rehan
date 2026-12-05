@@ -462,6 +462,13 @@ const appVersion = "4.0.21"
 // build 211 again, with every value still white and the green and the red
 // states unchanged.
 //
+// Build 221 is 4.6.9, the owner's order of 2026-12-05 (fifth pass): NO SCRIP
+// RIGHT NOW, SIR! moves one line further down, so it stands on TODAY'S
+// CANDIDATE's middle row again, and on ORDER FLOW the row that was still
+// reserved under the split note is gone, so ORDER BY and every line under it
+// stand one line higher and the table gives the window one more scrip, 25 at
+// the owner's own window.
+//
 // Build 220 is 4.6.9, the owner's order of 2026-12-05 (fourth pass): NO SCRIP
 // RIGHT NOW, SIR! stands one row above the tile's middle, and on ORDER FLOW a
 // column the feed has no value for reads one bold dash whose B wears the buy

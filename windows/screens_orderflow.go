@@ -341,10 +341,12 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	row++
 
 	// The count of unsplit scrips stood on a row of its own here until the
-	// owner's order of 2026-12-05: the table's own dashes say it now. The row
-	// keeps its cell all the same, so the table still gives him the 25 scrips
-	// build 195 set and ORDER BY does not move.
-	row++
+	// owner's order of 2026-12-05: the table's own dashes say it now. That row
+	// then stayed reserved, which cost the table one scrip, and the owner's
+	// order of 2026-12-05 (fifth pass) takes it back: ORDER BY and every line
+	// under it stand one line higher than they did, so the window shows one
+	// more scrip without scrolling. With nothing to report the note's own row
+	// above is the page's one blank line.
 
 	// Line 5: the order, as chips that can be clicked. Owner order
 	// 2026-12-02: the label reads ORDER BY, and five cells sit between it
