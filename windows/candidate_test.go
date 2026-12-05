@@ -22,52 +22,85 @@ func row(price float64, buy, sell int64) LiveQuote {
 	return LiveQuote{Price: price, Fresh: true, MeasuredBuy: &buy, MeasuredSell: &sell, Volume: buy + sell}
 }
 
-// reads builds a history from flat pairs, the way the feed would have read it.
-func reads(pairs ...[2]float64) []buyRead {
-	out := make([]buyRead, 0, len(pairs))
-	for _, p := range pairs {
-		out = append(out, buyRead{Buy: int64(p[0]), Price: p[1]})
+// reads builds a history from the venue's running buy total, the way the feed
+// would have read it.
+func reads(buys ...int64) []buyRead {
+	out := make([]buyRead, 0, len(buys))
+	for _, b := range buys {
+		out = append(out, buyRead{Buy: b})
 	}
 	return out
 }
 
-// Owner order 2026-12-04: with no scrip to name, TODAY'S CANDIDATE says exactly
-// NO SCRIP RIGHT NOW, SIR! and nothing else on that line.
-func TestCandidateSaysNoScripRightNowSir(t *testing.T) {
+// Owner order 2026-12-05: with no scrip to name, TODAY'S CANDIDATE says exactly
+// NO SCRIP RIGHT NOW, SIR!, in the middle of the tile and nothing else.
+func TestCandidateSaysNoScripRightNowSirInTheMiddle(t *testing.T) {
 	a := flatApp(t)
-	s := plain(a)
-	if !strings.Contains(s, "TODAY'S CANDIDATE") {
-		t.Fatalf("the tile has no title:\n%s", s)
+	const w, h = 60, 13
+	c := NewCanvas(w, h, a.th.Panel)
+	a.drawCandidate(c, 0, 0, w, h)
+	rows := c.PlainRows()
+	page := strings.Join(rows, "\n")
+	if !strings.Contains(page, "TODAY'S CANDIDATE") {
+		t.Fatalf("the tile has no title:\n%s", page)
 	}
-	if !strings.Contains(s, "NO SCRIP RIGHT NOW, SIR!") {
-		t.Fatalf("the empty tile does not say its own sentence:\n%s", s)
+	if strings.Contains(page, "LATEST SIGNAL") {
+		t.Fatalf("the retired tile is still on the home page:\n%s", page)
 	}
-	if strings.Contains(s, "LATEST SIGNAL") {
-		t.Fatalf("the retired tile is still on the home page:\n%s", s)
+	if strings.Contains(page, "Nobody is taking") {
+		t.Fatalf("the withdrawn sentence is still in the tile:\n%s", page)
+	}
+	at := -1
+	for i, r := range rows {
+		if strings.Contains(r, "NO SCRIP RIGHT NOW, SIR!") {
+			at = i
+			break
+		}
+	}
+	if at < 1 {
+		t.Fatalf("the empty tile does not say its own sentence:\n%s", page)
+	}
+	line := rows[at]
+	left, right := 0, 0
+	for left < len(line) && line[left] == ' ' {
+		left++
+	}
+	for right < len(line) && line[len(line)-1-right] == ' ' {
+		right++
+	}
+	if d := left - right; d < -1 || d > 1 {
+		t.Fatalf("the sentence stands %d cells in on the left and %d on the right:\n%q", left, right, line)
+	}
+	if at+1 >= len(rows) {
+		t.Fatalf("the sentence has no row under it:\n%s", page)
+	}
+	if above, below := strings.Trim(rows[at-1], " │┃"), strings.Trim(rows[at+1], " │┃"); above != "" || below != "" {
+		t.Fatalf("the sentence is not alone on the tile's middle line:\n%s", page)
 	}
 }
 
-// Owner order 2026-12-05: the tile names the scrip that is quietly being
-// accumulated, a chunk of a thousand shares or more on each of its last three
-// readings with the price not going up, largest buy volume first.
-func TestCandidateIsTheQuietlyAccumulatedScrip(t *testing.T) {
+// Owner order 2026-12-05: the tile names the scrip that is being accumulated,
+// a chunk of a thousand shares or more on each of its last three readings,
+// bought harder than sold, largest buy volume first. The price is not part of
+// the tell: MEBL's price rises over the run and it is still the candidate.
+func TestCandidateIsTheScripBoughtInAStreak(t *testing.T) {
 	a := flatApp(t)
 	a.quotes = &Quotes{Items: map[string]LiveQuote{
-		"MEBL":   row(240.5, 3400, 200),
+		"MEBL":   row(245.0, 3400, 200),
 		"PRL":    row(89.1, 2200, 100),
 		"CNERGY": row(12.5, 9000, 10), // under the 17 PKR floor
 	}}
 	a.buyRuns = map[string][]buyRead{
-		"MEBL":   reads([2]float64{0, 240.5}, [2]float64{1200, 240.5}, [2]float64{2300, 240.4}, [2]float64{3400, 240.5}),
-		"PRL":    reads([2]float64{2200, 89.1}, [2]float64{2200, 89.1}, [2]float64{2200, 89.1}, [2]float64{2200, 89.1}), // standing still
-		"CNERGY": reads([2]float64{1000, 12.5}, [2]float64{4000, 12.5}, [2]float64{7000, 12.5}, [2]float64{9000, 12.5}), // a run, but too cheap
+		"MEBL":   reads(0, 1200, 2300, 3400),
+		"PRL":    reads(2200, 2200, 2200, 2200),         // standing still
+		"CNERGY": reads(1000, 4000, 7000, 9000),         // a run, but too cheap
 	}
 	cand := a.todayCandidate()
 	if cand == nil || cand.Symbol != "MEBL" || cand.Buy != 3400 {
 		t.Fatalf("the candidate is %+v, want MEBL with 3,400 shares", cand)
 	}
 	s := plain(a)
-	for _, want := range []string{"MEBL", "3,400 shares", "PKR 240.50"} {
+	for _, want := range []string{"MEBL", "3,400 shares", "PKR 245.00"} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("the tile is missing %q:\n%s", want, s)
 		}
@@ -75,11 +108,17 @@ func TestCandidateIsTheQuietlyAccumulatedScrip(t *testing.T) {
 	if strings.Contains(s, "NO SCRIP RIGHT NOW, SIR!") {
 		t.Fatalf("the tile still says it has nothing:\n%s", s)
 	}
+	// The tile says how long the run is when it has the rows for it.
+	c := NewCanvas(60, 12, a.th.Panel)
+	a.drawCandidate(c, 0, 0, 60, 12)
+	if tile := strings.Join(c.PlainRows(), "\n"); !strings.Contains(tile, "3 reads in a row") {
+		t.Fatalf("the named tile does not say how long the run is:\n%s", tile)
+	}
 }
 
 // The rule itself: every reading must bring a chunk of a thousand shares, the
-// price must not rise over the run, the scrip must still be bought harder than
-// it is sold, and there must be enough readings to call it a run.
+// scrip must still be bought harder than it is sold, and there must be enough
+// readings to call it a run. The price is never read.
 func TestCandidateRule(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -87,20 +126,13 @@ func TestCandidateRule(t *testing.T) {
 		hist  []buyRead
 		want  bool
 	}{
-		{"three quiet chunks", row(200, 3600, 100),
-			reads([2]float64{0, 200}, [2]float64{1200, 200}, [2]float64{2400, 200}, [2]float64{3600, 200}), true},
-		{"price fell while buying", row(197, 3600, 100),
-			reads([2]float64{0, 200}, [2]float64{1200, 199}, [2]float64{2400, 198}, [2]float64{3600, 197}), true},
-		{"price crept up", row(203, 3600, 100),
-			reads([2]float64{0, 200}, [2]float64{1200, 201}, [2]float64{2400, 202}, [2]float64{3600, 203}), false},
-		{"a chunk under a thousand", row(200, 3600, 100),
-			reads([2]float64{0, 200}, [2]float64{1200, 200}, [2]float64{1700, 200}, [2]float64{3600, 200}), false},
-		{"still standing", row(200, 1500, 100),
-			reads([2]float64{1500, 200}, [2]float64{1500, 200}, [2]float64{1500, 200}, [2]float64{1500, 200}), false},
-		{"sold harder than bought", row(200, 3600, 3700),
-			reads([2]float64{0, 200}, [2]float64{1200, 200}, [2]float64{2400, 200}, [2]float64{3600, 200}), false},
-		{"too short a history", row(200, 3600, 100),
-			reads([2]float64{2400, 200}, [2]float64{3600, 200}), false},
+		{"three chunks in a row", row(200, 3600, 100), reads(0, 1200, 2400, 3600), true},
+		{"price fell while buying", row(197, 3600, 100), reads(0, 1200, 2400, 3600), true},
+		{"price rose while buying", row(203, 3600, 100), reads(0, 1200, 2400, 3600), true},
+		{"a chunk under a thousand", row(200, 3600, 100), reads(0, 1200, 1700, 3600), false},
+		{"still standing", row(200, 1500, 100), reads(1500, 1500, 1500, 1500), false},
+		{"sold harder than bought", row(200, 3600, 3700), reads(0, 1200, 2400, 3600), false},
+		{"too short a history", row(200, 3600, 100), reads(2400, 3600), false},
 	}
 	for _, c := range cases {
 		a := flatApp(t)

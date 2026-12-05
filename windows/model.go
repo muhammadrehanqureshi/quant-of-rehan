@@ -462,6 +462,15 @@ const appVersion = "4.0.21"
 // build 211 again, with every value still white and the green and the red
 // states unchanged.
 //
+// Build 218 is 4.6.9, the owner's order of 2026-12-05 (second pass): the
+// yellow market banner stays four seconds instead of twenty and loses the word
+// Karachi; ORDER FLOW's unsplit scrips read one dash in each of B, S and U
+// instead of the words no split, and the page no longer counts them; the
+// SECTORS list lights the chosen group's number alone and leaves its name
+// unbold; TODAY'S CANDIDATE centres NO SCRIP RIGHT NOW, SIR! in its tile and
+// names a scrip on continuous buying alone, because a liquid scrip's price
+// moves while it is being accumulated.
+//
 // Build 217 is 4.6.9, the owner's order of 2026-12-05: TODAY'S CANDIDATE is
 // the quiet accumulation tile, so it watches every KMIALL scrip the feed
 // carries and names the one taking a fresh chunk of a thousand shares or more

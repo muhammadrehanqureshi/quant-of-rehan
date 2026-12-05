@@ -25,25 +25,34 @@ func TestBuild213TheOrderFlowDrawsNoFillerLine(t *testing.T) {
 			}
 		}
 	}
-	// The whole book measured: the row under the split line is blank, and the
-	// order and the table stand where they stood.
+	// The whole book measured: the note's reserved row under MEASURED is blank,
+	// and the order and the table stand where they stood.
 	a := orderFlowApp(t, 158, 41, twoMeasuredOrderFlow)
 	rows := rowsOf(a)
 	at := -1
 	for i, row := range rows {
-		if strings.Contains(row, "THE FEED COULD NOT GET THE B/S SPLIT") {
+		if strings.Contains(row, "MEASURED: ") {
 			at = i
 			break
 		}
 	}
-	if at < 0 || at+2 >= len(rows) {
-		t.Fatalf("the split line or what follows it is missing:\n%s", strings.Join(rows, "\n"))
+	if at < 0 {
+		t.Fatalf("the MEASURED line is missing:\n%s", strings.Join(rows, "\n"))
 	}
-	if note := strings.Trim(rows[at+1], " │┃"); note != "" {
-		t.Fatalf("the row under the split line reads %q, want nothing", note)
+	order := -1
+	for i := at + 1; i < len(rows); i++ {
+		if strings.Contains(rows[i], "ORDER BY") {
+			order = i
+			break
+		}
 	}
-	if !strings.Contains(rows[at+2], "ORDER BY") {
-		t.Fatalf("the note's row no longer holds its cell, ORDER BY moved to %q", rows[at+2])
+	if order < 0 {
+		t.Fatalf("ORDER BY is missing under MEASURED:\n%s", strings.Join(rows, "\n"))
+	}
+	for i := at + 1; i < order; i++ {
+		if note := strings.Trim(rows[i], " │┃"); note != "" {
+			t.Fatalf("the row %d under MEASURED reads %q, want nothing", i-at, note)
+		}
 	}
 	// A note that has something to say still takes the row.
 	withNote := plain(orderFlowApp(t, 158, 41, sampleOrderFlow))

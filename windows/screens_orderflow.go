@@ -297,15 +297,10 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	c.Spans(ix, row, iw, t2)
 	row++
 
-	// Line 3: the scrips the feed could not split. Owner order 2026-12-03: the
-	// line stands just under MEASURED and names the count, so the B and the S
-	// above are never read as the whole book.
-	splitLine := fmt.Sprintf("THE FEED COULD NOT GET THE B/S SPLIT FOR %d SCRIPS.", tot.NoSplit)
-	c.Text(ix, row, iw, fit(splitLine, iw), th.Soft, false)
-	row++
-
-	// Line 4: what is not in the totals, and why. A shorter wording is used
-	// when the long one does not fit the width.
+	// Line 3: what is not in the totals, and why. Owner order 2026-12-05: the
+	// scrips the feed could not split are gone from this column of words; each
+	// of them reads a dash in B, S and U in the table itself. A shorter wording
+	// is used when the long one does not fit the width.
 	var long, short []string
 	// Owner order 2026-11-30 (build 196): with no frame for the day this line
 	// says so instead of claiming a measured book, and the table below still
@@ -328,10 +323,10 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		short = append(short, fmt.Sprintf("%d CHECK B+S+U<>T", tot.Unbalanced))
 	}
 	// Owner order 2026-12-03 (third pass): with nothing to report the page draws
-	// no note here at all. The split count has its own line above, and the old
-	// filler "the rest of the book is measured" told him nothing, so only a real
-	// note (no frames, estimates, checks) takes this row. The row stays
-	// reserved either way, so ORDER BY and the table keep their cells.
+	// no note here at all. The old filler "the rest of the book is measured"
+	// told him nothing, so only a real note (no frames, estimates, checks) takes
+	// this row. The row stays reserved either way, so ORDER BY and the table
+	// keep their cells.
 	if len(long) > 0 {
 		note := strings.Join(long, "  ·  ")
 		if runeLen(note) > iw {
@@ -343,6 +338,12 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		}
 		c.Text(ix, row, iw, fit(note, iw), nc, false)
 	}
+	row++
+
+	// The count of unsplit scrips stood on a row of its own here until the
+	// owner's order of 2026-12-05: the table's own dashes say it now. The row
+	// keeps its cell all the same, so the table still gives him the 25 scrips
+	// build 195 set and ORDER BY does not move.
 	row++
 
 	// Line 5: the order, as chips that can be clicked. Owner order
@@ -788,12 +789,12 @@ func flowColumns(rows []FlowRow) ([10]flowCell, int) {
 			set(8, "estimate")
 			set(9, num(r.Volume))
 		default:
-			// Owner order 2026-11-30 (build 196): a scrip with no frame at all
-			// reads a dash in every column, so the words no split are kept for a
-			// frame that really carries a volume without a split.
-			if r.Volume != nil {
-				set(6, "no split")
-			}
+			// Owner order 2026-12-05: a scrip the feed could not split reads one
+			// dash in each of B, S and U, the same as a scrip with no frame, so
+			// the table never spells the gap out in words.
+			set(6, dash)
+			set(7, dash)
+			set(8, dash)
 			set(9, num(r.Volume))
 		}
 	}
@@ -842,13 +843,11 @@ func (a *App) drawFlowCols(c *Canvas, ix, y int, r FlowRow, cols [10]flowCell, v
 		c.Text(ix+cols[8].x, y, cols[8].w, padLeft("estimate", cols[8].w), th.Soft, true)
 		cell(9, r.Volume, totalBlue, true, "")
 	default:
-		if r.Volume == nil {
-			cell(6, nil, th.Soft, true, "")
-			cell(7, nil, th.Soft, true, "")
-			cell(8, nil, th.Soft, true, "")
-		} else {
-			c.Text(ix+cols[6].x, y, cols[6].w, "no split", th.Soft, true)
-		}
+		// Owner order 2026-12-05: every column the feed has no value for reads
+		// one dash, and the words no split are gone.
+		cell(6, nil, th.Soft, true, "")
+		cell(7, nil, th.Soft, true, "")
+		cell(8, nil, th.Soft, true, "")
 		cell(9, r.Volume, totalBlue, true, "")
 	}
 }

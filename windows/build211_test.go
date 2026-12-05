@@ -97,34 +97,29 @@ func TestBuild211TheOrderByChipsStandInTheMiddle(t *testing.T) {
 	}
 }
 
-// Owner order 2026-12-03: the line under MEASURED names the scrips whose buy
-// and sell sides the feed never split.
-func TestBuild211TheSplitLineStandsUnderMeasured(t *testing.T) {
+// Build 211 named the scrips whose buy and sell sides the feed never split.
+// Owner order 2026-12-05 withdraws that count: each such scrip reads one dash
+// in each of B, S and U in the table itself, so no line of words is needed.
+func TestBuild211AnUnsplitScripReadsDashes(t *testing.T) {
 	a := orderFlowApp(t, 158, 41, sampleOrderFlow)
-	rows := rowsOf(a)
-	at := -1
-	for i, row := range rows {
-		if strings.Contains(row, "MEASURED: ") {
-			at = i
-			break
+	page := plain(a)
+	if strings.Contains(page, "THE FEED COULD NOT GET THE B/S SPLIT") {
+		t.Fatalf("the page still counts the unsplit scrips:\n%s", page)
+	}
+	if strings.Contains(page, "no split") {
+		t.Fatalf("the page still writes no split:\n%s", page)
+	}
+	row := ""
+	for _, r := range rowsOf(a) {
+		if strings.Contains(r, "DDD") {
+			row = r
 		}
 	}
-	if at < 0 {
-		t.Fatalf("no MEASURED line on the page:\n%s", strings.Join(rows, "\n"))
+	if row == "" {
+		t.Fatalf("DDD is not on the page:\n%s", page)
 	}
-	want := "THE FEED COULD NOT GET THE B/S SPLIT FOR 1 SCRIPS."
-	if next := rows[at+1]; !strings.Contains(next, want) {
-		t.Fatalf("the line under MEASURED reads %q, want %q", next, want)
-	}
-	// The count is the page's own, and the note no longer repeats it.
-	two := strings.Replace(sampleOrderFlow, `"split_method":"range_position"`, `"split_method":"unavailable"`, 1)
-	b := orderFlowApp(t, 158, 41, two)
-	page := plain(b)
-	if !strings.Contains(page, "THE FEED COULD NOT GET THE B/S SPLIT FOR 2 SCRIPS.") {
-		t.Fatalf("the line does not count two unsplit scrips:\n%s", page)
-	}
-	if strings.Contains(page, "with no buy or sell split") || strings.Contains(page, "no split, ") {
-		t.Fatalf("the note still repeats the split count:\n%s", page)
+	if got := strings.Count(row, "-"); got < 3 {
+		t.Fatalf("DDD's unsplit columns read %q, want a dash in each", row)
 	}
 }
 

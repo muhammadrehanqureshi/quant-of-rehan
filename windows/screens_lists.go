@@ -781,7 +781,9 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 		// are on carries its number highlighted, so a scroll reads on the
 		// numbering as well. Owner order 2026-12-01 (build 205): "just
 		// highlighting them is enough, don't need to bold the numbering", so the
-		// number keeps the lit ink and loses the bold.
+		// number keeps the lit ink and loses the bold. Owner order 2026-12-05:
+		// the chosen group's name keeps its lit row and loses the bold too, so a
+		// scroll lights the numbering alone.
 		numInk, numBold := th.Soft, false
 		if idx == a.sectorChoice {
 			numInk = th.Hot
@@ -796,7 +798,7 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 			pctX = ix + cw - pctW
 		}
 		nameW := max(1, pctX-(ix+7)-2)
-		c.Text(ix+7, ry, nameW, fit(g.Name, nameW), th.Text, idx == a.sectorChoice)
+		c.Text(ix+7, ry, nameW, fit(g.Name, nameW), th.Text, false)
 		c.Text(pctX, ry, 1, pctArrow, pctInk, cnt > 0)
 		c.Text(pctX+2, ry, quotePctW, pctText, pctInk, cnt > 0)
 

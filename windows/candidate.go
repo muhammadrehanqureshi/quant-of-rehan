@@ -1,14 +1,17 @@
 package main
 
+import "fmt"
+
 // Owner order 2026-12-04: the intraday strategy is retired and its LATEST
 // SIGNAL tile is gone with it. In its place the home page carries TODAY'S
 // CANDIDATE.
 //
-// Owner order 2026-12-05, the tile's whole job: watch every KMIALL scrip the
-// feed carries and name the one an institution is quietly accumulating, with
-// the tell being little chunks of a thousand shares or more arriving while the
-// price does not go up. Big buying that pushes the price is not this tile's
-// business; quiet buying is.
+// Owner order 2026-12-05, the tile's whole job as he put it: watch every KMIALL
+// scrip the feed carries and name the one that is being bought order after
+// order. A scrip taking a fresh chunk of a thousand shares or more on every
+// reading of the venue is being accumulated, and the big prints of fifty
+// thousand shares and up follow that. The price is not part of the tell: a
+// liquid scrip moves as it is bought, so a rise no longer keeps it out.
 //
 // Nothing here reads the relay: the tile is computed from the /quotes answer
 // the app already holds, so it costs no Durable Object row at all.
@@ -40,14 +43,11 @@ type candidate struct {
 }
 
 // buyRead is one distinct reading of a scrip: the shares the relay has measured
-// as bought so far, and the price at that moment. A chunk is the difference
-// between two consecutive readings, so the reading is stored rather than the
-// increment: the venue repeats one scrip about every 24 seconds, and the app
-// polls every second, so only a changed reading is a new observation.
-type buyRead struct {
-	Buy   int64
-	Price float64
-}
+// as bought so far. A chunk is the difference between two consecutive readings,
+// so the reading is stored rather than the increment: the venue repeats one
+// scrip about every 24 seconds, and the app polls every second, so only a
+// changed reading is a new observation.
+type buyRead struct{ Buy int64 }
 
 // noteBuyRuns keeps the last few distinct readings per scrip. It is called once
 // per /quotes answer, so the history is the live feed's own pace and no extra
@@ -68,7 +68,7 @@ func (a *App) noteBuyRuns(q *Quotes) {
 		if !lq.Fresh || lq.MeasuredBuy == nil || lq.Price < minTradePrice {
 			continue
 		}
-		read := buyRead{Buy: *lq.MeasuredBuy, Price: lq.Price}
+		read := buyRead{Buy: *lq.MeasuredBuy}
 		h := a.buyRuns[sym]
 		if n := len(h); n > 0 {
 			last := h[n-1]
@@ -89,10 +89,11 @@ func (a *App) noteBuyRuns(q *Quotes) {
 }
 
 // todayCandidate answers TODAY'S CANDIDATE: the scrip that has taken a chunk of
-// a thousand shares or more on every one of its last reads, whose price has not
-// gone up while it was being bought, and that is still bought harder than it is
-// sold. The largest buy volume wins. It returns nil when the day has no such
-// scrip, which the tile draws as its own sentence.
+// a thousand shares or more on every one of its last reads and is still bought
+// harder than it is sold. The price is not read: a liquid scrip moves as it is
+// accumulated, so a rise is no reason to leave it out. The largest buy volume
+// wins. It returns nil when the day has no such scrip, which the tile draws as
+// its own sentence.
 func (a *App) todayCandidate() *candidate {
 	if a.quotes == nil {
 		return nil
@@ -126,11 +127,6 @@ func (a *App) todayCandidate() *candidate {
 		if !chunked {
 			continue
 		}
-		// And the price must not have risen over the whole run: an institution
-		// working an order quietly keeps the price where it is.
-		if h[len(h)-1].Price > h[len(h)-1-candidateStreak].Price {
-			continue
-		}
 		if best == nil || buy > best.Buy || (buy == best.Buy && sym < best.Symbol) {
 			best = &candidate{Symbol: sym, Buy: buy, Sell: sell, Price: lq.Price,
 				Pct: lq.ChangePct, Reads: candidateStreak}
@@ -150,12 +146,9 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 	}
 	cand := a.todayCandidate()
 	if cand == nil {
-		c.Text(ix, iy, iw, fit("NO SCRIP RIGHT NOW, SIR!", iw), th.Soft, true)
-		if ih > 2 {
-			c.Text(ix, iy+2, iw,
-				fit("Nobody is taking 1,000-share chunks with the price flat.", iw),
-				th.Line, false)
-		}
+		// Owner order 2026-12-05: the sentence stands in the middle of the tile
+		// and nothing else is written beside it.
+		centerText(c, ix, iy+(ih-1)/2, iw, "NO SCRIP RIGHT NOW, SIR!", th.Soft, true)
 		return
 	}
 	const lw = 13
@@ -178,7 +171,7 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 	put("PRICE", price, th.Text)
 	if row < iy+ih {
 		c.Text(ix, row, iw,
-			fit(commaInt(int64(cand.Reads))+" chunks of 1,000+ shares, price not up.", iw),
+			fit(fmt.Sprintf("%d reads in a row took 1,000+ shares each.", cand.Reads), iw),
 			th.Line, false)
 	}
 }
