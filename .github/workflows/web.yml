@@ -44,8 +44,10 @@ jobs:
       # resolve package.json into a lockfile here, on the runner, because no
       # npm runs on the owner's PC (SO-21). The resolved file goes up as an
       # artifact so it can be committed by hand.
+      # The stale lockfile cannot be rewritten in place: npm reads a null edge
+      # out of it and stops, so the resolve starts from package.json alone.
       - name: Resolve the lockfile (temporary)
-        run: npm install --package-lock-only --no-audit --no-fund
+        run: rm -f package-lock.json && npm install --package-lock-only --no-audit --no-fund
 
       - uses: actions/upload-artifact@v4
         if: always()
