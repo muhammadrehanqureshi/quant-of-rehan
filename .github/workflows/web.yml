@@ -1,0 +1,52 @@
+# WEB FRONT END: typechecks and tests `web/` on every change to it.
+# The front end had no job of its own, so a break in it landed unseen and its
+# dependencies drifted far behind their security patches. This job is the
+# objection: `npm ci` proves the lockfile matches package.json, then the
+# strict typecheck and the unit tests run on a runner, never on the PC.
+name: web
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "web/**"
+      - ".github/workflows/web.yml"
+  push:
+    branches: [master]
+    paths:
+      - "web/**"
+      - ".github/workflows/web.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # npm ci, not npm install: a lockfile that has drifted from package.json
+      # fails here instead of quietly resolving a different tree.
+      - name: Install from the lockfile
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
