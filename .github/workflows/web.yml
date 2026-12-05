@@ -2,7 +2,9 @@
 # The front end had no job of its own, so a break in it landed unseen and its
 # dependencies drifted far behind their security patches. This job is the
 # objection: `npm ci` proves the lockfile matches package.json, then the
-# strict typecheck and the unit tests run on a runner, never on the PC.
+# strict typecheck, the unit tests and the production build run on a runner,
+# never on the PC. The build is the one check that actually bundles the app,
+# so a tree that typechecks and tests can no longer fail to build unseen.
 name: web
 
 on:
@@ -50,3 +52,8 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      # The production bundle, not just the types: vite build resolves every
+      # import and asset the app really ships, which tsc --noEmit never does.
+      - name: Production build
+        run: npm run build

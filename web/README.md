@@ -14,10 +14,10 @@ npm run typecheck  # tsc in strict mode over src and the Vite config
 npm run build      # writes dist/, which the Python service can serve itself
 ```
 
-CI does the first three on every change under `web/`
-(`.github/workflows/web.yml`): `npm ci`, the typecheck and the tests. `npm ci`
-fails when the lockfile has drifted, so after changing a dependency run
-`npm install` and commit `package-lock.json` with it.
+CI runs the typecheck, the tests and the build on every change under `web/`
+(`.github/workflows/web.yml`): `npm ci`, `npm run typecheck`, `npm test` and
+`npm run build`. `npm ci` fails when the lockfile has drifted, so after
+changing a dependency run `npm install` and commit `package-lock.json` with it.
 
 Start the backend first (from the repository root):
 
