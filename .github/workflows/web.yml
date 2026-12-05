@@ -48,7 +48,11 @@ jobs:
       # ideal tree) on this package.json, so the resolve installs the tree and
       # writes the lockfile on the way through.
       - name: Resolve the lockfile (temporary)
-        run: rm -f package-lock.json && npm install --no-audit --no-fund
+        run: |
+          node -v
+          npm -v
+          rm -f package-lock.json
+          npm install --no-audit --no-fund --loglevel=silly
 
       - uses: actions/upload-artifact@v4
         if: always()
