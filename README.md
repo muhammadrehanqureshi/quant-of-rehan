@@ -8,8 +8,10 @@
 
 [![Governance Guard](https://github.com/muhammadrehanqureshi/quant-of-rehan/actions/workflows/governance-guard.yml/badge.svg)](https://github.com/muhammadrehanqureshi/quant-of-rehan/actions/workflows/governance-guard.yml)
 
-**Private, signal-only intraday research platform for PSX KMIALL stocks.**
-No order placement, no broker trading integration: signals and research only.
+**Private, signal-only market platform for PSX KMIALL stocks: one read-only
+recorder, one relay, one Windows console, one five year bar archive.**
+No order placement, no broker trading integration: observation and research
+only.
 
 ## Contributors
 
@@ -17,35 +19,47 @@ No order placement, no broker trading integration: signals and research only.
 |---|---|
 | [Mr. Rehan](https://github.com/muhammadrehanqureshi) | Owner and sole human author (SO-7). Decision authority for every rule in [GOVERNANCE.md](GOVERNANCE.md). |
 
-## The strategy in one paragraph
+## What runs now
 
-Scan the Shariah compliant KMIALL universe for one setup, one of the two the
-owner named. Setup A is the VWAP reclaim: the price above the previous day
-close, the session VWAP sloping up over the last three completed 5 minute
-bars, a dip under the VWAP in the previous one to four bars that did not close
-below -1.5 sigma, a close back above the VWAP and above the open, and
-relative volume at or above 1.5. Setup B is the -1 sigma bounce: the name
-opened above the previous day close and never closed below it, touched -1
-sigma in the same window without closing below -1.5 sigma, and closed back
-above that band and above its own open on relative volume at or above 1.3.
-VWAP, sigma, the bands and relative volume all reset at the PSX open, so
-nothing is carried overnight. Entries are refused in the first 15 minutes
-after a band opens, through the Friday midday break, in the last 25 minutes
-of a band, and within 2.5% of the daily upper circuit. Every call carries a
-score out of 100: 62 for the law's shape, up to 18 for relative volume and 4
-for the reclaim. The plan is the owner's law: paper entry at the last
-completed close, stop at entry minus 1%, target at entry plus 2%, 0.35% round
-trip friction, positions flattened 10 minutes before the close, three calls a
-day at most, and no trade after a broad selloff. A candidate
-only exists on completed minutes; there is no momentum fallback, no RSI
-fallback and no second strategy. Entry and exit intent only: nothing reaches
-a broker (SO-1).
+Five things, and nothing on a timer that scans a strategy:
+
+1. **The quote capture.** [quote-capture.yml](.github/workflows/quote-capture.yml)
+   runs [src/data/feed_capture.py](src/data/feed_capture.py) in six windows a
+   trading day. It holds the broker's read-only market feed socket and POSTs
+   every frame to the relay's `/quotes`. It builds no bars, reads no bars back
+   and produces no signal; every quote snapshot any surface shows comes from
+   this one recorder.
+2. **The relay.** [cloud/worker.js](cloud/worker.js) is one Cloudflare Worker
+   with the `QuoteHub` Durable Object. It keeps the newest acknowledged frame
+   per scrip, clamps buying and selling monotone against it, and answers
+   `/quotes`, `/flow`, `/orderflow`, `/market`, `/prices`, `/sectors`,
+   `/health`, `/history` and `/ack-upsert`. It is deployed by
+   [deploy-relay.yml](.github/workflows/deploy-relay.yml).
+3. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
+   exe: six screens (HOME, ALERTS, ORDER FLOW, SCANNER, WATCH LIST, SETTINGS),
+   built by [windows-desktop.yml](.github/workflows/windows-desktop.yml). HOME
+   carries **TODAY'S CANDIDATE**, the one KMIALL scrip taking a fresh chunk of
+   1,000 shares or more on each of its last three distinct readings while it is
+   bought harder than sold; the price is not part of the tell. ALERTS lists the
+   BUYING and SELLING transactions from 20k to 50k shares, and the ALERTS LOG
+   records every print from 50,001 up.
+4. **The research archive.** [intraday-history.yml](.github/workflows/intraday-history.yml)
+   builds 5m, 15m, 30m, 1h and 1D bars for the KMIALL universe back to
+   2021-11-15 from the SCS Trade chart feed, one year per job, into gitignored
+   partitions and the private R2 bucket.
+5. **The charts.** [charts/](charts/) and [web/](web/) draw those bars on
+   loopback as a foreground tool: candles, volume, measured missing minutes and
+   the exchange's session clock.
+
+The intraday strategy is retired (owner order 2026-12-04): its one second scan
+loop, the `/signals` card, the session and capture workflows and the HUD's
+LATEST SIGNAL tile are gone. `src/signals/` keeps its modules as frozen
+research, and nothing schedules them.
 
 ## Architecture
 
-Three tiers. The recurring work lives in the cloud (SO-12, SO-23) and the
-screen is the owner's own console; the owner's PC is never a dependency of the
-schedule.
+The recorder and the builds live in the cloud (SO-12, SO-23); the screen is the
+owner's own console, and the owner's PC is never a dependency of the schedule.
 
 ```text
 eClear MKT-FEED REG socket (read only: no order frame is sendable)
@@ -57,11 +71,11 @@ eClear MKT-FEED REG socket (read only: no order frame is sendable)
    |                             arrived, and holds each pair monotone
    v
 cloud/worker.js   Cloudflare Worker + QuoteHub Durable Object
-   /quotes /flow /market /prices /signals /history /ack-upsert
+   /quotes /flow /orderflow /market /prices /sectors /health /history
    |
    +--> windows/                  the Windows console HUD (Go, one exe)
    +--> charts/ + web/            the research charts
-   +--> .github/workflows         the scan, the capture bands and the builds
+   +--> .github/workflows         the quote capture, the archive and the builds
 ```
 
 One symbol carries one frame. The relay is the only place every surface reads,
@@ -71,78 +85,59 @@ rather than inventing a fresher number.
 
 ## What is true today
 
-- **One scanner, one strategy**: [src/signals/momentum_scanner.py](src/signals/momentum_scanner.py)
-  returns exactly one confirmed long under the one running law, NO TRADE, or
-  DATA BLOCKED, with market context gating and late-entry refusal instead of
-  any fallback signal.
-- **The one strategy**: [src/signals/rehan_theory_intraday.py](src/signals/rehan_theory_intraday.py)
-  is the running law (`rehan_theory_intraday_v1`, owner order 2026-12-03): the
-  PSX Rehan Theory Intraday Long on Shariah compliant KMIALLSHR names. Four
-  layers must all hold: the 1H close above its 20-EMA, the session VWAP and its
-  own low; a 15 minute false breakdown under a swing low, the morning low or
-  the previous day low reclaimed within three candles; a bullish impulse body
-  over 1.5x ATR leaving an unfilled bullish gap or a demand zone; and a 5
-  minute bullish bar at or above the VWAP with 1.5x its 20 period volume and
-  bids over 1.3x the offers at the touch. The universe is KMIALLSHR only, with
-  a 20 day average volume above 500,000 shares and a spread under 0.35%.
-  Every call carries a score out of 100. The VWAP reclaim and -1 sigma band
-  bounce of 2026-12-01 is removed with its module and its test, the Kalman and
-  z-score spread law of 2026-11-25 is removed the same way, the opening range
-  law of 2026-11-23 with it, and the 2% day-gain cap and the 2:1 buyer gate of
-  2026-11-19 go with the law they belonged to.
-- **Owner order 2026-12-03 (Karachi)**: entries only in the two Mon-Thu
-  windows (10:00-12:15 and 14:00-15:00 PKT) and, on Friday, outside the
-  11:45-14:30 break and before 16:00 PKT; never within 2.5% of the daily upper
-  circuit. Every position is closed 15 minutes before the close. TP is +2.0%,
-  SL is -1.0%, so the reward to risk is fixed 2:1, and 0.35% round trip
-  friction (`ROUND_TRIP_COST_PCT`) is the one cost model. The 3-level depth
-  the bid/ask gate asks for is not on the relay's wire (`src/data/order_flow.py`
-  reports level 2 book and trade data NOT AVAILABLE), so the gate reads the
-  touch sizes and every view says `book_levels: 1`.
-- **One configuration surface**: [src/config.py](src/config.py) holds the
-  target, the stop, the coverage floor, the Rehan Theory parameters
-  (`REHAN_*`), the PSX circuit band (`PSX_CIRCUIT_BAND_PCT`), the round trip
-  friction (`ROUND_TRIP_COST_PCT`), the scan cadence and the paper/live
-  switch. Paper is the default; live is off.
-- **One daily trade state**: [src/signals/trade_state.py](src/signals/trade_state.py),
-  with a hard one-trade-per-day lock that survives a restart.
+- **One recorder, one quote snapshot**: [src/data/feed_capture.py](src/data/feed_capture.py)
+  holds the broker's read-only market socket in six Actions windows a trading
+  day and POSTs every frame to the relay's `/quotes`. It builds no bars, reads
+  no bars back and produces no signal.
+- **One relay**: [cloud/worker.js](cloud/worker.js) is the Cloudflare Worker
+  and the `QuoteHub` Durable Object every client reads. It serves `/quotes`,
+  `/flow`, `/orderflow`, `/market`, `/prices`, `/sectors`, `/health`,
+  `/history` and `/ack-upsert`, keeps the newest acknowledged frame per scrip
+  and refuses a total that walks backwards.
+- **No strategy runs**: owner order 2026-12-04 retired the intraday strategy
+  root and branch. The one second scan loop, its per-slot pipeline, the session
+  and capture workflows, the paper gate and the daily trade state are gone with
+  it, and `/signals` is no longer polled. [src/signals/](src/signals/) keeps
+  the retired modules as frozen research, and nothing schedules them.
 - **One market clock**: Asia/Karachi UTC+5 forever (SO-8), in
   [src/data/sessions.py](src/data/sessions.py). Bands: Mon to Thu 09:32 to
   15:30, Friday two sessions (09:17 to 12:00 and 14:32 to 16:30) with the
   midday break between them; weekends and PSX holidays closed. `market_phase()`
   answers CLOSED, PRE_OPEN, WARMUP, OPEN, BREAK or POST_CLOSE for every
   consumer, and `market_state_at()` answers the owner's four-state law
-  (PRE_MARKET, MARKET, POST_MARKET, CLOSED): the quant never scans outside
-  MARKET, and no surface may show a break as ONLINE.
-- **Bars come from the broker tape**, not the dead eClear OHLC servlet:
-  [src/data/tape_bars.py](src/data/tape_bars.py) builds one minute of OHLC from
-  the tape's own prices and takes volume from the venue's counter.
-  [scripts/intraday_pipeline.py](scripts/intraday_pipeline.py) reads the tape
-  first,   falls back to an on-disk capture, and carries the source label into
-  the observation the paper strategy reads.
+  (PRE_MARKET, MARKET, POST_MARKET, CLOSED); no surface may show a break as
+  ONLINE.
+- **The bar tools stay for research**: [src/data/tape_bars.py](src/data/tape_bars.py)
+  builds one minute of OHLC from the tape's own prices and takes volume from
+  the venue's counter. No workflow runs it since the strategy retired.
 - **Buy/sell volume is measured, never guessed**:
   [src/data/tick_volume.py](src/data/tick_volume.py) classifies a print by
   where it landed against the tape's own bid and ask, and records what the
   wire cannot say (the side of an off-quote print) as unknown.
 - **Honest data states**: a broken, thin, stale or volume-less source reports
   DATA BLOCKED with measured coverage, never a market verdict.
-- **The Windows HUD**: [windows/](windows/) is the owner's own console, one Go
-  binary with no runtime dependency. Five screens (HOME, ALERTS, ORDER FLOW,
-  SCANNER, SETTINGS), the KSE100 tile with the three volume leaders,
-  the Orb mark, and a buying-versus-selling bar of ten boxes on every page
-  that carries a split. It shows LINK, the FEED's age, PHASE and NEXT, and it
-  never draws a number it was not given. The `windows-desktop` workflow builds
-  it on a Windows runner; [windows/README.md](windows/README.md) records every
-  build.
+- **The Windows console**: [windows/](windows/) is the owner's own console,
+  one Go binary with no runtime dependency. Six screens (HOME, ALERTS, ORDER
+  FLOW, SCANNER, WATCH LIST, SETTINGS), the KSE100 tile with the three volume
+  leaders, the Orb mark, and a buying-versus-selling bar of ten boxes on every
+  page that carries a split. HOME carries **TODAY'S CANDIDATE**, the one
+  KMIALL scrip taking a fresh chunk of 1,000 shares or more on each of its last
+  three distinct readings while it is bought harder than sold; the price is not
+  part of the tell. ALERTS lists the BUYING and SELLING transactions from 20k
+  to 50k shares, the ALERTS LOG records every print from 50,001 up, and no
+  scrip under 17 PKR a share is kept anywhere. It shows LINK, the FEED's age,
+  PHASE and NEXT, and it never draws a number it was not given. The
+  `windows-desktop` workflow builds it on a Windows runner;
+  [windows/README.md](windows/README.md) records every build.
 - **One law for the count**: [src/data/feed_capture.py](src/data/feed_capture.py)
   publishes at most one snapshot a second and never a frame below the highest
   BUYING, SELLING, UNCLEAR or TOTAL it has already sent for a symbol that day,
   and [cloud/worker.js](cloud/worker.js) clamps the acknowledged frame the
   same way and refuses a smaller total, so none of the four numbers can walk
-  backwards on any surface (owner order 2026-11-16). The Monday to Thursday
-  windows are hardcoded as pre-market 09:15-09:30, live market 09:32-15:30
-  and the complete post-market scan 15:32-15:49; the two-minute gaps are
-  closed, and Friday keeps its own separate windows.
+  backwards on any surface (owner order 2026-11-16). The recorder's Monday to
+  Thursday windows open at 08:55, 12:30 and 15:32 PKT, and Friday's at 08:55,
+  14:10 and 16:32; each window reaches the next window's start, so no gap is
+  left for the relay to serve stale frames through.
 
 ## The five year intraday archive
 
@@ -179,29 +174,28 @@ owner order 2026-10-19). Both paths run with this machine switched off.
 
 | | GitHub Actions | Cloudflare relay |
 |---|---|---|
-| Files | [intraday-session.yml](.github/workflows/intraday-session.yml) (the session loop) and [intraday-capture.yml](.github/workflows/intraday-capture.yml) (band slots, finalize, backstop) | [cloud/worker.js](cloud/worker.js) |
-| Carries | the KMIALL scan, the post-close finalize, the observation the paper strategy reads | the `/health`, `/signals`, `/market`, `/quotes` and `/prices` endpoints the HUD reads |
-| Cadence | **every second inside every PSX band** (`config.SCAN_INTERVAL_SECONDS = 1`, owner order 2026-10-19); one cycle costs about 2.9 s, so the loop runs back to back and the achieved rate is its own latency | on every band edge it is triggered for, and on every HUD poll |
+| Files | [quote-capture.yml](.github/workflows/quote-capture.yml) (the recorder), [windows-desktop.yml](.github/workflows/windows-desktop.yml) and [intraday-history.yml](.github/workflows/intraday-history.yml) (builds) | [cloud/worker.js](cloud/worker.js) |
+| Carries | the broker socket, every quote frame pushed to `/quotes`, the console build and the bar archive | the `/quotes`, `/flow`, `/orderflow`, `/market`, `/prices`, `/sectors` and `/health` answers every client reads |
+| Cadence | six recorder windows a trading day, each reaching the next window's start; the archive and the console build only by hand or on a change | on every frame the recorder posts and on every console poll |
 | Cost | nothing: free runner minutes on a public repository | the free edge tier |
-| State | its own forward state on the runner | the `QuoteHub` Durable Object |
+| State | none between windows: the recorder owns no strategy state | the `QuoteHub` Durable Object |
 | PC off | yes | yes |
 
-One scan serves the console and the paper strategy: the same run, observation
-and data-quality report feeds both, so there is no second, cheaper scan.
+The recorder does one job and the console reads its result: the relay holds the
+only quote snapshot, and no Actions job scans, scores or trades it.
 
 ### Monday morning
 
 The first fire on a trading Monday is **08:55 PKT (03:55 UTC)**, twenty
-minutes before the exchange's 09:15 pre-open. The warm-up gate starts the
-recorder and the session loop at 08:55; the loop's own gate holds scanning
-until the pre-open opens, and the first pre-market print is captured. Friday
-keeps the same 08:55 start, five minutes before its 09:00 pre-open.
+minutes before the exchange's 09:15 pre-open. The recorder opens then and the
+first pre-market frames land in the relay. Friday keeps the same 08:55 start,
+five minutes before its 09:00 pre-open.
 
 The same start is hardcoded in `src/data/sessions.py`, `session_gate.py`,
-`cloud/worker.js`, `intraday-session.yml` and the Windows HUD. The 08:45
-readiness job checks the relay; the 09:20 job checks that frames are already
-stored. A green 08:55 run that is still in progress at 09:15 is the healthy
-shape, not a late job.
+`cloud/worker.js`, `quote-capture.yml` and the Windows HUD. The 08:45
+readiness job checks that the relay answers and names its build; the 09:20 job
+checks that the day's frames are already stored. A green 08:55 run that is
+still in progress at 09:15 is the healthy shape, not a late job.
 
 Backtesting runs on Actions minutes by the owner's 2026-10-19 order, not on
 the PC; the declared backtest entry points each call `guard_cloud_backtest`,
@@ -232,33 +226,27 @@ Full detail in [charts/README.md](charts/README.md) and
 ## Layout
 
 ```
-src/config.py                     the ONE configuration surface
-src/signals/momentum_scanner.py   the ONE scanner (one law, one winner)
-src/signals/rehan_theory_intraday.py  the ONE strategy: the Rehan Theory Intraday Long
-src/signals/bars.py               the one minute tape folded into completed 5m bars
-src/signals/kalman_trend.py       frozen research: the causal Kalman filter
-src/signals/mtf_vwap.py           frozen research: the 5, 15 and 30 minute VWAP frames
-src/signals/trade_state.py        the persisted daily state and trade lock
-src/signals/contracts.py          the typed boundary: models, faults, ingest guard
+src/config.py                     the configuration surface
 src/data/sessions.py              Karachi-pinned clock, session law, owner texts
-src/data/tape_bars.py             intraday bars from the tape
-src/data/feed_capture.py          the broker tick tape (banked once a live session)
+src/data/feed_capture.py          the broker tick tape, the only writer of /quotes
+src/data/quote_flow.py            wire-side buy/sell separation and its law
+src/data/tape_bars.py             intraday bars from the tape (research)
 src/data/tick_volume.py           buy/sell/total volume split from the tape
 src/data/live_card.py             the live card the relay serves to the app
 src/data/market_snapshot.py       KSE100 and the KMIALL volume leaders
+src/signals/                      frozen research: the retired strategy, scanner and frames
 src/ci/local_only.py              the guards that keep runtime work in the cloud
 src/ci/budget.py                  adaptive Actions budget for a cycle
-src/notify/owner_email.py         owner email over GitHub notification mail
-scripts/intraday_pipeline.py      the orchestrator (scan, finalize, card, archive)
-scripts/scan_loop.py              supervised interval scan loop (cloud runner)
 scripts/land.sh                   stage, validate and land one change through a PR
 scripts/check_governance.py       secret, style, identity and SO-8 enforcement
 cloud/worker.js                   Cloudflare relay and edge crons (Karachi math)
-src/data/quote_flow.py            wire-side buy/sell separation and its law
-windows/                          the Windows console HUD (Go, one exe)
+windows/                          the Windows console HUD (Go, one exe, six screens)
 windows/README.md                 the HUD build record, one bullet per build
-windows-desktop.yml               builds the HUD on a Windows runner
-data/                             gitignored: datasets, journals, forward state
+.github/workflows/quote-capture.yml     the recorder's six windows
+.github/workflows/intraday-history.yml  the five year bar archive
+.github/workflows/windows-desktop.yml   builds the HUD on a Windows runner
+charts/ + web/                    the chart service and its React front end
+data/                             gitignored: datasets, journals, capture
 legacy/                           quarantined code from the deleted sentinel repos
 ```
 
@@ -280,8 +268,9 @@ legacy/                           quarantined code from the deleted sentinel rep
    co-author trailer, generated-by footer or signature (owner order 2026-11-08).
 8. **SO-8 Karachi time forever.** UTC+5, hardcoded, no other zone.
 9. **SO-9 Owner notifications** at open and close, through the relay.
-10. **SO-12 / SO-13 Cloud cadence.** The one-second scan runs on Actions
-    minutes and the Cloudflare relay, with the owner's PC switched off.
+10. **SO-12 / SO-13 Cloud cadence.** Everything recurring, the quote recorder
+    included, runs on Actions minutes and the Cloudflare relay, with the
+    owner's PC switched off.
 
 ## Checks and commands
 
@@ -290,13 +279,12 @@ legacy/                           quarantined code from the deleted sentinel rep
 python scripts/check_governance.py
 python -m unittest discover -s tests
 
-# is the system working? one command, honest verdict
-python scripts/verify_market_signals.py          # config, universe, state, AI, scheduler
-python scripts/verify_market_signals.py --live   # also dial the relay and read the cards
+# open a recorder window by hand (no scan, no signal, quotes only)
+gh workflow run quote-capture.yml -f seconds=3600 -f purpose=band
 
-# the scheduled cycle by hand (paper only, no orders)
-python scripts/intraday_pipeline.py --scan --slot 10:00
-python scripts/intraday_pipeline.py --finalize
+# build the bar archive in Actions, then read it locally
+gh workflow run intraday-history.yml -f years='[2021,2022,2023,2024,2025,2026]'
+python -c "from src.data.intraday_history import load; print(load('5m', years=[2025]).head())"
 ```
 
 ## Documentation
@@ -319,22 +307,23 @@ python scripts/intraday_pipeline.py --finalize
 - [charts/README.md](charts/README.md), [cloud/README.md](cloud/README.md):
   the two components in full.
 
-## Status, 2026-12-03
+## Status, 2026-12-05
 
-- **One strategy only**: the only entry law is the PSX Rehan Theory Intraday
-  Long (`rehan_theory_intraday_v1`) on 1H, 15 minute and 5 minute frames: the
-  1H trend above its 20-EMA and the session VWAP, the 15 minute false
-  breakdown and reclaim, the impulse leaving an unfilled gap or demand zone,
-  and the 5 minute volume surge with the bid side heavier at the touch. Every
-  call is scored out of 100. Owner order 2026-12-03 also sets the two Mon-Thu
-  windows, the Friday break block, the +2.0% / -1.0% exits, the 15 minute
-  pre-close flattening and the 0.35% round trip friction.
+- **No strategy runs**: the intraday strategy was retired on 2026-12-04 and
+  its scan loop, `/signals`, paper gate and session workflows went with it.
+  The quote recorder, the relay, the console and the archive are the whole of
+  what runs.
+- **The console**: build 219, version 4.6.9. Six screens, TODAY'S CANDIDATE on
+  HOME, the BUYING and SELLING boards at 20k to 50k shares, the ALERTS LOG at
+  50,001 and up, and the 17 PKR floor everywhere.
 - **Suite green**: every pull request runs `governance-guard` (the governance
-  check, the whole unit suite, the worker's JavaScript) and the HUD's own
-  `build` job, and it merges only when all of them pass.
+  check, the whole unit suite, the worker's JavaScript) and, for a change under
+  `windows/`, the HUD's own `build` job, and it merges only when all of them
+  pass.
 - **Every change lands as a pull request**: `scripts/land.sh` opens it, waits
   on the checks and merges with a merge commit. The owner's approval is
   standing (SO-24); the checks are never waived.
-- **Signal-only and paper only**: live trading is disabled, and the paper gate
-  needs genuinely accumulated forward sessions before it opens.
-- **Versions**: the HUD is v4.6.9 (build 215). No part of the version reads above ten: 3.10.10 is followed by 4.0.0.
+- **Signal-only**: there is no order path anywhere, and nothing is scored or
+  traded.
+- **Versions**: the HUD is v4.6.9 (build 219). No part of the version reads
+  above ten: 3.10.10 is followed by 4.0.0.
