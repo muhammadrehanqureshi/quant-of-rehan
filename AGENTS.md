@@ -89,15 +89,15 @@ grid search, no full test suite, and no local validation of a pull request.
   use my pc when i tell you to backtest quant of rehan." The 2026-10-19 order
   withdraws even that permission.
 
-- The KMIALL scanner runs on **GitHub Actions minutes** and on the
+- The KMIALL capture runs on **GitHub Actions minutes** and on the
   **Cloudflare relay** (`cloud/worker.js`). Both run with this PC switched
   off. That is the whole point: the PC is never a dependency of the schedule.
-  The cadence is the owner's order of 2026-10-19: **every second** for the
-  length of each PSX band (it was 30 seconds under the order of 2026-10-14,
-  SO-13, which the newer order supersedes), run by
+  Until 2026-12-04 the cadence was the owner's order of 2026-10-19: **every
+  second** for the length of each PSX band (it was 30 seconds under the order
+  of 2026-10-14, SO-13, which that order superseded), run by
   `.github/workflows/intraday-session.yml`, with
   `.github/workflows/intraday-capture.yml` keeping the scheduled band slots,
-  the post-close finalize and the backstop if a band job dies mid-session.
+  the post-close finalize and the backstop if a band job died mid-session.
 - Owner order 2026-12-04 retires that strategy and the two workflows above:
   the scan loop, its per-slot pipeline and the session failsafe are gone, and
   `.github/workflows/quote-capture.yml` is the one scheduled job left. It only
@@ -164,8 +164,7 @@ sentence: the agent is never the clock.
 | No agent identity is a contributor, in any ref | `AGENT_IDENTITY_MARKERS`, `check_owner_identity` | `scripts/check_governance.py` (`check_owner_identity`) |
 
 The declared cloud-only entry points are `scripts/install_kmiall_tick.py`,
-`scripts/install_scheduler.py`, `scripts/kmiall_tick.py`,
-`scripts/scan_loop.py`. Each one calls
+`scripts/install_scheduler.py` and `scripts/kmiall_tick.py`. Each one calls
 `guard_owner_requested("<its own path>")` where the process becomes real: an
 installer's `install()`, or a runner's `if __name__ == "__main__"` bootstrap.
 Inside GitHub Actions the guard passes straight through, because the cloud is

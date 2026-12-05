@@ -92,13 +92,16 @@ What each line means, in plain words:
 - **4 flow**: how many of the 319 KMIALL symbols have a counted order flow today. It climbs through the session.
 - **5 budget**: the relay's daily allowance of 100,000 Cloudflare calls. A few hundred by morning is normal. 90,000 is the emergency stop, and the brake would stop saying `normal`.
 
-One last look, in the same window, for the scanner itself:
+One last look, in the same window, for the recorder itself:
 
 ```powershell
-gh run list -w "KMIALL session scan loop" -L 3
+gh run list -w "KMIALL quote capture" -L 3
 ```
 
-Read the top line. `in_progress` means it is scanning now. `pending` means it is queued behind a running job, which is normal. `completed  success` on a day that is already over is normal. `failure` means go to section 4D.
+Read the top line. `in_progress` means the recorder is holding the broker
+socket now. `pending` means it is queued behind a running job, which is normal.
+`completed  success` on a day that is already over is normal. `failure` means go
+to section 4D.
 
 ## 4. If something is not OK
 
@@ -118,61 +121,66 @@ Wait for `completed  success`, then run section 3 again. If the relay is still s
 
 ### 4B. `2 dispatch BAD`
 
-The relay is up but its own 08:55 alarm did not start the scanner. Start the same job by hand, with the same recipe the alarm uses:
+The relay is up but its own alarm did not start the recorder. Start the same job
+by hand, with the same window the alarm uses:
 
 ```powershell
-gh workflow run intraday-session.yml -f seconds=3600 -f purpose=band
+gh workflow run quote-capture.yml -f seconds=3600 -f purpose=band
 ```
 
 Wait 90 seconds, then look:
 
 ```powershell
-gh run list -w "KMIALL session scan loop" -L 2
+gh run list -w "KMIALL quote capture" -L 2
 ```
 
-A new run should be `in_progress` (or `pending` behind the morning one). Then run section 3 again after a minute or two.
+A new run should be `in_progress` (or `pending` behind the morning one). Then run
+section 3 again after a minute or two.
 
 ### 4C. `3 quotes BAD` or `4 flow BAD`
 
 The recorder is not delivering. Two steps, in this order.
 
-1. Run one capture slot, which restarts the recorder for the current part of the session:
+1. Start one recorder window for the rest of the session, which restarts the
+   recorder for the current part of the day:
 
     ```powershell
-    gh workflow run intraday-capture.yml -f slot=10:00
+    gh workflow run quote-capture.yml -f seconds=3600 -f purpose=band
     ```
 
-    Use the slot that contains the current time: `10:00`, `11:30`, `13:00`, `14:30`, `15:40`, or `finalize` after 15:30.
-2. Wait for it to finish, then wait one more minute and run section 3 again:
+    Give `seconds` the time left in the window, up to `12960`; a hand start runs
+even on a holiday, so only do this on a trading day.
+2. Wait for it to start, then wait one more minute and run section 3 again:
 
     ```powershell
-    gh run list -w "KMIALL intraday momentum scan" -L 1
+    gh run list -w "KMIALL quote capture" -L 1
     ```
 
-If the quotes are still bad, restart the one second feed for the rest of the band, wait two minutes, and look again:
-
-```powershell
-gh workflow run intraday-session.yml -f seconds=3600 -f purpose=band
-```
-
-If it is still bad after that, stop guessing and get the reason. Copy the number in the ID column of the newest momentum scan run, then:
+If the quotes are still bad after that, stop guessing and get the reason. Copy
+the number in the ID column of the newest capture run, then:
 
 ```powershell
 gh run view <the number> --log-failed
 ```
 
-Send me that output. **Do not rerun a job whose log says `push refused` or `400`:** rerunning it will fail the same way and can make the relay's refusal worse.
+Send me that output. **Do not rerun a job whose log says `push refused` or
+`400`:** rerunning it will fail the same way and can make the relay's refusal
+worse.
 
-A related and harmless case: `4 flow BAD` while `3 quotes OK`, immediately after a restart. The relay writes its flow counts in ten minute flushes, so give it ten minutes before you treat it as broken.
+A related and harmless case: `4 flow BAD` while `3 quotes OK`, immediately after
+a restart. The relay writes its flow counts in ten minute flushes, so give it ten
+minutes before you treat it as broken.
 
-### 4D. The scanner run is red
+### 4D. The recorder run is red
 
 ```powershell
-gh run list -w "KMIALL session scan loop" -L 3
+gh run list -w "KMIALL quote capture" -L 3
 gh run view <the number in the ID column of the red run> --log-failed
 ```
 
-Read the name of the last red step. If it mentions `push refused` or `400`, stop and tell me. Otherwise start one fresh band loop exactly as in 4B, and carry on: the next band retries by itself.
+Read the name of the last red step. If it mentions `push refused` or `400`, stop
+and tell me. Otherwise start one fresh recorder window exactly as in 4B, and
+carry on: the next scheduled window starts itself.
 
 ### 4E. `5 budget STOP`
 
@@ -180,7 +188,7 @@ The relay has spent 90,000 or more of its 100,000 daily Cloudflare calls, or its
 
 ## 5. What green means, in one sentence
 
-The relay answers, its alarm fired, quotes are seconds old, flow is counting, and the scanner is running. That is the whole check.
+The relay answers, its alarm fired, quotes are seconds old, flow is counting, and the recorder is running. That is the whole check.
 
 ## 6. The optional looks at 12:35 and 15:35
 
