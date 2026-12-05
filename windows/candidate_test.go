@@ -22,6 +22,15 @@ func row(price float64, buy, sell int64) LiveQuote {
 	return LiveQuote{Price: price, Fresh: true, MeasuredBuy: &buy, MeasuredSell: &sell, Volume: buy + sell}
 }
 
+// reads builds a history from flat pairs, the way the feed would have read it.
+func reads(pairs ...[2]float64) []buyRead {
+	out := make([]buyRead, 0, len(pairs))
+	for _, p := range pairs {
+		out = append(out, buyRead{Buy: int64(p[0]), Price: p[1]})
+	}
+	return out
+}
+
 // Owner order 2026-12-04: with no scrip to name, TODAY'S CANDIDATE says exactly
 // NO SCRIP RIGHT NOW, SIR! and nothing else on that line.
 func TestCandidateSaysNoScripRightNowSir(t *testing.T) {
@@ -38,26 +47,27 @@ func TestCandidateSaysNoScripRightNowSir(t *testing.T) {
 	}
 }
 
-// Owner order 2026-12-04: the tile names the scrip that is being bought in a
-// continuous run from a thousand shares up, largest buy volume first.
-func TestCandidateIsTheScripBeingBoughtInARun(t *testing.T) {
+// Owner order 2026-12-05: the tile names the scrip that is quietly being
+// accumulated, a chunk of a thousand shares or more on each of its last three
+// readings with the price not going up, largest buy volume first.
+func TestCandidateIsTheQuietlyAccumulatedScrip(t *testing.T) {
 	a := flatApp(t)
 	a.quotes = &Quotes{Items: map[string]LiveQuote{
-		"MEBL":   row(240.5, 1400, 200),
+		"MEBL":   row(240.5, 3400, 200),
 		"PRL":    row(89.1, 2200, 100),
 		"CNERGY": row(12.5, 9000, 10), // under the 17 PKR floor
 	}}
-	a.buyRuns = map[string][]int64{
-		"MEBL":   {400, 700, 1000, 1400},
-		"PRL":    {2200, 2200, 2200, 2200}, // standing still, not a run
-		"CNERGY": {1000, 4000, 7000, 9000}, // a run, but the scrip is too cheap
+	a.buyRuns = map[string][]buyRead{
+		"MEBL":   reads([2]float64{0, 240.5}, [2]float64{1200, 240.5}, [2]float64{2300, 240.4}, [2]float64{3400, 240.5}),
+		"PRL":    reads([2]float64{2200, 89.1}, [2]float64{2200, 89.1}, [2]float64{2200, 89.1}, [2]float64{2200, 89.1}), // standing still
+		"CNERGY": reads([2]float64{1000, 12.5}, [2]float64{4000, 12.5}, [2]float64{7000, 12.5}, [2]float64{9000, 12.5}), // a run, but too cheap
 	}
 	cand := a.todayCandidate()
-	if cand == nil || cand.Symbol != "MEBL" || cand.Buy != 1400 {
-		t.Fatalf("the candidate is %+v, want MEBL with 1,400 shares", cand)
+	if cand == nil || cand.Symbol != "MEBL" || cand.Buy != 3400 {
+		t.Fatalf("the candidate is %+v, want MEBL with 3,400 shares", cand)
 	}
 	s := plain(a)
-	for _, want := range []string{"MEBL", "1,400 shares", "PKR 240.50"} {
+	for _, want := range []string{"MEBL", "3,400 shares", "PKR 240.50"} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("the tile is missing %q:\n%s", want, s)
 		}
@@ -67,29 +77,61 @@ func TestCandidateIsTheScripBeingBoughtInARun(t *testing.T) {
 	}
 }
 
-// The rule itself: a run must rise on every read, start at a thousand shares,
-// and still be bought harder than it is sold.
+// The rule itself: every reading must bring a chunk of a thousand shares, the
+// price must not rise over the run, the scrip must still be bought harder than
+// it is sold, and there must be enough readings to call it a run.
 func TestCandidateRule(t *testing.T) {
 	cases := []struct {
 		name  string
 		quote LiveQuote
-		hist  []int64
+		hist  []buyRead
 		want  bool
 	}{
-		{"a rising run", row(200, 1500, 100), []int64{200, 700, 1100, 1500}, true},
-		{"still standing", row(200, 1500, 100), []int64{1500, 1500, 1500, 1500}, false},
-		{"fell on the way", row(200, 1500, 100), []int64{200, 900, 800, 1500}, false},
-		{"under a thousand", row(200, 900, 100), []int64{100, 400, 700, 900}, false},
-		{"sold harder than bought", row(200, 1500, 1600), []int64{200, 700, 1100, 1500}, false},
-		{"too short a history", row(200, 1500, 100), []int64{1100, 1500}, false},
+		{"three quiet chunks", row(200, 3600, 100),
+			reads([2]float64{0, 200}, [2]float64{1200, 200}, [2]float64{2400, 200}, [2]float64{3600, 200}), true},
+		{"price fell while buying", row(197, 3600, 100),
+			reads([2]float64{0, 200}, [2]float64{1200, 199}, [2]float64{2400, 198}, [2]float64{3600, 197}), true},
+		{"price crept up", row(203, 3600, 100),
+			reads([2]float64{0, 200}, [2]float64{1200, 201}, [2]float64{2400, 202}, [2]float64{3600, 203}), false},
+		{"a chunk under a thousand", row(200, 3600, 100),
+			reads([2]float64{0, 200}, [2]float64{1200, 200}, [2]float64{1700, 200}, [2]float64{3600, 200}), false},
+		{"still standing", row(200, 1500, 100),
+			reads([2]float64{1500, 200}, [2]float64{1500, 200}, [2]float64{1500, 200}, [2]float64{1500, 200}), false},
+		{"sold harder than bought", row(200, 3600, 3700),
+			reads([2]float64{0, 200}, [2]float64{1200, 200}, [2]float64{2400, 200}, [2]float64{3600, 200}), false},
+		{"too short a history", row(200, 3600, 100),
+			reads([2]float64{2400, 200}, [2]float64{3600, 200}), false},
 	}
 	for _, c := range cases {
 		a := flatApp(t)
 		a.quotes = &Quotes{Items: map[string]LiveQuote{"AAA": c.quote}}
-		a.buyRuns = map[string][]int64{"AAA": c.hist}
+		a.buyRuns = map[string][]buyRead{"AAA": c.hist}
 		if got := a.todayCandidate() != nil; got != c.want {
 			t.Errorf("%s: candidate %v, want %v", c.name, got, c.want)
 		}
+	}
+}
+
+// Owner order 2026-12-05: the one second poll repeats the venue's last reading
+// until the next one arrives, so a copy is not a new observation. Without this
+// the window filled with copies of one reading within four seconds and no run
+// could ever be seen; with it, the history spans real venue updates.
+func TestRepeatedReadingsAreNotNewChunks(t *testing.T) {
+	a := flatApp(t)
+	q := &Quotes{Items: map[string]LiveQuote{"AAA": row(200, 3400, 100)}}
+	for i := 0; i < 10; i++ {
+		a.ingestQuotes(&Quotes{Items: q.Items})
+	}
+	if len(a.buyRuns["AAA"]) != 1 {
+		t.Fatalf("ten identical polls stored %d readings, want 1", len(a.buyRuns["AAA"]))
+	}
+	if a.todayCandidate() != nil {
+		t.Fatalf("one reading was named a candidate")
+	}
+	// A reading below the last one is a new baseline, not a negative chunk.
+	a.ingestQuotes(&Quotes{Items: map[string]LiveQuote{"AAA": row(200, 900, 100)}})
+	if h := a.buyRuns["AAA"]; len(h) != 1 || h[0].Buy != 900 {
+		t.Fatalf("a falling total left %+v, want a fresh baseline of 900", h)
 	}
 }
 

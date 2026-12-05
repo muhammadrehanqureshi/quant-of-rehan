@@ -462,6 +462,14 @@ const appVersion = "4.0.21"
 // build 211 again, with every value still white and the green and the red
 // states unchanged.
 //
+// Build 217 is 4.6.9, the owner's order of 2026-12-05: TODAY'S CANDIDATE is
+// the quiet accumulation tile, so it watches every KMIALL scrip the feed
+// carries and names the one taking a fresh chunk of a thousand shares or more
+// on each of its last three distinct readings while its price does not go up.
+// A repeated reading is no longer appended, because the one second poll filled
+// the window with copies of one venue update and no run could be seen, and a
+// reading below the last one starts the history again as a new baseline.
+//
 // Build 216 is 4.6.9, the owner's order of 2026-12-04 (fourth pass): the
 // intraday strategy is retired, so its LATEST SIGNAL tile and the cards behind
 // it leave the build and TODAY'S CANDIDATE stands in their place, naming the
