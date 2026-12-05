@@ -462,6 +462,11 @@ const appVersion = "4.0.21"
 // build 211 again, with every value still white and the green and the red
 // states unchanged.
 //
+// Build 220 is 4.6.9, the owner's order of 2026-12-05 (fourth pass): NO SCRIP
+// RIGHT NOW, SIR! stands one row above the tile's middle, and on ORDER FLOW a
+// column the feed has no value for reads one bold dash whose B wears the buy
+// green and whose S wears the sell red.
+//
 // Build 219 is 4.6.9, the owner's order of 2026-12-05 (third pass): the
 // SECTORS tile keeps one height whether a sector is open or shut and an opened
 // sector shows five of its scrips at once, NO SCRIP RIGHT NOW, SIR! stands on

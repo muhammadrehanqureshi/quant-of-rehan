@@ -844,9 +844,10 @@ func (a *App) drawFlowCols(c *Canvas, ix, y int, r FlowRow, cols [10]flowCell, v
 		cell(9, r.Volume, totalBlue, true, "")
 	default:
 		// Owner order 2026-12-05: every column the feed has no value for reads
-		// one dash, and the words no split are gone.
-		cell(6, nil, th.Soft, true, "")
-		cell(7, nil, th.Soft, true, "")
+		// one bold dash, and the words no split are gone. Owner order 2026-12-05
+		// (fourth pass): B's dash wears the buy green and S's the sell red.
+		cell(6, nil, th.Good, true, "")
+		cell(7, nil, th.Bad, true, "")
 		cell(8, nil, th.Soft, true, "")
 		cell(9, r.Volume, totalBlue, true, "")
 	}
