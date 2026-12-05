@@ -366,8 +366,8 @@ GitHub's cron queue delivers `schedule` events hours late in busy periods: on
 2026-10-16 the 04:17 UTC band job was created at 09:01 UTC and the 09:32 job
 at 14:10 UTC, so every band that day was missed. Cloudflare's crons already
 wake at the exact edges, so the same wake now also calls GitHub's
-`workflow_dispatch` for `intraday-session.yml`, which starts the band job in
-seconds. It is opt-in and fail-open:
+`workflow_dispatch` for `quote-capture.yml`, which starts that window's
+recorder in seconds. It is opt-in and fail-open:
 
 - no `GH_DISPATCH_TOKEN`, no dispatch, and the GitHub schedules remain the
   only path (exactly the old behaviour);

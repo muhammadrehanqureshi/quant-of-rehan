@@ -37,23 +37,26 @@ Do these at or after 08:45 PKT on a trading day.
    Healthy: the log ends in `ready` and no email arrived. Anything else in that
    log is the sentence the gate emailed you: use section 5.
 
-## 2. Start the feed by hand (the fix for NO FEED)
+## 2. Start the recorder by hand (the fix for NO FEED)
 
-The capture is what publishes. Start it, then watch `/quotes` move.
+The recorder is what publishes. Start it, then watch `/quotes` move.
 
 From this PC with the `gh` command:
 
 ```bash
-gh workflow run intraday-capture.yml -f slot=10:00
-gh run list --workflow=intraday-capture.yml --limit 1
+gh workflow run quote-capture.yml -f seconds=3600 -f purpose=band
+gh run list --workflow=quote-capture.yml --limit 1
 gh run watch <the run id> --exit-status
 ```
 
-Use the slot that contains the current Karachi time: `10:00`, `11:30`, `13:00`,
-`14:30`, `16:00`, or `finalize` after the close. Leave `day` empty for today.
+`seconds` is how long the recorder holds the broker socket. Give it the time
+left in the window: `12960` covers the whole Mon-Thu morning, `10860` the
+Mon-Thu afternoon, `8400` the Friday afternoon, `1020` a post-close window, and
+`3600` is enough for a spot check. Give `purpose` as `post` for the 15:32 and
+16:32 post-close windows and `band` for everything else.
 
-From the browser: Actions, **KMIALL intraday momentum scan**, **Run workflow**,
-choose the slot, Run.
+From the browser: Actions, **KMIALL quote capture**, **Run workflow**, set
+`seconds`, choose `purpose`, Run.
 
 Confirm, about a minute after it starts:
 
@@ -61,21 +64,25 @@ Confirm, about a minute after it starts:
 * `/flow` `counts.included` climbs towards 319,
 * the run's log has no `push refused` line.
 
-A second capture is safe. Both write to the same store and the split law keeps
-one pair per symbol, so starting one never doubles anything.
+A second start is safe, but it is not a second recorder. The workflow's
+concurrency group is `quote-capture`, so GitHub queues the new run behind the
+one already open instead of opening a second socket, and the split law keeps
+one pair per symbol in the store.
 
-## 3. Start a whole band (when the session loop never started)
+## 3. Keep the recorder open for the rest of a window (when a scheduled fire never came)
 
-This is the long job that keeps the tape alive for the rest of the band. It
-gates itself: outside a band it says so and exits, so a mistaken start costs a
-minute and nothing else.
+This is the long job that keeps the tape alive to the end of the window. It
+stops on its own when `seconds` runs out, and the job's timeout is 240 minutes.
 
 ```bash
-gh workflow run intraday-session.yml -f seconds=3600
+gh workflow run quote-capture.yml -f seconds=7200 -f purpose=band
 ```
 
-Or Actions, **KMIALL session scan loop**, **Run workflow**. It stops on its own
-when `seconds` runs out, and never scans outside a band or a pre-open window.
+Or Actions, **KMIALL quote capture**, **Run workflow**. A hand dispatch carries
+the gate's deliberate `--force`, so it runs even on a weekend or a PSX holiday
+and really does open the socket: start it only on a trading day, inside a window
+or its pre-open. A scheduled fire is gated by the session clock and stops
+itself outside a window.
 
 ## 4. Restart the relay (only when `/health` does not answer)
 
@@ -122,9 +129,10 @@ the part that survives the runner.
 | Guard | When | What it does |
 |---|---|---|
 | Pre-open readiness | 08:45 and 09:20 PKT, trading days | Checks the relay, the clock and the store, and emails only a failure |
-| Feed watchdog in the relay | every cron wake and every `/signals` poll | If the newest stored frame is older than five minutes inside an open window, it starts the band scan again, with a ten minute cooldown |
-| Band loops | 08:55, 12:30, 15:32 PKT, and the Friday pair | Keep the tape alive for the whole session with this PC off |
-| Capture backstops | 09:20, 10:07, 11:37, 13:07, 14:37, 15:40, 15:47 PKT | A scheduled pass even if a band loop never started |
+| Window dispatch in the relay | at each window's own open edge | Starts `quote-capture.yml` for that window, once per window per day, so a late GitHub cron cannot leave the tape dead; the workflow's own crons stay as the fallback |
+| Recorder windows | 08:55, 12:30 and 15:32 PKT Mon-Thu; 08:55, 14:10 and 16:32 PKT Friday | Holds the broker socket open to the end of the window and pushes every frame; this is the only writer of `/quotes` |
+| Feed watchdog in the relay | every cron wake | If the newest stored frame is older than five minutes inside an open window, it starts one recorder window again, with a ten minute cooldown |
+| Session readiness report | 08:52, 15:52 and 16:52 PKT, weekdays | Prints the relay's answer, the store's freshness and every run started today to the job log, and mails nothing |
 | Refusal flag | within a minute of a refused push | One email a day with the relay's own words, cleared by the first accepted push |
 
 So the only thing left for you is the two minute check in section 1, and only if
@@ -157,47 +165,40 @@ no email arrived.
 * **The tell:** index and phase moving while `counts.included` sits at 0. That
   is a store refusing pushes, not a quiet market.
 
-## 9. The scan, the card, and the build you are running
+## 9. The recorder, the card, and the build you are running
 
-The scan starts at 08:55 PKT and scans from the 09:15 pre-market. On Monday
-that is twenty minutes of recorder warm-up before the first pre-open print,
-which is expected: the 08:55 job is early on purpose, not late. Two words on
-the LATEST SIGNAL tile mean two different things, and they are not
-interchangeable.
+The recorder opens at 08:55 PKT, twenty minutes before the exchange's 09:15
+pre-open. On Monday that is recorder warm-up before the first pre-open print,
+which is expected: the 08:55 fire is early on purpose, not late. The intraday
+strategy is retired, so nothing scans, ranks or trades, and the card reads the
+feed alone.
 
-* **WARMING UP** is normal. The tape is alive and still filling. The strategy
-  will not rank a symbol until it holds 20 completed one-minute bars inside the
-  current band, so no entry can exist before about 09:52. A full entry also
-  needs the 5m, 15m and 30m frames; the 30 minute frame votes on its first
-  completed bar (10:02 from the 09:32 open), and the fast frame's three bar
-  VWAP plus three earlier spreads is the binding clock at 10:07. There is no
-  hourly frame and no two candle wait. The card prints the minutes it still
-  needs. Nothing is broken and nothing needs starting.
-* **SCAN BLOCKED** is a data fault. The card names the coverage and how many
-  symbols hold the 20 bars. Check `/quotes` and `/flow` as in section 1, then
-  look at the band run below. It never means the market was quiet.
+Two things on TODAY'S CANDIDATE are worth knowing:
 
-Confirm the day's band is running, at or after 09:15:
+* **NO SCRIP RIGHT NOW, SIR!** is normal. The tile names the one KMIALL scrip
+taking a fresh chunk of a thousand shares or more on each of its last three
+distinct readings, largest buy volume first, and it says this when no scrip has
+done that yet. A quiet morning and a dead feed look the same on this tile, so
+check `/quotes` as in section 1 before believing either.
+* A scrip under 17 PKR a share is never named, on this tile or anywhere else in
+the build, because its commission eats the trade.
+
+Confirm today's window is running, at or after 08:55:
 
 ```bash
-gh run list --workflow=intraday-session.yml --limit 3
+gh run list --workflow=quote-capture.yml --limit 3
 gh run view <the newest run id> --json jobs \
   -q '.jobs[].steps[] | [.number,.name,.conclusion] | @tsv'
 ```
 
-Healthy at 09:20: the 08:55 run is still in progress and its scan step has no
-conclusion yet. A run that finished before 09:15 with a failure is the fault
-fixed on 2026-11-10 (the pre-open empty tape was counted as five faults); if it
-happens again, section 3 starts a band by hand for the rest of the session.
+Healthy inside a window: the newest run is `in_progress` and the recorder step
+has no conclusion yet. A run that stopped before its window closed is the fault
+section 3 fixes with one start by hand.
 
-At 10:00 the card should read NO TRADE with a coverage line, or a signal. A
-card still reading WARMING UP after 10:30 means the tape restarted; a card
-reading SCAN BLOCKED after 10:00 is a data fault, not a slow morning.
+The current HUD is `QuantOfRehan.exe` on the Desktop, with its `SHA256SUMS.txt`
+beside it. It is build 220, version 4.6.9, and the hash proves the file matches
+the one Actions built. The workflow that builds it is `windows-desktop.yml`.
 
-The current HUD is `QuantOfRehan-build112.exe` on the Desktop, with its
-`QuantOfRehan-build112-SHA256SUMS.txt` beside it. It is build 112, version
-3.5.11. The file name is how the running build is known; the hash proves the
-file matches the one Actions built.
 
 ## 10. This runbook as a PDF
 
