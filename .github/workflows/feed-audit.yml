@@ -1,0 +1,128 @@
+name: Feed audit
+
+# Owner instruction 2026-12-07: "do the complete work today and let me know if
+# i should move from Eclear broker's feed to JS Global feed. If JS is better
+# and faster."
+#
+# The recorder banks its frames on the runner and uploads them as an artifact
+# (quote-capture.yml, JS Global only). This job is the audit step that turns
+# that artifact into the evidence table: per-symbol cadence, new-print lag,
+# duplicate snapshots, receipt order, coverage, breadth, market totals and
+# circuit caps. It runs the same scripts/feed_forensic_audit.py that produced
+# the eClear numbers the capability report cites, so the two columns are
+# measured by one instrument.
+#
+# SO-23: it runs in Actions, never on the owner's PC, and it reads one banked
+# file. Nothing here opens a socket to any broker.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "the quote-capture run that holds the banked capture"
+        required: true
+        type: string
+      source:
+        description: "which broker's capture that run banked"
+        type: choice
+        options:
+          - "jsglobal"
+          - "eclear"
+        default: "jsglobal"
+      expected:
+        description: "the universe size to measure coverage against"
+        default: "297"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: feed-audit-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt --retries 5 --timeout 60
+
+      - name: Download the banked capture
+        run: |
+          set -euo pipefail
+          mkdir -p banked
+          gh run download "${{ inputs.run_id }}" \
+            --repo "${{ github.repository }}" \
+            --dir banked
+          find banked -type f | sort
+
+      - name: Audit the capture
+        run: |
+          set -euo pipefail
+          SOURCE="${{ inputs.source }}"
+          # The default source writes capture_YYYYMMDD.ndjson and a fallback
+          # run writes capture_<source>_YYYYMMDD.ndjson, so the glob covers
+          # both instead of demanding the source in the name.
+          FILE=$(find banked -type f -name "capture_*.ndjson" | sort | tail -1)
+          if [ -z "$FILE" ]; then
+            echo "no capture_*.ndjson in run ${{ inputs.run_id }}" >&2
+            exit 1
+          fi
+          echo "auditing $FILE ($(wc -c < "$FILE") bytes)"
+          python scripts/feed_forensic_audit.py \
+            --file "$FILE" \
+            --expected "${{ inputs.expected }}" \
+            --json banked/audit.json | tee banked/audit.txt
+          {
+            echo "## Broker feed audit"
+            echo ""
+            echo "Source: \`${SOURCE}\`, capture run \`${{ inputs.run_id }}\`, ${{ inputs.expected }} expected scrips."
+            echo ""
+            echo '```'
+            cat banked/audit.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The capability report is the instrument that produced eClear's cited
+      # print fidelity (0.42 median on 2026-10-23) and its buy/sell/unclear
+      # split. Running it on the same file is what makes the two brokers
+      # comparable rather than merely both measured.
+      - name: Capability report on the same capture
+        run: |
+          set -euo pipefail
+          FILE=$(find banked -type f -name "capture_*.ndjson" | sort | tail -1)
+          python scripts/tape_capability_report.py \
+            --file "$FILE" \
+            --expected "${{ inputs.expected }}" \
+            --json banked/capability.json | tee banked/capability.txt
+          {
+            echo ""
+            echo "### Capability (print fidelity, split, spreads)"
+            echo '```'
+            head -40 banked/capability.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the audit answer
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: feed-audit-${{ inputs.source }}-${{ inputs.run_id }}
+          path: |
+            banked/audit.txt
+            banked/audit.json
+            banked/capability.txt
+            banked/capability.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,124 @@
+name: Runbook PDF
+
+# Owner order 2026-11-10: a printable copy of RUNBOOK.md, built on Actions so
+# that nothing is rendered on the owner's PC (SO-23). Every run uploads
+# RUNBOOK.pdf as the runbook-pdf artifact; that file is what gets downloaded
+# and kept beside the HUD, so the runbook is readable with no terminal, no
+# relay and no network.
+#
+# It runs when the runbook changes, when its print style changes, and on
+# demand. The PDF is built from the same RUNBOOK.md the repository carries, so
+# the paper copy can never disagree with the page.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - "RUNBOOK.md"
+      - "QUICK_CHECK.md"
+      - "MORNING_CHECK.md"
+      - "docs/runbook-print.css"
+      - "docs/quick-check-print.css"
+      - "docs/morning-check-print.css"
+      - ".github/workflows/runbook-pdf.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pandoc and WeasyPrint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pandoc weasyprint poppler-utils
+          pandoc --version | head -1
+          weasyprint --version
+
+      - name: Build the printable PDF
+        run: |
+          pandoc RUNBOOK.md \
+            --from=gfm \
+            --standalone \
+            --toc \
+            --toc-depth=2 \
+            --css=docs/runbook-print.css \
+            --metadata title="Quant of Rehan: start and verify" \
+            --metadata lang=en \
+            -o RUNBOOK.html
+          weasyprint RUNBOOK.html RUNBOOK.pdf
+
+      - name: Check the PDF was written
+        run: |
+          ls -l RUNBOOK.pdf
+          head -c 5 RUNBOOK.pdf | grep -q '%PDF-' || {
+            echo "RUNBOOK.pdf is not a PDF"; exit 1; }
+
+      - name: Build the quick check PDF
+        run: |
+          pandoc QUICK_CHECK.md \
+            --from=gfm \
+            --standalone \
+            --css=docs/quick-check-print.css \
+            --metadata pagetitle="Quant of Rehan: daily check and restart" \
+            --metadata lang=en \
+            -o QUICK_CHECK.html
+          weasyprint QUICK_CHECK.html QUICK_CHECK.pdf
+
+      - name: Check the quick check is one or two pages
+        run: |
+          ls -l QUICK_CHECK.pdf
+          head -c 5 QUICK_CHECK.pdf | grep -q '%PDF-' || {
+            echo "QUICK_CHECK.pdf is not a PDF"; exit 1; }
+          pages=$(pdfinfo QUICK_CHECK.pdf | awk '/^Pages:/ {print $2}')
+          echo "QUICK_CHECK.pdf has $pages page(s)"
+          test "$pages" -ge 1
+          test "$pages" -le 2
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runbook-pdf
+          path: RUNBOOK.pdf
+          if-no-files-found: error
+
+      # Owner order 2026-11-30: a step by step morning checkup the owner can run
+      # himself in Windows PowerShell, with the times to check and what to do
+      # when a line is not OK, so the morning no longer depends on the agent.
+      # Built here, like the other two, so nothing is rendered on his PC.
+      - name: Build the morning checkup PDF
+        run: |
+          pandoc MORNING_CHECK.md \
+            --from=gfm \
+            --standalone \
+            --css=docs/morning-check-print.css \
+            --metadata pagetitle="Quant of Rehan: the morning checkup" \
+            --metadata lang=en \
+            -o MORNING_CHECK.html
+          weasyprint MORNING_CHECK.html MORNING_CHECK.pdf
+
+      - name: Check the morning checkup PDF
+        run: |
+          ls -l MORNING_CHECK.pdf
+          head -c 5 MORNING_CHECK.pdf | grep -q '%PDF-' || {
+            echo "MORNING_CHECK.pdf is not a PDF"; exit 1; }
+          pages=$(pdfinfo MORNING_CHECK.pdf | awk '/^Pages:/ {print $2}')
+          echo "MORNING_CHECK.pdf has $pages page(s)"
+          test "$pages" -ge 4
+          test "$pages" -le 12
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quick-check-pdf
+          path: QUICK_CHECK.pdf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morning-check-pdf
+          path: MORNING_CHECK.pdf
+          if-no-files-found: error

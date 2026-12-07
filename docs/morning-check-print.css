@@ -1,0 +1,158 @@
+/* Owner order 2026-11-30: the print style for MORNING_CHECK.md, the step by
+   step morning checkup. Sized to be read at arm's length on paper, with code
+   blocks that wrap instead of running off the page, so a pasted command is
+   never cut in half. Rendered by WeasyPrint in Actions (SO-23). */
+
+@page {
+  size: A4;
+  margin: 16mm 15mm 15mm 15mm;
+  @bottom-left {
+    content: "Quant of Rehan: the morning checkup";
+    font-size: 7.8pt;
+    color: #777;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-size: 7.8pt;
+    color: #777;
+  }
+}
+
+html {
+  font-family: "DejaVu Sans", "Liberation Sans", sans-serif;
+  font-size: 10.4pt;
+  line-height: 1.44;
+  color: #111;
+}
+
+body {
+  margin: 0;
+}
+
+h1 {
+  font-size: 22pt;
+  line-height: 1.1;
+  margin: 0 0 2pt 0;
+  padding-bottom: 5pt;
+  border-bottom: 2.4pt solid #111;
+}
+
+h1 + p {
+  font-size: 11.4pt;
+  color: #333;
+  margin-top: 6pt;
+}
+
+h2 {
+  font-size: 13.6pt;
+  line-height: 1.2;
+  margin: 16pt 0 5pt 0;
+  padding-bottom: 2pt;
+  border-bottom: 0.7pt solid #c4c4c4;
+  page-break-after: avoid;
+}
+
+h3 {
+  font-size: 11.4pt;
+  margin: 11pt 0 3pt 0;
+  page-break-after: avoid;
+}
+
+p {
+  margin: 4pt 0 6pt 0;
+}
+
+ul, ol {
+  margin: 4pt 0 7pt 0;
+  padding-left: 17pt;
+}
+
+li {
+  margin: 2.5pt 0;
+}
+
+li > p {
+  margin: 2pt 0;
+}
+
+strong {
+  font-weight: bold;
+}
+
+a {
+  color: #0b4a6f;
+  text-decoration: underline;
+}
+
+/* A command block: monospace, wrapped, and never split across a page. */
+pre {
+  font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+  font-size: 8.9pt;
+  line-height: 1.38;
+  background: #f4f6f7;
+  border-left: 3pt solid #333;
+  border-radius: 2pt;
+  padding: 7pt 9pt;
+  margin: 6pt 0 9pt 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  page-break-inside: avoid;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: 8.9pt;
+}
+
+code {
+  font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+  font-size: 9.3pt;
+  background: #eef0f1;
+  padding: 0 2pt;
+  border-radius: 1.5pt;
+}
+
+/* The callout at the top and the closing rule. */
+blockquote {
+  margin: 8pt 0 10pt 0;
+  padding: 6pt 9pt;
+  border-left: 3pt solid #8a8a8a;
+  background: #f7f7f2;
+  page-break-inside: avoid;
+}
+
+blockquote p {
+  margin: 0;
+}
+
+blockquote strong {
+  font-weight: bold;
+}
+
+/* The timing table: the one part a reader scans first. */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+  margin: 7pt 0 10pt 0;
+  page-break-inside: avoid;
+}
+
+thead th {
+  text-align: left;
+  background: #eceff0;
+  border-bottom: 1pt solid #999;
+  padding: 4pt 5pt;
+  font-size: 9.3pt;
+}
+
+tbody td {
+  border-bottom: 0.4pt solid #d6d6d6;
+  padding: 4pt 5pt;
+  vertical-align: top;
+}
+
+tbody tr:nth-child(even) td {
+  background: #fafafa;
+}
