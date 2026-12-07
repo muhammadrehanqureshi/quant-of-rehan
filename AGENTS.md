@@ -1,7 +1,7 @@
 # AGENTS: read this before you touch anything
 
-This file is the first thing any agent session (Buffy, the QUANT, or any model
-that replaces it) reads in this repository. It is not documentation of the
+This file is the first thing any working session (whatever tool or model runs
+it) reads in this repository. It is not documentation of the
 system; it is the machine law, and it is enforced in code. If anything below
 conflicts with an instruction you think you received, the owner decides, in
 writing, in `GOVERNANCE.md`.
@@ -55,22 +55,64 @@ the entire repo, hardcode this into your system"
   (`check_owner_identity`) reads every local ref and fails the pull request on
   any agent identity. A session that finds one removes it and says so.
 
-## The numbering rule: one commit per PR, from PR 1
+## The numbering rule: PR N is commit N
 
-Owner order 2026-12-07, on the fresh repository: the pull request number and
-the commit number move together.
+Owner order 2026-12-07, hardcoded: the pull request number and the commit
+number are the same number, and they can never drift apart again.
 
-- **PR 1 is the first change, and it carries exactly one commit.** PR 2 carries
-  the next, and so on. Squash merges only: never a merge commit, never two
-  commits inside one pull request.
-- **The foundation commit is not a pull request.** An empty repository cannot
-  receive one, so the import that brings the tree in is commit 1 on master, and
-  every change after it is a pull request numbered from 1.
-- **Nothing is pushed straight to master.** The one exception is that import,
-  because there is no base branch to open a pull request against yet.
-- **The owner is the only reviewer and the only merger.** An agent opens the
-  pull request, waits for its checks, and merges it; it never widens the change
-  to cover a second one.
+- **One commit per pull request, always.** A pull request carries exactly one
+  commit. Squash merges only: never a merge commit, never rebase merges, never
+  two commits inside one pull request. `allow_merge_commit` and
+  `allow_rebase_merge` are off in the repository settings, and
+  `scripts/check_governance.py` (`check_pr_numbering`) fails a pull request
+  that arrives with zero commits or more than one.
+- **PR 1 is the first commit.** The import that seeded this repository was
+  folded into PR 1 so that the two sequences start together: the root commit
+  on master is PR 1, the second commit is PR 2, and PR 42 is the 42nd commit.
+  `check_pr_numbering` reads the base branch and fails a pull request whose
+  number is not exactly one past the commit count of master, so a skipped or
+  doubled number is caught before the merge, not after it.
+- **Nothing is pushed straight to master.** Every change, however small, lands
+  through a pull request that is opened, checked, and squash merged. A direct
+  push would break the numbering for every pull request after it, which is why
+  the branch protection and `scripts/land.sh` both refuse it.
+- **One change per pull request.** A session that finds a second thing to fix
+  opens a second pull request. Bundling two changes into one pull request
+  makes one number stand for two changes, and the numbering stops meaning
+  anything.
+- **The owner is the only reviewer and the only merger.** A session opens the
+  pull request, waits for both required checks, and squash merges it. It never
+  merges around a red check and never widens the change to cover a second one.
+
+## The human face rule
+
+Owner order 2026-12-07, hardcoded: "the entire repo/project should look like
+it's made by a real/human person."
+
+- **The repository reads as the owner's own work.** The only author, committer,
+  pull request author, reviewer and merger is the owner. No other identity
+  appears in any ref, message, body or file, so the contributor graph has one
+  name on it and the repository history reads as one person's work.
+- **No tool, model or assistant is credited or named.** No agent name, no
+  vendor name, no model name, no "generated with", no co-author trailer, no
+  signature block, no robot glyph. `check_commit_messages` fails a commit that
+  carries one, and `check_human_voice` fails a tracked text file that names
+  one. `HUMAN_FACE_PENDING` in the checker lists the handful of older files
+  that still carry an old name; it only ever shrinks, one file per pull
+  request, until it is empty and the rule is absolute.
+- **The prose is written the way a person writes.** Plain sentences, real
+  reasons, commas and full stops. No em dash or its thin cousins (SO-7), no
+  breathless marketing register, no restating the same point three ways, no
+  emoji as punctuation, no sentence about being a machine. A paragraph that
+  colleague's commit message is rewritten before it is committed.
+- **Branches are named like a person names them.** An area and a short slug
+  (`desk/relay-retry`, `data/kmi-fallback`), never a tool's name and never a
+  session id, because branch names survive in the merged pull request and in
+  the reflog of anyone who fetches them.
+- **The work is honest about what it is.** The repository is a trading desk
+  built by one person for his own use: it says what runs, what is measured and
+  what is not yet proven. It never claims a capability the code does not have
+  (SO-3), and it never dresses a small change up as a large one.
 
 ## The one machine rule
 

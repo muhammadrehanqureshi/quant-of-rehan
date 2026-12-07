@@ -89,6 +89,31 @@ AGENT_IDENTITY_MARKERS = (
     "anthropic", "openai",
 )
 
+# SO-27 (owner order, 2026-12-07): the repository reads as one person's own
+# work. These are the fingerprints that make a file read as machine written:
+# a tool or assistant named as an actor, an attribution line, or a model
+# describing itself. The patterns are narrow on purpose, because a path such
+# as the answer file a tool keeps on disk, or the owner's own sentence about
+# which app was open, is not an attribution.
+HUMAN_FACE_PATTERNS = (
+    r"\bBuffy\b",
+    r"Codebuff",
+    r"refs/freebuff/",
+    r"\bas an AI\b",
+)
+
+# SO-27: the older files that still carry a tool name or an old session branch
+# name. The list only ever shrinks, one file per pull request, until it is
+# empty and the rule is absolute. tests/ is exempt for the fixtures that have
+# to contain a banned string to test the check that bans it.
+HUMAN_FACE_PENDING = (
+    ".gitignore",
+    ".github/workflows/strip-agent-trailers.yml",
+    "OWNER_CHECKLIST_2026-10-12.md",
+    "REMOTE_BRANCHES_2026-12-05.md",
+    "SCAN_REPORT_2026-10-20.md",
+)
+
 # SO-8: Karachi is the only timezone this system may speak.
 KARACHI_REQUIRED_SNIPPETS = ("UTC+5", "Asia/Karachi")
 
@@ -722,6 +747,75 @@ def check_no_idle_waits(errors: list) -> None:
             errors.extend(idle_wait_violations(rel, text))
 
 
+def check_pr_numbering(errors: list) -> None:
+    """SO-26: PR N is commit N, exactly one commit per pull request.
+
+    The pull request workflow passes its number, the commits it adds and the
+    commit count of the base branch. Both halves of the law are judged here,
+    before the merge, so a doubled or skipped number is caught while it can
+    still be fixed instead of after it has shifted the whole sequence.
+    """
+    import os
+
+    pr = os.environ.get("GOVERN_PR_NUMBER", "").strip()
+    commits = os.environ.get("GOVERN_PR_COMMITS", "").strip()
+    base = os.environ.get("GOVERN_BASE_COMMITS", "").strip()
+    if not pr or not commits:
+        return  # a local run: CI supplies the numbers
+    try:
+        number = int(pr)
+        added = int(commits)
+    except ValueError:
+        errors.append(
+            "[SO-26] the pull request number or its commit count is not a number"
+        )
+        return
+    if added != 1:
+        errors.append(
+            f"[SO-26] PR {number} adds {added} commits; a pull request carries "
+            f"exactly one, so this must be {added} pull requests"
+        )
+    if number >= 2 and base:
+        try:
+            on_master = int(base)
+        except ValueError:
+            on_master = -1
+        if on_master != number - 1:
+            errors.append(
+                f"[SO-26] master holds {on_master} commits but PR {number} must "
+                f"land as commit {number}, right after {number - 1}; the "
+                f"numbering has drifted, so a change reached master outside a "
+                f"pull request"
+            )
+
+
+def check_human_voice(errors: list) -> None:
+    """SO-27: the repository reads as one person's own work.
+
+    A tool, assistant or model named as an actor is the fingerprint that makes
+    a file read as machine written. The check reads tracked text files, skips
+    the older files on the shrink-only pending list, and skips the tests that
+    have to contain a banned string in order to test the rule that bans it.
+    """
+    for p in iter_text_files():
+        rel = p.relative_to(ROOT).as_posix()
+        if rel == "scripts/check_governance.py" or rel in HUMAN_FACE_PENDING:
+            continue
+        if rel.startswith("tests/"):
+            continue
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for line_no, line in enumerate(text.splitlines(), 1):
+            if any(re.search(pat, line, re.IGNORECASE) for pat in HUMAN_FACE_PATTERNS):
+                errors.append(
+                    f"[SO-27] {rel}:{line_no}: names a tool or an assistant; the "
+                    f"repository reads as the owner's own work"
+                )
+                break
+
+
 def main() -> int:
     errors: list = []
     check_secrets(errors)
@@ -736,6 +830,8 @@ def main() -> int:
     check_tape_before_scanner(errors)
     check_no_kv_quota(errors)
     check_no_idle_waits(errors)
+    check_pr_numbering(errors)
+    check_human_voice(errors)
 
     if errors:
         print("GOVERNANCE CHECK FAILED, PR must not merge:\n")
@@ -751,7 +847,9 @@ def main() -> int:
           "SO-21 backtests cloud-only enforced, SO-12 cloud-only recurring "
           "work enforced, SO-20 tape before scanner, KV quota removed, "
           "SO-22 no clock wait in the agent's tooling, "
-          "SO-23 zero local compute in an agent session.")
+          "SO-23 zero local compute in an agent session, "
+          "SO-26 one commit per pull request with PR N at commit N, "
+          "SO-27 one human author and no tool named in the tree.")
     return 0
 
 

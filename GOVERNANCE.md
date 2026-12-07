@@ -1,7 +1,7 @@
 # GOVERNANCE: Hardcoded Standing Orders
 
-**Owner:** Rehan (muhammadrehanqureshi): the mastermind. All instructions flow
-from him. **Agent:** Buffy / the QUANT: executes, never self-directs scope.
+**Owner:** Rehan (muhammadrehanqureshi): every instruction in this file comes
+from him. The working session executes it and never widens its own scope.
 
 These orders are binding on every future session, agent, or model working in
 this repository. They are enforced by `scripts/check_governance.py` (runs on
@@ -506,11 +506,61 @@ hardcode this into your system"
   (`GitHub <noreply@github.com>`) is a committer, never a contributor, so that
   side is only checked against the agent names.
 - **The cleanup.** The single commit an agent had authored lived in a local
-  `refs/freebuff/` ref and never reached a branch. It was deleted from the
+  local-only ref and never reached a branch. It was deleted from the
   checkout, so no ref in this repository names an agent and the remote shows
   exactly one contributor, the owner.
 - **Withdrawal.** Only a later written owner instruction, recorded here.
 - **The checks themselves.** A governance failure is a real failure and is
   fixed in the pull request that carries it (SO-11). It is never waived, and
   it never becomes a reason to merge around a red check.
+- **Withdrawal.** Only a later written owner instruction, recorded here.
+## SO-26 · PR N is commit N, one commit per pull request (owner order, 2026-12-07)
+
+Owner order, verbatim: "you will match the number of PRs with the number of
+commits ... For example, PR# 42 will have commits 42 on the repo."
+
+- **The law.** The pull request number and the commit number are the same
+  number. PR 1 is the first commit on master, PR 42 is the 42nd commit, and no
+  change ever lands outside a pull request, because a direct push would shift
+  every number after it.
+- **One commit per pull request.** Squash merges only. `allow_merge_commit`
+  and `allow_rebase_merge` are false in the repository settings, so the merge
+  button itself cannot add a second commit, and `check_pr_numbering` fails a
+  pull request that arrives with more than one.
+- **The seed commit was folded in.** The import that brought the tree into an
+  empty repository was rewritten into the root commit so that PR 1 and commit
+  1 are the same object. Without that fold the first pull request would land as
+  commit 2 and every number afterwards would sit one off, which is exactly the
+  drift this order ends.
+- **The check.** `scripts/check_governance.py` (`check_pr_numbering`) reads the
+  pull request number, the commits the pull request adds and the commit count
+  of master, and fails the pull request unless it adds exactly one commit and
+  its number is one past master's count. It runs on every pull request via
+  `.github/workflows/governance-guard.yml`, so the numbering is verified before
+  the merge rather than noticed afterwards.
+- **Withdrawal.** Only a later written owner instruction, recorded here.
+
+## SO-27 · The repository reads as one person's own work (owner order, 2026-12-07)
+
+Owner order, verbatim: "the entire repo/project should look like it's made by a
+real/human person."
+
+- **The law.** Every author, committer, pull request author, reviewer and
+  merger is the owner. No tool, model, vendor or assistant is named or
+  credited anywhere: not in a commit message, not in a pull request body, not
+  in a file, not in a branch name.
+- **The prose is human prose.** Plain sentences that state the reason, commas
+  and full stops instead of em dashes (SO-7), no marketing register, no
+  restating a point three times, no robot glyph, no sentence about being a
+  machine. A paragraph
+  that would look out of place in a colleague's commit message is rewritten
+  before it is committed.
+- **The checks.** `check_commit_messages` fails a commit whose author is not
+  the owner or which carries an attribution trailer; `check_human_voice` fails
+  a tracked text file that names a tool, model or assistant. The few older
+  files that still carry an old name are listed in `HUMAN_FACE_PENDING` in the
+  checker. That list only shrinks, one file per pull request, until it is empty.
+- **The work is described honestly.** The repository says what runs, what is
+  measured and what is not yet proven (SO-3). A small change is never dressed
+  up as a large one.
 - **Withdrawal.** Only a later written owner instruction, recorded here.

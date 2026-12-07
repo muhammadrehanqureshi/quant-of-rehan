@@ -36,12 +36,24 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt --retries 5 --timeout 60
 
+      # SO-26: PR N must land as commit N, so the check reads how many commits
+      # master already holds. It is a count, not a fetch, and it costs nothing.
+      - name: Count the commits on master
+        id: base
+        run: echo "count=$(git rev-list --count origin/master)" >> "$GITHUB_OUTPUT"
+
       # SO-7 and SO-7a: verify every PR commit is authored by the owner,
       # carries no co-author trailer (owner order 2026-11-08), holds no other
       # trailer and no banned dash character in the message.
+      # SO-26: verify the pull request adds exactly one commit and that its
+      # number is one past master's count, so the two sequences stay locked.
+      # SO-27: verify no tracked file names a tool, an assistant or a model.
       - name: Governance check (secrets, style, identity, standing orders)
         env:
           GOVERN_COMMIT_RANGE: origin/master..HEAD
+          GOVERN_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GOVERN_PR_COMMITS: ${{ github.event.pull_request.commits }}
+          GOVERN_BASE_COMMITS: ${{ steps.base.outputs.count }}
         run: python scripts/check_governance.py
 
       - name: Unit tests

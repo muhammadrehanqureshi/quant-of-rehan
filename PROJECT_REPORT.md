@@ -16,8 +16,8 @@ standard deviation bands, relative volume against the previous day close),
 whether exactly one stock is a buy today, and, since owner order
 2026-10-30, may deliver a runner-up full-universe rank as a clearly unvalidated
 call watch when the market veto stands. It never places an order. It is owned and authored solely by Rehan
-(muhammadrehanqureshi); the agent (Buffy / the QUANT) executes and never widens its
-own scope.
+(muhammadrehanqureshi); the work session executes his orders and never widens the
+scope of a change on its own.
 
 Everything is pinned to one timezone (Asia/Karachi, fixed UTC+5) and one session law:
 Monday to Thursday 09:32 to 15:30, Friday 09:17 to 16:30, holidays and weekends
