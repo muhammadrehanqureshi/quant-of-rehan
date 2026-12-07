@@ -65,11 +65,12 @@ on:
       # so they take this default. eClear stays one dispatch away, and a run
       # that names it banks its frames and publishes nothing.
       source:
-        description: "which broker socket to record: jsglobal, or eclear for a fallback measurement"
+        description: "which broker socket to record: jsglobal live, or eclear / akd for a measurement that publishes nothing"
         type: choice
         options:
           - "jsglobal"
           - "eclear"
+          - "akd"
         default: "jsglobal"
 
 permissions:
