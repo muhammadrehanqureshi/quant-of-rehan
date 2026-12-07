@@ -313,7 +313,11 @@ for attempt in $(seq 1 36); do
 done
 [[ "${mergeable:-}" == "MERGEABLE" ]] || die "PR #$pr is not mergeable after three minutes (state: ${mergeable:-unknown}). A conflict means $BASE moved: rerun land.sh to resync."
 
-merge_args=(--merge)
+# Only squash is allowed on this repository, and that is the setting worth
+# keeping: it is what makes PR N exactly commit N by construction. A merge
+# commit would put two on master and a rebase could put several, so the
+# landing script merges the way the repository does.
+merge_args=(--squash)
 (( DELETE_BRANCH )) && merge_args+=(--delete-branch)
 gh pr merge "$pr" "${merge_args[@]}"
 note "merged PR #$pr into $BASE (no agent attribution)"
