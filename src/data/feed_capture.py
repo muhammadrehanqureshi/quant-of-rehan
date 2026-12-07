@@ -144,13 +144,31 @@ FEED_PORT = 8484
 #: fallback it always was. A source that is not the default banks its frames
 #: under its own file name and publishes nothing to the relay, so a fallback
 #: run can never be mistaken for the tape the desk reads.
+#:
+#: Owner instruction 2026-12-07, "I got a demo account on AKD broker as
+#: well ... compare Eclear vs JS vs AKD". The owner's own APK of the AKD
+#: TradePro app (com.catalyst.akdtradepro, 1.0.6) is the same Catalyst/NXG
+#: build as the two sockets above, and the one NXG server its strings name
+#: is nxgakdsl.akdtrade.biz, the host that serves its /pero/ back office, so
+#: that name is tried first. The APK does not fix the tick address anywhere:
+#: the app asks the server for it, which is why neither of the two brokers
+#: above could be read from its APK either. The next two names are the ones
+#: the same vendor build actually answers on at the other brokers (tick2 at
+#: JS Global, nxg1 at eClear), tried in that order, and the recorder prints
+#: the host that answered, so one dispatch settles which one AKD uses. AKD
+#: is a measurement source exactly as eClear is: it banks its frames as
+#: capture_akd_YYYYMMDD.ndjson and publishes nothing, because only JS Global
+#: may write the tape the desk and the relay read.
+AKD_HOSTS = ["nxgakdsl.akdtrade.biz", "tick2.akdtrade.biz", "nxg1.akdtrade.biz"]
+
 FEED_SOURCES = {
     "jsglobal": {"hosts": ["tick2.jsglobalonline.com"], "port": FEED_PORT},
     "eclear": {"hosts": FEED_HOSTS, "port": FEED_PORT},
+    "akd": {"hosts": AKD_HOSTS, "port": FEED_PORT},
 }
 DEFAULT_SOURCE = "jsglobal"
 #: How each broker's name reads in the fields the relay and the desk show.
-FEED_LABELS = {"eclear": "eClear", "jsglobal": "JS Global"}
+FEED_LABELS = {"akd": "AKD", "eclear": "eClear", "jsglobal": "JS Global"}
 
 # The read-only law, enforced. Every frame this program sends must start
 # with one of these prefixes. There is deliberately no auth frame and no
