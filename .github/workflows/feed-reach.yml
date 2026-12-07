@@ -1,0 +1,71 @@
+name: Feed reach probe
+
+# Owner instruction 2026-12-07: "I got a demo account on AKD broker as well...
+# I want you to check the feed of AKD as well."
+#
+# The AKD build carries no host:port literal: its feed address arrives from the
+# broker's own service at login, so the recorder cannot dial it from the APK
+# alone. This job answers the reachability question from the network that will
+# actually hold the socket, so the address is measured rather than guessed, and
+# it prints which name resolves and which port answers before anything else is
+# changed in the source.
+#
+# SO-23: it runs in Actions, never on the owner's PC. The probe writes no bytes
+# to any socket (see scripts/feed_port_probe.py), so it cannot log in, subscribe
+# or order on the broker's behalf.
+
+on:
+  workflow_dispatch:
+    inputs:
+      hosts:
+        description: "comma separated names to try"
+        default: "nxgakdsl.akdtrade.biz,tick2.akdtrade.biz,tick.akdtrade.biz,feed.akdtrade.biz,virtualtrading.akdtrade.biz"
+        type: string
+      ports:
+        description: "comma separated TCP ports to try on each name"
+        default: "8484,8485,8486,9100,443,80,8080,8001,8018,8020"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feed-reach-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # The probe uses the standard library only, so there is nothing to
+      # install and nothing that can fail between booking the runner and
+      # measuring the wire.
+      - name: Probe the names and ports
+        run: |
+          set -euo pipefail
+          python scripts/feed_port_probe.py \
+            --host "${{ inputs.hosts }}" \
+            --ports "${{ inputs.ports }}" | tee probe.txt
+          {
+            echo "## Feed reach probe"
+            echo ""
+            echo '```'
+            cat probe.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the probe output
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: feed-reach-${{ github.run_id }}
+          path: probe.txt
+          if-no-files-found: warn
+          retention-days: 30
