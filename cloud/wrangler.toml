@@ -1,0 +1,68 @@
+# Wrangler config for the quant-of-rehan relay.
+# Deploy: npx wrangler deploy (the RELAY_ADMIN_TOKEN binding is managed by
+# cloud/pair.py; the chat binding is retired, owner order 2026-10-29)
+
+name = "quant-of-rehan-relay"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+# SO-8: Workers crons run on UTC; the worker converts to Karachi (UTC+5)
+# internally and re-checks the schedule edge before firing, so a one-minute
+# cron drift still sends exactly one notification per event.
+#
+# Owner order 2026-12-03: the every-ten-minute failsafe must not depend on
+# GitHub's scheduler, whose `schedule` events arrive hours late in busy
+# periods. The edge is the clock now. The first expression is a ten minute
+# grid over the whole watched day (03:05 to 11:55 UTC, 08:05 to 16:55 PKT,
+# Mon-Fri); every one of those wakes calls ensureFeedAlive, which rescues a
+# dead capture inside the same ten minutes it dies, whatever GitHub is doing.
+# The other four expressions carry the edges themselves.
+#
+# Workers Free allows only 5 cron triggers per ACCOUNT, so the grid and the
+# edges share five expressions. Cloudflare rejects a sixth outright (error
+# 10072), and that rejection used to abort the deploy after the code upload,
+# leaving the schedules stale while the new worker was already live.
+#
+# Rules this list must keep (tests/test_rebuild_schedule.py proves all four):
+#   * each band edge is covered by exactly one fire;
+#   * no fire sits within two minutes of an edge it does not own, or the
+#     worker would send the owner a second notification for that edge;
+#   * every retry inside a pre-open or post-close window is still present;
+#   * the grid leaves no gap longer than ten minutes across the watched day.
+#
+# 03:05 to 11:55 UTC, every ten minutes = the failsafe clock (08:05 to 16:55
+#   PKT). It also carries the window warm-ups and retries: 08:55 and 09:20/
+#   09:25 Mon-Thu, 08:55/09:05/09:10 and 14:10/14:20/14:25 Friday, and 15:40/
+#   15:45 (Mon-Thu) and 16:40/16:45 (Friday) post-close retries.
+# 04:32 UTC = 09:32 PKT (Mon-Thu band open notification edge)
+# 04:17/09:32 UTC = 09:17/14:32 PKT (Friday session opens)
+# 07:30 UTC = 12:30 PKT (Mon-Thu and Friday AFTERNOON dispatch edge: the loop
+#   started at the 08:55 warm-up ends at 12:30, so without this wake the
+#   afternoon had no publisher and the phone's numbers froze, measured
+#   2026-10-20. Not a notification edge; the dispatch's own dedupe key
+#   separates it from the morning loop)
+# 10:30 UTC = 15:30 PKT (Mon-Thu close edge)
+# 07:00/11:30 UTC = 12:00/16:30 PKT (Friday close edges)
+[triggers]
+crons = [
+  "5,10,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
+  "32 4 * * 1-4",
+  "17,32 4,9 * * 5",
+  "30 7,10 * * 1-4",
+  "0,30 7,11 * * 5",
+]
+
+# No KV namespace, on purpose. Owner order 2026-10-20: no product that
+# mails a quota warning stays in the path, and KV was the one mailing it
+# ("daily limit reached 50%"). Everything the relay stores lives in the
+# QuoteHub Durable Object below, whose storage is not metered per write.
+# A binding to a namespace that no longer exists also failed every deploy,
+# which is why the edge ran a stale build from 2026-10-19.
+
+[[durable_objects.bindings]]
+name = "QUOTE_HUB"
+class_name = "QuoteHub"
+
+[exports.QuoteHub]
+type = "durable-object"
+storage = "sqlite"
