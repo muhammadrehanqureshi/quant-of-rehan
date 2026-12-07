@@ -148,18 +148,25 @@ FEED_PORT = 8484
 #: Owner instruction 2026-12-07, "I got a demo account on AKD broker as
 #: well ... compare Eclear vs JS vs AKD". The owner's own APK of the AKD
 #: TradePro app (com.catalyst.akdtradepro, 1.0.6) is the same Catalyst/NXG
-#: build as the two sockets above, and the one NXG server its strings name
-#: is nxgakdsl.akdtrade.biz, the host that serves its /pero/ back office, so
-#: that name is tried first. The APK does not fix the tick address anywhere:
-#: the app asks the server for it, which is why neither of the two brokers
-#: above could be read from its APK either. The next two names are the ones
-#: the same vendor build actually answers on at the other brokers (tick2 at
-#: JS Global, nxg1 at eClear), tried in that order, and the recorder prints
-#: the host that answered, so one dispatch settles which one AKD uses. AKD
-#: is a measurement source exactly as eClear is: it banks its frames as
-#: capture_akd_YYYYMMDD.ndjson and publishes nothing, because only JS Global
-#: may write the tape the desk and the relay read.
-AKD_HOSTS = ["nxgakdsl.akdtrade.biz", "tick2.akdtrade.biz", "nxg1.akdtrade.biz"]
+#: build as the two sockets above, but it carries no tick address: the app
+#: is handed its feed server and port at login and keeps them in shared
+#: preferences (AKD_FeedServerIP, AKDSL_FeedServerPort in the dex), so the
+#: address had to be measured rather than read. scripts/feed_port_probe.py
+#: run from a GitHub runner by feed-reach.yml on 2026-12-07 resolved every
+#: akdtrade.biz name the build points at and dialled the NXG port on each
+#: one. The live names (nxgakdsl, tick2, tick, feed) refuse 8484 or
+#: black-hole it from outside the broker's own network, and one name
+#: answers: virtualtrading, with the vendor banner Welcome*% arriving ahead
+#: of any frame. That is the gateway the demo login is served by, so it is
+#: tried first, with the two live names behind it for a funded account.
+#: AKD measures exactly as eClear does: it banks its frames as
+#: capture_akd_YYYYMMDD.ndjson and publishes nothing, because only JS
+#: Global may write the tape the desk and the relay read.
+AKD_HOSTS = [
+    "virtualtrading.akdtrade.biz",
+    "nxgakdsl.akdtrade.biz",
+    "tick2.akdtrade.biz",
+]
 
 FEED_SOURCES = {
     "jsglobal": {"hosts": ["tick2.jsglobalonline.com"], "port": FEED_PORT},
