@@ -522,6 +522,13 @@ const appVersion = "4.0.21"
 // so starting a search never grows it; every scrip that starts with the typed
 // letters matches, five answers stand at a time and the list scrolls to the
 // rest.
+// Build 223 is 4.6.9, the owner's order of 2026-12-08: TELEMETRY's PHASE row
+// names the day's own words, PRE MARKET, ON BREAK and POST MARKET, so the two
+// minute gaps either side of the session and Friday's midday break read as a
+// break instead of a shut exchange; a KSE100 tile with no scrip to show reads
+// NO SCRIPS TO SHOW, SIR!; and TODAY'S CANDIDATE names one scrip a day, ten
+// minutes after the live market opens, once more than one buying print of fifty
+// thousand shares or more has gone through it.
 // Build 222 is 4.6.9, the owner's order of 2026-12-06: NO SCRIP RIGHT NOW,
 // SIR! stands one line above TODAY'S CANDIDATE's middle, and the tile names a
 // scrip only when all three of his gates are open: a thousand shares or more

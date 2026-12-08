@@ -102,7 +102,12 @@ type App struct {
 	// scrip, a chunk being the difference between two of them (owner orders
 	// 2026-12-04 and 2026-12-05).
 	buyRuns map[string][]buyRead
-	symbols      []string
+	// candDay and cand are the one name TODAY'S CANDIDATE gives the trading
+	// day (owner order 2026-12-08): once a scrip opens every gate the tile
+	// keeps it until the next session instead of shopping all day.
+	candDay string
+	cand    *candidate
+	symbols []string
 	// known is every ticker the relay or the live table has carried, kept
 	// across the 08:55 clear and across a restart (owner order 2026-11-30,
 	// build 196), so ORDER FLOW can list the scrips while the day is empty.
@@ -387,12 +392,14 @@ func (a *App) karachiNow() time.Time {
 	return a.now
 }
 
-// The parts of the quant's day, as the status tile words them.
+// The parts of the quant's day, as the status tile words them. Owner order
+// 2026-12-08: the words in front of PHASE are PRE MARKET, ON BREAK and POST
+// MARKET, so a break never reads as a shut exchange.
 const (
 	qsOpen    = "OPEN"
-	qsPre     = "PRE"
-	qsPost    = "POST"
-	qsBreak   = "BREAK"
+	qsPre     = "PRE MARKET"
+	qsPost    = "POST MARKET"
+	qsBreak   = "ON BREAK"
 	qsClosed  = "CLOSED"
 	qsHalted  = "HALTED"
 	qsUnknown = "UNKNOWN"

@@ -13,6 +13,7 @@ func flatApp(t *testing.T) *App {
 	a.quotes = nil
 	a.of = nil
 	a.buyRuns = nil
+	a.cand, a.candDay = nil, ""
 	a.flow = NewFlow(defaultFlowCfg(logFloorShares))
 	return a
 }
@@ -106,6 +107,7 @@ func TestCandidateIsTheScripBoughtInAStreak(t *testing.T) {
 		"CNERGY": reads(1000, 4000, 7000, 9000),         // a run, but too cheap
 	}
 	a.flow.addFlag(largeBuy("MEBL", 60_000))
+	a.flow.addFlag(largeBuy("MEBL", 55_000))
 	a.flow.addFlag(largeBuy("PRL", 90_000))   // large, but PRL is standing still
 	a.flow.addFlag(largeBuy("CNERGY", 95_000)) // large, but under the price floor
 	cand := a.todayCandidate()
@@ -135,7 +137,8 @@ func TestCandidateIsTheScripBoughtInAStreak(t *testing.T) {
 // The rule itself, gate by gate: every reading must bring a chunk of a thousand
 // shares, the scrip must still be bought harder than it is sold, and a print of
 // fifty thousand shares or more must have gone through it on the buying side.
-// There must be enough readings to call it a run, and the price is never read.
+// There must be enough readings to call it a run, two large prints must have
+// gone through it, and the price is never read.
 func TestCandidateRule(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -144,10 +147,11 @@ func TestCandidateRule(t *testing.T) {
 		prints []Flag
 		want   bool
 	}{
-		{"all three gates open", row(200, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{largeBuy("AAA", 50_001)}, true},
-		{"a large order of exactly fifty thousand", row(200, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{largeBuy("AAA", 50_000)}, true},
-		{"price fell while buying", row(197, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{largeBuy("AAA", 75_000)}, true},
-		{"price rose while buying", row(203, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{largeBuy("AAA", 75_000)}, true},
+		{"all three gates open", row(200, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{largeBuy("AAA", 50_001), largeBuy("AAA", 51_000)}, true},
+		{"large orders of exactly fifty thousand", row(200, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{largeBuy("AAA", 50_000), largeBuy("AAA", 50_000)}, true},
+		{"price fell while buying", row(197, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{largeBuy("AAA", 75_000), largeBuy("AAA", 60_000)}, true},
+		{"price rose while buying", row(203, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{largeBuy("AAA", 75_000), largeBuy("AAA", 60_000)}, true},
+		{"only one large order", row(200, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{largeBuy("AAA", 90_000)}, false},
 		{"no large order yet", row(200, 3600, 100), reads(0, 1200, 2400, 3600), nil, false},
 		{"a print just under fifty thousand", row(200, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{largeBuy("AAA", 49_999)}, false},
 		{"the large order was a sale", row(200, 3600, 100), reads(0, 1200, 2400, 3600), []Flag{{Symbol: "AAA", Kind: "order", Side: "SELL", Shares: 90_000}}, false},
@@ -183,13 +187,17 @@ func TestCandidateTakesTheLargestBuyVolume(t *testing.T) {
 		"BBB": reads(0, 4000, 8000, 12000),
 	}
 	a.flow.addFlag(largeBuy("AAA", 60_000))
+	a.flow.addFlag(largeBuy("AAA", 55_000))
 	a.flow.addFlag(largeBuy("BBB", 120_000))
+	a.flow.addFlag(largeBuy("BBB", 100_000))
 	if cand := a.todayCandidate(); cand == nil || cand.Symbol != "BBB" || cand.Large != 120_000 {
 		t.Fatalf("the candidate is %+v, want BBB with its 120,000 print", cand)
 	}
 	// The gate reads the buying side alone: a big sale on the same scrip is not
-	// the large order the owner asked for.
+	// the large order the owner asked for. The day's name is cleared first, the
+	// way a restart clears it, so the scan runs again.
 	a.flow.Log = nil
+	a.cand, a.candDay = nil, ""
 	a.flow.addFlag(Flag{Symbol: "BBB", Kind: "order", Side: "SELL", Shares: 150_000})
 	if cand := a.todayCandidate(); cand != nil {
 		t.Fatalf("a 150,000 share sale opened the gate: %+v", cand)

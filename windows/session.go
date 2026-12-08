@@ -198,11 +198,12 @@ func untilScanStart(t time.Time) time.Duration {
 	return day.Sub(p)
 }
 
-// phaseAt names the part of the day Karachi time t falls in, in the five words
-// the status tile needs. The pre-market runs from 09:00 to the open (so the
-// two minute matching gap is part of it), and the post-market from its own
-// start to its end (15:32 to 15:49 Monday to Thursday, 16:32 to 16:49 on
-// Friday). The two minutes after the trading close are not post-market.
+// phaseAt names the part of the day Karachi time t falls in, in the words the
+// telemetry tile shows. The pre-market runs from 09:00 to the open (so the two
+// minute matching gap is part of it), and the post-market from its own start to
+// its end (15:32 to 15:49 Monday to Thursday, 16:32 to 16:49 on Friday). Owner
+// order 2026-12-08: the two minutes after the trading close and Friday's midday
+// gap read ON BREAK, not CLOSED.
 func phaseAt(t time.Time) string {
 	p := t.In(pkt)
 	if isWeekend(p) {
@@ -218,11 +219,47 @@ func phaseAt(t time.Time) string {
 			return qsOpen
 		}
 	}
-	if isFriday(p) && m >= 12*60 && m < 14*60+32 {
-		return qsBreak
+	last := wins[len(wins)-1]
+	if m >= last.to {
+		post := postWindow(p)
+		// Owner order 2026-12-08: the two minute gap between the close and the
+		// post-market is a break, not a shut exchange.
+		if m < post.from {
+			return qsBreak
+		}
+		if post.has(m) {
+			return qsPost
+		}
+		return qsClosed
 	}
-	if post := postWindow(p); m >= post.from && m < post.to {
-		return qsPost
+	// Before the pre-market opens the exchange is shut, not on a break.
+	if m < preWindow.from {
+		return qsClosed
 	}
-	return qsClosed
+	// Between a day's own windows: Friday's two hour midday gap.
+	return qsBreak
+}
+
+// minutesSinceOpen is how many minutes the live market has run at Karachi time
+// t, counted through the day's own windows, so Friday's second session carries
+// the first session's minutes too. It is -1 on a day the exchange does not
+// trade and before the day's first open, which keeps TODAY'S CANDIDATE quiet
+// outside the session.
+func minutesSinceOpen(t time.Time) int {
+	p := t.In(pkt)
+	if !isMarketDay(p) {
+		return -1
+	}
+	m := minuteOf(p)
+	elapsed := 0
+	for _, w := range tradeWindows(p) {
+		if m < w.from {
+			return -1
+		}
+		if m < w.to {
+			return elapsed + m - w.from
+		}
+		elapsed += w.to - w.from
+	}
+	return elapsed
 }
