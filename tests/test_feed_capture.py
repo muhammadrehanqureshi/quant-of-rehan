@@ -630,11 +630,10 @@ class UniverseGateTest(unittest.TestCase):
         self.assertIn("source, universe={str(symbol).upper() for symbol "
                       "in symbols})", source)
 
-    def test_the_watch_list_is_declared_and_cleared_when_acknowledged(self):
+    def test_the_watch_list_rides_every_push_not_only_the_first(self):
         source = Path(feed_capture.__file__).read_text(encoding="utf-8")
         self.assertIn('update["universe"] = self._announce_universe', source)
-        self.assertIn('if sent.get("universe") == self._announce_universe:',
-                      source)
+        self.assertNotIn('self._announce_universe = None', source)
 
     def test_the_hub_is_told_to_drop_rows_outside_the_declared_list(self):
         worker = (ROOT / "cloud" / "worker.js").read_text(encoding="utf-8")
