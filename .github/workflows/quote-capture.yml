@@ -59,9 +59,11 @@ on:
       # Owner instruction 2026-12-07 ("ok do it", after the live comparison
       # in reports/2026-12-06-jsglobal-feed-recon.md): JS Global is the tape
       # this workflow records and publishes now. Measured on 2026-12-07 it
-      # refreshed each scrip every 10.02 s against eClear's 23.98 s, with
-      # about half the print lag and higher print fidelity, on the same 20
-      # fields. Every scheduled fire and every relay dispatch names no source,
+      # refreshed each scrip every 10.02 s against eClear's 10.15 s, with
+      # 89.8% of shares attributed to a side against 75.6%, fewer repeated
+      # rows (81.2% against 89.6%) and finer eClear prints (0.757 against
+      # 0.599), on the same 20 fields. Every scheduled fire and every relay
+      # dispatch names no source,
       # so they take this default. eClear stays one dispatch away, and a run
       # that names it banks its frames and publishes nothing.
       source:
