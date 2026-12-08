@@ -607,9 +607,10 @@ class RelayQuotePublisher:
         # split itself never depends on which socket the frames came from.
         self._source = source
         # Owner order 2026-12-08: the subscription IS the watch list. Every
-        # row outside it is banked and never published, and the list is
-        # declared to the hub once per run so a row stored before this gate
-        # (the 27 the venue echoed on 2026-12-08) is read through it too.
+        # row outside it is banked and never published, and the list rides
+        # every push, not just the first: a hub that starts, is replaced or
+        # is deployed mid-run must still learn it, or the rows stored before
+        # the gate (the 27 the venue echoed on 2026-12-08) would outlive it.
         self._universe = ({str(symbol).strip().upper() for symbol in universe}
                           if universe else None)
         self._universe_dropped: set[str] = set()
@@ -842,8 +843,6 @@ class RelayQuotePublisher:
 
     def _acknowledge(self, sent: dict) -> bool:
         with self._lock:
-            if sent.get("universe") == self._announce_universe:
-                self._announce_universe = None
             for row in sent["quotes"]:
                 symbol = row["symbol"]
                 current = self._pending_quotes.get(symbol)
