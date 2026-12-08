@@ -54,8 +54,13 @@ jobs:
         year: ${{ fromJSON(github.event.inputs.years) }}
     env:
       PYTHONUNBUFFERED: "1"
-      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      # Owner order 2026-12-08: this repository holds the Cloudflare
+      # credentials as CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, the two
+      # names the deploy and the budget guard already read. The workflow's own
+      # environment names stay CF_API_TOKEN and CF_ACCOUNT_ID, so the build
+      # script is unchanged and the archive's R2 upload stops going out empty.
+      CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v7
 
