@@ -308,13 +308,13 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
 - [charts/README.md](charts/README.md), [cloud/README.md](cloud/README.md):
   the two components in full.
 
-## Status, 2026-12-05
+## Status, 2026-12-08
 
 - **No strategy runs**: the intraday strategy was retired on 2026-12-04 and
   its scan loop, `/signals`, paper gate and session workflows went with it.
   The quote recorder, the relay, the console and the archive are the whole of
   what runs.
-- **The console**: build 219, version 4.6.9. Six screens, TODAY'S CANDIDATE on
+- **The console**: build 223, version 4.6.9. Six screens, TODAY'S CANDIDATE on
   HOME, the BUYING and SELLING boards at 20k to 50k shares, the ALERTS LOG at
   50,001 and up, and the 17 PKR floor everywhere.
 - **Suite green**: every pull request runs `governance-guard` (the governance
@@ -326,5 +326,5 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   standing (SO-24); the checks are never waived.
 - **Signal-only**: there is no order path anywhere, and nothing is scored or
   traded.
-- **Versions**: the HUD is v4.6.9 (build 219). No part of the version reads
+- **Versions**: the HUD is v4.6.9 (build 223). No part of the version reads
   above ten: 3.10.10 is followed by 4.0.0.

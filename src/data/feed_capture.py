@@ -137,10 +137,12 @@ FEED_PORT = 8484
 #:
 #: Owner instruction 2026-12-07, "ok do it", after the live comparison in
 #: reports/2026-12-06-jsglobal-feed-recon.md. JS Global is the source this
-#: repository records and publishes now: measured on 2026-12-07 it refreshed
-#: each scrip every 10.02 s against eClear's 23.98 s, with about half the
-#: print lag, a third less repetition and higher print fidelity, on the same
-#: 20 fields. eClear stays one flag away (--source eclear) for exactly the
+#: repository records and publishes now. Measured on 2026-12-07 on the same
+#: instrument as eClear (reports/2026-12-07-eclear-vs-jsglobal-vs-akd.md), it
+#: refreshed each scrip every 10.02 s against eClear's 10.15 s, with print lag
+#: 4.2 s against 4.6 s at p50, fewer repeated rows (81.2% against 89.6%) and
+#: 89.8% of shares attributed to a side against 75.6%, on the same 20 fields.
+#: eClear stays one flag away (--source eclear) for exactly the
 #: fallback it always was. A source that is not the default banks its frames
 #: under its own file name and publishes nothing to the relay, so a fallback
 #: run can never be mistaken for the tape the desk reads.
@@ -1217,9 +1219,9 @@ def main(argv: list[str] | None = None) -> int:
                              "(default: the tracked src/data/universe_kmiall.json)")
     parser.add_argument("--source", default=DEFAULT_SOURCE,
                         choices=sorted(FEED_SOURCES),
-                        help="which broker's socket to read (default: eclear, "
-                             "the tape the relay publishes; jsglobal banks its "
-                             "own file and publishes nothing)")
+                        help="which broker's socket to read (default: jsglobal, "
+                             "the tape the relay publishes; eclear and akd bank "
+                             "their own file and publish nothing)")
     args = parser.parse_args(argv)
 
     if args.status:
