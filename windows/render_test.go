@@ -131,7 +131,7 @@ func TestClosedAndFaultWording(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	snapshotState(a, "closed")
 	s := plain(a)
-	for _, want := range []string{"OFFLINE", "NO SCRIP RIGHT NOW, SIR!", "Volume leaders unavailable right now.", "Market is closed and the quant is sleeping now."} {
+	for _, want := range []string{"OFFLINE", "NO SCRIP RIGHT NOW, SIR!", "NO SCRIPS TO SHOW, SIR!", "Market is closed and the quant is sleeping now."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("closed is missing %q", want)
 		}

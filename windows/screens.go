@@ -593,8 +593,10 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		feed = []Span{{"NO FEED", th.Warn, true}}
 	}
 	label(1, "FEED", feed)
-	// PHASE. Owner order 2026-11-11: OPEN while the exchange trades, and PRE
-	// and POST in the exchange's own pre-open and post-close windows.
+	// PHASE. Owner order 2026-11-11: OPEN while the exchange trades, and the
+	// exchange's own pre-open and post-close windows around it. Owner order
+	// 2026-12-08: the words are PRE MARKET, ON BREAK and POST MARKET, so every
+	// break in the day reads as a break.
 	ph := a.quantPhase()
 	if ph == "" {
 		ph = "--"
@@ -608,7 +610,7 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		// its side, OPEN green and CLOSED red, so a shut exchange never reads in
 		// the tile's plain ink.
 		pc = th.Bad
-	case qsPre, qsPost:
+	case qsPre, qsPost, qsBreak:
 		pc = th.Warn
 	}
 	label(2, "PHASE", []Span{{ph, pc, true}})
@@ -1393,17 +1395,10 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 		if ih >= 9 {
 			row++
 		}
-		msg := "Top three by volume load with the next broker-feed update."
-		if a.market != nil && a.market.Answered {
-			if strings.Contains(a.market.Basis, "has traded yet") {
-				msg = "No stock has traded yet this session."
-			} else {
-				msg = "Volume leaders unavailable right now."
-			}
-		}
-		if a.market != nil && a.market.Note != "" && !a.market.Answered {
-			msg = a.market.Note
-		}
+		// Owner order 2026-12-08: a KSE100 tile with no scrip to show says
+		// exactly NO SCRIPS TO SHOW, SIR!, whatever the feed answered. A dead
+		// feed still reads on TELEMETRY's FEED row.
+		msg := "NO SCRIPS TO SHOW, SIR!"
 		for i, ln := range wrap(msg, iw) {
 			if row+i < end {
 				c.Text(ix, row+i, iw, ln, th.Soft, false)

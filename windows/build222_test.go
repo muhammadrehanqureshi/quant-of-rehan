@@ -50,7 +50,7 @@ func TestBuild222TheThreeGates(t *testing.T) {
 		prints []Flag
 		want   bool
 	}{
-		{"all three gates open", row(120, 60000, 5000), run, []Flag{big("AAA", 75_000)}, true},
+		{"all three gates open", row(120, 60000, 5000), run, []Flag{big("AAA", 75_000), big("AAA", 60_000)}, true},
 		{"gate one shut: a 500 share step", row(120, 40500, 5000), reads(0, 20000, 40000, 40500), []Flag{big("AAA", 75_000)}, false},
 		{"gate two shut: sold more than bought", row(120, 60000, 61000), run, []Flag{big("AAA", 75_000)}, false},
 		{"gate two shut: sold exactly as much", row(120, 60000, 60000), run, []Flag{big("AAA", 75_000)}, false},
@@ -81,6 +81,7 @@ func TestBuild222TheTileShowsTheLargeOrder(t *testing.T) {
 	a.quotes = &Quotes{Items: map[string]LiveQuote{"MEBL": row(245, 84000, 2000)}}
 	a.buyRuns = map[string][]buyRead{"MEBL": reads(0, 30000, 58000, 84000)}
 	a.flow.addFlag(Flag{Symbol: "MEBL", Kind: "order", Side: "BUY", Shares: 120_000, Value: 120_000})
+	a.flow.addFlag(Flag{Symbol: "MEBL", Kind: "order", Side: "BUY", Shares: 90_000, Value: 90_000})
 	c := NewCanvas(60, 13, a.th.Panel)
 	a.drawCandidate(c, 0, 0, 60, 13)
 	page := strings.Join(c.PlainRows(), "\n")
