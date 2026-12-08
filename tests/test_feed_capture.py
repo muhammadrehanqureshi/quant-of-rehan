@@ -601,3 +601,45 @@ class FeedSourceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class UniverseGateTest(unittest.TestCase):
+    """Owner order 2026-12-08: the build carries the 297 KMIALLSHR scrips and
+    nothing else. Measured on the live relay that morning: 323 rows for the
+    297-name subscription, the 27 extras being names outside the index (KEL
+    and LOTCHEM among them). The tape still banks the raw frame; the relay
+    sees only the watch list."""
+
+    def test_a_name_outside_the_index_is_not_published(self):
+        quotes = [{"symbol": "OGDC"}, {"symbol": "KEL"},
+                  {"symbol": "lotchem"}]
+        kept = feed_capture.keep_universe_quotes(quotes, {"OGDC", "MLCF"})
+        self.assertEqual([row["symbol"] for row in kept], ["OGDC"])
+
+    def test_a_case_difference_is_still_inside_the_index(self):
+        kept = feed_capture.keep_universe_quotes([{"symbol": "ogdc"}],
+                                                 {"OGDC"})
+        self.assertEqual(len(kept), 1)
+
+    def test_no_declared_universe_means_no_gate(self):
+        quotes = [{"symbol": "OGDC"}, {"symbol": "KEL"}]
+        self.assertEqual(len(feed_capture.keep_universe_quotes(quotes, None)),
+                         2)
+
+    def test_the_capture_names_its_own_subscription_as_the_watch_list(self):
+        source = Path(feed_capture.__file__).read_text(encoding="utf-8")
+        self.assertIn("source, universe={str(symbol).upper() for symbol "
+                      "in symbols})", source)
+
+    def test_the_watch_list_is_declared_and_cleared_when_acknowledged(self):
+        source = Path(feed_capture.__file__).read_text(encoding="utf-8")
+        self.assertIn('update["universe"] = self._announce_universe', source)
+        self.assertIn('if sent.get("universe") == self._announce_universe:',
+                      source)
+
+    def test_the_hub_is_told_to_drop_rows_outside_the_declared_list(self):
+        worker = (ROOT / "cloud" / "worker.js").read_text(encoding="utf-8")
+        self.assertIn("const declared = Array.isArray(body.universe)", worker)
+        self.assertIn("(!universe || universe.has(String(quote.symbol)"
+                      ".toUpperCase()))", worker)
+        self.assertIn("const watch = universe.length ? new Set(universe) : null",
+                      worker)

@@ -556,6 +556,21 @@ def seed_day_flow(flow, payload, today: str) -> int:
     return flow.seed(payload.get("rows") or [])
 
 
+#: Owner order 2026-12-08: "I don't want non shariah scrips on my build
+#: at all, only the 297 scrips from the KMIALLSHR index/SHARIAH watch."
+#: Measured on the live relay that morning: the venue echoed 323 rows for
+#: the 297-name subscription, 27 of them outside the index (KEL and
+#: LOTCHEM among them) and every one of the 297 but PECONC. The tape still
+#: banks every raw frame; this gate keeps the outsiders off the relay, and
+#: the same list is declared to the hub so no reader can be handed one.
+def keep_universe_quotes(quotes: list[dict],
+                         universe: set[str] | None) -> list[dict]:
+    if not universe:
+        return list(quotes)
+    return [quote for quote in quotes
+            if str(quote.get("symbol") or "").strip().upper() in universe]
+
+
 class RelayQuotePublisher:
     """Coalesce broker frames and push snapshots from cloud runners only."""
 
@@ -582,7 +597,8 @@ class RelayQuotePublisher:
     SEED_ATTEMPTS = 3
     SEED_RETRY_SECONDS = 1.0
 
-    def __init__(self, source: str = DEFAULT_SOURCE) -> None:
+    def __init__(self, source: str = DEFAULT_SOURCE,
+                 universe: set[str] | None = None) -> None:
         # Owner order 2026-11-03: buying and selling are separated at the
         # wire, by the quote standing when each increment of the venue's own
         # counter arrives, and that decision is never retracted. The law
@@ -590,6 +606,15 @@ class RelayQuotePublisher:
         # The source only names the broker in the fields the relay shows; the
         # split itself never depends on which socket the frames came from.
         self._source = source
+        # Owner order 2026-12-08: the subscription IS the watch list. Every
+        # row outside it is banked and never published, and the list is
+        # declared to the hub once per run so a row stored before this gate
+        # (the 27 the venue echoed on 2026-12-08) is read through it too.
+        self._universe = ({str(symbol).strip().upper() for symbol in universe}
+                          if universe else None)
+        self._universe_dropped: set[str] = set()
+        self._announce_universe = (sorted(self._universe)
+                                   if self._universe else None)
         self._flow = QuoteFlow()
         self._token = ""
         self._url = ""
@@ -753,6 +778,18 @@ class RelayQuotePublisher:
         if self._thread is None:
             return
         update = relay_quote_updates(record, self._source)
+        if self._universe:
+            kept = keep_universe_quotes(update["quotes"], self._universe)
+            if len(kept) != len(update["quotes"]):
+                outsiders = sorted(
+                    {str(quote.get("symbol") or "").upper()
+                     for quote in update["quotes"]} - self._universe)
+                for symbol in outsiders:
+                    if symbol and symbol not in self._universe_dropped:
+                        self._universe_dropped.add(symbol)
+                        print(f"universe gate: {symbol} is not KMIALLSHR; "
+                              f"banked, not published", flush=True)
+                update["quotes"] = kept
         self._flow.observe_many(update["quotes"])
         published = [quote for quote in update["quotes"]
                      if not quote.get("flow_only")]
@@ -793,15 +830,20 @@ class RelayQuotePublisher:
                     self._latest_captured_at != self._sent_captured_at):
                 return None
             captured_at = self._latest_captured_at
-            return {
+            update = {
                 "quotes": list(self._pending_quotes.values()),
                 "index": self._pending_index,
                 "market_feed": self._pending_market_feed,
                 "captured_at": captured_at,
             }
+            if self._announce_universe:
+                update["universe"] = self._announce_universe
+            return update
 
     def _acknowledge(self, sent: dict) -> bool:
         with self._lock:
+            if sent.get("universe") == self._announce_universe:
+                self._announce_universe = None
             for row in sent["quotes"]:
                 symbol = row["symbol"]
                 current = self._pending_quotes.get(symbol)
@@ -1037,8 +1079,9 @@ class CaptureSession:
         self.started_at = now_karachi().isoformat()
         self._fh = None
         self._fh_day = None
-        self._relay_quotes = (RelayQuotePublisher(source)
-                              if source == DEFAULT_SOURCE else _BankOnly())
+        self._relay_quotes = (RelayQuotePublisher(
+            source, universe={str(symbol).upper() for symbol in symbols})
+            if source == DEFAULT_SOURCE else _BankOnly())
 
     def _open_file(self) -> None:
         day = now_karachi().strftime("%Y%m%d")

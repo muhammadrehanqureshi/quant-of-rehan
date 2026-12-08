@@ -2369,6 +2369,19 @@ function quoteSnapshotShapeError(body) {
        Array.isArray(body.market_feed))) {
     return "market_feed must be an object or null";
   }
+  // Owner order 2026-12-08: the recorder declares the KMIALLSHR watch
+  // list once per run, and the hub keeps it in the snapshot beside the
+  // rows it governs.
+  if (body.universe !== undefined && body.universe !== null) {
+    if (!Array.isArray(body.universe) || body.universe.length > 400) {
+      return "universe must be an array with at most 400 symbols";
+    }
+    for (const [i, symbol] of body.universe.entries()) {
+      if (!/^[A-Z0-9]{1,12}$/.test(String(symbol || ""))) {
+        return `universe[${i}] must be an uppercase symbol`;
+      }
+    }
+  }
   const stamps = [];
   for (const [i, row] of body.quotes.entries()) {
     // Owner order 2026-11-09: one zero-volume baseline is published per
@@ -2422,12 +2435,21 @@ function quoteSnapshotShapeError(body) {
 }
 
 function normalizeQuoteSnapshot(raw) {
+  // A snapshot that carries the session's declared watch list is read
+  // through it, so a row stored before the gate can never reach a client.
+  const universe = (Array.isArray(raw.universe) ? raw.universe : [])
+    .map((symbol) => String(symbol || "").toUpperCase())
+    .filter((symbol) => /^[A-Z0-9]{1,12}$/.test(symbol));
+  const watch = universe.length ? new Set(universe) : null;
   const quotes = (Array.isArray(raw.quotes) ? raw.quotes : [])
     .filter((row) => row && typeof row === "object")
+    .filter((row) => !watch ||
+      watch.has(String(row.symbol || "").toUpperCase()))
     .map((row) => ({ ...row }));
   const largePrints = (Array.isArray(raw.large_prints) ? raw.large_prints : [])
     .filter((row) => row && typeof row === "object" &&
       typeof row.symbol === "string" &&
+      (!watch || watch.has(String(row.symbol).toUpperCase())) &&
       (row.side === "B" || row.side === "S") &&
       Number.isFinite(Number(row.value_pkr)))
     .slice(-LARGE_PRINT_MAX)
@@ -2439,6 +2461,7 @@ function normalizeQuoteSnapshot(raw) {
       ? { ...raw.market_feed } : null,
     updated_at: raw.updated_at || raw.captured_at || null,
     flow_day: typeof raw.flow_day === "string" ? raw.flow_day : null,
+    universe,
     large_prints: largePrints,
     large_prints_total: Number.isFinite(Number(raw.large_prints_total))
       ? Math.max(0, Math.round(Number(raw.large_prints_total)))
@@ -5878,6 +5901,22 @@ export class QuoteHub {
       // While this push is being assembled the previous snapshot stays in
       // memory: a reading poll that lands mid-push must keep seeing the
       // last accepted snapshot, never a blank.
+      // Owner order 2026-12-08: "I don't want non shariah scrips on my
+      // build at all, only the 297 scrips from the KMIALLSHR
+      // index/SHARIAH watch." The recorder declares that list with its
+      // first push of a run and the hub keeps it in the snapshot, so a
+      // row outside it is dropped on the way in and every later read is
+      // taken through it. Rows stored before the declaration (the 27 the
+      // venue echoed on 2026-12-08) are removed by the same gate the
+      // moment the list arrives.
+      const declared = Array.isArray(body.universe) && body.universe.length
+        ? body.universe
+        : (previous && Array.isArray(previous.universe)
+          ? previous.universe : []);
+      const universe = declared.length
+        ? new Set(declared.map((symbol) =>
+          String(symbol || "").toUpperCase()))
+        : null;
     const flowDay = sessionDay(Date.now());
     let largePrints = previous && previous.flow_day === flowDay &&
       Array.isArray(previous.large_prints)
@@ -5888,6 +5927,13 @@ export class QuoteHub {
       : largePrints.length;
       const quotes = new Map((previous && Array.isArray(previous.quotes)
         ? previous.quotes : []).map((quote) => [quote.symbol, quote]));
+      if (universe) {
+        for (const symbol of Array.from(quotes.keys())) {
+          if (!universe.has(String(symbol || "").toUpperCase())) {
+            quotes.delete(symbol);
+          }
+        }
+      }
       // Owner order 2026-10-31: the store serves the REGULAR session's
       // answers. A frame whose own tick sits outside its day's bands (the
       // post-market tail keeps publishing after the close) never enters,
@@ -5895,6 +5941,7 @@ export class QuoteHub {
       // close that the card, /stock and /prices all agree on.
       const accepted = body.quotes.filter((quote) =>
         quote && typeof quote.symbol === "string" && quote.symbol &&
+        (!universe || universe.has(String(quote.symbol).toUpperCase())) &&
         frameIsTradingSession(quote));
       for (const quote of accepted) {
         const old = quotes.get(quote.symbol);
@@ -6038,6 +6085,7 @@ export class QuoteHub {
           return latestAt ? new Date(latestAt).toISOString() : null;
         })(),
         flow_day: flowDay,
+        universe: universe ? Array.from(universe).sort() : [],
         large_prints: largePrints.slice(-LARGE_PRINT_MAX),
         large_prints_total: largePrintsTotal,
       };
