@@ -108,6 +108,37 @@ class CaptureMonotoneVolumeTest(unittest.TestCase):
         after["observed_at"] = "2026-11-17T09:33:01+05:00"
         self.assertTrue(self.publisher._hold_monotone(after))
 
+    def test_a_zero_price_reset_reaches_the_next_priced_row(self):
+        """Owner report 2026-12-09: a 20 million carry froze the desk.
+
+        QUICE read 20,488,870 at 09:14 and zero at 09:15. The reset rode on a
+        row with no price, so it never reached the monotone guard, and every
+        row until 09:50 was refused. The floor must go at the reset and the
+        same mark must ride out on the first priced row the hub accepts.
+        """
+        symbol = "QUICE"
+        carried = {"symbol": symbol,
+                   "observed_at": "2026-12-09T09:14:00+05:00",
+                   "buy_volume": 0, "sell_volume": 0, "volume": 20_488_870}
+        self.assertTrue(self.publisher._hold_monotone(carried))
+        reset = {"symbol": symbol, "observed_at": "2026-12-09T09:15:04+05:00",
+                 "price": 0, "bid": 0, "ask": 0, "volume": 0,
+                 "buy_volume": 0, "sell_volume": 0, "flow_only": True,
+                 "flow_reset": True}
+        self.publisher._note_resets([reset])
+        self.assertEqual(self.publisher._high_volume, {},
+                         "the carried floor must not outlive the reset")
+        auction = {"symbol": symbol,
+                   "observed_at": "2026-12-09T09:30:00+05:00",
+                   "buy_volume": 0, "sell_volume": 0, "volume": 54_564}
+        published = [auction]
+        self.publisher._carry_reset(published)
+        self.assertTrue(auction["flow_reset"],
+                        "the hub refuses a same-day total that falls unless "
+                        "the published row marks the reset")
+        self.assertTrue(self.publisher._hold_monotone(auction))
+        self.assertEqual(auction["unclassified_volume"], 54_564)
+
 
 class CaptureFlowSeedTest(unittest.TestCase):
     """Owner order 2026-11-05: a restarted capture continues the day.
