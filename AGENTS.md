@@ -161,9 +161,17 @@ grid search, no full test suite, and no local validation of a pull request.
   the scan loop, its per-slot pipeline and the session failsafe are gone, and
   `.github/workflows/quote-capture.yml` is the one scheduled job left. It only
   holds the broker socket and pushes every frame to the relay's `/quotes`; it
-  scans nothing and reads no bars, because the per-name bar reads are what
-  spent the Durable Object rows budget. The cadence is now the recorder's six
-  windows a day, not the one second loop.
+  reads no bars, because the per-name bar reads are what spent the Durable
+  Object rows budget. The cadence is now the recorder's six windows a day, not
+  the one second loop.
+- Owner order 2026-12-09 brings back one reader of those same frames, inside
+  the same job: the intraday scan (`src/signals/live_scan.py`, law in
+  `src/signals/kalman_ema.py`). It builds its own 1m, 3m, 5m and 15m bars in
+  memory, calls a long only when all four show an EMA 9 / EMA 21 up-cross with
+  the Kalman trend up, and sends the owner one email per signal (TP +1.6%,
+  SL -0.8%, at most two signals a scrip a day). It reads nothing back from the
+  relay, so the Durable Object budget is untouched, and it is off unless the
+  job sets `INTRADAY_SCAN=1`.
 - A defect that has to be reproduced is reproduced in Actions, on a fixture,
   or not at all. If a bug genuinely cannot be seen without this machine, ask
   the owner first and quote this line; do not decide it alone.

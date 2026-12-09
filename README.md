@@ -280,7 +280,7 @@ legacy/                           quarantined code from the deleted sentinel rep
 python scripts/check_governance.py
 python -m unittest discover -s tests
 
-# open a recorder window by hand (no scan, no signal, quotes only)
+# open a recorder window by hand (the intraday scan rides it when INTRADAY_SCAN=1)
 gh workflow run quote-capture.yml -f seconds=3600 -f purpose=band
 
 # build the bar archive in Actions, then read it locally

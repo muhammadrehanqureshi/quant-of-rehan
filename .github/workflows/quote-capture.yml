@@ -11,8 +11,16 @@ name: KMIALL quote capture
 # every frame to the relay's /quotes, and that is the only writer of the quote
 # snapshot every client reads - the Windows tiles, the scanner, the charts and
 # the phone. With no recorder the relay has nothing to serve, so this workflow
-# keeps the recorder and does nothing else: no scan, no signal, no bar build,
-# no relay read of any kind. It writes quotes and stops.
+# keeps the recorder and adds no relay read of any kind. It writes quotes and
+# stops.
+#
+# Owner order 2026-12-09 (latest) brings back ONE in-memory reader of those
+# same frames: the intraday scan (src/signals/live_scan.py, law in
+# src/signals/kalman_ema.py). It reads 1m, 3m, 5m and 15m bars it builds
+# itself and calls a long only when all four agree, then sends the owner one
+# email per signal through the watched issue. It reads no bars back from the
+# relay, so the Durable Object rows budget stays untouched, and it is off
+# unless INTRADAY_SCAN=1.
 #
 # The schedule, the session gate and the band lengths are carried over exactly
 # as they were, so a trading day still has a recorder open from the 08:55
@@ -75,8 +83,16 @@ on:
           - "akd"
         default: "jsglobal"
 
+# Owner order 2026-12-09: the recorder also runs the intraday scan on the
+# frames it already holds (1m, 3m, 5m and 15m Kalman plus EMA 9/21, long only,
+# TP +1.6%, SL -0.8%). The scan adds no relay read, so the Durable Object
+# budget is untouched (owner limit order); its only network call is the owner
+# email, which is one comment per signal on the watched issue, so GitHub's
+# API sees a handful of calls a day. The scan is off unless INTRADAY_SCAN=1,
+# and off for a measurement run of the other broker.
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   # Owner instruction 2026-12-07: a JS Global measurement has to record at the
@@ -102,6 +118,9 @@ jobs:
       KMIALL_DATA_RIGHTS_CONFIRMED: ${{ vars.KMIALL_DATA_RIGHTS_CONFIRMED }}
       KMIALL_DATA_LATENCY_CONFIRMED: ${{ vars.KMIALL_DATA_LATENCY_CONFIRMED }}
       KMIALL_UNIVERSE_CONFIRMED: ${{ vars.KMIALL_UNIVERSE_CONFIRMED }}
+      # Owner order 2026-12-09: the intraday scan runs inside this job.
+      INTRADAY_SCAN: "1"
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
 

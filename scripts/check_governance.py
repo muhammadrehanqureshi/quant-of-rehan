@@ -747,6 +747,23 @@ def check_no_idle_waits(errors: list) -> None:
             errors.extend(idle_wait_violations(rel, text))
 
 
+#: SO-26: GitHub numbers issues and pull requests in one sequence, so a
+#: number opened as an issue can never be a pull request. The owner's order
+#: of 2026-12-09 asked for a tracking issue and issue 14 took the number PR
+#: 14 would have used. Each entry names what consumed the number. The list is
+#: written down, never guessed, and it relaxes nothing else: one commit per
+#: pull request and no number skipped by a direct push still hold.
+NUMBERING_GAPS = {
+    14: "issue 14, the intraday bot order (owner order 2026-12-09)",
+}
+
+
+def numbering_expectation(number: int) -> int:
+    """The master commit count PR `number` must sit on, after the named gaps."""
+    gaps = sum(1 for gap in NUMBERING_GAPS if gap < number)
+    return number - 1 - gaps
+
+
 def check_pr_numbering(errors: list) -> None:
     """SO-26: PR N is commit N, exactly one commit per pull request.
 
@@ -780,10 +797,11 @@ def check_pr_numbering(errors: list) -> None:
             on_master = int(base)
         except ValueError:
             on_master = -1
-        if on_master != number - 1:
+        expected = numbering_expectation(number)
+        if on_master != expected:
             errors.append(
                 f"[SO-26] master holds {on_master} commits but PR {number} must "
-                f"land as commit {number}, right after {number - 1}; the "
+                f"land as commit {expected + 1}, right after {expected}; the "
                 f"numbering has drifted, so a change reached master outside a "
                 f"pull request"
             )
