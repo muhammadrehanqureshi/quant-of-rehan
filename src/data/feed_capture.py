@@ -1061,23 +1061,37 @@ class RelayQuotePublisher:
 # the socket is held for this long instead.
 QUIET_STALL_SECONDS = 180.0
 
+# Owner order 2026-12-09 ("FIX IT"): a live silence limit may never be
+# shorter than one full venue sweep. The JS Global socket sends every scrip
+# about every ten seconds (10.02 s measured), so the five second limit tore a
+# healthy connection down before its first sweep could arrive. The log for
+# 2026-12-09 shows the result: 24 lines a minute from 09:15 to 09:49, a
+# reconnect every ten seconds, and each connection living exactly one sweep.
+# The capture still banked 204 frames a minute, so no frames were lost that
+# day, but a single missed sweep costs a scrip a whole minute of tape. Fifteen
+# seconds is above the sweep with room to spare and still reports a dead feed
+# quickly.
+SWEEP_STALL_SECONDS = 15.0
+
 
 def stall_limit() -> float:
     """How long a silent venue may stay silent before the socket is rebuilt.
 
-    Inside a scan window the tight live limit applies, because a silent venue
-    while the exchange is scanning is a dead feed. Outside one, and on a
-    weekend, the recorder waits through the quiet the way the exchange means
-    it to, and the open finds the connection already in place.
+    Inside a scan window the live limit applies, but never one shorter than a
+    full venue sweep (owner order 2026-12-09): a silence shorter than the
+    sweep is the normal rhythm of the wire, not a dead feed. Outside a scan
+    window, and on a weekend, the recorder waits through the quiet the way the
+    exchange means it to, and the open finds the connection already in place.
     """
     from src.data.sessions import market_state_at, now_karachi
 
+    live = max(float(config.TICK_STALL_SECONDS), SWEEP_STALL_SECONDS)
     try:
         moment = now_karachi()
         if market_state_at(moment).is_scan_window:
-            return float(config.TICK_STALL_SECONDS)
+            return live
     except Exception:  # noqa: BLE001 - the law is the safe answer here
-        return float(config.TICK_STALL_SECONDS)
+        return live
     return QUIET_STALL_SECONDS
 
 
