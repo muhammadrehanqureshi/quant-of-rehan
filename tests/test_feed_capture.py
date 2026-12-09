@@ -506,6 +506,28 @@ class StallWatchdogTest(unittest.TestCase):
         # 15 seconds of lag on the desk before the fresh sweep arrived.
         self.assertEqual(feed_capture.config.TICK_STALL_SECONDS, 5.0)
 
+    def test_a_live_silence_must_outlast_one_venue_sweep(self):
+        """Owner order 2026-12-09 ("FIX IT"): no reconnect before a sweep.
+
+        The JS Global wire sends every scrip about every ten seconds. With a
+        five second limit the recorder rebuilt a healthy socket every ten
+        seconds through the whole pre-open; the socket must now outlive one
+        sweep before it is called dead.
+        """
+        self.assertGreaterEqual(feed_capture.SWEEP_STALL_SECONDS, 15.0)
+        live = type("State", (), {"is_scan_window": True})()
+        quiet = type("State", (), {"is_scan_window": False})()
+        morning = __import__("datetime").datetime(2026, 12, 9, 10, 0)
+        with mock.patch("src.data.sessions.now_karachi", lambda: morning):
+            with mock.patch("src.data.sessions.market_state_at",
+                            lambda _moment: live):
+                self.assertEqual(feed_capture.stall_limit(),
+                                 feed_capture.SWEEP_STALL_SECONDS)
+            with mock.patch("src.data.sessions.market_state_at",
+                            lambda _moment: quiet):
+                self.assertEqual(feed_capture.stall_limit(),
+                                 feed_capture.QUIET_STALL_SECONDS)
+
     def test_a_silent_venue_reconnects_and_names_the_stall(self):
         session, made = self.run_session([self.BANNER, self.SWEEP])
         self.assertGreaterEqual(session.counters["ticks"], 1,
