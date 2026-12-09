@@ -762,6 +762,51 @@ class RelayQuotePublisher:
                 pending = self._reset_pending = set()
             pending.add(symbol)
 
+    def _pre_open_price_only(self, quote: dict) -> dict:
+        """A frame before the day's first band keeps its price, not its carry.
+
+        Owner order 2026-12-09 ("I should not counter any kind of
+        interruption"): the venue keeps yesterday's cumulative total until its
+        own pre-open reset at 09:15 and sends it stamped with today's date, so
+        the desk read 20,488,870 shares of QUICE at 09:11 while today had
+        traded none. The desk must not show another day's figure, and it must
+        not go blank either, so the row keeps its price and its own day and
+        reports all four counters at zero: the scrip is quoted, today's volume
+        is none until the first band opens.
+
+        The cut is the exchange's own first pre-open window (09:15 on Monday
+        to Thursday, 09:00 on Friday). The venue resets its counter there, so
+        every later frame is honest: the 09:30 auction print is today's first
+        real total and must survive. Friday's 14:15 pre-open also stands after
+        that cut, inside the same trading day, where the morning's total is
+        honest too.
+        """
+        at = str(quote.get("observed_at") or "")
+        if not at:
+            return quote
+        try:
+            moment = datetime.fromisoformat(at)
+        except ValueError:
+            return quote
+        from src.data.sessions import as_karachi, pre_market_windows
+
+        k = as_karachi(moment)
+        windows = pre_market_windows(k.date())
+        if not windows:
+            return quote
+        opens = windows[0][0]
+        first = datetime(k.year, k.month, k.day, opens[0], opens[1],
+                         tzinfo=k.tzinfo)
+        if k >= first:
+            return quote
+        row = dict(quote)
+        row["buy_volume"] = 0
+        row["sell_volume"] = 0
+        row["volume"] = 0
+        row["unclassified_volume"] = 0
+        row["flow_baseline"] = 0
+        return row
+
     def _carry_reset(self, published) -> None:
         """Mark the first published row after a reset so the hub clears too."""
         pending = getattr(self, "_reset_pending", None)
@@ -837,6 +882,7 @@ class RelayQuotePublisher:
         self._note_resets(update["quotes"])
         published = [quote for quote in update["quotes"]
                      if not quote.get("flow_only")]
+        published = [self._pre_open_price_only(quote) for quote in published]
         published = [quote for quote in published
                      if self._hold_monotone(quote)]
         self._carry_reset(published)

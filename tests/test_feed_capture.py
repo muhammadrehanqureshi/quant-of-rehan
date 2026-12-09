@@ -140,6 +140,47 @@ class CaptureMonotoneVolumeTest(unittest.TestCase):
         self.assertEqual(auction["unclassified_volume"], 54_564)
 
 
+class CapturePreOpenCarryTest(unittest.TestCase):
+    """Owner order 2026-12-09: no other day's total on the desk.
+
+    The 09:11 frame carried QUICE's previous day total with today's date; the
+    desk showed it as today's volume for the whole first half hour.
+    """
+
+    def setUp(self):
+        self.publisher = feed_capture.RelayQuotePublisher.__new__(
+            feed_capture.RelayQuotePublisher)
+
+    def row(self, at, volume):
+        return {"symbol": "QUICE", "observed_at": at, "price": 28.24,
+                "buy_volume": 0, "sell_volume": 0, "volume": volume}
+
+    def test_a_frame_before_the_first_band_keeps_its_price_and_drops_the_carry(self):
+        before = self.publisher._pre_open_price_only(
+            self.row("2026-12-09T09:11:00+05:00", 20_488_870))
+        self.assertEqual(before["volume"], 0)
+        self.assertEqual(before["unclassified_volume"], 0)
+        self.assertEqual(before["price"], 28.24)
+        self.assertEqual(before["observed_at"], "2026-12-09T09:11:00+05:00")
+
+    def test_the_auction_print_keeps_its_own_total(self):
+        auction = self.publisher._pre_open_price_only(
+            self.row("2026-12-09T09:30:00+05:00", 54_564))
+        self.assertEqual(auction["volume"], 54_564)
+
+    def test_a_live_frame_keeps_its_own_total(self):
+        live = self.publisher._pre_open_price_only(
+            self.row("2026-12-09T10:05:00+05:00", 90_000))
+        self.assertEqual(live["volume"], 90_000)
+
+    def test_fridays_second_pre_open_keeps_the_mornings_total(self):
+        # 2026-12-11 is a Friday; 14:20 stands before the second band, inside
+        # the same trading day, so the morning's cumulative total is honest.
+        afternoon = self.publisher._pre_open_price_only(
+            self.row("2026-12-11T14:20:00+05:00", 7_500_000))
+        self.assertEqual(afternoon["volume"], 7_500_000)
+
+
 class CaptureFlowSeedTest(unittest.TestCase):
     """Owner order 2026-11-05: a restarted capture continues the day.
 
@@ -505,6 +546,20 @@ class StallWatchdogTest(unittest.TestCase):
         # Owner report 2026-11-04: the old 20 second wait showed up as 14 to
         # 15 seconds of lag on the desk before the fresh sweep arrived.
         self.assertEqual(feed_capture.config.TICK_STALL_SECONDS, 5.0)
+
+    def test_the_live_limit_outlasts_the_venue_sweep(self):
+        # Measured on the JS Global wire on 2026-12-09: every scrip is
+        # refreshed about every 10.02 seconds. A limit under that tore a
+        # healthy socket down before its own sweep, 24 log lines a minute
+        # from 09:15 to 09:49.
+        self.assertGreater(feed_capture.SWEEP_STALL_SECONDS, 10.02)
+
+    def test_a_socket_that_stays_inside_the_limit_keeps_its_connection(self):
+        session, made = self.run_session([self.BANNER, self.SWEEP],
+                                         duration=0.3, limit=1.0)
+        self.assertEqual(session.counters["reconnects"], 0,
+                         "a silence under the limit must not rebuild the socket")
+        self.assertEqual(len(made), 1, "the socket was rebuilt anyway")
 
     def test_a_live_silence_must_outlast_one_venue_sweep(self):
         """Owner order 2026-12-09 ("FIX IT"): no reconnect before a sweep.
