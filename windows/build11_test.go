@@ -67,9 +67,9 @@ func TestAlertsPageKeepsLogSearchAndRightSearchTile(t *testing.T) {
 	if logAt < 0 || searchAt < 0 || logAt >= searchAt {
 		t.Fatalf("the log is not left of SEARCH: log %d search %d in %q", logAt, searchAt, frame)
 	}
-	a.onKey(Key{Kind: KRune, R: '/'})
+	a.onKey(Key{Kind: KRune, R: 's'})
 	if !a.alertLogSearch || a.alertFocus != 2 {
-		t.Fatalf("slash must focus the ALERTS LOG box: search %v focus %d", a.alertLogSearch, a.alertFocus)
+		t.Fatalf("S must focus the ALERTS LOG box: search %v focus %d", a.alertLogSearch, a.alertFocus)
 	}
 	for _, r := range "ECHO" {
 		a.onKey(Key{Kind: KRune, R: r})

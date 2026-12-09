@@ -6,38 +6,6 @@ import (
 	"time"
 )
 
-// Owner order 2026-11-19 (latest): the SEARCH tile on ALERTS and the one on
-// SCANNER read their two figures the same way, an equals sign hard against each
-// label, the figures on one line, and an ampersand with two cells on each side
-// between them.
-func TestBuild145BothSearchTilesReadNetDeltaTheSameWay(t *testing.T) {
-	for _, scanner := range []bool{false, true} {
-		a := demoApp(t, 140, 34)
-		c := NewCanvas(120, 6, a.th.Panel)
-		a.drawSearchLedger(c, 0, 0, 120, 6, i64(1_200_000), i64(400_000), i64(1_600_000), scanner)
-		row := ""
-		for _, r := range c.PlainRows() {
-			if strings.Contains(r, "NET DELTA %=") {
-				row = r
-			}
-		}
-		if row == "" {
-			t.Fatalf("scanner %v: no NET DELTA percentage line:\n%s",
-				scanner, strings.Join(c.PlainRows(), "\n"))
-		}
-		netAt, pctAt := strings.Index(row, "NET DELTA="), strings.Index(row, "NET DELTA %=")
-		if netAt < 0 {
-			t.Errorf("scanner %v: NET DELTA carries no equals sign: %q", scanner, row)
-		}
-		if netAt > pctAt {
-			t.Errorf("scanner %v: NET DELTA comes after NET DELTA %%: %q", scanner, row)
-		}
-		if !strings.Contains(row[netAt:pctAt], "  &  ") {
-			t.Errorf("scanner %v: the two figures are not joined by an ampersand with two cells each side: %q", scanner, row)
-		}
-	}
-}
-
 // Owner order 2026-11-19 (latest): the KSE100 leader's price, bar, percentage
 // and NET DELTA stand together on the tile's right edge instead of floating to
 // the left after the volumes.

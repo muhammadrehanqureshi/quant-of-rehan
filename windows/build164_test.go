@@ -143,8 +143,10 @@ func TestBuild164TheBarIsBARAndScripKeepsItsBlank(t *testing.T) {
 		if !strings.Contains(head, "BAR") {
 			t.Errorf("screen %d has no BAR heading: %q", scr, head)
 		}
-		if got := runeAt(head, "PRICE") - runeAt(head, "SCRIP"); got != 8 {
-			t.Errorf("screen %d puts PRICE %d cells after SCRIP, want 8 (SCRIP, one blank, one gutter): %q",
+		// Owner order 2026-12-09: the gap between the columns is two cells now
+		// that NET DELTA % is gone, so PRICE starts nine cells after SCRIP.
+		if got := runeAt(head, "PRICE") - runeAt(head, "SCRIP"); got != 9 {
+			t.Errorf("screen %d puts PRICE %d cells after SCRIP, want 9 (SCRIP, one blank, two gutters): %q",
 				scr, got, head)
 		}
 	}

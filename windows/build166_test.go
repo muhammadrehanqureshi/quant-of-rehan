@@ -11,7 +11,8 @@ import (
 // opened in before (TOTAL VOLUME on ORDER FLOW, the owner's own on the watch
 // list).
 func TestBuild166TheOrderChipsStandInTheOwnersOrder(t *testing.T) {
-	want := []string{"CHANGE", "NET DELTA", "NET DELTA %", "BUYING VOLUME",
+	// Owner order 2026-12-09: NET DELTA % left the build, so six chips remain.
+	want := []string{"CHANGE", "NET DELTA", "BUYING VOLUME",
 		"SELLING VOLUME", "TOTAL VOLUME", "UNCLEAR"}
 	if len(flowSorts) != len(want) {
 		t.Fatalf("flowSorts carries %d chips, want %d: %v", len(flowSorts), len(want), flowSorts)

@@ -1421,16 +1421,16 @@ func (a *App) onKey(k Key) {
 				a.watchSearch = true
 				a.lvWatch.top()
 			} else if a.screen == scrAlerts {
-				// Owner order 2026-11-18: the ALERTS LOG keeps its own box again,
-				// so the slash gives that box the keys.
-				a.alertFocus, a.alertLogSearch = 2, true
-				a.lvLog.top()
+				// Owner order 2026-12-09: the slash gives the ALERTS page's
+				// SEARCH tile the keys, and S gives them to the log.
+				a.alertFocus = 4
 			}
 		case 's', 'S':
-			// Owner order 2026-11-18: S gives the ALERTS page's SEARCH tile
-			// the keys. The log keeps its own box on the slash key.
+			// Owner order 2026-12-09: S gives the ALERTS LOG the keys, while
+			// the page's SEARCH tile keeps the slash key.
 			if a.screen == scrAlerts {
-				a.alertFocus = 4
+				a.alertFocus, a.alertLogSearch = 2, true
+				a.lvLog.top()
 			}
 		case 'q', 'Q':
 			a.quit = true

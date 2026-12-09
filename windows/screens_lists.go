@@ -421,8 +421,8 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 	// there is something to choose; the list and the diamond say it.
 	hint := pressSearchHint
 	if a.screen == scrAlerts {
-		// Owner order 2026-11-18: the ALERTS page gives its SEARCH tile to
-		// the S key, while the log keeps the slash key for its own box.
+		// Owner order 2026-12-09: the ALERTS page gives its SEARCH tile to
+		// the slash key, while the log takes the S key for its own box.
 		hint = alertSearchHint
 	}
 	if *t.text != "" {
@@ -556,7 +556,8 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 // drawSearchLedger is the chosen scrip's volume block on the SEARCH tile.
 // Owner order 2026-11-18: the ALERTS tile keeps T below B, S and U and starts
 // the bar four cells after T, with no BARS word. The SCANNER tile puts T after
-// U, then the bar with NET DELTA and NET DELTA % on its own line below.
+// U, then the bar with NET DELTA on its own line below. Owner order 2026-12-09:
+// NET DELTA % left the build, so the line carries the one figure.
 func (a *App) drawSearchLedger(c *Canvas, x, y, w, bottom int, buy, sell, tot *int64, scanner bool) {
 	th := a.th
 	if y >= bottom {
@@ -641,39 +642,21 @@ func (a *App) searchNet(buy, sell int64) (string, RGB, bool) {
 // equals sign hard against the label, the figures take six and seven cells, and
 // "  &  " stands between them with two cells on each side.
 const (
-	netLabelEq    = quoteNetLabelW + 1
-	netPctLabelEq = 11 + 1
-	netAmpW       = 5
-	netRowW       = netLabelEq + quoteNetValW + netAmpW + netPctLabelEq + 7
+	netLabelEq = quoteNetLabelW + 1
+	netRowW    = netLabelEq + quoteNetValW
 )
 
 // drawNetRow writes that one line, in the ink of the side that is in front.
-// Owner order 2026-11-20: the owner still saw a gap between each label and its
-// figure, because the figure was right aligned in a fixed six cell field. Each
-// figure now stands on the cell after its own equals sign, on both SEARCH
-// tiles, so the line reads NET DELTA=<net>  &  NET DELTA %=<pct> with no cell
-// left empty in between.
+// Owner order 2026-11-20: the figure stands on the cell after its own equals
+// sign, on both SEARCH tiles, so the line reads NET DELTA=<net> with no cell
+// left empty in between. Owner order 2026-12-09: NET DELTA % left the build,
+// so the line carries the one figure and no ampersand.
 func (a *App) drawNetRow(c *Canvas, x, y int, buy, sell int64) {
 	net, ink, bold := a.searchNet(buy, sell)
 	c.Text(x, y, netLabelEq, "NET DELTA=", a.th.Soft, false)
 	valX := x + netLabelEq
 	valW := runeLen(net)
 	c.Text(valX, y, valW, net, ink, bold)
-	ampX := valX + valW
-	c.Text(ampX, y, netAmpW, "  &  ", a.th.Soft, false)
-	pctX := ampX + netAmpW
-	c.Text(pctX, y, netPctLabelEq, "NET DELTA %=", a.th.Soft, false)
-	pct := searchNetPct(buy, sell)
-	c.Text(pctX+netPctLabelEq, y, runeLen(pct), pct, ink, bold)
-}
-
-// searchNetPct is the NET DELTA as a percentage of the classified volume.
-func searchNetPct(buy, sell int64) string {
-	total := buy + sell
-	if total <= 0 {
-		return "--"
-	}
-	return fmt.Sprintf("%.2f%%", math.Abs(float64(buy-sell))/float64(total)*100)
 }
 
 // showing words which part of a list is on screen.
@@ -1244,9 +1227,9 @@ func (a *App) drawShareBar(c *Canvas, x, y, w int, buy, sell int64, label bool, 
 	// ten cells of a compact bar) gets a bar of exactly the room it has.
 	span := shareBarSpan
 	if label && w > 0 && w-fieldW-shareBarGap >= shareBarMinBoxes && w-fieldW-shareBarGap < shareBarSpan {
-		// A narrower ORDER FLOW table gives cells to the NET DELTA % column.
-		// The bar and its heading then shorten together, and the NET DELTA still
-		// starts on the cell its heading starts on.
+		// A narrower ORDER FLOW table takes the bar's cells first. The bar and
+		// its heading then shorten together, and the NET DELTA still starts on
+		// the cell its heading starts on.
 		span = w - fieldW - shareBarGap
 	} else if w > 0 && w < span {
 		span = w
@@ -1704,7 +1687,7 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 	// Owner order 2026-11-24: the tile's own edge names the quantity the log
 	// keeps and the key that gives its box the keys.
 	// Owner order 2026-12-05: the log keeps the prints above the boards' band.
-	hint := "QTY " + compactNum(float64(boardCeilShares)) + " and above. " + pressSearchHint
+	hint := "QTY " + compactNum(float64(boardCeilShares)) + " and above. " + alertLogSearchHint
 	lx, liy, liw, lih := a.panel(c, x, y, w, h, title, hint)
 	a.addHit(x, y, w, h, func() { a.alertFocus, a.alertLogSearch = 2, false })
 	searchY := liy

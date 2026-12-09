@@ -67,15 +67,6 @@ func TestOrderFlowHasNoSymbolOrder(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-16: NET DELTA % stays on screen when the table is
-// narrower, by giving cells to the bar rather than dropping the column.
-func TestOrderFlowNetDeltaPercentFitsNarrowTable(t *testing.T) {
-	a := orderFlowApp(t, 150, 45, sampleOrderFlow)
-	s := plain(a)
-	if !strings.Contains(s, "NET DELTA %") {
-		t.Fatalf("NET DELTA %% is missing at 150 columns:\n%s", s)
-	}
-	if !strings.Contains(s, "63.27%") {
-		t.Fatalf("the NET DELTA %% value is missing at 150 columns:\n%s", s)
-	}
-}
+// Owner order 2026-11-16 held NET DELTA %% on a narrow table. Owner order
+// 2026-12-09 withdrew the column itself, so the narrow window is covered by
+// build224_test.go and this pin is retired with the figure it guarded.
