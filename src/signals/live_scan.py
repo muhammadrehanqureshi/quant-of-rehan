@@ -1,0 +1,264 @@
+"""The live scan the recorder runs: 1m bars in memory, four frames, owner email.
+
+Owner order 2026-12-09: the bot watches every KMIALLSHR scrip from the open
+and calls a long when the 1m, 3m, 5m and 15m bars all agree by
+src/signals/kalman_ema.py. It runs inside the recorder job, on the frames the
+recorder already receives, and it reads nothing from the relay: no Durable
+Object request is added by this scan, which is the owner's standing limit
+order. The only network calls are the owner-email comment on GitHub, which
+carries one message per signal.
+
+The scan never places an order and never talks to a broker.
+
+Bars are built from the prices the recorder sees. A minute with no priced
+frame has no bar, and a higher frame missing a minute is not built
+(src/signals/bars.py), so a gap is a hole in the frames rather than a guessed
+candle (SO-3). Asia/Karachi, UTC+5 (SO-8).
+"""
+
+from __future__ import annotations
+
+import os
+import queue
+import threading
+from datetime import datetime, timedelta
+
+from src.data.sessions import (KARACHI, band_bounds, is_trading_day,
+                               now_karachi, open_time, session_bands)
+from src.signals import kalman_ema
+from src.signals.bars import Frame
+
+#: A signal per scrip per session, and the day's whole budget. The owner's cap
+#: is two per scrip; the day budget is the guard that keeps a runaway feed
+#: from spending GitHub's API on hundreds of comments (owner limit order).
+MAX_SIGNALS_PER_DAY = 40
+
+
+def _parse_ts(text: str) -> datetime | None:
+    try:
+        moment = datetime.fromisoformat(str(text))
+    except (TypeError, ValueError):
+        return None
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=KARACHI)
+    return moment.astimezone(KARACHI)
+
+
+class LiveScanner:
+    """Build 1m bars from the live tape and call the four-frame long.
+
+    A signal is queued and sent on a worker thread, so a slow GitHub call can
+    never delay the recorder's socket loop.
+    """
+
+    def __init__(self, symbols, now: datetime | None = None,
+                 max_signals_per_symbol: int = kalman_ema.MAX_SIGNALS_PER_SYMBOL,
+                 max_signals_per_day: int = MAX_SIGNALS_PER_DAY) -> None:
+        self._symbols = {str(symbol).upper() for symbol in symbols}
+        self._max_per_symbol = max_signals_per_symbol
+        self._max_per_day = max_signals_per_day
+        self._bars: dict[str, list[Frame]] = {}
+        self._forming: dict[str, Frame] = {}
+        self._day = (now or now_karachi()).date()
+        self._counted: dict[str, int] = {}
+        self._last_signal_at: dict[str, datetime] = {}
+        self._signals_today = 0
+        self._last_minute: datetime | None = None
+        self._lock = threading.Lock()
+        self._queue: queue.Queue = queue.Queue()
+        self._stop = threading.Event()
+        self._threads: list[threading.Thread] = []
+        self._started = False
+
+    # ------------------------------------------------------------ bars in
+    def observe(self, update: dict, now: datetime | None = None) -> None:
+        """Add one frame's priced rows to the minute bars."""
+        for quote in (update or {}).get("quotes") or []:
+            if not isinstance(quote, dict):
+                continue
+            symbol = str(quote.get("symbol") or "").strip().upper()
+            if symbol not in self._symbols:
+                continue
+            price = quote.get("price")
+            if not isinstance(price, (int, float)) or price <= 0:
+                continue
+            moment = _parse_ts(quote.get("observed_at") or "")
+            if moment is None:
+                continue
+            self.add_price(symbol, moment, float(price))
+
+    def add_price(self, symbol: str, moment: datetime, price: float) -> None:
+        """Fold one price into its minute bar (open, high, low, close)."""
+        symbol = str(symbol).upper()
+        minute = moment.replace(second=0, microsecond=0)
+        with self._lock:
+            if minute.date() != self._day:
+                return
+            current = self._forming.get(symbol)
+            if current is None or minute > current.timestamp:
+                if current is not None:
+                    self._bars.setdefault(symbol, []).append(current)
+                self._forming[symbol] = Frame(minute, price, price, price,
+                                              price, 0.0)
+            elif minute == current.timestamp:
+                self._forming[symbol] = Frame(
+                    minute, current.open, max(current.high, price),
+                    min(current.low, price), price, 0.0,
+                )
+            # A frame stamped in an earlier minute is late data, not a new
+            # bar: it is never folded backwards into a closed candle.
+
+    # --------------------------------------------------------- evaluation
+    def _closed_bars(self, minute: datetime) -> dict[str, list[Frame]]:
+        with self._lock:
+            out = {}
+            for symbol, bars in self._bars.items():
+                closed = [bar for bar in bars if bar.timestamp < minute]
+                if closed:
+                    out[symbol] = closed
+            return out
+
+    def scan(self, now: datetime | None = None) -> list[dict]:
+        """Evaluate every scrip at the closed 1m bar ending at `now`."""
+        now = now or now_karachi()
+        minute = now.replace(second=0, microsecond=0)
+        if not is_trading_day(minute.date()):
+            return []
+        session_open = datetime(minute.year, minute.month, minute.day,
+                               *open_time(minute.date()), tzinfo=KARACHI)
+        if minute <= session_open:
+            return []
+        # Only the exchange's own trading bands are scanned. A post-close or
+        # pre-open print is not a candle the owner's strategy trades, and
+        # Friday's midday break is outside both bands by the session law.
+        bands = session_bands(minute.date())
+        if not any(start <= minute < end
+                   for start, end in (band_bounds(minute.date(), band)
+                                      for band in bands)):
+            return []
+        bars = self._closed_bars(minute)
+        found = []
+        for symbol in sorted(bars):
+            verdict = kalman_ema.evaluate(bars[symbol], session_open, minute)
+            if verdict is None:
+                continue
+            if not self.allow_signal(symbol, now):
+                continue
+            found.append({"symbol": symbol, **verdict})
+        return found
+
+    def allow_signal(self, symbol: str, now: datetime) -> bool:
+        """True when this scrip may still call today, and the day has room."""
+        symbol = str(symbol).upper()
+        if self._signals_today >= self._max_per_day:
+            return False
+        if self._counted.get(symbol, 0) >= self._max_per_symbol:
+            return False
+        last = self._last_signal_at.get(symbol)
+        if last is not None and (now - last) < timedelta(
+                minutes=kalman_ema.MIN_MINUTES_BETWEEN_SIGNALS):
+            return False
+        return True
+
+    def note_signal(self, symbol: str, now: datetime) -> None:
+        symbol = str(symbol).upper()
+        self._counted[symbol] = self._counted.get(symbol, 0) + 1
+        self._last_signal_at[symbol] = now
+        self._signals_today += 1
+
+    def tick(self, now: datetime | None = None) -> list[dict]:
+        """Advance to the newest closed minute and queue any signals."""
+        now = now or now_karachi()
+        minute = now.replace(second=0, microsecond=0)
+        if self._last_minute is not None and minute <= self._last_minute:
+            return []
+        self._last_minute = minute
+        if now.date() != self._day:
+            self._reset_day(now)
+        signals = self.scan(now)
+        for signal in signals:
+            self.note_signal(signal["symbol"], now)
+            self._queue.put(signal)
+        return signals
+
+    def _reset_day(self, now: datetime) -> None:
+        with self._lock:
+            self._bars.clear()
+            self._forming.clear()
+        self._day = now.date()
+        self._counted.clear()
+        self._last_signal_at.clear()
+        self._signals_today = 0
+
+    # ------------------------------------------------------------- senders
+    def _sender(self) -> None:
+        from src.notify import owner_email
+
+        while not self._stop.is_set():
+            try:
+                signal = self._queue.get(timeout=1.0)
+            except queue.Empty:
+                continue
+            if signal is None:
+                return
+            day = str(signal["bar_time"].date())
+            marker = (f"intraday-signal:{day}:{signal['symbol']}:"
+                      f"{self._counted.get(signal['symbol'], 1)}")
+            text = kalman_ema.signal_text(signal, signal["symbol"], day)
+            try:
+                owner_email.send(text, marker)
+                print(f"intraday signal sent: {signal['symbol']} at "
+                      f"{signal['bar_time']:%H:%M} entry {signal['entry']:.2f}",
+                      flush=True)
+            except Exception as exc:  # noqa: BLE001 - never kill the scan
+                print(f"intraday signal NOT sent for {signal['symbol']}: "
+                      f"{type(exc).__name__}: {exc}", flush=True)
+
+    def _clock(self, interval: float) -> None:
+        while not self._stop.is_set():
+            try:
+                self.tick()
+            except Exception as exc:  # noqa: BLE001 - the tape must survive
+                print(f"intraday scan tick failed: {type(exc).__name__}: {exc}",
+                      flush=True)
+            self._stop.wait(interval)
+
+    def start(self, interval: float = 5.0) -> None:
+        if self._started:
+            return
+        self._started = True
+        for target, name, args in (
+                (self._clock, "intraday-scan", (interval,)),
+                (self._sender, "intraday-signal-sender", ())):
+            thread = threading.Thread(target=target, name=name, args=args,
+                                      daemon=True)
+            thread.start()
+            self._threads.append(thread)
+
+    def close(self) -> None:
+        if not self._started:
+            return
+        self._stop.set()
+        self._queue.put(None)
+        for thread in self._threads:
+            thread.join(timeout=3.0)
+        self._threads.clear()
+        self._started = False
+
+
+def build_live_scanner(symbols) -> LiveScanner | None:
+    """The scanner the recorder runs, or None when the owner's flags are off.
+
+    Owner limit order 2026-12-09: the scan is opt-in per workflow (`INTRADAY_SCAN=1`)
+    and it needs the Actions token that sends the owner email. A local run, or
+    a run without the token, records the tape and scans nothing.
+    """
+    if os.environ.get("INTRADAY_SCAN", "").strip() != "1":
+        return None
+    if not (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")):
+        print("intraday scan: no GitHub token in this job, so signals cannot "
+              "be emailed; the scan is off", flush=True)
+        return None
+    scanner = LiveScanner(symbols)
+    scanner.start()
+    return scanner

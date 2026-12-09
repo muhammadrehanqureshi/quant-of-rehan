@@ -1,0 +1,210 @@
+"""The owner's intraday law: four frames, one verdict, two signals a scrip.
+
+Owner order 2026-12-09: the bot watches 1m, 3m, 5m and 15m bars of every
+KMIALLSHR scrip and calls a long only when all four show an EMA 9 / EMA 21
+up-cross with the Kalman trend up. TP +1.6%, SL -0.8%, at most two signals a
+scrip a day, and no signal at all when a frame is missing.
+
+These tests are offline: no socket, no relay, no GitHub call. They pin the
+maths (the EMA and the cross), the four-frame agreement, the per-scrip cap
+and the opt-in switch the recorder reads.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import unittest
+from datetime import datetime, timedelta
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.data.sessions import KARACHI  # noqa: E402
+from src.signals import kalman_ema, live_scan  # noqa: E402
+
+#: Hand-checked series: four flat, four falling, then one sharp rise. With
+#: alpha 0.2 (EMA 9) and 1/11 (EMA 21) the fast line sits at 9.4096 and the
+#: slow line at 9.6829 after the eighth close, and the ninth close at 12 puts
+#: the fast line above the slow one. So the up-cross IS the newest bar, which
+#: is what the 1m trigger requires.
+JUMP_UP = [10, 10, 10, 10, 9, 9, 9, 9, 12]
+JUMP_DOWN = [10, 10, 10, 10, 9, 9, 9, 9, 8]
+
+
+class EmaTest(unittest.TestCase):
+    def test_the_ema_starts_at_the_first_close_and_follows_alpha(self):
+        self.assertEqual(kalman_ema.ema_series([], 9), [])
+        self.assertEqual(kalman_ema.ema_series([7.0], 9), [7.0])
+        out = kalman_ema.ema_series([1.0, 2.0, 3.0], 3)
+        self.assertEqual(out[0], 1.0)
+        self.assertAlmostEqual(out[1], 1.0 + 0.5 * (2.0 - 1.0))
+        self.assertAlmostEqual(out[2], out[1] + 0.5 * (3.0 - out[1]))
+
+
+class CrossTest(unittest.TestCase):
+    def test_the_jump_up_crosses_on_the_newest_bar(self):
+        self.assertEqual(kalman_ema.cross_up_bar(JUMP_UP, 1), len(JUMP_UP) - 1)
+
+    def test_a_falling_or_flat_series_has_no_up_cross(self):
+        self.assertIsNone(kalman_ema.cross_up_bar(JUMP_DOWN, 2))
+        self.assertIsNone(kalman_ema.cross_up_bar([5.0] * 12, 2))
+
+    def test_a_thin_series_never_crosses(self):
+        self.assertIsNone(kalman_ema.cross_up_bar([10.0], 1))
+
+
+class KalmanTest(unittest.TestCase):
+    def test_a_rising_series_reads_up_and_a_falling_one_reads_down(self):
+        rising = [100.0 + 0.5 * i for i in range(30)]
+        falling = [100.0 - 0.5 * i for i in range(30)]
+        self.assertEqual(kalman_ema.kalman_state(rising), 1)
+        self.assertEqual(kalman_ema.kalman_state(falling), -1)
+
+    def test_a_flat_series_reads_flat(self):
+        self.assertEqual(kalman_ema.kalman_state([50.0] * 30), 0)
+
+
+class FourFrameTest(unittest.TestCase):
+    """The agreement rule itself: every frame must vote, or there is no call.
+
+    The per-frame maths is pinned above; these tests pin the gate that makes
+    four frames one verdict, with a fixed vote so a filter transient can never
+    make the agreement test flaky.
+    """
+
+    VOTE = {"minutes": 1, "bars": 10, "close": 12.0, "ema_fast": 12.1,
+            "ema_slow": 11.9, "cross_bars_ago": 0, "kalman": 1}
+
+    def test_all_four_frames_crossing_gives_the_signal_and_its_levels(self):
+        with mock.patch.object(kalman_ema, "timeframe_verdict",
+                               return_value=dict(self.VOTE)):
+            verdict = kalman_ema.evaluate_frames({
+                1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP, 15: JUMP_UP,
+            })
+        self.assertIsNotNone(verdict)
+        self.assertEqual(verdict["entry"], 12.0)
+        self.assertEqual(verdict["take_profit"], 12.19)   # +1.6%
+        self.assertEqual(verdict["stop_loss"], 11.9)      # -0.8%
+        self.assertEqual(sorted(verdict["votes"]), [1, 3, 5, 15])
+
+    def test_one_bearish_frame_is_no_signal(self):
+        def vote(minutes, closes):
+            return None if minutes == 15 else dict(self.VOTE)
+
+        with mock.patch.object(kalman_ema, "timeframe_verdict", side_effect=vote):
+            self.assertIsNone(kalman_ema.evaluate_frames({
+                1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP, 15: JUMP_DOWN,
+            }))
+
+    def test_a_missing_or_thin_frame_is_no_signal(self):
+        # Real maths here on purpose: a frame with no bars, or with two bars,
+        # cannot vote however the other three read.
+        self.assertIsNone(kalman_ema.evaluate_frames({
+            1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP,
+        }))
+        self.assertIsNone(kalman_ema.evaluate_frames({
+            1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP, 15: [10.0, 11.0],
+        }))
+
+    def test_a_thin_frame_never_votes_long_on_real_maths(self):
+        self.assertIsNone(kalman_ema.timeframe_verdict(15, [10.0, 11.0]))
+        self.assertIsNone(kalman_ema.timeframe_verdict(15, []))
+
+    def test_the_owner_tp_and_sl_law_is_pinned(self):
+        self.assertEqual(kalman_ema.TP_PCT, 0.016)
+        self.assertEqual(kalman_ema.SL_PCT, 0.008)
+
+
+class MinuteBarTest(unittest.TestCase):
+    """One price per minute folds into open, high, low, close."""
+
+    def setUp(self):
+        self.day = datetime(2026, 12, 9, 9, 32, tzinfo=KARACHI)
+        self.scanner = live_scan.LiveScanner(["OGDC"], now=self.day)
+
+    def test_prices_of_one_minute_make_one_bar(self):
+        for offset, price in ((5, 100.0), (20, 101.5), (40, 99.0), (59, 100.5)):
+            self.scanner.add_price(
+                "OGDC", self.day + timedelta(seconds=offset), price)
+        # The 09:32 bar closes when the next minute's first price arrives.
+        self.scanner.add_price(
+            "OGDC", self.day + timedelta(minutes=1, seconds=3), 100.0)
+        closed = self.scanner._closed_bars(self.day + timedelta(minutes=5))
+        bar = closed["OGDC"][0]
+        self.assertEqual((bar.open, bar.high, bar.low, bar.close),
+                         (100.0, 101.5, 99.0, 100.5))
+
+    def test_a_late_frame_never_rewrites_a_closed_candle(self):
+        self.scanner.add_price("OGDC", self.day + timedelta(seconds=10), 100.0)
+        self.scanner.add_price(
+            "OGDC", self.day + timedelta(minutes=2, seconds=10), 105.0)
+        self.scanner.add_price(
+            "OGDC", self.day + timedelta(seconds=30), 90.0)
+        closed = self.scanner._closed_bars(self.day + timedelta(minutes=5))
+        first = closed["OGDC"][0]
+        self.assertEqual(first.open, 100.0)
+        self.assertEqual(first.low, 100.0)
+
+
+class CapTest(unittest.TestCase):
+    """Owner answer 2026-12-09: at most two signals a scrip a day."""
+
+    def setUp(self):
+        self.now = datetime(2026, 12, 9, 10, 0, tzinfo=KARACHI)
+        self.scanner = live_scan.LiveScanner(["OGDC"], now=self.now)
+
+    def test_two_signals_are_allowed_and_the_third_is_not(self):
+        self.assertTrue(self.scanner.allow_signal("OGDC", self.now))
+        self.scanner.note_signal("OGDC", self.now)
+        self.assertTrue(self.scanner.allow_signal(
+            "OGDC", self.now + timedelta(minutes=40)))
+        self.scanner.note_signal("OGDC", self.now + timedelta(minutes=40))
+        self.assertFalse(self.scanner.allow_signal(
+            "OGDC", self.now + timedelta(minutes=80)))
+
+    def test_a_second_call_inside_thirty_minutes_is_the_same_move(self):
+        self.scanner.note_signal("OGDC", self.now)
+        self.assertFalse(self.scanner.allow_signal(
+            "OGDC", self.now + timedelta(minutes=5)))
+        self.assertTrue(self.scanner.allow_signal(
+            "OGDC", self.now + timedelta(minutes=31)))
+
+    def test_the_day_budget_stops_a_runaway_feed(self):
+        scanner = live_scan.LiveScanner(["A", "B"], now=self.now,
+                                        max_signals_per_day=1)
+        scanner.note_signal("A", self.now)
+        self.assertFalse(scanner.allow_signal("B", self.now))
+
+
+class OptInTest(unittest.TestCase):
+    """Owner limit order: the scan is per-workflow, never automatic."""
+
+    def tearDown(self):
+        for name in ("INTRADAY_SCAN", "GH_TOKEN", "GITHUB_TOKEN"):
+            os.environ.pop(name, None)
+
+    def test_no_flag_means_no_scanner_and_no_thread(self):
+        os.environ.pop("INTRADAY_SCAN", None)
+        os.environ["GH_TOKEN"] = "test-token"
+        self.assertIsNone(live_scan.build_live_scanner(["OGDC"]))
+
+    def test_no_token_means_no_scanner(self):
+        os.environ["INTRADAY_SCAN"] = "1"
+        os.environ.pop("GH_TOKEN", None)
+        os.environ.pop("GITHUB_TOKEN", None)
+        self.assertIsNone(live_scan.build_live_scanner(["OGDC"]))
+
+    def test_the_recorder_wires_the_scan_and_only_for_the_live_source(self):
+        source = Path(ROOT / "src" / "data" / "feed_capture.py").read_text(
+            encoding="utf-8")
+        self.assertIn("live_scan.build_live_scanner(symbols)", source)
+        self.assertIn("if source == DEFAULT_SOURCE:", source)
+        # A fault in the scan may never stop the recorder: the tape comes first.
+        self.assertIn("the recorder continues", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

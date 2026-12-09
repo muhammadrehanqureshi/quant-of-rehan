@@ -538,6 +538,14 @@ commits ... For example, PR# 42 will have commits 42 on the repo."
   its number is one past master's count. It runs on every pull request via
   `.github/workflows/governance-guard.yml`, so the numbering is verified before
   the merge rather than noticed afterwards.
+- **The shared number counter.** GitHub numbers issues and pull requests in
+  one sequence, so a number opened as an issue can never be a pull request.
+  The owner's order of 2026-12-09 asked for a tracking issue, and issue 14 took
+  the number PR 14 would have used. The check therefore reads a written gap
+  list (`NUMBERING_GAPS` in `scripts/check_governance.py`), one entry per
+  number an issue consumed, each naming what consumed it. A gap relaxes
+  nothing else: one commit per pull request and no number skipped by a direct
+  push still hold.
 - **Withdrawal.** Only a later written owner instruction, recorded here.
 
 ## SO-27 · The repository reads as one person's own work (owner order, 2026-12-07)

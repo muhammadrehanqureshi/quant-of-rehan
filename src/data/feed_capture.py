@@ -1081,6 +1081,21 @@ class CaptureSession:
         self._relay_quotes = (RelayQuotePublisher(
             source, universe={str(symbol).upper() for symbol in symbols})
             if source == DEFAULT_SOURCE else _BankOnly())
+        # Owner order 2026-12-09: the intraday scan rides this recorder, on
+        # the frames it already holds. It adds no relay read, so the Durable
+        # Object budget is untouched (owner limit order). It is opt-in per
+        # workflow (INTRADAY_SCAN=1) and off for a measurement run of the
+        # other broker, so a fallback tape can never call a signal.
+        from src.signals import live_scan
+        self._scanner = None
+        self._scanner_error_logged = False
+        if source == DEFAULT_SOURCE:
+            try:
+                self._scanner = live_scan.build_live_scanner(symbols)
+            except Exception as exc:  # noqa: BLE001 - the tape comes first
+                print(f"intraday scan did not start: {type(exc).__name__}: "
+                      f"{exc}; the recorder continues", file=sys.stderr,
+                      flush=True)
 
     def _open_file(self) -> None:
         day = now_karachi().strftime("%Y%m%d")
@@ -1114,6 +1129,18 @@ class CaptureSession:
         self._open_file()
         self._fh.write(json.dumps(record, ensure_ascii=False) + "\n")
         self._relay_quotes.observe(record)
+        if self._scanner is not None:
+            # The same frame, read once for the scan: the publisher keeps its
+            # own copy, so neither can change the other's rows. A fault in the
+            # scan is reported once and never stops the recorder, because the
+            # tape is what every client reads.
+            try:
+                self._scanner.observe(relay_quote_updates(record, self.source))
+            except Exception as exc:  # noqa: BLE001 - the tape comes first
+                if not self._scanner_error_logged:
+                    self._scanner_error_logged = True
+                    print(f"intraday scan fault: {type(exc).__name__}: {exc}; "
+                          f"the recorder continues", file=sys.stderr, flush=True)
 
     def flush(self) -> None:
         if self._fh is not None:
@@ -1142,6 +1169,12 @@ class CaptureSession:
 
     def close(self) -> None:
         self.running = False
+        if self._scanner is not None:
+            try:
+                self._scanner.close()
+            except Exception:  # noqa: BLE001 - shutdown never fails the run
+                pass
+            self._scanner = None
         self._relay_quotes.close()
         if self._fh is not None:
             self._fh.close()
