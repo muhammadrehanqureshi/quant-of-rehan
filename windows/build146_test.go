@@ -22,27 +22,25 @@ func TestBuild146BuildTileDropsTheBrokerRefreshLine(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-20: both SEARCH tiles write each figure on the cell after
-// its own equals sign, so neither label leaves a gap before its number.
+// Owner order 2026-11-20: both SEARCH tiles write the figure on the cell after
+// its own equals sign, so the label leaves no gap before its number. Owner
+// order 2026-12-09: NET DELTA % left the build, so the line carries the one
+// figure and no ampersand.
 func TestBuild146SearchTilesHugTheirEqualsSigns(t *testing.T) {
 	a := demoApp(t, 140, 34)
 	c := NewCanvas(120, 6, a.th.Panel)
 	a.drawNetRow(c, 0, 0, 1_200_000, 400_000)
 	row := string([]rune(c.PlainRows()[0]))
 	netAt := col(row, "NET DELTA=")
-	pctAt := col(row, "NET DELTA %=")
-	if netAt < 0 || pctAt < 0 {
-		t.Fatalf("the line carries no NET DELTA and NET DELTA %%: %q", row)
+	if netAt < 0 {
+		t.Fatalf("the line carries no NET DELTA: %q", row)
 	}
 	r := []rune(row)
 	if netAt+10 >= len(r) || r[netAt+10] == ' ' {
 		t.Errorf("NET DELTA= leaves a gap before its figure: %q", row)
 	}
-	if pctAt+12 >= len(r) || r[pctAt+12] == ' ' {
-		t.Errorf("NET DELTA %%= leaves a gap before its figure: %q", row)
-	}
-	if !strings.Contains(row[netAt:pctAt], "  &  ") {
-		t.Errorf("the two figures are not joined by an ampersand with two cells each side: %q", row)
+	if strings.Contains(row, "%") || strings.Contains(row, "&") {
+		t.Errorf("the line carries the withdrawn figure: %q", row)
 	}
 }
 

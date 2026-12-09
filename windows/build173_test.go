@@ -73,8 +73,10 @@ func TestBuild173WatchListKeepsASpaceBeforeHigh(t *testing.T) {
 		t.Fatalf("the CHANGE column holds %d cells, want %d",
 			chg.w, runeLen(changeText(ten)))
 	}
-	if gap := high.x - (chg.x + chg.w); gap != 2 {
-		t.Fatalf("CHANGE and HIGH stand %d cells apart, want two", gap)
+	// Owner order 2026-12-09: every gap grew by one cell, so the WATCH LIST's
+	// own step and the two cell gutter stand three cells between the columns.
+	if gap := high.x - (chg.x + chg.w); gap != 3 {
+		t.Fatalf("CHANGE and HIGH stand %d cells apart, want three", gap)
 	}
 	if want := high.x + high.w + 2; barX < want {
 		t.Fatalf("the tail starts on cell %d, want %d or later", barX, want)

@@ -16,9 +16,9 @@ func TestAlertsLogOwnSearchFiltersAndClears(t *testing.T) {
 		{Time: a.now.Add(-1), Symbol: "XYZ", Kind: "flow", Side: "SELL", Value: 12e6,
 			Text: "XYZ is getting big selling orders"},
 	}
-	a.onKey(Key{Kind: KRune, R: '/'})
+	a.onKey(Key{Kind: KRune, R: 's'})
 	if !a.alertLogSearch || a.alertFocus != 2 {
-		t.Fatalf("slash must focus the log box: search %v focus %d", a.alertLogSearch, a.alertFocus)
+		t.Fatalf("S must focus the log box: search %v focus %d", a.alertLogSearch, a.alertFocus)
 	}
 	for _, r := range "ECHO" {
 		a.onKey(Key{Kind: KRune, R: r})
@@ -59,7 +59,7 @@ func TestScannerSearchLedgerPutsTAfterU(t *testing.T) {
 		if strings.Contains(row, "B=") && strings.Contains(row, "S=") {
 			volRow = row
 		}
-		if strings.ContainsRune(row, barBlock) && strings.Contains(row, "NET DELTA %") {
+		if strings.ContainsRune(row, barBlock) && strings.Contains(row, "NET DELTA") {
 			barRow = row
 		}
 	}
@@ -117,18 +117,18 @@ func TestAlertsSearchLedgerPutsBarAfterT(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-18: S gives the ALERTS SEARCH tile the keys, and the
-// tile names that key while its box is empty.
-func TestAlertsSearchTileOpensOnS(t *testing.T) {
+// Owner order 2026-12-09: the slash gives the ALERTS SEARCH tile the keys, and
+// the tile names that key while its box is empty.
+func TestAlertsSearchTileOpensOnTheSlash(t *testing.T) {
 	a := demoApp(t, 120, 34)
 	a.screen = scrAlerts
 	a.alertFocus = 0
-	a.onKey(Key{Kind: KRune, R: 's'})
+	a.onKey(Key{Kind: KRune, R: '/'})
 	if a.alertFocus != 4 {
-		t.Fatalf("S must focus the ALERTS SEARCH tile, focus %d", a.alertFocus)
+		t.Fatalf("the slash must focus the ALERTS SEARCH tile, focus %d", a.alertFocus)
 	}
 	if s := plain(a); !strings.Contains(s, alertSearchHint) {
-		t.Fatalf("the ALERTS SEARCH tile does not name the S key:\n%s", s)
+		t.Fatalf("the ALERTS SEARCH tile does not name the slash:\n%s", s)
 	}
 }
 

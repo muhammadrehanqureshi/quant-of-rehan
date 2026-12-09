@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,17 +18,18 @@ import (
 // WATCH LIST and the ORDER FLOW list.
 const dash = "-"
 
-var flowSorts = []string{"CHANGE", "NET DELTA", "NET DELTA %", "BUYING VOLUME", "SELLING VOLUME", "TOTAL VOLUME", "UNCLEAR"}
+// Owner order 2026-12-09: NET DELTA % left the build, so its chip left the
+// ORDER line with it and the six that remain keep their own order.
+var flowSorts = []string{"CHANGE", "NET DELTA", "BUYING VOLUME", "SELLING VOLUME", "TOTAL VOLUME", "UNCLEAR"}
 
-// The seven orders' indexes in flowSorts.
+// The six orders' indexes in flowSorts.
 const (
 	flowSortChange        = 0
 	flowSortNetDelta      = 1
-	flowSortNetDeltaPct   = 2
-	flowSortBuyingVolume  = 3
-	flowSortSellingVolume = 4
-	flowSortTotalVolume   = 5
-	flowSortUnclear       = 6
+	flowSortBuyingVolume  = 2
+	flowSortSellingVolume = 3
+	flowSortTotalVolume   = 4
+	flowSortUnclear       = 5
 )
 
 // sortsRunWidth is the width the ORDER BY chips take on their row: every chip
@@ -52,19 +52,6 @@ func sortsRunWidth(sorts []string) int {
 // those words keeps the chips where they were.
 func sortChipsStart(ix, iw int, sorts []string) int {
 	return max(ix+(iw-sortsRunWidth(sorts))/2, ix+13)
-}
-
-// netDeltaPct is the NET DELTA as a share of the classified volume. A row
-// with no measured pair, or with no classified volume, has no percentage.
-func netDeltaPct(r FlowRow) (float64, bool) {
-	if !r.Measured() {
-		return 0, false
-	}
-	total := *r.Buy + *r.Sell
-	if total <= 0 {
-		return 0, false
-	}
-	return float64(*r.Buy-*r.Sell) / float64(total) * 100, true
 }
 
 // sortedFlow gives the rows in the chosen order. A row that has no number for
@@ -160,7 +147,7 @@ func (a *App) drawFlowMatches(c *Canvas, ix, row, iw int) int {
 }
 
 // flowKey is the figure one order sorts by, and whether the row carries it at
-// all. The ORDER FLOW page and the WATCH LIST page read the same seven orders
+// all. The ORDER FLOW page and the WATCH LIST page read the same six orders
 // through this one switch, so a chip means the same thing on both.
 func flowKey(r FlowRow, order int) (float64, bool) {
 	switch order {
@@ -183,10 +170,6 @@ func flowKey(r FlowRow, order int) (float64, bool) {
 	case flowSortNetDelta:
 		if r.Measured() {
 			return float64(*r.Buy - *r.Sell), true
-		}
-	case flowSortNetDeltaPct:
-		if pct, ok := netDeltaPct(r); ok {
-			return pct, true
 		}
 	case flowSortChange:
 		if r.ChangePct != nil {
@@ -406,9 +389,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	var cols [10]flowCell
 	barX := 0
 	barSpan := 0
-	pctX := 0
 	barFieldW := 0
-	showNetPct := false
 	flowDropHL = false
 	// Column header for the one-line table.
 	if wide {
@@ -420,13 +401,13 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		// instead of build 152's eight, which takes the two spare cells out of
 		// the gap before PRICE.
 		cols, barX = flowColumns(rows)
-		barFieldW, pctX, showNetPct = flowTail(iw, barX)
-		if !showNetPct {
+		barFieldW = flowTail(iw, barX)
+		if iw-barX < barFieldW {
 			// Owner order 2026-11-20 (latest): the last thing to give way is HIGH
-			// and LOW, so the bar keeps its cells and both NET DELTA columns stay.
+			// and LOW, so the bar keeps its cells and the NET DELTA stands.
 			flowDropHL = true
 			cols, barX = flowColumns(rows)
-			barFieldW, pctX, showNetPct = flowTail(iw, barX)
+			barFieldW = flowTail(iw, barX)
 		}
 		c.Text(ix+flowNumX, row, flowNumW, flowNumHeading, th.Soft, false)
 		c.Text(ix+flowSymX, row, flowSymW, flowSymHeading, th.Soft, false)
@@ -467,15 +448,6 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 				a.ofSort = flowSortNetDelta
 				a.lvOF.top()
 			})
-			if showNetPct {
-				// Owner order 2026-11-14: the percentage has its own column
-				// after NET DELTA and its own order.
-				c.Text(ix+pctX, row, flowNetPctW, "NET DELTA %", th.Soft, false)
-				a.addHit(ix+pctX, row, flowNetPctW, 1, func() {
-					a.ofSort = flowSortNetDeltaPct
-					a.lvOF.top()
-				})
-			}
 		}
 		row++
 	}
@@ -603,20 +575,6 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 				// column after the bar, buy minus sell, signed.
 				a.shareBar(c, ix+barX, row, barFieldW, *r.Buy, *r.Sell)
 			}
-			if showNetPct {
-				txt, ink, bold := dash, th.Soft, true
-				if pct, ok := netDeltaPct(r); ok {
-					txt = fmt.Sprintf("%.2f%%", math.Abs(pct))
-					ink, bold = th.Soft, true
-					switch {
-					case pct > 0:
-						ink = th.Good
-					case pct < 0:
-						ink = th.Bad
-					}
-				}
-				c.Text(ix+pctX, row, flowNetPctW, txt, ink, bold)
-			}
 			if warn != "" {
 				c.Text(ix+cw-len(warn), row, len(warn), warn, th.Warn, true)
 			}
@@ -663,18 +621,18 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	}
 }
 
-// flowTail is the bar column and the NET DELTA % column at the right of the
-// table. Owner order 2026-11-20 (latest): the bar gives cells down to
-// shareBarMinSpan before either NET DELTA column is dropped, so both figures
-// stay on the page on the owner's window.
-func flowTail(iw, barX int) (barFieldW, pctX int, showNetPct bool) {
-	barFieldW = shareBarWidth
-	if room := iw - 2 - barX - shareBarGap - flowNetPctW; room >= shareNetW+shareBarGap+shareBarMinBoxes && room < barFieldW {
+// flowTail is the bar column at the right of the table, with the NET DELTA
+// beside it. Owner order 2026-11-20 (latest): the bar gives cells down to
+// shareBarMinSpan before HIGH and LOW are dropped, so the figure stays on the
+// page on the owner's window. Owner order 2026-12-09: NET DELTA % left the
+// build, so the bar no longer reserves its eleven cells, and they went into
+// the gaps between the columns.
+func flowTail(iw, barX int) int {
+	barFieldW := shareBarWidth
+	if room := iw - 2 - barX; room >= shareNetW+shareBarGap+shareBarMinBoxes && room < barFieldW {
 		barFieldW = room
 	}
-	pctX = barX + barFieldW + shareBarGap
-	showNetPct = iw-barX >= barFieldW && pctX+flowNetPctW <= iw-2
-	return barFieldW, pctX, showNetPct
+	return barFieldW
 }
 
 // The one-line table's geometry. Owner order 2026-11-10 (latest): every column
@@ -683,13 +641,10 @@ func flowTail(iw, barX int) (barFieldW, pctX int, showNetPct bool) {
 // value is right aligned on its column's right edge, so the visible gap from
 // one column to the next is those same two cells on every row, not a wider one
 // after a short number and a narrower one after a long one.
-// Owner order 2026-11-20 (latest): one cell between the columns, not two, so the
-// bar and both NET DELTA columns fit beside the ten columns the owner asked for.
-const flowGutter = 1
-
-// flowNetPctW is the width of the NET DELTA % column. Its heading is the
-// widest thing the column holds.
-const flowNetPctW = 11
+// Owner order 2026-11-20: one cell between the columns. Owner order 2026-12-09:
+// NET DELTA % took its eleven cells with it, and every gap between the columns
+// grew by one so the freed space reads as air instead of a ragged right edge.
+const flowGutter = 2
 
 // The number column and the symbol column that follows it. Owner order
 // 2026-11-21: "#" stands on the panel's very first cell with the row's own

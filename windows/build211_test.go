@@ -34,8 +34,9 @@ func TestBuild211TheFirstThemeIsNamedCyanAndNavyBlue(t *testing.T) {
 // Owner order 2026-12-03: the chips stand in the middle of the page on both
 // lists, and the two words ORDER BY keep the cells they have always had.
 func TestBuild211TheOrderByChipsStandInTheMiddle(t *testing.T) {
-	if got := sortsRunWidth(flowSorts); got != 86 {
-		t.Fatalf("the ORDER BY run is %d cells wide, want 86", got)
+	// Owner order 2026-12-09: the NET DELTA % chip left, so the run is 73.
+	if got := sortsRunWidth(flowSorts); got != 73 {
+		t.Fatalf("the ORDER BY run is %d cells wide, want 73", got)
 	}
 	for _, tc := range []struct {
 		name string

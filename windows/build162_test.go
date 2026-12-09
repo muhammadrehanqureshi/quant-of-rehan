@@ -100,12 +100,13 @@ func TestBuild162OrderFlowSaysScripFromTheLeft(t *testing.T) {
 }
 
 // Owner order 2026-11-24: the ALERTS LOG's own edge carries the floor it keeps
-// and the key that gives its box the keys.
-func TestBuild162TheAlertsLogNamesItsFloorAndTheSlash(t *testing.T) {
+// and the key that gives its box the keys. Owner order 2026-12-09: that key is
+// S now, because the slash belongs to the page's SEARCH tile.
+func TestBuild162TheAlertsLogNamesItsFloorAndTheKey(t *testing.T) {
 	a := demoApp(t, 240, 60)
 	a.screen = scrAlerts
 	rows := rowsOf(a)
-	want := `QTY 50k and above. Press "/" to search`
+	want := `QTY 50k and above. Press "S" to search`
 	for _, row := range rows {
 		if strings.Contains(row, "ALERTS LOG (") && strings.Contains(row, want) {
 			return

@@ -10,8 +10,9 @@ import (
 // The WATCH LIST page (owner order 2026-11-24): the owner's own scrips, in his
 // own order, each one drawn with the ORDER FLOW page's own columns, so the
 // SCRIP, its PRICE, CHANGE, HIGH, LOW, BID, ASK, BUYING, SELLING, UNCLEAR,
-// TOTAL, the BAR, the NET DELTA and the NET DELTA % all read exactly as they
-// read on the page he already knows. Nothing here is invented: every number is
+// TOTAL, the BAR and the NET DELTA all read exactly as they read on the page
+// he already knows. Owner order 2026-12-09: NET DELTA % left the build.
+// Nothing here is invented: every number is
 // the relay's own frame for that scrip, and a scrip the relay has not sent yet
 // stands on the list with no numbers until it does.
 //
@@ -308,7 +309,7 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 	}
 	flowDropHL = false
 	cols, barX := watchColumns(rows)
-	barFieldW, pctX, showNetPct := flowTail(iw, barX)
+	barFieldW := flowTail(iw, barX)
 	barSpan := 0
 	if iw-barX >= barFieldW {
 		barSpan = min(shareBarSpan, barFieldW-shareNetW-shareBarGap)
@@ -325,9 +326,6 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 		if iw-barX >= barFieldW {
 			c.Text(ix+barX, row, barSpan, "BAR", th.Soft, false)
 			c.Text(ix+barX+barSpan+shareBarGap, row, shareNetW, "NET DELTA", th.Soft, false)
-			if showNetPct {
-				c.Text(ix+pctX, row, flowNetPctW, "NET DELTA %", th.Soft, false)
-			}
 		}
 		row++
 	}
@@ -400,21 +398,6 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 				// bar is named instead of left as a blank run of cells.
 				c.Text(ix+barX, ry, barSpan, dash, th.Soft, true)
 				c.Text(ix+barX+barFieldW-shareNetW, ry, shareNetW, dash, th.Soft, true)
-			}
-			if showNetPct {
-				// Owner order 2026-11-27 (build 187): one dash, not two, so both
-				// NET DELTA columns read alike when there is no figure.
-				txt, ink := dash, th.Soft
-				if pct, ok := netDeltaPct(r); ok {
-					txt = fmt.Sprintf("%.2f%%", math.Abs(pct))
-					switch {
-					case pct > 0:
-						ink = th.Good
-					case pct < 0:
-						ink = th.Bad
-					}
-				}
-				c.Text(ix+pctX, ry, flowNetPctW, txt, ink, true)
 			}
 		} else {
 			sp := []Span{{num + " ", numCol, false}, {r.Symbol, symCol, true},

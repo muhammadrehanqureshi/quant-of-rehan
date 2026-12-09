@@ -535,6 +535,10 @@ const appVersion = "4.0.21"
 // taken on every reading, total buying volume above total selling volume, and
 // one buying print of fifty thousand shares or more. The named tile carries
 // that large order beside the run.
+// Build 224 is 4.6.9, the owner's order of 2026-12-09: the ALERTS page swaps
+// its two search keys, the slash for the SEARCH tile and S for the log, and
+// NET DELTA % leaves the build, its eleven cells going into the gaps between
+// the columns of ORDER FLOW and the WATCH LIST.
 const hudBuild = "4.6.9"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
@@ -555,9 +559,14 @@ const searchAnswers = 5
 const pressSearchHint = "Press \"/\" to search"
 
 // alertSearchHint is the key that gives the ALERTS page's SEARCH tile the
-// keys. Owner order 2026-11-18: S opens it, while the ALERTS LOG keeps the
-// slash key for its own box.
-const alertSearchHint = `Press "S" to search`
+// keys. Owner order 2026-12-09: the slash opens it, and S gives the keys to
+// the ALERTS LOG's own box.
+const alertSearchHint = pressSearchHint
+
+// alertLogSearchHint is the key that gives the ALERTS LOG's own box the keys.
+// Owner order 2026-12-09: S opens it, while the page's SEARCH tile keeps the
+// slash key.
+const alertLogSearchHint = `Press "S" to search`
 
 // sectorMoveHint names the keys that move the SECTORS selection, in the
 // owner's own words (order 2026-11-15).
