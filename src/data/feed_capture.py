@@ -640,6 +640,9 @@ class RelayQuotePublisher:
         # a re-baseline, never a sale, and this publisher will not put it on
         # the wire. The tuple is (buy, sell, unclear, total, day).
         self._high_volume: dict[str, tuple[int, int, int, int, str]] = {}
+        # A symbol whose session counter started over, waiting for the next
+        # priced row to carry that mark to the hub (see _note_resets).
+        self._reset_pending: set[str] = set()
         self._thread: threading.Thread | None = None
 
         # The owner's PC is never a publisher. Only a cloud session runner
@@ -733,6 +736,45 @@ class RelayQuotePublisher:
         # is unknown; 0 means it answered and has none, which is safe to seed.
         return 0 if answered else -1
 
+    def _note_resets(self, quotes) -> None:
+        """Clear a symbol's floor and carry its reset to the next priced row.
+
+        Owner report 2026-12-09: the venue carries the previous day's total
+        into the pre-open (QUICE read 20,488,870 at 09:14) and drops it to zero
+        at 09:15. That drop is the session reset, and it rides on a row with no
+        price, which the flow_only filter removes before the monotone guard can
+        read it. The floor then stood at yesterday's total for the whole day:
+        every honest row was refused, the desk kept the 09:14 frame for thirty
+        minutes, and only a restarted process cleared it. The hub holds the same
+        law and refuses a same-day total that falls, so the reset must also
+        reach it on a row that is published: the first priced frame after the
+        drop carries the mark.
+        """
+        for quote in quotes or []:
+            if not isinstance(quote, dict) or not quote.get("flow_reset"):
+                continue
+            symbol = str(quote.get("symbol") or "").strip().upper()
+            if not symbol:
+                continue
+            self._high_volume.pop(symbol, None)
+            pending = getattr(self, "_reset_pending", None)
+            if pending is None:
+                pending = self._reset_pending = set()
+            pending.add(symbol)
+
+    def _carry_reset(self, published) -> None:
+        """Mark the first published row after a reset so the hub clears too."""
+        pending = getattr(self, "_reset_pending", None)
+        if not pending:
+            return
+        for quote in published or []:
+            symbol = str(quote.get("symbol") or "").strip().upper()
+            if symbol and symbol in pending:
+                quote["flow_reset"] = True
+                quote["flow_reset_at"] = (quote.get("flow_reset_at")
+                                          or quote.get("observed_at"))
+                pending.discard(symbol)
+
     def _hold_monotone(self, quote: dict) -> bool:
         """Refuse any row that lowers B, S, U or T today.
 
@@ -792,10 +834,12 @@ class RelayQuotePublisher:
                               f"banked, not published", flush=True)
                 update["quotes"] = kept
         self._flow.observe_many(update["quotes"])
+        self._note_resets(update["quotes"])
         published = [quote for quote in update["quotes"]
                      if not quote.get("flow_only")]
         published = [quote for quote in published
                      if self._hold_monotone(quote)]
+        self._carry_reset(published)
         # The zero baseline goes to the hub once per symbol: without it the
         # hub's first observation of the symbol is its baseline and the whole
         # prefix is reported as unclear (owner order 2026-11-09).
