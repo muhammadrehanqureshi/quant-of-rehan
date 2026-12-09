@@ -755,6 +755,8 @@ def check_no_idle_waits(errors: list) -> None:
 #: pull request and no number skipped by a direct push still hold.
 NUMBERING_GAPS = {
     14: "issue 14, the intraday bot order (owner order 2026-12-09)",
+    19: "issue 19, the owner email inbox for the intraday signals "
+        "(owner order 2026-12-09)",
 }
 
 

@@ -541,7 +541,9 @@ commits ... For example, PR# 42 will have commits 42 on the repo."
 - **The shared number counter.** GitHub numbers issues and pull requests in
   one sequence, so a number opened as an issue can never be a pull request.
   The owner's order of 2026-12-09 asked for a tracking issue, and issue 14 took
-  the number PR 14 would have used. The check therefore reads a written gap
+  the number PR 14 would have used. The same day the signal inbox was opened as
+  issue 19, so the pull request after it is number 20 and lands as commit 18.
+  The check therefore reads a written gap
   list (`NUMBERING_GAPS` in `scripts/check_governance.py`), one entry per
   number an issue consumed, each naming what consumed it. A gap relaxes
   nothing else: one commit per pull request and no number skipped by a direct
