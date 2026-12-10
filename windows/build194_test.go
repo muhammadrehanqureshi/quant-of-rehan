@@ -24,14 +24,14 @@ func TestBuild194TheWidestPriceStaysInsideItsField(t *testing.T) {
 	a.symbols = nil
 	a.sectorOpen, a.sectorChoice = true, 0
 	a.lvSectorStk.top()
-	const w, h = 120, 12
+	const w, h = 34, 14
 	scratch := NewCanvas(w, h, a.th.Panel)
 	ix, _, iw, _ := a.panel(scratch, 0, 0, w, h, "SECTORS", sectorMoveHint)
-	// UPFL's figure is nine cells, so the field takes nine, and the group takes
-	// one cell more than build 193's: PKR stands four cells off the frame's
-	// right edge instead of three.
+	// UPFL's figure is nine cells, so the field takes nine.
+	// Owner order 2026-12-10: the group ends on the cell the list's own
+	// percentage ends on, so PKR steps four cells right of builds 191 to 194.
 	const fieldW = 9
-	want := ix + iw - quoteWidth(fieldW) - 4
+	want := sectorPctX(ix, iw) - (quoteLabelW + fieldW + quoteGap)
 	arrowAt := want + quoteLabelW + fieldW + quoteGap
 	// Both rows' figures are 5 cells ("0.00%" and "0.43%"), so their
 	// percentages close on the same cell, the one before the field's last.

@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 230
+# Quant of Rehan for Windows (console edition), build 231
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 231
+
+* **Build 231 (version 4.6.9).** The owner's order of 2026-12-10: "The alignment of the columns/values on ORDER FLOW page is good, I want the same alignment for columns/values on WATCH LIST page as well. The exact same one. on ALERTS LOG FOR BUYING & SELLING tile, you got = in green/red color, change it to the same font color as the NET DELTA and also don't make the = bold there. on TODAY'S CANDIDATE tile, instead of SOLD, write SELLING VOLUME and instead of BUY VOLUME, change it to BUYING VOLUME, also the last line that you wrote 3 reads... remove that line. on the SECTORS tile, when I don't click on any sector then the alignment of the change is correct, but when I select on a sector and that sector reveals its scrips then the price/change get to the left side, make sure the alignment stays same as the overall change that each sector has." The WATCH LIST measures its columns on the ORDER FLOW answer, the widest set on the desk, so a column stands on one cell on both pages whichever scrips each page shows, and it drops HIGH and LOW with ORDER FLOW when the window is narrow. The equals sign of NET DELTA wears the words' own soft ink and no bold; the figure beside it keeps its green or red. TODAY'S CANDIDATE reads BUYING VOLUME and SELLING VOLUME and ends on PRICE. A sector's revealed scrips stand their arrow and percentage on the cell the group row's own percentage stands on, and both are measured from the tile, so a scrollbar on one list no longer moves the other.
 
 ## What is new in build 230
 

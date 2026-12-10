@@ -691,6 +691,23 @@ func (a *App) showing(l *listView, noun string) string {
 // search box of its own: every group is listed, the chosen one is marked, and
 // the wheel or the scrollbar moves through the list. Clicking a row picks that
 // group. The box filters by sector name or by any scrip it carries.
+// sectorPctX is the cell the arrow of a SECTORS row's own percentage stands on.
+// Owner order 2026-12-10: "when I select on a sector and that sector reveals its
+// scrips then the price/change get to the left side, make sure the alignment
+// stays same as the overall change that each sector has." Both the closed list
+// and the scrips it reveals take this one cell, measured from the tile's inner
+// width and never from a list's content width, so a scrollbar appearing on one
+// of the two lists can no longer move one column away from the other.
+func sectorPctX(ix, iw int) int {
+	pctW := 1 + 1 + quotePctW
+	right := ix + iw - 1
+	x := right - pctW + 1
+	if x+pctW > right {
+		x = right - pctW
+	}
+	return x
+}
+
 func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 	th := a.th
 	ix, iy, iw, ih := a.panel(c, x, y, w, h, "SECTORS", sectorMoveHint)
@@ -791,14 +808,12 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 			numInk = th.Hot
 		}
 		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", i+1), numInk, numBold)
-		pctW := 1 + 1 + quotePctW
 		// Owner order 2026-11-20 (latest): with the groups alone on the tile,
 		// the overall percentage moves one cell right, and never into the frame
-		// when the list is short enough to need no scrollbar.
-		pctX := ix + cw - pctW + 1
-		if pctX+pctW > ix+cw {
-			pctX = ix + cw - pctW
-		}
+		// when the list is short enough to need no scrollbar. Owner order
+		// 2026-12-10: the cell is measured from the tile, so the scrips the
+		// group reveals stand their own percentage under it.
+		pctX := sectorPctX(ix, iw)
 		nameW := max(1, pctX-(ix+7)-2)
 		c.Text(ix+7, ry, nameW, fit(g.Name, nameW), th.Text, false)
 		c.Text(pctX, ry, 1, pctArrow, pctInk, cnt > 0)
@@ -928,7 +943,14 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 			priceW = max(priceW, runeLen(commaFloat(q.Price, 2)))
 		}
 	}
-	priceX := ix + cw - quoteWidth(priceW) - 4
+	// Owner order 2026-12-10: "when I select on a sector and that sector reveals
+	// its scrips then the price/change get to the left side, make sure the
+	// alignment stays same as the overall change that each sector has." The
+	// group's last four cells were given up here, so the arrow and percentage of
+	// a revealed scrip stood four cells left of the group row's own. The group
+	// now closes on the cell sectorPctX gives the group row's percentage, so the
+	// arrow and the figure read down one column whatever the tile's width is.
+	priceX := sectorPctX(ix, iw) - (quoteLabelW + priceW + quoteGap)
 	for n := 0; n < a.lvSectorStk.view; n++ {
 		i := a.lvSectorStk.off + n
 		if i >= len(member) || iy+3+n >= iy+ih {
@@ -1869,7 +1891,7 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 				// own equals sign with no blank in front of it, so a small net
 				// reads NET DELTA=90k on the same cell a big one starts on. What
 				// the field has over the figure sits after it.
-				figure := "=" + signedCompact(f.Net)
+				figure := signedCompact(f.Net)
 				// Owner order 2026-12-10: a net in front is green and a net
 				// behind is red.
 				ink := th.Text
@@ -1880,11 +1902,13 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 					ink = th.Bad
 				}
 				fieldW := max(1, netW-quoteNetLabelW)
-				if pad := fieldW - runeLen(figure); pad > 0 {
-					figure += strings.Repeat(" ", pad)
-				}
 				c.Text(nx, row, quoteNetLabelW, "NET DELTA", th.Soft, false)
-				c.Text(nx+quoteNetLabelW, row, fieldW, figure, ink, true)
+				// Owner order 2026-12-10: "you got = in green/red color, change it
+				// to the same font color as the NET DELTA and also don't make the
+				// = bold there." The equals sign wears the words' own ink and no
+				// bold, and the figure stands hard against it in its own colour.
+				c.Text(nx+quoteNetLabelW, row, 1, "=", th.Soft, false)
+				c.Text(nx+quoteNetLabelW+1, row, max(0, fieldW-1), figure, ink, true)
 			}
 		}
 		row += per

@@ -123,13 +123,20 @@ func TestCandidateIsTheScripBoughtInAStreak(t *testing.T) {
 	if strings.Contains(s, "NO SCRIP RIGHT NOW, SIR!") {
 		t.Fatalf("the tile still says it has nothing:\n%s", s)
 	}
-	// The tile says how long the run is when it has the rows for it.
+	// Owner order 2026-12-10: "instead of SOLD, write SELLING VOLUME and
+	// instead of BUY VOLUME, change it to BUYING VOLUME, also the last line that
+	// you wrote 3 reads... remove that line." The tile ends on PRICE.
 	c := NewCanvas(60, 12, a.th.Panel)
 	a.drawCandidate(c, 0, 0, 60, 12)
 	tile := strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"3 reads in a row", "PKR 245.00"} {
+	for _, want := range []string{"BUYING VOLUME", "SELLING VOLUME", "PKR 245.00"} {
 		if !strings.Contains(tile, want) {
 			t.Fatalf("the named tile is missing %q:\n%s", want, tile)
+		}
+	}
+	for _, gone := range []string{"SOLD", "BUY VOLUME", "reads in a row"} {
+		if strings.Contains(tile, gone) {
+			t.Fatalf("the tile still writes %q:\n%s", gone, tile)
 		}
 	}
 }

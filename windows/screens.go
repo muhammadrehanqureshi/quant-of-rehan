@@ -773,8 +773,8 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	gy := sy + statusH + gap
 
 	// Owner order 2026-12-04: the LATEST SIGNAL tile is gone with the intraday
-	// strategy, and TODAY'S CANDIDATE stands where it did. It lists SCRIP, BUY
-	// VOLUME, SOLD and PRICE, one under the other, and says NO SCRIP RIGHT NOW,
+	// strategy, and TODAY'S CANDIDATE stands where it did. It lists SCRIP, BUYING
+	// VOLUME, SELLING VOLUME, LARGE ORDER and PRICE, one under the other, and says NO SCRIP RIGHT NOW,
 	// SIR! when the day has no scrip to name. The market tile keeps its own
 	// height: a window without the room gives the candidate the six rows the
 	// old tile fell back to, so no leader is lost.

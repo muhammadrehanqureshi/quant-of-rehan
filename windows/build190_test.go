@@ -82,12 +82,12 @@ func TestBuild190PhaseClosedIsRedAndOpenIsGreen(t *testing.T) {
 	check(true, "OPEN", a.th.Good)
 }
 
-	// The opened SECTORS list keeps PKR and its figures left of where build 185
-// placed them, on every row of the tile. Owner order 2026-11-28 (build 191):
-// build 190's one cell read as unmoved on his screen, so the column takes one
-// more cell. Owner order 2026-11-29 (build 193): one cell again. Owner order
-// 2026-11-29 (build 194): one cell again, so the quote group stands four cells
-// off the frame's right edge.
+	// Owner order 2026-12-10: "when I select on a sector and that sector reveals
+// its scrips then the price/change get to the left side, make sure the
+// alignment stays same as the overall change that each sector has." A revealed
+// scrip's arrow and percentage now end on the same cells the list's own
+// percentage ends on, four cells further right than builds 191 to 194 left
+// them.
 func TestBuild190SectorPricesStepOneCellLeft(t *testing.T) {
 	a := demoApp(t, 158, 41)
 	a.demo = false
@@ -101,10 +101,29 @@ func TestBuild190SectorPricesStepOneCellLeft(t *testing.T) {
 	a.symbols = nil
 	a.sectorOpen, a.sectorChoice = true, 0
 	a.lvSectorStk.top()
-	const w, h = 120, 12
+	const w, h = 34, 14
 	scratch := NewCanvas(w, h, a.th.Panel)
-	ix, _, iw, _ := a.panel(scratch, 0, 0, w, h, "SECTORS", sectorMoveHint)
-	want := ix + iw - quoteWidth(8) - 4
+	a.panel(scratch, 0, 0, w, h, "SECTORS", sectorMoveHint)
+	// The arrow of the list's own percentage, drawn with every sector closed.
+	closed := NewCanvas(w, h, a.th.Panel)
+	a.sectorOpen = false
+	a.drawSectorTile(closed, 0, 0, w, h)
+	arrowAt := -1
+	for _, row := range closed.PlainRows() {
+		for i, ch := range []rune(row) {
+			if ch == '▲' || ch == '▼' {
+				arrowAt = i
+				break
+			}
+		}
+		if arrowAt >= 0 {
+			break
+		}
+	}
+	if arrowAt < 0 {
+		t.Fatalf("the closed SECTORS list carries no percentage")
+	}
+	a.sectorOpen = true
 	c := NewCanvas(w, h, a.th.Panel)
 	a.drawSectorOpen(c, 0, 0, w, h)
 	found := 0
@@ -114,17 +133,11 @@ func TestBuild190SectorPricesStepOneCellLeft(t *testing.T) {
 			continue
 		}
 		found++
-		if i != want {
-			t.Fatalf("PKR stands on cell %d, want %d: %q", i, want, row)
-		}
 		r := []rune(row)
-		if r[ix+iw-6] != '%' {
-			t.Fatalf("the percentage does not close five cells inside the frame: %q", row)
-		}
-		for k := ix + iw - 5; k < ix+iw-1; k++ {
-			if r[k] != ' ' {
-				t.Fatalf("the quote group does not leave the frame's edge clear: %q", row)
-			}
+		// The arrow stands on the cell the list's own arrow stands on, so the
+		// two read down one column.
+		if r[arrowAt] != '▲' && r[arrowAt] != '▼' {
+			t.Fatalf("the arrow does not stand on the list's own arrow cell %d: %q", arrowAt, row)
 		}
 	}
 	if found == 0 {

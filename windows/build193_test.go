@@ -6,13 +6,11 @@ import (
 	"time"
 )
 
-// Owner order 2026-11-29 (build 193): "move the PKR and its values one space to
-// the left on the sectors, when I open each sector then I see prices of the
-// scrips from that sector, I want you to move PKR and its values from those
-// scrips one space to the left." Every row of an opened sector takes its quote
-// group one cell further left, so PKR and its figures stand three cells off the
-// frame's right edge. Owner order 2026-11-29 (build 194) takes one more cell,
-// four cells off the frame's right edge.
+// Owner order 2026-12-10: "when I select on a sector and that sector reveals its
+// scrips then the price/change get to the left side, make sure the alignment
+// stays same as the overall change that each sector has." Every row of an
+// opened sector puts its arrow and percentage on the cells the list's own
+// percentage ends on, so PKR and its figures close on the frame's right edge.
 func TestBuild193TheOpenedSectorTakesPKROneCellLeft(t *testing.T) {
 	a := demoApp(t, 158, 41)
 	a.demo = false
@@ -26,10 +24,29 @@ func TestBuild193TheOpenedSectorTakesPKROneCellLeft(t *testing.T) {
 	a.symbols = nil
 	a.sectorOpen, a.sectorChoice = true, 0
 	a.lvSectorStk.top()
-	const w, h = 120, 12
+	const w, h = 34, 14
 	scratch := NewCanvas(w, h, a.th.Panel)
-	ix, _, iw, _ := a.panel(scratch, 0, 0, w, h, "SECTORS", sectorMoveHint)
-	want := ix + iw - quoteWidth(8) - 4
+	a.panel(scratch, 0, 0, w, h, "SECTORS", sectorMoveHint)
+	// The arrow of the list's own percentage, drawn with every sector closed.
+	closed := NewCanvas(w, h, a.th.Panel)
+	a.sectorOpen = false
+	a.drawSectorTile(closed, 0, 0, w, h)
+	arrowAt := -1
+	for _, row := range closed.PlainRows() {
+		for j, ch := range []rune(row) {
+			if ch == '▲' || ch == '▼' {
+				arrowAt = j
+				break
+			}
+		}
+		if arrowAt >= 0 {
+			break
+		}
+	}
+	if arrowAt < 0 {
+		t.Fatalf("the closed SECTORS list carries no percentage")
+	}
+	a.sectorOpen = true
 	c := NewCanvas(w, h, a.th.Panel)
 	a.drawSectorOpen(c, 0, 0, w, h)
 	rows := c.PlainRows()
@@ -40,17 +57,9 @@ func TestBuild193TheOpenedSectorTakesPKROneCellLeft(t *testing.T) {
 			continue
 		}
 		found++
-		if i != want {
-			t.Fatalf("PKR stands on cell %d, want %d: %q", i, want, row)
-		}
 		r := []rune(row)
-		if r[ix+iw-6] != '%' {
-			t.Fatalf("the percentage does not close five cells inside the frame: %q", row)
-		}
-		for k := ix + iw - 5; k < ix+iw-1; k++ {
-			if r[k] != ' ' {
-				t.Fatalf("cell %d of the row is not clear: %q", k, row)
-			}
+		if r[arrowAt] != '▲' && r[arrowAt] != '▼' {
+			t.Fatalf("the arrow does not stand on the list's own arrow cell %d: %q", arrowAt, row)
 		}
 	}
 	if found == 0 {
