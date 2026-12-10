@@ -553,8 +553,9 @@ class StallWatchdogTest(unittest.TestCase):
         # relay that day on both brokers: the venue answers a fresh
         # connection with one full sweep and then sends nothing, so every push
         # stood exactly 20 s apart (15 s of silence plus the rebuild). Six
-        # seconds asks for the next sweep inside the owner's window.
-        self.assertEqual(feed_capture.SWEEP_STALL_SECONDS, 6.0)
+        # seconds asked for it inside nine (measured 05:52 to 05:53 PKT), and
+        # five seconds plus a half second wait asks again inside that window.
+        self.assertEqual(feed_capture.stall_limit(), 5.0)
 
     def test_a_socket_that_stays_inside_the_limit_keeps_its_connection(self):
         session, made = self.run_session([self.BANNER, self.SWEEP],
@@ -571,7 +572,7 @@ class StallWatchdogTest(unittest.TestCase):
         on 2026-12-10, the wire sends nothing between rebuilds on either
         broker, so the fifteen second limit was the twenty second lag itself.
         """
-        self.assertEqual(feed_capture.SWEEP_STALL_SECONDS, 6.0)
+        self.assertEqual(feed_capture.stall_limit(), 5.0)
         live = type("State", (), {"is_scan_window": True})()
         quiet = type("State", (), {"is_scan_window": False})()
         morning = __import__("datetime").datetime(2026, 12, 9, 10, 0)
