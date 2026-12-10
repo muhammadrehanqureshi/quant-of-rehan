@@ -133,7 +133,7 @@ func TestBuild226TheBuildSaysScripEverywhere(t *testing.T) {
 		}
 	}
 	a.screen = scrHome
-	if s := plain(a); !strings.Contains(s, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME") {
+	if s := plain(a); !strings.Contains(s, "KSE100 INDEX & THE TOP 4 SCRIPS OF POSITIVE NET DELTA") {
 		t.Errorf("the KSE100 tile is not headed in scrips:\n%s", s)
 	}
 	if flowSymHeading != "SCRIP" {

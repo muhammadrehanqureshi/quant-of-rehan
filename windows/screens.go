@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"math"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -527,7 +526,7 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	// carries a three dimensional dot sphere turning clockwise.
 	drawSphere(c, ix, iy, iw, ih, a.animSeconds(), a.orbGreen(), th)
 
-	tx, ty, tw, tih := a.panel(c, x, y+coreH+1, w, telH, "TELEMETRY", "")
+	tx, ty, tw, _ := a.panel(c, x, y+coreH+1, w, telH, "TELEMETRY", "")
 	// Owner order 2026-11-11 (tenth pass): every value ends on the tile's right
 	// edge, so a short word and a long row finish on the same column.
 	const labelW = 7
@@ -719,20 +718,9 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		// have, instead of a dash.
 		fullRow(9, "KMIALL'S NET DELTA", []Span{{"N/A", th.Soft, false}})
 	}
-	// Owner order 2026-11-11: TOP PERFORMERS follows NET DELTA. A short tile
-	// keeps FLOW and REQ and drops only TOP PERFORMERS.
+	// Owner order 2026-12-10: "From the TELEMETRY tile, remove TOP
+	// PERFORMERS". REQ follows NET DELTA directly now, on every height.
 	reqRow := 10
-	if tih > 11 {
-		names := fit(andList(a.topPerformers()), max(1, tw-16))
-		// Owner order 2026-12-02: a shut or empty day writes ONE green dash in
-		// front of the heading, not the white pair it wrote before.
-		col := th.Good
-		if names == "--" {
-			names = "-"
-		}
-		fullRow(10, "TOP PERFORMERS", []Span{{names, col, true}})
-		reqRow = 11
-	}
 	// REQ
 	rq := a.reqToday()
 	rc, note := th.Text, " of 100,000"
@@ -758,75 +746,6 @@ func leftTileHeights(h int) (coreH, telH int) {
 		telH = 5
 	}
 	return
-}
-
-// topPerformers names the three scrips with the best day so far. The relay's
-// whole-market table is the base and a fresh broker tick replaces its own row,
-// because the broker's change is the live one. The list is ordered by that
-// change, ties by symbol, and a day with no measured change says -- rather than
-// inventing a name.
-//
-// Owner report 2026-11-12: AASM stood at the top of this list with a change and
-// no data behind it. A relay row can carry a change for a scrip that has not
-// traded at all, so a name is only eligible when the day has traded volume
-// behind it: the flow table's, the broker feed's, or the relay's own pair.
-func (a *App) topPerformers() []string {
-	// Owner order 2026-11-27: TOP PERFORMERS is decided by NET DELTA VALUE,
-	// buy minus sell in shares, not by a percentage. The value moves with every
-	// frame the relay sends, so the three names keep changing through the day
-	// instead of standing on the morning's upper lock prints.
-	delta := map[string]int64{}
-	traded := map[string]int64{}
-	for sym, q := range a.prices {
-		if q.Buy != nil && q.Sell != nil {
-			delta[sym] = *q.Buy - *q.Sell
-			traded[sym] = *q.Buy + *q.Sell
-		}
-	}
-	if a.quotes != nil {
-		for sym, q := range a.quotes.Items {
-			if !q.Fresh {
-				continue
-			}
-			// The live feed's own cumulative pair is MeasuredBuy and MeasuredSell,
-			// the same shares the ALERTS boards side.
-			if q.MeasuredBuy != nil && q.MeasuredSell != nil {
-				delta[sym] = *q.MeasuredBuy - *q.MeasuredSell
-			}
-			if q.Volume > 0 {
-				traded[sym] = q.Volume
-			}
-		}
-	}
-	if a.of != nil {
-		for _, fr := range a.of.Rows {
-			switch {
-			case fr.Volume != nil && *fr.Volume > 0:
-				traded[fr.Symbol] = *fr.Volume
-			case fr.Measured():
-				traded[fr.Symbol] = *fr.Buy + *fr.Sell
-			}
-			if fr.Measured() {
-				delta[fr.Symbol] = *fr.Buy - *fr.Sell
-			}
-		}
-	}
-	syms := make([]string, 0, len(delta))
-	for sym := range delta {
-		if traded[sym] > 0 {
-			syms = append(syms, sym)
-		}
-	}
-	sort.Slice(syms, func(i, j int) bool {
-		if delta[syms[i]] != delta[syms[j]] {
-			return delta[syms[i]] > delta[syms[j]]
-		}
-		return syms[i] < syms[j]
-	})
-	if len(syms) > 3 {
-		syms = syms[:3]
-	}
-	return syms
 }
 
 // andList joins names the way the owner reads them: MEBL, FFC & PRL.
@@ -858,7 +777,7 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	// height: a window without the room gives the candidate the six rows the
 	// old tile fell back to, so no leader is lost.
 	candH := 10
-	const marketFull = 13 // two rows of index, a spacer, three leaders, a gap and the note
+	const marketFull = 15 // two rows of index, a spacer, four leaders, a gap and the note
 	if mh := y + h - (gy + candH + gap); mh < marketFull && w >= 60 {
 		candH = 6
 	}
@@ -1076,7 +995,58 @@ func leaderBSTPackedWidth(l Leader, cols bstCols) int {
 	return cols.unc
 }
 
-// The three ways a KSE100 leader can write its volumes, widest first. Owner
+// putBSTCompact is the last form: the four fields in the compact k and M the
+// rest of the build writes, so four leader rows still leave the price group the
+// line that carries T on the owner's own window.
+func (a *App) putBSTCompact(c *Canvas, x, y int, buy, sell, total *int64, keys ...string) int {
+	th := a.th
+	vx := x
+	put := func(s string, fg RGB, bold bool) {
+		vx += a.flashText(c, vx, y, s, fg, bold, keys...)
+	}
+	if buy != nil && sell != nil {
+		put("B=", th.Soft, false)
+		put(compactNum(float64(*buy)), th.Good, true)
+		put(" S=", th.Soft, false)
+		put(compactNum(float64(*sell)), th.Bad, true)
+		if total != nil {
+			un := *total - *buy - *sell
+			if un < 0 {
+				un = 0
+			}
+			put(" U=", th.Soft, false)
+			put(compactNum(float64(un)), th.Warn, true)
+			put(" & T=", th.Soft, false)
+			put(compactNum(float64(*total)), totalBlue, true)
+		}
+	} else if total != nil {
+		put("T=", th.Soft, false)
+		put(compactNum(float64(*total)), totalBlue, true)
+	}
+	return vx - x
+}
+
+// leaderBSTCompactWidth is the cells putBSTCompact uses for one leader.
+func leaderBSTCompactWidth(l Leader) int {
+	w := 0
+	if l.HasSplit() {
+		w = 2 + runeLen(compactNum(float64(*l.Buy))) + 3 + runeLen(compactNum(float64(*l.Sell)))
+		if l.HasVolume() {
+			un := *l.Volume - *l.Buy - *l.Sell
+			if un < 0 {
+				un = 0
+			}
+			w += 3 + runeLen(compactNum(float64(un))) + 5 + runeLen(compactNum(float64(*l.Volume)))
+		}
+		return w
+	}
+	if l.HasVolume() {
+		return 2 + runeLen(compactNum(float64(*l.Volume)))
+	}
+	return 0
+}
+
+// The ways a KSE100 leader can write its volumes, widest first. Owner
 // order 2026-11-20 (latest): the price group shares the volume line on every
 // width the tile can hold it at, so the volumes step down through these forms
 // before the group gives up the line.
@@ -1084,6 +1054,7 @@ const (
 	bstWideForm = iota
 	bstPackedForm
 	bstBareForm
+	bstCompactForm
 )
 
 // putBSTBare writes the leaders' four fields with their thousands commas
@@ -1341,7 +1312,9 @@ func (a *App) putBSTCols(c *Canvas, x, y int, buy, sell, total *int64, cols bstC
 
 func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 	th := a.th
-	ix, iy, iw, ih := a.panel(c, x, y, w, h, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME", "")
+	// Owner order 2026-12-10: the tile names four scrips by their positive net
+	// delta instead of three by their volume.
+	ix, iy, iw, ih := a.panel(c, x, y, w, h, "KSE100 INDEX & THE TOP 4 SCRIPS OF POSITIVE NET DELTA", "")
 	row := iy
 	end := iy + ih
 	sparkW := 0
@@ -1390,7 +1363,7 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 		c.Text(ix, row, iw, "KSE100: waiting for the broker feed.", th.Soft, false)
 		row += 2
 	}
-	leaders := a.effectiveLeaders()
+	leaders := a.netLeaders()
 	if len(leaders) == 0 {
 		if ih >= 9 {
 			row++
@@ -1421,7 +1394,7 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 			pxW = max(pxW, runeLen(commaFloat(*l.Price, 2)))
 		}
 	}
-	nL := min(len(leaders), 3)
+	nL := min(len(leaders), 4)
 	// Owner order 2026-11-13: the three leaders share one set of columns. The
 	// widest volume line sets the cell PKR starts on, the widest price sets the
 	// price field, and the change is right aligned at the tile's inner edge, so
@@ -1436,11 +1409,16 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 	// form, and the packed form with its thousands commas withdrawn. The last
 	// one still writes every digit, so nothing is rounded and no value is cut;
 	// only the punctuation gives way, and only on a tile this narrow.
-	usedWide, usedPacked, usedBare := 0, 0, 0
+	// Owner order 2026-12-10: the tile carries four scrips now, so a fourth
+	// form stands behind the bare one, the same fields written in the compact
+	// k and M the rest of the build uses, so the price group still closes the
+	// line that carries T on a tile as narrow as the owner's.
+	usedWide, usedPacked, usedBare, usedCompact := 0, 0, 0, 0
 	for _, l := range leaders[:nL] {
 		usedWide = max(usedWide, leaderBSTWidth(l, cols, true))
 		usedPacked = max(usedPacked, leaderBSTPackedWidth(l, cols))
 		usedBare = max(usedBare, leaderBSTBareWidth(l))
+		usedCompact = max(usedCompact, leaderBSTCompactWidth(l))
 	}
 	edge := ix + iw - 2
 	// The group's own width, measured from what drawQuoteNetLast writes: PKR, its
@@ -1479,6 +1457,8 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 		volForm, quoteOnT = bstPackedForm, true
 	case ix+3+usedBare+1 <= pkrX:
 		quoteOnT = true
+	case ix+3+usedCompact+1 <= pkrX:
+		volForm, quoteOnT = bstCompactForm, true
 	case iw >= 96 && 3+usedWide <= iw-2:
 		volForm = bstWideForm
 	case 3+usedPacked <= iw-2:
@@ -1547,6 +1527,8 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 			a.putBSTPacked(c, ix+3, row, buy, sell, vol, cols, volKey, pxKey)
 		case bstBareForm:
 			a.putBSTBare(c, ix+3, row, buy, sell, vol, volKey, pxKey)
+		case bstCompactForm:
+			a.putBSTCompact(c, ix+3, row, buy, sell, vol, volKey, pxKey)
 		}
 		// Owner order 2026-11-10 (latest): the price and the change are pushed
 		// to the tile's far right and right aligned at one edge, so all three

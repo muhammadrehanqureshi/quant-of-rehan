@@ -160,8 +160,13 @@ func TestBuild225TodaysCandidateRingsOnce(t *testing.T) {
 	a.now = time.Date(2026, 11, 2, 10, 5, 0, 0, pkt)
 	a.cfg.Notify, a.cfg.LastCand = false, ""
 	a.notifyCandidate()
-	if !strings.Contains(a.bannerTitle, "candidate") || !strings.Contains(a.bannerBody, "MEBL") {
+	// Owner order 2026-12-10: the flash reads TODAY'S CANDIDATE IS MEBL. and
+	// leaves after four seconds.
+	if a.bannerTitle != "TODAY'S CANDIDATE IS MEBL." || a.bannerBody != "" {
 		t.Fatalf("no candidate notification: %q / %q", a.bannerTitle, a.bannerBody)
+	}
+	if got := a.bannerUntil.Sub(a.now); got != 4*time.Second {
+		t.Fatalf("the candidate flash stays %v, want four seconds", got)
 	}
 	if !strings.Contains(a.cfg.LastCand, "MEBL") {
 		t.Fatalf("the day's mark reads %q", a.cfg.LastCand)

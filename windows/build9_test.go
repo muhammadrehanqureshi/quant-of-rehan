@@ -32,7 +32,7 @@ func TestTelemetryCarriesMarketHoursBreadthAndDelta(t *testing.T) {
 	for _, want := range []string{
 		"MARKET OPENING", "09:15", "MARKET CLOSING", "15:49",
 		"MARKET BREADTH", "BULLISH", "ADV/DEC", "2/1",
-		"NET DELTA", "300", "TOP PERFORMERS", "AAA & BBB",
+		"NET DELTA", "300",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("telemetry is missing %q:\n%s", want, s)
@@ -53,8 +53,7 @@ func TestTelemetryCarriesMarketHoursBreadthAndDelta(t *testing.T) {
 			t.Errorf("the NEXT line is still in the build: %q", row)
 		}
 	}
-	// Owner order 2026-11-11: SCAN follows PHASE, and TOP PERFORMERS follows
-	// NET DELTA.
+	// Owner order 2026-11-11: SCAN follows PHASE.
 	at := func(sub string) int {
 		for i, row := range rowsOf(a) {
 			if strings.Contains(row, sub) {
@@ -67,23 +66,21 @@ func TestTelemetryCarriesMarketHoursBreadthAndDelta(t *testing.T) {
 		t.Errorf("SCAN does not follow PHASE:\n%s", s)
 	}
 	// Owner order 2026-11-11 (tenth pass): FLOW stands directly before NET
-	// DELTA, and TOP PERFORMERS still follows NET DELTA.
-	flow, net, top := -1, -1, -1
+	// DELTA. Owner order 2026-12-10 took TOP PERFORMERS off the tile.
+	flow, net := -1, -1
 	for i, row := range rowsOf(a) {
 		switch {
 		case strings.Contains(row, "NET DELTA"):
 			net = i
 		case strings.Contains(row, "FLOW") && !strings.Contains(row, "ORDER FLOW"):
 			flow = i
-		case strings.Contains(row, "TOP PERFORMERS"):
-			top = i
 		}
 	}
 	if flow < 0 || net < 0 || flow+1 != net {
 		t.Errorf("FLOW does not stand directly before NET DELTA: FLOW %d, NET DELTA %d\n%s", flow, net, s)
 	}
-	if top >= 0 && top <= net {
-		t.Errorf("TOP PERFORMERS does not follow NET DELTA:\n%s", s)
+	if strings.Contains(s, "TOP PERFORMERS") {
+		t.Errorf("TOP PERFORMERS is still on the tile:\n%s", s)
 	}
 }
 
@@ -175,30 +172,6 @@ func TestLeftColumnTilesAreSymmetric(t *testing.T) {
 func TestSphereTurnIsHalfSpeed(t *testing.T) {
 	if sphereTurnSeconds < 60.0 || sphereTurnSeconds > 60.5 {
 		t.Fatalf("one turn takes %.2f s, want about 60.1", sphereTurnSeconds)
-	}
-}
-
-// Owner order 2026-11-11: TOP PERFORMERS names the three best scrips of the
-// day and never a name without traded volume behind it. Owner order 2026-11-27:
-// the three are decided by NET DELTA VALUE, buy minus sell in shares, not by
-// the percentage, with ties by symbol.
-func TestTopPerformersAreTheDaysBestThree(t *testing.T) {
-	a := newTestApp(t)
-	a.prices = map[string]Quote{
-		"AAA":  {ChangePct: f64(1.2), Buy: i64(700), Sell: i64(300)}, // +400
-		"BBB":  {ChangePct: f64(-0.8), Buy: i64(400), Sell: i64(100)}, // +300
-		"CCC":  {ChangePct: f64(2.0), Buy: i64(500), Sell: i64(200)}, // +300
-		"DDD":  {ChangePct: f64(0.4), Buy: i64(100), Sell: i64(900)}, // -800
-		// Owner report 2026-11-12: a scrip with a change and no traded volume
-		// must never top the list, which is what AASM did. A scrip with no
-		// measured pair has no net delta either.
-		"AASM": {ChangePct: f64(9.9)},
-	}
-	if got := andList(a.topPerformers()); got != "AAA, BBB & CCC" {
-		t.Fatalf("top performers read %q, want AAA, BBB & CCC", got)
-	}
-	if got := andList(nil); got != "--" {
-		t.Fatalf("a day with no measured change reads %q, want --", got)
 	}
 }
 

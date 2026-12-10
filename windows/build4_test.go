@@ -32,7 +32,10 @@ func TestBSTFormatEverywhere(t *testing.T) {
 	// Two readings are legal: the packed sentence the lists use,
 	// B=1  S=2  U=0  &  T=3, and the fixed columns, where each number is
 	// right aligned in its own field and the labels start on their own cells.
-	good := regexp.MustCompile(`B=\s*[\d,]+[ ,]+S=\s*[\d,]+[ ,]+U=\s*[\d,]+[ ]+&[ ]+T=\s*[\d,]+`)
+	// Owner order 2026-12-10: a four leader tile may write its volumes in the
+	// compact k and M form, so the pattern reads a figure the way the build
+	// writes one, with commas or a k, M or B suffix.
+	good := regexp.MustCompile(`B=\s*[\d,.]+[kMB]?[ ,]+S=\s*[\d,.]+[kMB]?[ ,]+U=\s*[\d,.]+[kMB]?[ ]+&[ ]+T=\s*[\d,.]+[kMB]?`)
 	bad := regexp.MustCompile(`\(B=|\)\s*$`)
 	for _, c := range []struct {
 		name string
@@ -65,7 +68,7 @@ func TestHomeWordingAndLayoutAt122x30(t *testing.T) {
 	a := busyApp(t, 122, 30, 3)
 	rows := rowsOf(a)
 	s := strings.Join(rows, "\n")
-	if !strings.Contains(s, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME") {
+	if !strings.Contains(s, "KSE100 INDEX & THE TOP 4 SCRIPS OF POSITIVE NET DELTA") {
 		t.Errorf("the market tile has the new title")
 	}
 	for _, gone := range []string{"Live from your broker feed", "B and S are estimates", "as of ", "Karachi:", "KSE100 & TOP 3"} {

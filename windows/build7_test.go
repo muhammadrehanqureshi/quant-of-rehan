@@ -79,7 +79,7 @@ func TestLeaderBarsAreOrderFlowBarsAndPriceFollowsT(t *testing.T) {
 	inMarket, priced := false, 0
 	for _, r := range rows {
 		switch {
-		case strings.Contains(r, "THE TOP 3 SCRIPS OF VOLUME"):
+		case strings.Contains(r, "THE TOP 4 SCRIPS OF POSITIVE NET DELTA"):
 			inMarket = true
 			continue
 		case strings.Contains(r, "BUYING NOW"):
@@ -104,7 +104,7 @@ func TestLeaderBarsAreOrderFlowBarsAndPriceFollowsT(t *testing.T) {
 		inside := false
 		for _, r := range rows {
 			switch {
-			case strings.Contains(r, "THE TOP 3 SCRIPS OF VOLUME"):
+			case strings.Contains(r, "THE TOP 4 SCRIPS OF POSITIVE NET DELTA"):
 				inside = true
 			case strings.Contains(r, "BUYING NOW"):
 				inside = false
@@ -125,7 +125,7 @@ func TestKSE100LeadersKeepPKR(t *testing.T) {
 		inside, priced := false, 0
 		for _, r := range rowsOf(a) {
 			switch {
-			case strings.Contains(r, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME"):
+			case strings.Contains(r, "KSE100 INDEX & THE TOP 4 SCRIPS OF POSITIVE NET DELTA"):
 				inside = true
 				continue
 			case strings.Contains(r, "BUYING NOW"):

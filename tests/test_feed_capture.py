@@ -616,44 +616,41 @@ class MissingUniverseTest(unittest.TestCase):
 
 
 class FeedSourceTest(unittest.TestCase):
-    """Owner instruction 2026-12-06: JS Global's InvestPro app is the same
-    NXG vendor build as eClear and its socket answers the identical frames on
-    the same port, so the recorder can be pointed at it. Everything pinned
-    here was measured read-only on 2026-12-06 and is written down in
-    reports/2026-12-06-jsglobal-feed-recon.md.
+    """Owner order 2026-12-10: "The FEED is lagging too much. Check the
+    TELEMETRY tile, it's lagging for more than 20 seconds. I think I have to
+    switch back to eClear broker's feed. JS Global feed is horseshit. Remove JS
+    feed completely and restore eClear feed just like before."
 
-    Owner instruction 2026-12-07 ("ok do it"): JS Global is the source the
-    recorder records and publishes now, and eClear is the fallback. The law
-    that kept a measurement off the tape still holds: a run that is not the
-    default banks a file of its own and publishes nothing to the relay.
+    eClear is the one source the recorder reads and publishes again, and the JS
+    Global address has left the recorder. The law that kept a measurement off
+    the tape still holds: a run that is not the default banks a file of its own
+    and publishes nothing to the relay.
     """
 
-    def test_jsglobal_is_the_default_source(self):
-        self.assertEqual(feed_capture.DEFAULT_SOURCE, "jsglobal")
-        self.assertEqual(feed_capture.FEED_SOURCES["jsglobal"]["hosts"],
-                         ["tick2.jsglobalonline.com"])
-        self.assertEqual(feed_capture.FEED_SOURCES["jsglobal"]["port"], 8484)
-        # The fallback is still eClear's own hosts, unchanged.
+    def test_eclear_is_the_default_source(self):
+        self.assertEqual(feed_capture.DEFAULT_SOURCE, "eclear")
         self.assertEqual(feed_capture.FEED_SOURCES["eclear"]["hosts"],
                          feed_capture.FEED_HOSTS)
         self.assertEqual(feed_capture.FEED_SOURCES["eclear"]["port"],
                          feed_capture.FEED_PORT)
 
-    def test_jsglobal_is_the_socket_measured_on_2026_12_06(self):
-        js = feed_capture.FEED_SOURCES["jsglobal"]
-        self.assertEqual(js["hosts"], ["tick2.jsglobalonline.com"])
-        self.assertEqual(js["port"], 8484)
+    def test_the_js_global_source_is_gone(self):
+        self.assertNotIn("jsglobal", feed_capture.FEED_SOURCES)
+        self.assertNotIn("jsglobal", feed_capture.FEED_LABELS)
+        with self.assertRaises(ValueError) as caught:
+            feed_capture.CaptureSession(["OGDC"], source="jsglobal")
+        self.assertIn("unknown feed source", str(caught.exception))
 
     def test_a_session_reads_the_source_it_names(self):
         session = feed_capture.CaptureSession(["OGDC"], duration=1,
-                                              source="jsglobal")
-        self.assertEqual(session.source, "jsglobal")
-        self.assertEqual(session.hosts, ["tick2.jsglobalonline.com"])
+                                              source="eclear")
+        self.assertEqual(session.source, "eclear")
+        self.assertEqual(session.hosts, feed_capture.FEED_HOSTS)
         self.assertEqual(session.port, 8484)
 
-    def test_eclear_now_banks_only(self):
+    def test_akd_banks_only(self):
         session = feed_capture.CaptureSession(["OGDC"], duration=1,
-                                              source="eclear")
+                                              source="akd")
         self.assertIsInstance(session._relay_quotes, feed_capture._BankOnly)
 
     def test_the_default_source_still_publishes(self):
@@ -680,12 +677,12 @@ class FeedSourceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with mock.patch.object(feed_capture, "CAPTURE_DIR", Path(tmp)):
                 session = feed_capture.CaptureSession(["OGDC"],
-                                                      source="eclear")
+                                                      source="akd")
                 session._open_file()
                 session._fh.close()
                 names = sorted(p.name for p in Path(tmp).iterdir())
         self.assertEqual(len(names), 1, names)
-        self.assertTrue(names[0].startswith("capture_eclear_"), names)
+        self.assertTrue(names[0].startswith("capture_akd_"), names)
         self.assertTrue(names[0].endswith(".ndjson"), names)
 
     def test_the_published_quote_names_the_source_it_came_from(self):
@@ -695,13 +692,13 @@ class FeedSourceTest(unittest.TestCase):
                              "last": "250.10", "bid": "250.00",
                              "ask": "250.10", "bid_size": "500",
                              "ask_size": "900", "volume": "1000"}]}
-        js = feed_capture.relay_quote_updates(record)["quotes"][0]
-        self.assertEqual(js["source"], "JS Global MKT-FEED REG")
-        # The same frame through the fallback names eClear, and carries the
+        live = feed_capture.relay_quote_updates(record)["quotes"][0]
+        self.assertEqual(live["source"], "eClear MKT-FEED REG")
+        # The same frame through the other socket names AKD, and carries the
         # same bid, ask and volume the split is inferred from.
         fallback = feed_capture.relay_quote_updates(record,
-                                                    "eclear")["quotes"][0]
-        self.assertEqual(fallback["source"], "eClear MKT-FEED REG")
+                                                    "akd")["quotes"][0]
+        self.assertEqual(fallback["source"], "AKD MKT-FEED REG")
         self.assertEqual(fallback["bid"], 250.0)
         self.assertEqual(fallback["ask"], 250.1)
         self.assertEqual(fallback["volume"], 1000)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"sort"
 	"strings"
 	"time"
 )
@@ -611,6 +612,82 @@ func (a *App) effectiveLeaders() []Leader {
 			// relay and the Android app carry them, so the two builds agree on
 			// every scrip. Unclassified volume is never folded into a side.
 		}
+	}
+	return out
+}
+
+// netLeaders is the KSE100 tile's list. Owner order 2026-12-10: "on the KSE100
+// tile, from now on, instead of TOP 3 SCRIPS OF VOLUME, have TOP 4 SCRIPS OF
+// POSITIVE NET DELTA, so now you would have 4 top scrips with positive net
+// delta in descending order and that order will keep changing as the NET DELTA
+// changes." A scrip is eligible when the feed has sided its volume, so the pair
+// is measured, its price is above the build's floor, and its net delta, buy
+// minus sell, is in front. The four largest stand in that order, recomputed on
+// every frame the desk holds. With no measured pair anywhere (a demo run, or a
+// feed that has not sided a share) the relay's own list stands, so the tile is
+// never blank while it has news.
+func (a *App) netLeaders() []Leader {
+	// A shut exchange has no leaders, whatever a frame still holds: the tile
+	// says NO SCRIPS TO SHOW, SIR! exactly as it did before these four rows.
+	if a.market != nil && a.market.PhaseKnown() && !a.market.TradingDay {
+		return nil
+	}
+	pool := map[string]Leader{}
+	if a.of != nil {
+		for _, fr := range a.of.Rows {
+			if fr.Price < minTradePrice || !fr.Measured() {
+				continue
+			}
+			b, s := *fr.Buy, *fr.Sell
+			p := fr.Price
+			l := Leader{Symbol: fr.Symbol, Price: &p, ChangePct: fr.ChangePct,
+				Buy: &b, Sell: &s}
+			if fr.Volume != nil {
+				v := *fr.Volume
+				l.Volume = &v
+			}
+			pool[fr.Symbol] = l
+		}
+	}
+	if a.quotes != nil {
+		for sym, q := range a.quotes.Items {
+			if !q.Fresh || q.Price < minTradePrice ||
+				q.MeasuredBuy == nil || q.MeasuredSell == nil {
+				continue
+			}
+			b, s := *q.MeasuredBuy, *q.MeasuredSell
+			l := pool[sym]
+			l.Symbol = sym
+			p := q.Price
+			l.Price, l.ChangePct = &p, q.ChangePct
+			l.Buy, l.Sell = &b, &s
+			if q.Volume > 0 {
+				v := q.Volume
+				l.Volume = &v
+			}
+			pool[sym] = l
+		}
+	}
+	out := make([]Leader, 0, len(pool))
+	for _, l := range pool {
+		if l.Buy == nil || l.Sell == nil || *l.Buy <= *l.Sell {
+			continue
+		}
+		out = append(out, l)
+	}
+	if len(out) == 0 {
+		return a.effectiveLeaders()
+	}
+	sort.Slice(out, func(i, j int) bool {
+		di := *out[i].Buy - *out[i].Sell
+		dj := *out[j].Buy - *out[j].Sell
+		if di != dj {
+			return di > dj
+		}
+		return out[i].Symbol < out[j].Symbol
+	})
+	if len(out) > 4 {
+		out = out[:4]
 	}
 	return out
 }
@@ -1889,10 +1966,15 @@ func (a *App) keyAlerts(k Key) {
 			a.clearPriceAlert(a.priceCursor)
 		}
 	case KEnter:
+		// Owner report 2026-12-10: "When the windows build is open, I randomly
+		// get TEST buying notifications from powershell. Just randomly, I
+		// did not even do the test." ENTER on the ALERTS page raised a sample
+		// flag whenever the price tile did not hold the keys, so a plain
+		// ENTER rang the tone and the toast. The page raises nothing of its
+		// own now, and the two sample rows in SETTINGS are the only way to
+		// ring a test.
 		if a.alertFocus == 3 {
 			a.startPriceEdit(a.priceCursor)
-		} else {
-			a.testFlag(false)
 		}
 	}
 }
