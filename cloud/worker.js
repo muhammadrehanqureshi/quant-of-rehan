@@ -622,6 +622,13 @@ const SCAN_WORKFLOW_FILE = "quote-capture.yml";
 const SCAN_REPO_DEFAULT = "muhammadrehanqureshi/quant-of-rehan";
 const SCAN_DISPATCH_GRACE_MINUTES = 3;
 const SCAN_DISPATCH_TIMEOUT_MS = 10000;
+// Owner report 2026-12-10, measured live: the 12:30 band's dispatch died on an
+// AbortError, the recorder never started, and the tape had a hole until the
+// watchdog fired five minutes later. Two attempts, the second only after a
+// failure that a second try can change, make one dropped connection cost a
+// second instead of those five minutes.
+const SCAN_DISPATCH_ATTEMPTS = 2;
+const SCAN_DISPATCH_RETRY_MS = 1500;
 
 /** The runnable window whose open edge this wake is standing on, or null. */
 function bandOpenAt(k) {
@@ -764,6 +771,52 @@ async function recordDispatch(env, note) {
   }
 }
 
+// Owner report 2026-12-10, measured live: the 12:30 band's dispatch aborted
+// after its own ten second limit, GitHub never started the recorder, and the
+// tape had a hole from 12:30:09 to 12:38:45 PKT. One POST, split out so a
+// failed attempt can be repeated with the same body and the same note.
+async function postBandDispatch(repo, token, body, note) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SCAN_DISPATCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/`
+        + `${SCAN_WORKFLOW_FILE}/dispatches`,
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: "application/vnd.github+json",
+          "x-github-api-version": "2022-11-28",
+          "user-agent": "quant-of-rehan-relay",
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    note.status = response.status;
+    note.ok = response.status === 204;
+    if (!note.ok) {
+      note.detail = (await response.text().catch(() => "")).slice(0, 300);
+    }
+  } catch (error) {
+    note.status = 0;
+    note.ok = false;
+    note.detail = String((error && error.name) || error).slice(0, 120);
+  } finally {
+    clearTimeout(timer);
+  }
+  return note;
+}
+
+// A second try is worth one round trip when the request never completed
+// (status 0, the AbortError above), GitHub was busy (429), or GitHub had a
+// fault (5xx). A 401, 403 or 404 answers the same way next time, so it is
+// reported at once and the watchdog stays the net.
+function dispatchRetryable(note) {
+  return note.status === 0 || note.status === 429 || note.status >= 500;
+}
+
 async function dispatchBandScan(env, now, band = null, source = "cron", options = {}) {
   const k = karachiView(now.getTime());
   band = band || bandOpenAt(k);
@@ -799,36 +852,16 @@ async function dispatchBandScan(env, now, band = null, source = "cron", options 
   const purpose = lastBandClose > 0 && band[0][0] * 60 + band[0][1] >= lastBandClose
     ? "post" : "band";
   const repo = String(env.GH_REPO || SCAN_REPO_DEFAULT).trim();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), SCAN_DISPATCH_TIMEOUT_MS);
   const note = { at: new Date().toISOString(), band: hmText(band[0]),
-    source, repo, seconds, ok: false, status: 0, detail: "" };
-  try {
-    const response = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/`
-        + `${SCAN_WORKFLOW_FILE}/dispatches`,
-      {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          authorization: `Bearer ${token}`,
-          accept: "application/vnd.github+json",
-          "x-github-api-version": "2022-11-28",
-          "user-agent": "quant-of-rehan-relay",
-        },
-        body: JSON.stringify({ ref: "master",
-          inputs: { seconds: String(seconds), purpose } }),
-      },
-    );
-    note.status = response.status;
-    note.ok = response.status === 204;
-    if (!note.ok) {
-      note.detail = (await response.text().catch(() => "")).slice(0, 300);
+    source, repo, seconds, ok: false, status: 0, detail: "", attempts: 0 };
+  for (let attempt = 1; attempt <= SCAN_DISPATCH_ATTEMPTS; attempt += 1) {
+    note.attempts = attempt;
+    await postBandDispatch(repo, token,
+      { ref: "master", inputs: { seconds: String(seconds), purpose } }, note);
+    if (note.ok || !dispatchRetryable(note)) break;
+    if (attempt < SCAN_DISPATCH_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, SCAN_DISPATCH_RETRY_MS));
     }
-  } catch (error) {
-    note.detail = String((error && error.name) || error).slice(0, 120);
-  } finally {
-    clearTimeout(timer);
   }
 
   if (note.ok) {
