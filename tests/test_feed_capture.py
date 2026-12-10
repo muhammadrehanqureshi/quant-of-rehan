@@ -547,12 +547,14 @@ class StallWatchdogTest(unittest.TestCase):
         # 15 seconds of lag on the desk before the fresh sweep arrived.
         self.assertEqual(feed_capture.config.TICK_STALL_SECONDS, 5.0)
 
-    def test_the_live_limit_outlasts_the_venue_sweep(self):
-        # Measured on the JS Global wire on 2026-12-09: every scrip is
-        # refreshed about every 10.02 seconds. A limit under that tore a
-        # healthy socket down before its own sweep, 24 log lines a minute
-        # from 09:15 to 09:49.
-        self.assertGreater(feed_capture.SWEEP_STALL_SECONDS, 10.02)
+    def test_the_live_limit_asks_for_a_sweep_inside_six_seconds(self):
+        # Owner order 2026-12-10: "eClear didn't use to lag over 20 seconds,
+        # it used to lag for about 5 or 6 seconds maximum." Measured on the
+        # relay that day on both brokers: the venue answers a fresh
+        # connection with one full sweep and then sends nothing, so every push
+        # stood exactly 20 s apart (15 s of silence plus the rebuild). Six
+        # seconds asks for the next sweep inside the owner's window.
+        self.assertEqual(feed_capture.SWEEP_STALL_SECONDS, 6.0)
 
     def test_a_socket_that_stays_inside_the_limit_keeps_its_connection(self):
         session, made = self.run_session([self.BANNER, self.SWEEP],
@@ -561,15 +563,15 @@ class StallWatchdogTest(unittest.TestCase):
                          "a silence under the limit must not rebuild the socket")
         self.assertEqual(len(made), 1, "the socket was rebuilt anyway")
 
-    def test_a_live_silence_must_outlast_one_venue_sweep(self):
-        """Owner order 2026-12-09 ("FIX IT"): no reconnect before a sweep.
+    def test_a_live_silence_rebuilds_inside_the_owners_window(self):
+        """Owner order 2026-12-10: the live rebuild comes back in six seconds.
 
-        The JS Global wire sends every scrip about every ten seconds. With a
-        five second limit the recorder rebuilt a healthy socket every ten
-        seconds through the whole pre-open; the socket must now outlive one
-        sweep before it is called dead.
+        The limit was fifteen seconds under the 2026-12-09 order, which
+        outlived a sweep the wire used to send by itself. Measured on the relay
+        on 2026-12-10, the wire sends nothing between rebuilds on either
+        broker, so the fifteen second limit was the twenty second lag itself.
         """
-        self.assertGreaterEqual(feed_capture.SWEEP_STALL_SECONDS, 15.0)
+        self.assertEqual(feed_capture.SWEEP_STALL_SECONDS, 6.0)
         live = type("State", (), {"is_scan_window": True})()
         quiet = type("State", (), {"is_scan_window": False})()
         morning = __import__("datetime").datetime(2026, 12, 9, 10, 0)
