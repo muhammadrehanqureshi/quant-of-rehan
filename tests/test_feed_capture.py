@@ -648,6 +648,15 @@ class FeedSourceTest(unittest.TestCase):
         self.assertEqual(session.hosts, feed_capture.FEED_HOSTS)
         self.assertEqual(session.port, 8484)
 
+    def test_a_slow_push_is_given_five_and_ten_seconds(self):
+        # Owner report 2026-12-10: the feed lagged more than 20 s. A push that
+        # timed out climbed the retry ladder before one landed, so the
+        # connect and read budgets are wider than the one and two seconds
+        # that threw a cloud runner's slow handshake and upload away.
+        source = (Path(__file__).resolve().parents[1] / "src" / "data" /
+                  "feed_capture.py").read_text(encoding="utf-8")
+        self.assertIn("timeout=(5.0, 10.0)", source)
+
     def test_akd_banks_only(self):
         session = feed_capture.CaptureSession(["OGDC"], duration=1,
                                               source="akd")
