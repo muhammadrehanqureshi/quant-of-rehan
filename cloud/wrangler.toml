@@ -30,6 +30,11 @@ compatibility_date = "2026-10-01"
 #   * every retry inside a pre-open or post-close window is still present;
 #   * the grid leaves no gap longer than ten minutes across the watched day.
 #
+# Owner order 2026-12-10: the grid carries :15 and :45 as well, because the
+# owner cannot take a stopped feed. A recorder pushes every eight seconds and
+# the watchdog rescues at two silent minutes, so the worst a stop now waits is
+# one five minute gap in the grid (25 to 35) plus the two minute gate.
+#
 # 03:05 to 11:55 UTC, every ten minutes = the failsafe clock (08:05 to 16:55
 #   PKT). It also carries the window warm-ups and retries: 08:55 and 09:20/
 #   09:25 Mon-Thu, 08:55/09:05/09:10 and 14:10/14:20/14:25 Friday, and 15:40/
@@ -45,7 +50,7 @@ compatibility_date = "2026-10-01"
 # 07:00/11:30 UTC = 12:00/16:30 PKT (Friday close edges)
 [triggers]
 crons = [
-  "5,10,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
+  "5,10,15,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
   "32 4 * * 1-4",
   "17,32 4,9 * * 5",
   "30 7,10 * * 1-4",

@@ -208,9 +208,14 @@ watched the tape after the midday break. The once-per-window dispatch claim
 stops a band starting twice, but it cannot see a band whose capture has died.
 `ensureFeedAlive` therefore reads the hub's newest frame on every cron wake and
 on every `/signals` poll while a dispatch window is open: when that frame is
-older than five minutes it dispatches the band scan again with `force`, under a
-ten minute cooldown of its own, so a dead capture is restarted long before the
-close. A live feed costs one cooldown read and nothing else.
+older than two minutes it dispatches the band scan again with `force`, under a
+five minute cooldown of its own, so a dead capture is restarted long before the
+close. A live feed costs one cooldown read and nothing else. Owner order
+2026-12-10: the gate was five minutes and the cooldown ten, and the cooldown
+was armed before the attempt, so one failed dispatch muted the watchdog for
+its whole length. The gate is two minutes now and only a dispatch GitHub
+accepted arms the cooldown; the wake grid carries :15 and :45 as well, so a
+stop is seen within five minutes of any wake.
 
 A dead band is not the same as a missing one. Owner order 2026-12-03: the band
 that is running while its feed is stale holds the session concurrency group, so

@@ -882,8 +882,12 @@ async function dispatchBandScan(env, now, band = null, source = "cron", options 
 // starting twice; it cannot see a band whose capture has died. This watchdog
 // reads the hub's own newest frame and, when it has gone stale inside a live
 // window, dispatches the band scan again under a cooldown of its own.
-const FEED_WATCHDOG_STALE_MS = 5 * 60 * 1000;
-const FEED_WATCHDOG_COOLDOWN_MS = 10 * 60 * 1000;
+// Owner order 2026-12-10 ("the feed must never stop"): a recorder pushes
+// about every eight seconds, so two silent minutes mean it is gone. Five
+// minutes was the gate; it left the 12:30 hole of that day wide enough to
+// swallow the whole band edge before the rescue even started.
+const FEED_WATCHDOG_STALE_MS = 2 * 60 * 1000;
+const FEED_WATCHDOG_COOLDOWN_MS = 5 * 60 * 1000;
 // A band open is the edge dispatcher's own job. This watchdog runs in the
 // same cron wake and the new band has not published a frame yet, so without
 // this guard it read yesterday's frame as stale and forced a second loop.
@@ -1093,11 +1097,6 @@ async function ensureFeedAlive(env, now) {
       && now.getTime() - claimedAt < FEED_WATCHDOG_DISPATCH_GRACE_MS) {
     return { dispatched: false, reason: "dispatch is fresh" };
   }
-  try {
-    await kvPut(env, key, String(now.getTime()), { expirationTtl: 6 * 3600 });
-  } catch (_) {
-    // A failed cooldown write must never withhold the dispatch.
-  }
   let rescued = 0;
   if (await bandRunInFlight(env)) {
     // The in-flight band is not publishing (the feed above it is stale), so
@@ -1115,6 +1114,17 @@ async function ensureFeedAlive(env, now) {
   // the window open and the zero gate still has time to seed the day.
   const answer = await dispatchBandScan(env, now, window, "watchdog",
     { force: true });
+  // Owner order 2026-12-10: only a dispatch GitHub accepted arms the cooldown.
+  // It used to be written before the attempt, so a failed attempt muted this
+  // watchdog for ten minutes - the same dead tape the watchdog exists to cut
+  // short. A failed attempt now leaves the next wake free to try again.
+  if (answer.dispatched) {
+    try {
+      await kvPut(env, key, String(now.getTime()), { expirationTtl: 6 * 3600 });
+    } catch (_) {
+      // A failed cooldown write must never withhold the dispatch.
+    }
+  }
   return { ...answer, cancelled_band_runs: rescued,
     age_seconds: age === null ? null : Math.round(age / 1000) };
 }

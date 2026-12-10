@@ -131,7 +131,7 @@ the part that survives the runner.
 | Pre-open readiness | 08:45 and 09:20 PKT, trading days | Checks the relay, the clock and the store, and emails only a failure |
 | Window dispatch in the relay | at each window's own open edge | Starts `quote-capture.yml` for that window, once per window per day, so a late GitHub cron cannot leave the tape dead; the workflow's own crons stay as the fallback |
 | Recorder windows | 08:55, 12:30 and 15:32 PKT Mon-Thu; 08:55, 14:10 and 16:32 PKT Friday | Holds the broker socket open to the end of the window and pushes every frame; this is the only writer of `/quotes` |
-| Feed watchdog in the relay | every cron wake | If the newest stored frame is older than five minutes inside an open window, it starts one recorder window again, with a ten minute cooldown |
+| Feed watchdog in the relay | every cron wake, every 5 minutes | If the newest stored frame is older than two minutes inside an open window, it starts one recorder window again, with a five minute cooldown armed only by a dispatch GitHub accepted |
 | Session readiness report | 08:52, 15:52 and 16:52 PKT, weekdays | Prints the relay's answer, the store's freshness and every run started today to the job log, and mails nothing |
 | Refusal flag | within a minute of a refused push | One email a day with the relay's own words, cleared by the first accepted push |
 
