@@ -23,13 +23,12 @@ on:
         required: true
         type: string
       source:
-        description: "which broker's capture that run banked: jsglobal, eclear or akd"
+        description: "which broker's capture that run banked: eclear or akd"
         type: choice
         options:
-          - "jsglobal"
           - "eclear"
           - "akd"
-        default: "jsglobal"
+        default: "eclear"
       expected:
         description: "the universe size to measure coverage against"
         default: "297"

@@ -472,7 +472,7 @@ const QUOTE_MAX_AGE_MS = 30 * 1000;
 // (incident 2026-12-07, eleven minutes after the switch).
 const ACCEPTED_QUOTE_SOURCES = ["JS Global MKT-FEED REG", "eClear MKT-FEED REG"];
 // The label a snapshot carries before any market-status frame has arrived.
-const LIVE_FEED_LABEL = "JS Global REG market feed";
+const LIVE_FEED_LABEL = "eClear REG market feed";
 const QUOTE_MAX_SYMBOLS = 600;
 const QUOTE_MAX_BODY_BYTES = 256 * 1024;
 
@@ -3803,7 +3803,7 @@ export default {
       return json({ ok: true,
         ...(snapshot || { quotes: [], index: null, market_feed: null,
           updated_at: null, stale: true }),
-        source: "JS Global broker feed" }, 200, {
+        source: "eClear broker feed" }, 200, {
         "access-control-allow-origin": "*",
         "cache-control": "no-store",
       });

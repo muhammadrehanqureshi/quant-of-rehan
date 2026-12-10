@@ -75,13 +75,12 @@ on:
       # so they take this default. eClear stays one dispatch away, and a run
       # that names it banks its frames and publishes nothing.
       source:
-        description: "which broker socket to record: jsglobal live, or eclear / akd for a measurement that publishes nothing"
+        description: "which broker socket to record: eclear live, or akd for a measurement that publishes nothing"
         type: choice
         options:
-          - "jsglobal"
           - "eclear"
           - "akd"
-        default: "jsglobal"
+        default: "eclear"
 
 # Owner order 2026-12-09: the recorder also runs the intraday scan on the
 # frames it already holds (1m, 3m, 5m and 15m Kalman plus EMA 9/21, long only,
@@ -103,7 +102,7 @@ concurrency:
   # a run of the other broker - which publishes nothing at all - gets its own
   # slot. Every scheduled fire and every relay dispatch names no source, so it
   # is "jsglobal" and keeps the single live slot.
-  group: quote-capture-${{ inputs.source || 'jsglobal' }}
+  group: quote-capture-${{ inputs.source || 'eclear' }}
   cancel-in-progress: false
 
 jobs:
@@ -185,7 +184,7 @@ jobs:
         if: steps.gate.outputs.should_run == 'true'
         run: |
           python -m src.data.feed_capture \
-            --source "${{ inputs.source || 'jsglobal' }}" \
+            --source "${{ inputs.source || 'eclear' }}" \
             --duration "${{ steps.window.outputs.seconds }}" \
             | tee feed_capture.log
 

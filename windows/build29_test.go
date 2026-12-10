@@ -26,7 +26,7 @@ func TestKSE100UValuesUseTheNineDigitField(t *testing.T) {
 	inside, found := false, 0
 	for _, row := range rowsOf(a) {
 		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME"):
+		case strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS OF POSITIVE NET DELTA"):
 			inside = true
 			continue
 		case strings.Contains(row, "BUYING NOW"):

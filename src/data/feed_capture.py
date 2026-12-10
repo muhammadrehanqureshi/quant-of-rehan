@@ -162,22 +162,28 @@ FEED_PORT = 8484
 #: of any frame. That is the gateway the demo login is served by, so it is
 #: tried first, with the two live names behind it for a funded account.
 #: AKD measures exactly as eClear does: it banks its frames as
-#: capture_akd_YYYYMMDD.ndjson and publishes nothing, because only JS
-#: Global may write the tape the desk and the relay read.
+#: capture_akd_YYYYMMDD.ndjson and publishes nothing, because only the
+#: default source may write the tape the desk and the relay read.
 AKD_HOSTS = [
     "virtualtrading.akdtrade.biz",
     "nxgakdsl.akdtrade.biz",
     "tick2.akdtrade.biz",
 ]
 
+#: Owner order 2026-12-10: "The FEED is lagging too much. Check the TELEMETRY
+#: tile, it's lagging for more than 20 seconds. I think I have to switch back to
+#: eClear broker's feed. JS Global feed is horseshit. Remove JS feed completely
+#: and restore eClear feed just like before." The eClear NXG socket is the one
+#: source this recorder reads and publishes again, and the JS Global address has
+#: left this file. AKD stays as the measuring socket a comparison dispatch can
+#: name: a run that is not the default banks its own file and publishes nothing.
 FEED_SOURCES = {
-    "jsglobal": {"hosts": ["tick2.jsglobalonline.com"], "port": FEED_PORT},
     "eclear": {"hosts": FEED_HOSTS, "port": FEED_PORT},
     "akd": {"hosts": AKD_HOSTS, "port": FEED_PORT},
 }
-DEFAULT_SOURCE = "jsglobal"
+DEFAULT_SOURCE = "eclear"
 #: How each broker's name reads in the fields the relay and the desk show.
-FEED_LABELS = {"akd": "AKD", "eclear": "eClear", "jsglobal": "JS Global"}
+FEED_LABELS = {"akd": "AKD", "eclear": "eClear"}
 
 # The read-only law, enforced. Every frame this program sends must start
 # with one of these prefixes. There is deliberately no auth frame and no
@@ -1398,9 +1404,9 @@ def main(argv: list[str] | None = None) -> int:
                              "(default: the tracked src/data/universe_kmiall.json)")
     parser.add_argument("--source", default=DEFAULT_SOURCE,
                         choices=sorted(FEED_SOURCES),
-                        help="which broker's socket to read (default: jsglobal, "
-                             "the tape the relay publishes; eclear and akd bank "
-                             "their own file and publish nothing)")
+                        help="which broker's socket to read (default: eclear, "
+                             "the tape the relay publishes; akd banks its own "
+                             "file and publishes nothing)")
     args = parser.parse_args(argv)
 
     if args.status:

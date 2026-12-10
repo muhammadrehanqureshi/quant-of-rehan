@@ -257,22 +257,3 @@ func TestNothingUnder17PKRComesIn(t *testing.T) {
 		t.Fatalf("the order flow still carries a scrip under the floor: %+v", f.Rows)
 	}
 }
-
-// The floor is not a name list: a scrip that trades under 17 PKR is out of the
-// day's leaders, which is where CNERGY was being shown.
-func TestTopPerformersIgnoreSubFloorScrips(t *testing.T) {
-	a := flatApp(t)
-	a.prices = floorPrices(map[string]Quote{
-		"CNERGY": {Price: 12.5, Buy: i64(90000), Sell: i64(100)},
-		"MEBL":   {Price: 240.5, Buy: i64(400), Sell: i64(100)},
-	})
-	names := a.topPerformers()
-	for _, n := range names {
-		if n == "CNERGY" {
-			t.Fatalf("the day's leaders still carry CNERGY: %v", names)
-		}
-	}
-	if len(names) != 1 || names[0] != "MEBL" {
-		t.Fatalf("the leaders are %v, want MEBL", names)
-	}
-}

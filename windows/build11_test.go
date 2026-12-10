@@ -17,7 +17,9 @@ func TestTelemetryValuesEndOnTheRightEdge(t *testing.T) {
 	// The panel's inner content is inset two cells from the left and two from
 	// the right, so the value column ends at 67 on this 70 cell tile.
 	rows := c.PlainRows()
-	for row := 0; row < 12; row++ {
+	// Owner order 2026-12-10: TOP PERFORMERS left the tile, so the last row it
+	// used to fill is not drawn and REQ closes the block.
+	for row := 0; row < 11; row++ {
 		line := []rune(rows[coreH+2+row])
 		if len(line) <= 67 || line[67] <= ' ' {
 			t.Fatalf("telemetry row %d does not reach the tile's right edge: %q", row, string(line))

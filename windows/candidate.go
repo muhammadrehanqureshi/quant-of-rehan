@@ -270,9 +270,11 @@ func (a *App) notifyCandidate() {
 		return
 	}
 	a.cfg.LastCand, a.dirty = mark, true
-	body := fmt.Sprintf("%s is today's candidate. Bought %s shares against %s sold, largest print %s, at PKR %s.",
-		c.Symbol, commaInt(c.Buy), commaInt(c.Sell), commaInt(c.Large), commaFloat(c.Price, 2))
-	a.alert("Quant of Rehan: today's candidate", body)
+	// Owner order 2026-12-10: "today's candidate notification should only
+	// flash for 4 seconds. And the flashing message should just write
+	// "TODAY'S CANDIDATE IS (SCRIP)."" The one sentence is the flash and the
+	// toast, and it leaves the screen after four seconds.
+	a.alertFor("TODAY'S CANDIDATE IS "+c.Symbol+".", "", marketBannerFor)
 }
 
 // drawCandidate is TODAY'S CANDIDATE, the tile that took LATEST SIGNAL's place.
