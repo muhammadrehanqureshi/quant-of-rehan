@@ -128,7 +128,7 @@ func TestBuild149OrderFlowPriceColumnsStartUnderTheirHeadings(t *testing.T) {
 	rows := rowsOf(a)
 	head := -1
 	for i, row := range rows {
-		if strings.Contains(row, "SCRIP") && strings.Contains(row, "HIGH") && strings.Contains(row, "ASK") {
+		if strings.Contains(row, "SYMBOL") && strings.Contains(row, "HIGH") && strings.Contains(row, "ASK") {
 			head = i
 			break
 		}

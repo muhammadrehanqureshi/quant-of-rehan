@@ -100,17 +100,19 @@ class FourFrameTest(unittest.TestCase):
             }))
 
     def test_a_missing_or_thin_frame_is_no_signal(self):
-        # Real maths here on purpose: a frame with no bars, or with two bars,
-        # cannot vote however the other three read.
+        # Real maths here on purpose: a frame with no bars, or with one bar,
+        # cannot vote however the other three read. Owner order 2026-12-10:
+        # two closed bars are the floor, because a cross needs the bar before
+        # it and the 15m frame holds two of them by 09:45.
         self.assertIsNone(kalman_ema.evaluate_frames({
             1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP,
         }))
         self.assertIsNone(kalman_ema.evaluate_frames({
-            1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP, 15: [10.0, 11.0],
+            1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP, 15: [11.0],
         }))
 
     def test_a_thin_frame_never_votes_long_on_real_maths(self):
-        self.assertIsNone(kalman_ema.timeframe_verdict(15, [10.0, 11.0]))
+        self.assertIsNone(kalman_ema.timeframe_verdict(15, [11.0]))
         self.assertIsNone(kalman_ema.timeframe_verdict(15, []))
 
     def test_the_owner_tp_and_sl_law_is_pinned(self):
@@ -147,6 +149,63 @@ class MinuteBarTest(unittest.TestCase):
         first = closed["OGDC"][0]
         self.assertEqual(first.open, 100.0)
         self.assertEqual(first.low, 100.0)
+
+
+class PreOpenFrameTest(unittest.TestCase):
+    """Owner order 2026-12-10: the four frames begin at the exchange's pre-open.
+
+    "if the market opens at 09:32, then i should get the signal around 09:47 or
+    09:48" because the 1m, 3m, 5m and 15m frames cover the move by then. A 15m
+    frame that began at 09:32 has one closed bar at 09:47 and cannot show a
+    cross, which is why no signal came on 2026-12-09. With the frames beginning
+    at the 09:15 pre-open the 15m frame holds two closed bars at 09:45.
+    """
+
+    DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
+
+    def at(self, hour, minute):
+        return self.DAY.replace(hour=hour, minute=minute)
+
+    #: One close a minute from 09:15 (the pre-open) to 09:50, the tape of an
+    #: ordinary nervous open. It carries its own pullbacks and its own rises, so
+    #: the four frames agree at 09:50, eighteen minutes after the band opens.
+    TAPE = [
+        100.5, 102.5, 100.5, 99.5, 100.0, 99.0, 99.5, 101.0, 99.0, 97.0,
+        99.0, 100.0, 102.0, 100.0, 99.0, 100.5, 101.0, 103.0, 103.0, 101.0,
+        100.0, 100.5, 102.0, 101.0, 99.0, 100.5, 99.5, 98.5, 100.5, 100.5,
+        101.0, 99.0, 100.5, 101.0, 102.5, 102.5,
+    ]
+
+    def feed(self, scanner):
+        """One close a minute from 09:15, the exchange's pre-open, on."""
+        for step, price in enumerate(self.TAPE):
+            scanner.add_price("OGDC", self.at(9, 15 + step), price)
+
+    def test_the_frames_begin_at_the_pre_open(self):
+        self.assertEqual(live_scan.frame_open(self.DAY.date()), self.at(9, 15))
+
+    def test_all_four_frames_cover_the_move_before_ten(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        self.feed(scanner)
+        scan_at = self.at(9, 50)
+        bars = sorted(scanner._closed_bars(scan_at)["OGDC"],
+                      key=lambda b: b.timestamp)
+        open_at = live_scan.frame_open(self.DAY.date())
+        # Owner order 2026-12-10: the four frames agree in the first twenty
+        # minutes, so the signal arrives when he asked for it instead of after
+        # a warm-up of hours.
+        self.assertIsNotNone(kalman_ema.evaluate(bars, open_at, scan_at))
+        # The same tape read from the 09:32 open has one closed 15m bar, so it
+        # cannot call anything: that is the 2026-12-09 failure.
+        self.assertIsNone(kalman_ema.evaluate(bars, self.at(9, 32), scan_at))
+
+    def test_the_scan_calls_it_and_not_before(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        self.feed(scanner)
+        self.assertEqual(scanner.scan(self.at(9, 44)), [])
+        found = scanner.scan(self.at(9, 50))
+        self.assertEqual([s["symbol"] for s in found], ["OGDC"])
+        self.assertAlmostEqual(found[0]["entry"], 102.5)
 
 
 class CapTest(unittest.TestCase):

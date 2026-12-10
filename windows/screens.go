@@ -1341,7 +1341,7 @@ func (a *App) putBSTCols(c *Canvas, x, y int, buy, sell, total *int64, cols bstC
 
 func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 	th := a.th
-	ix, iy, iw, ih := a.panel(c, x, y, w, h, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME", "")
+	ix, iy, iw, ih := a.panel(c, x, y, w, h, "KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME", "")
 	row := iy
 	end := iy + ih
 	sparkW := 0
@@ -1398,7 +1398,7 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-12-08: a KSE100 tile with no scrip to show says
 		// exactly NO SCRIPS TO SHOW, SIR!, whatever the feed answered. A dead
 		// feed still reads on TELEMETRY's FEED row.
-		msg := "NO SCRIPS TO SHOW, SIR!"
+		msg := "NO STOCKS TO SHOW, SIR!"
 		for i, ln := range wrap(msg, iw) {
 			if row+i < end {
 				c.Text(ix, row+i, iw, ln, th.Soft, false)

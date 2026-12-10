@@ -46,8 +46,15 @@ SL_PCT = 0.008
 #: the 1m cross comes in behind it.
 CROSS_WINDOW_BARS = {1: 1, 3: 2, 5: 2, 15: 2}
 
-#: Two closed bars cannot show a cross, and a filter needs history.
-MIN_BARS_PER_FRAME = 3
+#: A cross needs the bar before it, so two closed bars are the floor for a
+#: vote and a filter needs history. The clock here is Asia/Karachi, UTC+5.
+#: Owner order 2026-12-10: the owner wants the
+#: four frames to agree about sixteen minutes after the trading band opens, and
+#: a 15m frame that begins at the open of the day has its first closed bar at
+#: 09:45 and its second at 10:00. The frames begin at the exchange's pre-open
+#: (src.signals.live_scan.frame_open) so the 15m frame holds two closed bars at
+#: 09:45, and two bars are what an EMA 9 / 21 cross needs.
+MIN_BARS_PER_FRAME = 2
 
 #: The owner's cap: at most two signals per scrip per session (owner answer
 #: 2026-12-09). A second call on the same name inside this many minutes is

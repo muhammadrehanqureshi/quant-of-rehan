@@ -64,8 +64,8 @@ func TestBuild162TheVersionNeverReadsAboveTen(t *testing.T) {
 // are one cell narrower than build 161, so each of the pairs the owner named
 // stands one cell closer.
 func TestBuild162OrderFlowSaysScripFromTheLeft(t *testing.T) {
-	if flowSymHeading != "SCRIP" {
-		t.Fatalf("the column is headed %q, want SCRIP", flowSymHeading)
+	if flowSymHeading != "SYMBOL" {
+		t.Fatalf("the column is headed %q, want SYMBOL", flowSymHeading)
 	}
 	if flowPriceW != 7 {
 		t.Fatalf("the price field is %d cells, want 7", flowPriceW)
@@ -106,9 +106,11 @@ func TestBuild162TheAlertsLogNamesItsFloorAndTheKey(t *testing.T) {
 	a := demoApp(t, 240, 60)
 	a.screen = scrAlerts
 	rows := rowsOf(a)
-	want := `QTY 50k and above. Press "S" to search`
+	// Owner order 2026-12-10: the tile is named ALERTS LOG FOR BUYING &
+	// SELLING and it keeps every print from 20k up.
+	want := `QTY 20k and above. Press "S" to search`
 	for _, row := range rows {
-		if strings.Contains(row, "ALERTS LOG (") && strings.Contains(row, want) {
+		if strings.Contains(row, "ALERTS LOG FOR BUYING & SELLING (") && strings.Contains(row, want) {
 			return
 		}
 	}
@@ -165,7 +167,7 @@ func TestBuild162TheWatchListAddsAndTakesOutScrips(t *testing.T) {
 	}
 	rows := rowsOf(a)
 	text := strings.Join(rows, "\n")
-	if !strings.Contains(text, "WATCH LIST") || !strings.Contains(text, "SCRIP") {
+	if !strings.Contains(text, "WATCH LIST") || !strings.Contains(text, "SYMBOL") {
 		t.Fatalf("the page does not read as the watch list:\n%s", text)
 	}
 	// The scrip's own row carries its price and its measured B and S.

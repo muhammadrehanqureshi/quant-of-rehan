@@ -22,10 +22,10 @@ import (
 // ORDER line of chips stands under the box exactly as it stands on ORDER FLOW.
 
 // watchPlaceholder is what the add box says while it is empty.
-const watchPlaceholder = "Add a KMIALL scrip"
+const watchPlaceholder = "Add a KMIALL stock"
 
 // watchFooter is the one line the WATCH LIST page writes in its footer.
-const watchFooter = `Select a scrip and press "del" to remove that.`
+const watchFooter = `Select a stock and press "del" to remove that.`
 
 // watchAddHint is what the tile's own title bar says. Owner order 2026-11-24
 // (later): the page names the key that opens its box.
@@ -98,7 +98,7 @@ func (a *App) drawWatchMatches(c *Canvas, ix, row, iw int) int {
 	}
 	m := a.watchMatches(q)
 	if len(m) == 0 {
-		c.Text(ix, row, min(iw, 40), "No scrip starts with "+q+".", th.Soft, false)
+		c.Text(ix, row, min(iw, 40), "No stock starts with "+q+".", th.Soft, false)
 		return 1
 	}
 	for i, r := range m {
@@ -163,16 +163,12 @@ func (a *App) watchSorted() []FlowRow {
 	return rows
 }
 
-// watchColumns is the ORDER FLOW table with the one extra cell the WATCH LIST
-// keeps between its CHANGE column and HIGH. Owner order 2026-11-25 (build 173):
-// a change of 10% and above is one cell wider than the rest, so that gap is
-// what keeps it from running into the high beside it.
+// watchColumns are the ORDER FLOW page's own columns. Owner order 2026-12-10:
+// "Make sure got the gaps between columns on WATCH LIST page same as the gaps
+// between columns on the ORDER FLOW page", so the list reads with that page's
+// own spacing and no extra cell stands anywhere in it.
 func watchColumns(rows []FlowRow) ([10]flowCell, int) {
-	cols, barX := flowColumns(rows)
-	for k := 2; k < len(cols); k++ {
-		cols[k].x++
-	}
-	return cols, barX + 1
+	return flowColumns(rows)
 }
 
 // watchNum is one price the page prints, a dash when the relay has not sent it
@@ -247,11 +243,11 @@ func (a *App) drawWatchFoot(c *Canvas, ix, y, iw, found int) {
 	if q := a.watchQuery; q != "" {
 		switch found {
 		case 0:
-			line = fmt.Sprintf("No KMIALL scrip starts with %q.", q)
+			line = fmt.Sprintf("No KMIALL stock starts with %q.", q)
 		case 1:
-			line = fmt.Sprintf("1 scrip starts with %q. Tap it to add it.", q)
+			line = fmt.Sprintf("1 stock starts with %q. Tap it to add it.", q)
 		default:
-			line = fmt.Sprintf("%d scrips start with %q. Tap one to add it.", found, q)
+			line = fmt.Sprintf("%d stocks start with %q. Tap one to add it.", found, q)
 		}
 	}
 	// The whole sentence is one ink, the word del included, so nothing in it
@@ -464,7 +460,7 @@ func (a *App) drawWatchAverage(c *Canvas, x, y, w int, rows []FlowRow) {
 	ink := a.dirColor(avg)
 	pct := fmt.Sprintf("%.2f%%", math.Abs(avg))
 	c.Spans(x, y, w, []Span{
-		{"The average change of the above scrips is ", a.th.Soft, false},
+		{"The average change of the above stocks is ", a.th.Soft, false},
 		{arrow(avg) + " ", ink, true},
 		{pct, ink, true},
 	})

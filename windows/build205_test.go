@@ -44,7 +44,7 @@ func TestBuild205TheKseTileCarriesNoBuyingNow(t *testing.T) {
 		t.Fatalf("the KSE100 tile still writes a BUYING NOW line:\n%s", s)
 	}
 	// The tile itself is still drawn: its index and its three leaders stay.
-	if y, _ := findCells(c, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME"); y < 0 {
+	if y, _ := findCells(c, "KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME"); y < 0 {
 		t.Fatalf("the KSE100 tile is gone:\n%s", s)
 	}
 }

@@ -15,9 +15,16 @@ func TestBuild115ShareThresholds(t *testing.T) {
 	}
 	a.screen = scrAlerts
 	s := plain(a)
-	for _, want := range []string{"BUYING", "SELLING", "QTY 20k to 50k", "QTY 50k and above"} {
+	// Owner order 2026-12-10: the BUYING and SELLING boards are withdrawn, so
+	// the one log keeps every print from 20k up and says so on its edge.
+	for _, want := range []string{"ALERTS LOG FOR BUYING & SELLING", "QTY 20k and above"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("ALERTS is missing %q:\n%s", want, s)
+		}
+	}
+	for _, gone := range []string{"QTY 20k to 50k", "QTY 50k and above", "◆─BUYING", "◆─SELLING"} {
+		if strings.Contains(s, gone) {
+			t.Errorf("ALERTS still carries %q:\n%s", gone, s)
 		}
 	}
 	if strings.Contains(s, "Watching every broker tick") {

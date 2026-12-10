@@ -99,7 +99,12 @@ type Flag struct {
 	Share     float64 // the flagged side's share of the classified volume
 	Price     float64
 	ChangePct *float64
-	Text      string
+	// Owner order 2026-12-10: the ALERTS LOG writes the day's NET DELTA as it
+	// stood when this transaction printed, so the figure is copied onto the
+	// flag and never restamped from the live pair.
+	Net      int64
+	NetKnown bool
+	Text     string
 	Detail    string
 	Silent    bool // logged but not announced, because too many rang this minute
 }
@@ -377,7 +382,8 @@ func (f *Flow) evaluate(now time.Time, sym string, sf *symFlow, q LiveQuote, sid
 	mem.at, mem.val = now, float64(last.dv)
 	fl := &Flag{Time: now, Symbol: sym, Kind: "order", Side: word,
 		Value: float64(last.dv), Shares: last.dv, Share: 1,
-		Price: q.Price, ChangePct: q.ChangePct}
+		Price: q.Price, ChangePct: q.ChangePct,
+		Net: last.net, NetKnown: last.netKnown}
 	// Owner order 2026-11-16: the alert says the quantity, the scrip, the side
 	// and the current price in one sentence, with the day's direction and
 	// percentage. The log, the banner and the Windows notification all use it.

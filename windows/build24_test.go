@@ -14,7 +14,7 @@ func TestKSE100BarSitsAboveTheCurrentPrice(t *testing.T) {
 	found := 0
 	for i, row := range rows {
 		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME"):
+		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME"):
 			inside = true
 			continue
 		case strings.Contains(row, "BUYING NOW"):

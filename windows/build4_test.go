@@ -25,39 +25,6 @@ func busyApp(t *testing.T, w, h, n int) *App {
 	return a
 }
 
-func TestAlertsBoardIsNumberedAndScrolls(t *testing.T) {
-	a := busyApp(t, 122, 30, 25)
-	a.screen = scrAlerts
-	s := plain(a)
-	// Owner order 2026-11-24 (later): a board row wears the diamond when its own
-	// transaction is one the ALERTS LOG announced, so the number and the scrip
-	// may have that mark between them.
-	for _, want := range []string{`\b1\.\s+(?:◆\s+)?S01`, `\b2\.\s+(?:◆\s+)?S02`, `\b3\.\s+(?:◆\s+)?S03`} {
-		if !regexp.MustCompile(want).MatchString(s) {
-			t.Errorf("the big buying board must carry sequence numbers, missing %q:\n%s", want, s)
-		}
-	}
-	last := regexp.MustCompile(`\b25\.\s+(?:◆\s+)?S25`)
-	if last.MatchString(s) {
-		t.Fatalf("25 rows cannot fit at first")
-	}
-	a.onKey(Key{Kind: KEnd})
-	if s := plain(a); !last.MatchString(s) {
-		t.Errorf("End must reach the last stock:\n%s", s)
-	}
-	// The keys follow the focus: RIGHT moves to the log, which has nothing to scroll.
-	a.onKey(Key{Kind: KRight})
-	a.onKey(Key{Kind: KHome})
-	if a.lvBoard.off == 0 {
-		t.Errorf("Home must scroll the log now, not the board")
-	}
-	a.onKey(Key{Kind: KLeft})
-	a.onKey(Key{Kind: KHome})
-	if a.lvBoard.off != 0 {
-		t.Errorf("Home must scroll the board when it has the focus: %d", a.lvBoard.off)
-	}
-}
-
 // B, S and T are written one way on every screen: B=1, S=2 & T=3. Owner order
 // 2026-11-16: the fixed columns right align each number inside its own field, so
 // the fields carry padding spaces after their "=" signs.
@@ -98,7 +65,7 @@ func TestHomeWordingAndLayoutAt122x30(t *testing.T) {
 	a := busyApp(t, 122, 30, 3)
 	rows := rowsOf(a)
 	s := strings.Join(rows, "\n")
-	if !strings.Contains(s, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME") {
+	if !strings.Contains(s, "KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME") {
 		t.Errorf("the market tile has the new title")
 	}
 	for _, gone := range []string{"Live from your broker feed", "B and S are estimates", "as of ", "Karachi:", "KSE100 & TOP 3"} {

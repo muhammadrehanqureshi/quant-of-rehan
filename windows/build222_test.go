@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// Owner order 2026-12-06: "move NO SCRIP RIGHT NOW, SIR! one live above from
+// Owner order 2026-12-06: "move NO STOCK RIGHT NOW, SIR! one live above from
 // its current position." Build 221 put it on the tile's middle row; it stands
 // one line above that row now and nothing else is written beside it.
 func TestBuild222TheEmptySentenceStandsOneLineAbove(t *testing.T) {
@@ -22,7 +22,7 @@ func TestBuild222TheEmptySentenceStandsOneLineAbove(t *testing.T) {
 	rows := c.PlainRows()
 	at := -1
 	for i, r := range rows {
-		if strings.Contains(r, "NO SCRIP RIGHT NOW, SIR!") {
+		if strings.Contains(r, "NO STOCK RIGHT NOW, SIR!") {
 			at = i
 			break
 		}
@@ -90,7 +90,7 @@ func TestBuild222TheTileShowsTheLargeOrder(t *testing.T) {
 			t.Fatalf("the tile is missing %q:\n%s", want, page)
 		}
 	}
-	if strings.Contains(page, "NO SCRIP RIGHT NOW, SIR!") {
+	if strings.Contains(page, "NO STOCK RIGHT NOW, SIR!") {
 		t.Fatalf("the tile says it has nothing:\n%s", page)
 	}
 }

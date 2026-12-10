@@ -13,7 +13,7 @@ func TestBuild153OrderFlowStartsWithTheNumbering(t *testing.T) {
 	rows := rowsOf(a)
 	head := -1
 	for i, row := range rows {
-		if strings.Contains(row, "SCRIP") && strings.Contains(row, "BUYING (B)") {
+		if strings.Contains(row, "SYMBOL") && strings.Contains(row, "BUYING (B)") {
 			head = i
 			break
 		}
@@ -25,14 +25,14 @@ func TestBuild153OrderFlowStartsWithTheNumbering(t *testing.T) {
 	// before its inner rectangle, so the table starts on rune 3.
 	const ix = 3
 	h := []rune(rows[head])
-	if len(h) < ix+flowNumW+flowGutter+len("SCRIP") {
+	if len(h) < ix+flowNumW+flowGutter+len("SYMBOL") {
 		t.Fatalf("the heading row is too short to carry the table: %q", rows[head])
 	}
 	if got := string(h[ix : ix+flowNumW]); got != "#  " {
 		t.Errorf("the first column reads %q, want the # heading on its first cell: %q", got, rows[head])
 	}
 	// Owner order 2026-11-24: the column is headed SCRIP.
-	if got := string(h[ix+flowNumW+flowGutter : ix+flowNumW+flowGutter+len("SCRIP")]); got != "SCRIP" {
+	if got := string(h[ix+flowNumW+flowGutter : ix+flowNumW+flowGutter+len("SYMBOL")]); got != "SYMBOL" {
 		t.Errorf("SCRIP does not follow the # column: %q", rows[head])
 	}
 	var serials []string
@@ -75,7 +75,7 @@ func TestBuild153SymbolToPriceGapIsTwoCellsTighter(t *testing.T) {
 	// Owner order 2026-11-24 (later): the field is one cell wider than build 162's
 	// six, so a blank cell stands between the longest heading and the gutter.
 	if flowSymW != 7 {
-		t.Fatalf("the SCRIP field is %d cells, want SCRIP and the one blank cell", flowSymW)
+		t.Fatalf("the SCRIP field is %d cells, want SYMBOL and the one blank cell", flowSymW)
 	}
 	if flowSymDrawW < len("PAKQATAR") {
 		t.Fatalf("a long ticker would be cut at %d cells, want at least %d", flowSymDrawW, len("PAKQATAR"))

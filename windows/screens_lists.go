@@ -150,8 +150,8 @@ var scanChoices = [6]string{
 	"MORE BUYERS & LESS SELLERS",
 	"MORE SELLERS & LESS BUYERS",
 	"ALMOST NO VOLUME AT ALL",
-	"SCRIPS WITH LOWER LOCK",
-	"SCRIPS WITH UPPER LOCK",
+	"STOCKS WITH LOWER LOCK",
+	"STOCKS WITH UPPER LOCK",
 }
 
 // scanTable is the table the six sorts rank. The broker feed wins: when a
@@ -447,7 +447,7 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 	q := strings.ToUpper(strings.TrimSpace(*t.text))
 	row := iy + 2
 	if len(m) == 0 && q != "" {
-		c.Text(ix, row, iw, "No KMIALL scrip starts with "+q+".", th.Soft, false)
+		c.Text(ix, row, iw, "No KMIALL stock starts with "+q+".", th.Soft, false)
 		return
 	}
 	listW := 24
@@ -502,6 +502,8 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 		return
 	}
 	if lq, ok := a.liveQuote(*t.sym); ok {
+		// Owner order 2026-12-10: the price line and the volume block below it
+		// read the same live quote, so the whole tile moves together.
 		pxKey := "px:" + *t.sym
 		vx := dx
 		put := func(row int, s string, fg RGB, bold bool, keys ...string) {
@@ -530,25 +532,45 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 	if dy+2 >= bottom {
 		return
 	}
-	switch *t.st {
-	case "loading":
-		c.Text(dx, dy+2, dw, "Reading the symbol.", th.Soft, false)
-		return
-	case "failed", "":
-		if _, ok := a.liveQuote(*t.sym); !ok {
-			c.Text(dx, dy, dw, "That symbol has no live quote from the broker feed yet.", th.Warn, false)
-		}
-		return
-	}
-	in := *t.info
+	// Owner order 2026-12-10: the volume block reads the broker feed's own quote
+	// on every frame, exactly as the price line above it does, so the desk's B,
+	// S, U and T keep moving without another ENTER. A quote that carries no
+	// measured pair keeps the one-off reading's pair, and its total always wins,
+	// so the block never falls back to a stale figure it could refresh.
 	var buy, sell, tot *int64
-	if in.Buy != nil && in.Sell != nil {
-		b, sl := int64(math.Round(*in.Buy)), int64(math.Round(*in.Sell))
-		buy, sell = &b, &sl
+	if *t.info != nil {
+		in := *t.info
+		if in.Buy != nil && in.Sell != nil {
+			b, sl := int64(math.Round(*in.Buy)), int64(math.Round(*in.Sell))
+			buy, sell = &b, &sl
+		}
+		if in.Volume != nil {
+			t := int64(math.Round(*in.Volume))
+			tot = &t
+		}
 	}
-	if in.Volume != nil {
-		t := int64(math.Round(*in.Volume))
-		tot = &t
+	lb, ls, lt, live := a.searchLedger(*t.sym)
+	if lb != nil {
+		buy = lb
+	}
+	if ls != nil {
+		sell = ls
+	}
+	if lt != nil {
+		tot = lt
+	}
+	if buy != nil {
+		live = true
+	}
+	if !live {
+		if _, ok := a.liveQuote(*t.sym); !ok {
+			c.Text(dx, dy, dw, "That stock has no live quote from the broker feed yet.", th.Warn, false)
+			return
+		}
+		if tot == nil {
+			c.Text(dx, dy+2, dw, "Reading the stock.", th.Soft, false)
+			return
+		}
 	}
 	a.drawSearchLedger(c, dx, dy+2, dw, bottom, buy, sell, tot, a.screen == scrScanner)
 }
@@ -704,7 +726,7 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 	if len(vis) == 0 {
 		a.lvSector.set(0, listRows)
 		if ih > 0 {
-			c.Text(ix, listY, iw, "No sector or scrip starts with "+a.sectorQueryText()+".", th.Soft, false)
+			c.Text(ix, listY, iw, "No sector or stock starts with "+a.sectorQueryText()+".", th.Soft, false)
 		}
 		return
 	}
@@ -793,7 +815,7 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 func (a *App) drawSectorSearch(c *Canvas, x, y, w int, scrips bool) {
 	hint := "Search for a sector"
 	if scrips {
-		hint = "Search for a scrip"
+		hint = "Search for a stock"
 	}
 	// Owner order 2026-11-08 (build 27): the SECTORS tile carries the filled
 	// field alone; the word SEARCH is gone.
@@ -850,7 +872,7 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 	g := groups[a.sectorChoice]
 	all := a.sectorMembers()
 	member := a.visibleSectorMembers()
-	detail := fmt.Sprintf("%d of %d scrips in KMIALLSHR", len(all), len(g.Symbols))
+	detail := fmt.Sprintf("%d of %d stocks in KMIALLSHR", len(all), len(g.Symbols))
 	if len(member) != len(all) {
 		detail += fmt.Sprintf(", %d match", len(member))
 	}
@@ -862,11 +884,11 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 	spans = append(spans, Span{"  ·  ", th.Soft, false}, Span{detail, th.Soft, false})
 	c.Spans(ix, iy, iw, spans)
 	if len(all) == 0 {
-		c.Text(ix+2, iy+3, max(1, iw-2), "None of this sector's scrips is in KMIALLSHR right now.", th.Soft, false)
+		c.Text(ix+2, iy+3, max(1, iw-2), "None of this sector's stocks is in KMIALLSHR right now.", th.Soft, false)
 		return
 	}
 	if len(member) == 0 {
-		c.Text(ix+2, iy+3, max(1, iw-2), "No scrip in this sector starts with "+a.sectorQueryText()+".", th.Soft, false)
+		c.Text(ix+2, iy+3, max(1, iw-2), "No stock in this sector starts with "+a.sectorQueryText()+".", th.Soft, false)
 		return
 	}
 	// Owner order 2026-12-03 (second pass): an opened sector always shows four
@@ -1312,73 +1334,40 @@ func barPair(tbl map[string]Quote, sym string, buy, sell int64) (int64, int64) {
 
 // ---------- alerts ----------
 
-// drawAlerts is the Alerts screen: the big buying board and the big selling
-// board side by side (stacked in a narrow window), and the alert log below.
+// drawAlerts is the Alerts screen. Owner order 2026-12-10: the page stacks its
+// three tiles, the PRICE ALERTS tile at the top, the ALERTS LOG FOR BUYING &
+// SELLING under it and the page's SEARCH tile on the bottom, and the BUYING and
+// SELLING boards are withdrawn.
 func (a *App) drawAlerts(c *Canvas, x, y, w, h int) {
-	boardH := min(12, max(7, h/2-1))
-	// Owner order 2026-11-13: the PRICE ALERTS tile sits between the boards and
-	// the log and takes its five rows from the boards' spare rows first, so the
-	// ALERTS LOG keeps the twelve rows the owner reads it at. The boards never
-	// go under their own floor of seven, and a window with no room at all keeps
-	// the boards and the log rather than cutting a tile in half.
-	priceH := 5
-	for boardH > 7 && h-boardH-7 < 12 {
-		boardH--
-	}
-	if h-boardH-7 < 5 {
-		priceH = 0
-	}
-	a.boardFields = a.measureBoards()
-			if w >= 84 {
-		// Owner order 2026-11-16: both boards are exactly equal and together
-		// fill the page width. An even width takes a two cell gutter, an odd
-		// width one, so neither board loses its right hand cell.
-		gap := 1
-		if w%2 == 0 {
-			gap = 2
-		}
-		bw := (w - gap) / 2
-		a.drawBoardPanel(c, x, y, bw, boardH, sideBuy)
-		a.drawBoardPanel(c, x+bw+gap, y, bw, boardH, sideSell)
-		a.alertSplitX = x + bw + gap
-	} else {
-		side := sideBuy
-		if a.alertFocus == 1 {
-			side = sideSell
-		}
-		a.drawBoardPanel(c, x, y, w, boardH, side)
-		a.alertSplitX = x + w + 1
-	}
-	a.alertSplit = y + boardH
-	ly := y + boardH + 1
+	row := y
+	const priceH = 5
 	a.priceY, a.priceH = 0, 0
-	if priceH > 0 {
-		a.priceY, a.priceH = ly, priceH
-		a.drawPriceTile(c, x, ly, w, priceH)
-		ly += priceH + 1
+	// The search tile keeps its one height, and it gives way only when the page
+	// is too short to hold the three tiles at all.
+	searchH := a.searchTileHeight(w, h)
+	if h-priceH-2-searchH < 5 {
+		searchH = max(5, (h-priceH-2)/2)
 	}
-	lh := y + h - ly
-	if lh < 5 {
-		return
+	if h-priceH-1-searchH >= 5 {
+		a.priceY, a.priceH = row, priceH
+		a.drawPriceTile(c, x, row, w, priceH)
+		row += priceH + 1
+	}
+	sy := y + h - searchH
+	if sy-row < 5 {
+		sy, searchH = row, 0
 	}
 	a.alertSearchX, a.alertSearchY, a.alertSearchW, a.alertSearchH = 0, 0, 0, 0
-	if w >= 72 {
-		// Owner order 2026-11-18: the ALERTS LOG keeps the left side and the
-		// scanner's own SEARCH tile stands on the right, with the page's one
-		// cell gutter between them.
-		const gap = 1
-		// The log keeps the larger share, so its alert sentences stay whole;
-		// the SEARCH tile takes the remaining right hand side.
-		lw := (w - gap) * 3 / 5
-		sx := x + lw + gap
-		sw := w - gap - lw
-		a.drawAlertLog(c, x, ly, lw, lh)
-		a.alertSearchX, a.alertSearchY, a.alertSearchW, a.alertSearchH = sx, ly, sw, lh
-		a.addHit(sx, ly, sw, lh, func() { a.alertFocus, a.alertLogSearch = 4, false })
-		a.drawSearchTile(c, sx, ly, sw, lh)
-		return
+	a.alertSplit, a.alertSplitX = sy, x+w
+	if sy-row >= 6 {
+		a.drawAlertLog(c, x, row, w, sy-row-1)
 	}
-	a.drawAlertLog(c, x, ly, w, lh)
+	if searchH > 0 {
+		a.alertSearchX, a.alertSearchY = x, sy
+		a.alertSearchW, a.alertSearchH = w, searchH
+		a.addHit(x, sy, w, searchH, func() { a.alertFocus, a.alertLogSearch = 4, false })
+		a.drawSearchTile(c, x, sy, w, searchH)
+	}
 }
 
 // drawBoardPanel draws one side's board: the transactions inside the 20k to 50k
@@ -1679,15 +1668,18 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 	log := a.alertLog()
 	// Owner order 2026-11-18: the ALERTS LOG carries its own search box again.
 	// One blank row stands between the box and the first alert.
-	title := "ALERTS LOG (" + strconv.Itoa(len(log)) + ")"
+	// Owner order 2026-12-10: the tile is named ALERTS LOG FOR BUYING &
+	// SELLING and it keeps every transaction from 20k up to the highest print
+	// of the day, because the BUYING and SELLING boards are withdrawn.
+	title := "ALERTS LOG FOR BUYING & SELLING (" + strconv.Itoa(len(log)) + ")"
 	if a.alertQuery != "" {
-		title = "ALERTS LOG (" + strconv.Itoa(len(log)) + " of " + strconv.Itoa(len(all)) + ")"
+		title = "ALERTS LOG FOR BUYING & SELLING (" + strconv.Itoa(len(log)) + " of " + strconv.Itoa(len(all)) + ")"
 	}
 	// Owner order 2026-11-15: the ALERTS LOG frame does not highlight on a click.
 	// Owner order 2026-11-24: the tile's own edge names the quantity the log
 	// keeps and the key that gives its box the keys.
 	// Owner order 2026-12-05: the log keeps the prints above the boards' band.
-	hint := "QTY " + compactNum(float64(boardCeilShares)) + " and above. " + alertLogSearchHint
+	hint := "QTY " + compactNum(float64(logFloorShares)) + " and above. " + alertLogSearchHint
 	lx, liy, liw, lih := a.panel(c, x, y, w, h, title, hint)
 	a.addHit(x, y, w, h, func() { a.alertFocus, a.alertLogSearch = 2, false })
 	searchY := liy
@@ -1708,6 +1700,16 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 	// short figure or a short scrip leaves blanks at its field's end instead of
 	// pushing the words after it onto cells of their own.
 	qtyW, symW := 1, 1
+	// Owner order 2026-12-10: NET DELTA stands one cell after the percentage
+	// as "NET DELTA=100k", the day's net at the moment the transaction
+	// printed. The field is measured over the whole log, so every figure ends
+	// on the tile's own right edge.
+	netW := 0
+	for _, f := range log {
+		if f.Kind == "order" && f.NetKnown {
+			netW = max(netW, runeLen("NET DELTA="+signedCompact(f.Net)))
+		}
+	}
 	for _, f := range log {
 		if f.Kind == "order" && f.Shares > 0 && f.Symbol != "" {
 			qtyW = max(qtyW, runeLen(compactNum(float64(f.Shares))))
@@ -1789,7 +1791,7 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 		const priceW = 8
 		groupX, leadW := lx+lw, lw
 		if showGroup {
-			groupX = lx + lw - quoteWidth(priceW)
+			groupX = lx + lw - quoteWidth(priceW) - netW
 			leadW = max(1, groupX-lx-1)
 		}
 		// Owner order 2026-11-24 (later): every order row reads in columns. The
@@ -1861,6 +1863,15 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 			} else if pct != nil {
 				a.drawQuotePct(c, groupX+quoteLabelW+priceW+quoteGap, row, *pct)
 			}
+			if netW > 0 && f.Kind == "order" && f.NetKnown {
+				nx := groupX + quoteWidth(priceW) + quoteGap
+				figure := "=" + signedCompact(f.Net)
+				// The figure is right aligned in its field, so every NET DELTA ends
+				// on the tile's inner edge however wide the number is.
+				figure = strings.Repeat(" ", max(0, netW-quoteNetLabelW-runeLen(figure))) + figure
+				c.Text(nx, row, quoteNetLabelW, "NET DELTA", th.Soft, false)
+				c.Text(nx+quoteNetLabelW, row, max(1, netW-quoteNetLabelW), figure, th.Text, true)
+			}
 		}
 		row += per
 	}
@@ -1875,6 +1886,27 @@ func (a *App) fetchOrDemo(sym string) {
 		return
 	}
 	a.fetchStock(sym)
+}
+
+// searchLedger is the chosen stock's live buying, selling and total on the
+// SEARCH tile. Owner order 2026-12-10: the block reads the broker feed's own
+// quote on every frame, so it moves with the desk instead of waiting for
+// another ENTER. A quote without the relay's measured pair leaves the pair nil
+// and falls back to the one-off reading.
+func (a *App) searchLedger(sym string) (buy, sell, tot *int64, live bool) {
+	q, ok := a.liveQuote(sym)
+	if !ok {
+		return nil, nil, nil, false
+	}
+	if q.MeasuredBuy != nil && q.MeasuredSell != nil {
+		b, s := *q.MeasuredBuy, *q.MeasuredSell
+		buy, sell = &b, &s
+	}
+	if q.Volume > 0 {
+		t := q.Volume
+		tot = &t
+	}
+	return buy, sell, tot, buy != nil || tot != nil
 }
 
 // liveQuote is the broker feed reading of a symbol, when it has a fresh one.

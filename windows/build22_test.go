@@ -14,7 +14,7 @@ func TestKSE100LeadersCarryNetDeltaBeforePercentage(t *testing.T) {
 	found := 0
 	for _, row := range rowsOf(a) {
 		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME"):
+		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME"):
 			inside = true
 			continue
 		case strings.Contains(row, "BUYING NOW"):
