@@ -10,7 +10,7 @@ import (
 // and the share quantity is written without the old sh suffix.
 func TestAlertBoardsPriceAndShareQuantity(t *testing.T) {
 	a := demoApp(t, 160, 40)
-	// The demo snapshot can be all buying. Seed one sell-dominant stock so the
+	// The demo snapshot can be all buying. Seed one sell-dominant scrip so the
 	// selling board has a priced row too.
 	a.flow.sym["SELLX"] = &symFlow{have: true, t: a.now, px: 10, vol: 45_000,
 		evts: []flowEvt{{t: a.now, dv: 45_000, px: 10, side: -1}}}
@@ -55,13 +55,13 @@ func TestBigOrderSentenceNamesSharesPriceAndChange(t *testing.T) {
 // still has a SYMBOL column, so this checks the order list, not the heading.
 func TestOrderFlowHasNoSymbolOrder(t *testing.T) {
 	for _, name := range flowSorts {
-		if name == "SYMBOL" {
+		if name == "SCRIP" {
 			t.Fatal("SYMBOL is still an ORDER FLOW order")
 		}
 	}
 	a := orderFlowApp(t, 160, 45, sampleOrderFlow)
 	for _, row := range rowsOf(a) {
-		if strings.HasPrefix(strings.TrimSpace(row), "ORDER ") && strings.Contains(row, "SYMBOL") {
+		if strings.HasPrefix(strings.TrimSpace(row), "ORDER ") && strings.Contains(row, "SCRIP") {
 			t.Fatalf("the order row still offers SYMBOL: %q", row)
 		}
 	}

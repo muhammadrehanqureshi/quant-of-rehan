@@ -72,7 +72,7 @@ func TestStartRestoresTheLastSession(t *testing.T) {
 		t.Fatalf("the stored day was not restored: market %v prices %d date %q", a.market, len(a.prices), a.sessionDate)
 	}
 	if len(a.symbols) == 0 {
-		t.Fatal("the search list has no symbols after the restore")
+		t.Fatal("the search list has no scrips after the restore")
 	}
 	if !strings.Contains(a.statusNote(), "Showing the last stored session of 06 NOV 2026.") {
 		t.Fatalf("the status note does not name the stored day: %q", a.statusNote())

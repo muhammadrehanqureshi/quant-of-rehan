@@ -53,7 +53,7 @@ func TestOrderFlowStrictTotals(t *testing.T) {
 		t.Errorf("B+S+U must equal T")
 	}
 	if tot.OtherTotal != 5000 {
-		t.Errorf("volume of the unmeasured stocks is kept apart: %d", tot.OtherTotal)
+		t.Errorf("volume of the unmeasured scrips is kept apart: %d", tot.OtherTotal)
 	}
 	if tot.Unbalanced != 0 {
 		t.Errorf("unbalanced: %d", tot.Unbalanced)
@@ -107,7 +107,7 @@ func TestOrderFlowScreenShowsBSUTSeparately(t *testing.T) {
 	}
 	a := orderFlowApp(t, 122, 30, sampleOrderFlow)
 	s := plain(a)
-	for _, want := range []string{"BUYING (B)", "SELLING (S)", "UNCLEAR (U)", "TOTAL (T)", "BID", "ASK", "21.49", "21.51", "MEASURED: 2 stocks."} {
+	for _, want := range []string{"BUYING (B)", "SELLING (S)", "UNCLEAR (U)", "TOTAL (T)", "BID", "ASK", "21.49", "21.51", "MEASURED: 2 scrips."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("wide table is missing %q:\n%s", want, s)
 		}
@@ -184,7 +184,7 @@ func TestOrderFlowEmptyAndFailedStates(t *testing.T) {
 	page := plain(a)
 	// Owner order 2026-12-02 (third pass): the top line reads SCRIPS, never
 	// STOCKS, carries no day or age, and counts the rows the page holds.
-	if !strings.Contains(page, "STOCKS: 2") {
+	if !strings.Contains(page, "SCRIPS: 2") {
 		t.Errorf("the empty page does not count the build's own scrips: %q", page)
 	}
 	if !strings.Contains(page, "OGDC") || !strings.Contains(page, "PRL") {
@@ -303,14 +303,14 @@ func TestOrderFlowSearchKeepsEveryRowAndPicksOne(t *testing.T) {
 		t.Fatalf("the search box holds %q", a.ofQuery)
 	}
 	if rows := a.sortedFlow(); len(rows) != 4 {
-		t.Fatalf("the table must keep all four stocks while he types, it has %d", len(rows))
+		t.Fatalf("the table must keep all four scrips while he types, it has %d", len(rows))
 	}
 	m := a.flowMatches(a.ofQuery)
 	if len(m) != 1 || m[0].Symbol != "BBB" {
 		t.Fatalf("the answers must be BBB alone: %+v", m)
 	}
 	if s := plain(a); !strings.Contains(s, "BBB") || !strings.Contains(s, "AAA") {
-		t.Errorf("the search hid a stock from the table:\n%s", s)
+		t.Errorf("the search hid a scrip from the table:\n%s", s)
 	}
 	a.onKey(Key{Kind: KEnter})
 	if a.ofPick != "BBB" || a.ofSearch {

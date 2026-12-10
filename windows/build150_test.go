@@ -36,7 +36,7 @@ func TestBuild150OrderFlowPriceFieldGivesUpOnlyTheSeparator(t *testing.T) {
 		}
 	}
 	if big == "" || small == "" {
-		t.Fatalf("the two stock rows are missing")
+		t.Fatalf("the two scrip rows are missing")
 	}
 	if !strings.Contains(big, "26600.00") {
 		t.Errorf("the 26,600 figure lost digits: %q", big)

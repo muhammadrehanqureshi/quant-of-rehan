@@ -92,7 +92,7 @@ func TestPriceAlertFormNamesTheScrip(t *testing.T) {
 	}
 	// Owner order 2026-12-10: the form names the box SYMBOL, the build's one
 	// word for a ticker on a table.
-	if !strings.Contains(rows[at+1], "SYMBOL") {
-		t.Fatalf("the form's first box is not named SYMBOL: %q", rows[at+1])
+	if !strings.Contains(rows[at+1], "SCRIP") {
+		t.Fatalf("the form's first box is not named SCRIP: %q", rows[at+1])
 	}
 }

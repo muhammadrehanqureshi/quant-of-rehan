@@ -150,8 +150,8 @@ var scanChoices = [6]string{
 	"MORE BUYERS & LESS SELLERS",
 	"MORE SELLERS & LESS BUYERS",
 	"ALMOST NO VOLUME AT ALL",
-	"STOCKS WITH LOWER LOCK",
-	"STOCKS WITH UPPER LOCK",
+	"SCRIPS WITH LOWER LOCK",
+	"SCRIPS WITH UPPER LOCK",
 }
 
 // scanTable is the table the six sorts rank. The broker feed wins: when a
@@ -440,14 +440,14 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 		return
 	}
 	if len(a.symbols) == 0 {
-		c.Text(ix, iy+2, iw, "Symbols load with the next relay answer.", th.Soft, false)
+		c.Text(ix, iy+2, iw, "Scrips load with the next relay answer.", th.Soft, false)
 		return
 	}
 	m := a.matches()
 	q := strings.ToUpper(strings.TrimSpace(*t.text))
 	row := iy + 2
 	if len(m) == 0 && q != "" {
-		c.Text(ix, row, iw, "No KMIALL stock starts with "+q+".", th.Soft, false)
+		c.Text(ix, row, iw, "No KMIALL scrip starts with "+q+".", th.Soft, false)
 		return
 	}
 	listW := 24
@@ -564,11 +564,11 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 	}
 	if !live {
 		if _, ok := a.liveQuote(*t.sym); !ok {
-			c.Text(dx, dy, dw, "That stock has no live quote from the broker feed yet.", th.Warn, false)
+			c.Text(dx, dy, dw, "That scrip has no live quote from the broker feed yet.", th.Warn, false)
 			return
 		}
 		if tot == nil {
-			c.Text(dx, dy+2, dw, "Reading the stock.", th.Soft, false)
+			c.Text(dx, dy+2, dw, "Reading the scrip.", th.Soft, false)
 			return
 		}
 	}
@@ -726,7 +726,7 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 	if len(vis) == 0 {
 		a.lvSector.set(0, listRows)
 		if ih > 0 {
-			c.Text(ix, listY, iw, "No sector or stock starts with "+a.sectorQueryText()+".", th.Soft, false)
+			c.Text(ix, listY, iw, "No sector or scrip starts with "+a.sectorQueryText()+".", th.Soft, false)
 		}
 		return
 	}
@@ -815,7 +815,7 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 func (a *App) drawSectorSearch(c *Canvas, x, y, w int, scrips bool) {
 	hint := "Search for a sector"
 	if scrips {
-		hint = "Search for a stock"
+		hint = "Search for a scrip"
 	}
 	// Owner order 2026-11-08 (build 27): the SECTORS tile carries the filled
 	// field alone; the word SEARCH is gone.
@@ -872,7 +872,7 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 	g := groups[a.sectorChoice]
 	all := a.sectorMembers()
 	member := a.visibleSectorMembers()
-	detail := fmt.Sprintf("%d of %d stocks in KMIALLSHR", len(all), len(g.Symbols))
+	detail := fmt.Sprintf("%d of %d scrips in KMIALLSHR", len(all), len(g.Symbols))
 	if len(member) != len(all) {
 		detail += fmt.Sprintf(", %d match", len(member))
 	}
@@ -884,11 +884,11 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 	spans = append(spans, Span{"  ·  ", th.Soft, false}, Span{detail, th.Soft, false})
 	c.Spans(ix, iy, iw, spans)
 	if len(all) == 0 {
-		c.Text(ix+2, iy+3, max(1, iw-2), "None of this sector's stocks is in KMIALLSHR right now.", th.Soft, false)
+		c.Text(ix+2, iy+3, max(1, iw-2), "None of this sector's scrips is in KMIALLSHR right now.", th.Soft, false)
 		return
 	}
 	if len(member) == 0 {
-		c.Text(ix+2, iy+3, max(1, iw-2), "No stock in this sector starts with "+a.sectorQueryText()+".", th.Soft, false)
+		c.Text(ix+2, iy+3, max(1, iw-2), "No scrip in this sector starts with "+a.sectorQueryText()+".", th.Soft, false)
 		return
 	}
 	// Owner order 2026-12-03 (second pass): an opened sector always shows four
@@ -1865,12 +1865,26 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 			}
 			if netW > 0 && f.Kind == "order" && f.NetKnown {
 				nx := groupX + quoteWidth(priceW) + quoteGap
+				// Owner order 2026-12-10: the figure starts on the cell after its
+				// own equals sign with no blank in front of it, so a small net
+				// reads NET DELTA=90k on the same cell a big one starts on. What
+				// the field has over the figure sits after it.
 				figure := "=" + signedCompact(f.Net)
-				// The figure is right aligned in its field, so every NET DELTA ends
-				// on the tile's inner edge however wide the number is.
-				figure = strings.Repeat(" ", max(0, netW-quoteNetLabelW-runeLen(figure))) + figure
+				// Owner order 2026-12-10: a net in front is green and a net
+				// behind is red.
+				ink := th.Text
+				switch {
+				case f.Net > 0:
+					ink = th.Good
+				case f.Net < 0:
+					ink = th.Bad
+				}
+				fieldW := max(1, netW-quoteNetLabelW)
+				if pad := fieldW - runeLen(figure); pad > 0 {
+					figure += strings.Repeat(" ", pad)
+				}
 				c.Text(nx, row, quoteNetLabelW, "NET DELTA", th.Soft, false)
-				c.Text(nx+quoteNetLabelW, row, max(1, netW-quoteNetLabelW), figure, th.Text, true)
+				c.Text(nx+quoteNetLabelW, row, fieldW, figure, ink, true)
 			}
 		}
 		row += per

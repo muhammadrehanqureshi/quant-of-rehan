@@ -444,6 +444,11 @@ func (a *App) online() bool {
 	switch a.quantPhase() {
 	case qsOpen, qsPre, qsPost:
 		return true
+	case qsBreak:
+		// Owner order 2026-12-10: the two minutes between the pre-open
+		// auction's close and the first band read ON BREAK, and the quant is
+		// awake and scanning through them, so the light stays on.
+		return inOpeningGap(a.karachiNow())
 	}
 	return false
 }
@@ -2070,7 +2075,7 @@ func (a *App) isWatched(sym string) bool {
 func (a *App) addWatch() {
 	sym := strings.ToUpper(strings.TrimSpace(a.watchQuery))
 	if sym == "" {
-					a.watchMsg = "Type a stock first."
+					a.watchMsg = "Type a scrip first."
 		return
 	}
 	if !a.isWatched(sym) {
@@ -2090,7 +2095,7 @@ func (a *App) addWatch() {
 			case len(m) == 1:
 				sym = m[0].Symbol
 			default:
-				a.watchMsg = fmt.Sprintf("%d stocks start with %s. Tap one to add it.", len(m), sym)
+				a.watchMsg = fmt.Sprintf("%d scrips start with %s. Tap one to add it.", len(m), sym)
 				return
 			}
 		}
@@ -2117,7 +2122,7 @@ func (a *App) addWatchSymbol(sym string) {
 		return
 	}
 	if len(a.cfg.Watch) >= watchMax {
-		a.watchMsg = fmt.Sprintf("The list keeps %d stocks. Take one out first.", watchMax)
+		a.watchMsg = fmt.Sprintf("The list keeps %d scrips. Take one out first.", watchMax)
 		return
 	}
 	a.cfg.Watch = append(a.cfg.Watch, sym)
@@ -2130,7 +2135,7 @@ func (a *App) addWatchSymbol(sym string) {
 // removeWatch takes the picked scrip out of the owner's list.
 func (a *App) removeWatch() {
 	if len(a.cfg.Watch) == 0 {
-		a.watchMsg = "The list is empty. Type a stock and press ENTER to add one."
+		a.watchMsg = "The list is empty. Type a scrip and press ENTER to add one."
 		return
 	}
 	if a.watchPick < 0 || a.watchPick >= len(a.cfg.Watch) {
@@ -2316,11 +2321,11 @@ func (a *App) stepBigOrder(d int) {
 func (a *App) testFlag(sell bool) {
 	fl := Flag{Time: a.now, Symbol: "TEST", Kind: "flow", Side: "BUY",
 		Text:   "100k shares of TEST were bought at PKR 114.65 ▲ 5.08%.",
-		Detail: "This is a test of the big buying alert, no real stock is involved."}
+		Detail: "This is a test of the big buying alert, no real scrip is involved."}
 	if sell {
 		fl.Side = "SELL"
 		fl.Text = "100k shares of TEST were sold at PKR 114.65 ▼ 5.08%."
-		fl.Detail = "This is a test of the big selling alert, no real stock is involved."
+		fl.Detail = "This is a test of the big selling alert, no real scrip is involved."
 	}
 	a.raiseFlag(fl)
 }

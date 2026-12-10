@@ -42,7 +42,7 @@ func TestFitAndWrap(t *testing.T) {
 		t.Errorf("fit zero: %q", got)
 	}
 	for _, w := range []int{4, 7, 20, 40} {
-		for _, ln := range wrap("Scan blocked: WARMING UP. 299 of 317 symbols captured (94.3%). averyveryverylongwordthatmustbecut", w) {
+		for _, ln := range wrap("Scan blocked: WARMING UP. 299 of 317 scrips captured (94.3%). averyveryverylongwordthatmustbecut", w) {
 			if runeLen(ln) > w {
 				t.Errorf("wrap width %d produced %d runes: %q", w, runeLen(ln), ln)
 			}
@@ -123,7 +123,7 @@ func TestLatestSignalDisplay(t *testing.T) {
 		t.Errorf("no relay date should still show the card")
 	}
 	// The real relay text of 2026-10-31 (market closed, scan warming up).
-	warm := "QUANT OF REHAN 10:00 PKT 2026-10-30\nScan blocked: WARMING UP. 299 of 317 symbols captured (94.3%). None of them holds the 20 bars the strategy needs yet. No trade issued; the bar source is still filling, not broken. Scan resumes on its own in about 279 minutes."
+	warm := "QUANT OF REHAN 10:00 PKT 2026-10-30\nScan blocked: WARMING UP. 299 of 317 scrips captured (94.3%). None of them holds the 20 bars the strategy needs yet. No trade issued; the bar source is still filling, not broken. Scan resumes on its own in about 279 minutes."
 	if got := latestSignalDisplay(warm, "2026-10-30"); got != signalNone {
 		t.Errorf("warming up: %q", got)
 	}
@@ -694,7 +694,7 @@ func TestRequestBudgetIsAHardStop(t *testing.T) {
 	}
 	a.fetchStock("PRL")
 	if a.selectedSt != "" {
-		t.Fatalf("the stock fetch must be refused at the cap too: %q", a.selectedSt)
+		t.Fatalf("the scrip fetch must be refused at the cap too: %q", a.selectedSt)
 	}
 }
 

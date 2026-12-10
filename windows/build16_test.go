@@ -70,7 +70,7 @@ func TestKSE100ColumnsAreTight(t *testing.T) {
 	priced := 0
 	for _, row := range rowsOf(a) {
 		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME"):
+		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME"):
 			inside = true
 			continue
 		case strings.Contains(row, "BUYING NOW"):

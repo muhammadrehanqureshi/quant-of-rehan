@@ -15,7 +15,7 @@ func TestBuild147KSE100QuoteSharesTheTLine(t *testing.T) {
 	priced, barred := 0, 0
 	for i, row := range rows {
 		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME"):
+		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME"):
 			inside = true
 			continue
 		case strings.Contains(row, "BUYING NOW"):
@@ -65,7 +65,7 @@ func TestBuild147OrderFlowKeepsTheNetDeltaColumn(t *testing.T) {
 	rows := rowsOf(a)
 	head := -1
 	for i, row := range rows {
-		if strings.Contains(row, "SYMBOL") && strings.Contains(row, "NET DELTA") {
+		if strings.Contains(row, "SCRIP") && strings.Contains(row, "NET DELTA") {
 			head = i
 			break
 		}

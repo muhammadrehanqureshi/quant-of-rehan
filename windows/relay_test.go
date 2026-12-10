@@ -279,7 +279,7 @@ func TestRelayFailures(t *testing.T) {
 		t.Errorf("a 500 with a JSON body parses as not ok: %v %+v", err, q)
 	}
 	if _, err := r.FetchStock(ctx, "ZZZ"); err == nil {
-		t.Errorf("stock not ok must be an error")
+		t.Errorf("scrip not ok must be an error")
 	}
 	if _, err := r.FetchPrices(ctx); err == nil {
 		t.Errorf("404 page is not JSON, should fail")

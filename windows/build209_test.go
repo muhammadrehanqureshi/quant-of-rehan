@@ -17,7 +17,7 @@ import (
 func TestBuild209TheHeaderNamesTheScripsAndTheDayUniverse(t *testing.T) {
 	a := orderFlowApp(t, 122, 30, sampleOrderFlow)
 	page := plain(a)
-	if !strings.Contains(page, "STOCKS: ") {
+	if !strings.Contains(page, "SCRIPS: ") {
 		t.Fatalf("the header lost its SCRIPS label: %q", page)
 	}
 	if !strings.Contains(page, " out of ") {
@@ -35,7 +35,7 @@ func TestBuild209TheMeasuredLineReadsScripsAfterAColonAndAFullStop(t *testing.T)
 	if !strings.Contains(page, "MEASURED: ") {
 		t.Fatalf("MEASURED carries no colon: %q", page)
 	}
-	if !strings.Contains(page, " stocks.") {
+	if !strings.Contains(page, " scrips.") {
 		t.Fatalf("the measured line does not read scrips with a full stop: %q",
 			page)
 	}

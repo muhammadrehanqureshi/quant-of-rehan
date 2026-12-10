@@ -35,7 +35,7 @@ func TestBuild167TheWatchFooterIsOneInk(t *testing.T) {
 		t.Fatalf("the WATCH LIST page carries no footer sentence:\n%s", strings.Join(c.PlainRows(), "\n"))
 	}
 	first := c.Cells[row*c.W+at].FG
-	del := c.Cells[row*c.W+at+utf8.RuneCountInString(`Select a stock and press `)].FG
+	del := c.Cells[row*c.W+at+utf8.RuneCountInString(`Select a scrip and press `)].FG
 	if del != first {
 		t.Fatalf("the word del stands in %v, want the sentence's own ink %v", del, first)
 	}

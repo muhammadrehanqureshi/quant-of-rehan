@@ -17,7 +17,7 @@ func TestBuild220TheEmptyCandidateStandsOneRowAboveTheMiddle(t *testing.T) {
 	a.drawCandidate(c, 0, 0, w, h)
 	at := -1
 	for i, row := range c.PlainRows() {
-		if strings.Contains(row, "NO STOCK RIGHT NOW, SIR!") {
+		if strings.Contains(row, "NO SCRIP RIGHT NOW, SIR!") {
 			at = i
 			break
 		}
