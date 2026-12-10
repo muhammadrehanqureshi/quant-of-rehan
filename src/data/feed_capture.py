@@ -1134,9 +1134,14 @@ QUIET_STALL_SECONDS = 180.0
 # answered with a full sweep within a second or two, and then the venue sends
 # NOTHING until the socket is rebuilt. Every push stood exactly twenty seconds
 # apart (15 s of silence, 2 s of backoff, the new handshake), so the desk's FEED
-# row climbed to 20 s and reset. The limit is six seconds now, so the rebuild
-# (and its sweep) comes back inside the owner's five or six seconds.
-SWEEP_STALL_SECONDS = 6.0
+# row climbed to 20 s and reset. A six second limit and a one second wait
+# brought that to about nine seconds (measured 05:52 to 05:53 PKT: pushes at
+# :09, :18, :27, :36, :45 and :54), which is still above the owner's number.
+# The rebuild plus handshake plus the sweep that follows it takes about two
+# seconds, so this constant is the config's own five seconds, the number
+# the owner remembers, and the wait after a silent venue is half a second.
+# The live limit is max(config.TICK_STALL_SECONDS, this) = 5.0 s.
+SWEEP_STALL_SECONDS = 5.0
 
 
 def stall_limit() -> float:
@@ -1412,10 +1417,10 @@ class CaptureSession:
                 break
             self.counters["reconnects"] += 1
             self.write_status()
-            # A quiet stall asks for the next sweep, so it waits one second; a
-            # real fault keeps the doubling backoff that protects a venue in
+            # A quiet stall asks for the next sweep, so it waits half a second;
+            # a real fault keeps the doubling backoff that protects a venue in
             # trouble from being hammered.
-            wait = 1.0 if quiet else backoff
+            wait = 0.5 if quiet else backoff
             print(f"{now_karachi():%H:%M:%S} reconnecting in {wait:.0f}s")
             time.sleep(wait)
             backoff = min(backoff * 2, 60.0)
