@@ -80,23 +80,21 @@ func TestAlertsHasBothSearchBoxes(t *testing.T) {
 	a := demoApp(t, 120, 34)
 	a.screen = scrAlerts
 	rows := rowsOf(a)
-	left, right := false, false
+	// Owner order 2026-12-10: the page stacks the price tile, the log and the
+	// SEARCH tile, so the two search boxes stand on two rows instead of two
+	// columns.
+	boxes := 0
 	for _, row := range rows {
 		for from := 0; ; {
 			i := strings.Index(row[from:], scripSearchHint)
 			if i < 0 {
 				break
 			}
-			at := from + i
-			if at < 60 {
-				left = true
-			} else {
-				right = true
-			}
-			from = at + 1
+			boxes++
+			from += i + 1
 		}
 	}
-	if !left || !right {
-		t.Fatalf("the ALERTS search boxes are left %v right %v:\n%s", left, right, strings.Join(rows, "\n"))
+	if boxes < 2 {
+		t.Fatalf("the ALERTS page carries %d search boxes, want the log's and the tile's:\n%s", boxes, strings.Join(rows, "\n"))
 	}
 }

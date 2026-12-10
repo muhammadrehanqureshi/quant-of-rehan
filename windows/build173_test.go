@@ -61,25 +61,25 @@ func TestBuild173BoardPercentagesStartOnOneCell(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-25 (build 173): the WATCH LIST page keeps one more cell
-// between its CHANGE column and HIGH, so a change of 10% and above reads apart
-// from the high that follows it.
+// Owner order 2026-12-10: the WATCH LIST reads with the ORDER FLOW page's own
+// column gaps, so both tables line up the same way.
 func TestBuild173WatchListKeepsASpaceBeforeHigh(t *testing.T) {
 	ten := 10.53
 	rows := []FlowRow{{Symbol: "OGDC", ChangePct: &ten}}
 	cols, barX := watchColumns(rows)
+	flowCols, flowBarX := flowColumns(rows)
+	if cols != flowCols || barX != flowBarX {
+		t.Fatalf("the WATCH LIST columns %v tail %d do not match ORDER FLOW %v tail %d",
+			cols, barX, flowCols, flowBarX)
+	}
 	chg, high := cols[1], cols[2]
 	if chg.w != runeLen(changeText(ten)) {
 		t.Fatalf("the CHANGE column holds %d cells, want %d",
 			chg.w, runeLen(changeText(ten)))
 	}
-	// Owner order 2026-12-09: every gap grew by one cell, so the WATCH LIST's
-	// own step and the two cell gutter stand three cells between the columns.
-	if gap := high.x - (chg.x + chg.w); gap != 3 {
-		t.Fatalf("CHANGE and HIGH stand %d cells apart, want three", gap)
-	}
-	if want := high.x + high.w + 2; barX < want {
-		t.Fatalf("the tail starts on cell %d, want %d or later", barX, want)
+	if high.x < chg.x+chg.w+2 {
+		t.Fatalf("CHANGE and HIGH stand %d cells apart, want two or more",
+			high.x-(chg.x+chg.w))
 	}
 }
 

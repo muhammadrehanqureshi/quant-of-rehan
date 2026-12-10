@@ -68,33 +68,3 @@ func TestTelemetryReqHasNoToday(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-17: both ALERTS boards keep one exact width on an odd
-// page width as well as an even one.
-func TestAlertBoardsAreEqualAtOddWidth(t *testing.T) {
-	a := demoApp(t, 159, 41)
-	a.screen = scrAlerts
-	boardRow := ""
-	for _, row := range rowsOf(a) {
-		if strings.Contains(row, "BUYING") && strings.Contains(row, "SELLING") {
-			boardRow = row
-		}
-	}
-	if boardRow == "" {
-		t.Fatalf("the two boards are not on one row:\n%s", strings.Join(rowsOf(a), "\n"))
-	}
-	var opens, closes []int
-	for i, r := range []rune(boardRow) {
-		switch r {
-		case '┏':
-			opens = append(opens, i)
-		case '┓':
-			closes = append(closes, i)
-		}
-	}
-	if len(opens) != 2 || len(closes) != 2 {
-		t.Fatalf("cannot measure the two board frames: %q", boardRow)
-	}
-	if buyW, sellW := closes[0]-opens[0], closes[1]-opens[1]; buyW != sellW {
-		t.Fatalf("the selling board spans %d cells, the buying board %d", sellW, buyW)
-	}
-}

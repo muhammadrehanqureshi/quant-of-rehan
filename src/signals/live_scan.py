@@ -24,7 +24,8 @@ import threading
 from datetime import datetime, timedelta
 
 from src.data.sessions import (KARACHI, band_bounds, is_trading_day,
-                               now_karachi, open_time, session_bands)
+                               now_karachi, open_time, pre_market_windows,
+                               session_bands)
 from src.signals import kalman_ema
 from src.signals.bars import Frame
 
@@ -32,6 +33,26 @@ from src.signals.bars import Frame
 #: is two per scrip; the day budget is the guard that keeps a runaway feed
 #: from spending GitHub's API on hundreds of comments (owner limit order).
 MAX_SIGNALS_PER_DAY = 40
+
+
+def frame_open(day) -> datetime:
+    """The instant the session's frames begin: the exchange's first pre-open.
+
+    Owner order 2026-12-10: "if the market opens at 09:32, then i should get the
+    signal around 09:47 or 09:48" because by then all four timeframes cover the
+    move. A 15m frame that began at the 09:32 open has only one closed bar at
+    09:47, and one bar cannot show an EMA 9 / 21 cross. The pre-open prints
+    from 09:15 (09:00 on Friday) are real prices of the same trading day, so the
+    frames begin there: at 09:46 the 15m frame holds two closed bars, the 5m
+    frame six and the 3m frame ten, and the 1m frame's own cross is what
+    completes the set.
+    """
+    windows = pre_market_windows(day)
+    if windows:
+        hour, minute = windows[0][0]
+    else:
+        hour, minute = open_time(day)
+    return datetime(day.year, day.month, day.day, hour, minute, tzinfo=KARACHI)
 
 
 def _parse_ts(text: str) -> datetime | None:
@@ -124,17 +145,19 @@ class LiveScanner:
         minute = now.replace(second=0, microsecond=0)
         if not is_trading_day(minute.date()):
             return []
-        session_open = datetime(minute.year, minute.month, minute.day,
-                               *open_time(minute.date()), tzinfo=KARACHI)
+        session_open = frame_open(minute.date())
         if minute <= session_open:
             return []
-        # Only the exchange's own trading bands are scanned. A post-close or
-        # pre-open print is not a candle the owner's strategy trades, and
-        # Friday's midday break is outside both bands by the session law.
-        bands = session_bands(minute.date())
+        # The exchange's own trading bands and its pre-open windows are scanned.
+        # Owner order 2026-12-10: the frames begin at the pre-open, so its prints
+        # are part of the day's candles. A post-close print is still not a candle
+        # the owner's strategy trades, and Friday's midday break is outside every
+        # band and window by the session law.
+        day = minute.date()
+        scanned = list(session_bands(day)) + list(pre_market_windows(day))
         if not any(start <= minute < end
-                   for start, end in (band_bounds(minute.date(), band)
-                                      for band in bands)):
+                   for start, end in (band_bounds(day, band)
+                                      for band in scanned)):
             return []
         bars = self._closed_bars(minute)
         found = []

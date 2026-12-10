@@ -144,7 +144,7 @@ func (a *App) priceStep() {
 	if a.priceField == 0 {
 		sym := strings.ToUpper(strings.TrimSpace(a.priceBuf))
 		if !a.knownSymbol(sym) {
-			a.priceMsg = "No KMIALL scrip is called that."
+			a.priceMsg = "No KMIALL stock is called that."
 			return
 		}
 		a.priceSym, a.priceBuf, a.priceField = sym, "", 1
@@ -361,7 +361,7 @@ func (a *App) drawPriceEditor(c *Canvas) {
 	} else {
 		price = a.priceBuf
 	}
-	a.inputRow(c, ix, iy, iw, "SCRIP", sym, "Enter scrip", a.priceField == 0, false)
+	a.inputRow(c, ix, iy, iw, "SYMBOL", sym, "Enter stock", a.priceField == 0, false)
 	row := iy + 1
 	for i := 0; i < shown; i++ {
 		// The first match is the one ENTER takes when the whole name is typed.

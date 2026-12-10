@@ -95,7 +95,7 @@ func TestKSE100LeadersLineUpAndCarryTheirBar(t *testing.T) {
 	priceRows, barRows := 0, 0
 	for i, r := range rows {
 		switch {
-		case strings.Contains(r, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME"):
+		case strings.Contains(r, "KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME"):
 			inside = true
 			continue
 		case strings.Contains(r, "BUYING NOW"):

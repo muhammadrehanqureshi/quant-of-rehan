@@ -297,12 +297,10 @@ func (a *App) wheel(d int) {
 		case a.alertSearchH > 0 && a.hoverX >= a.alertSearchX && a.hoverX < a.alertSearchX+a.alertSearchW &&
 			a.hoverY >= a.alertSearchY && a.hoverY < a.alertSearchY+a.alertSearchH:
 			a.alertFocus = 4
-		case a.hoverY >= a.alertSplit:
-			a.alertFocus = 2
-		case a.hoverX >= a.alertSplitX:
-			a.alertFocus = 1
 		default:
-			a.alertFocus = 0
+			// Owner order 2026-12-10: the ALERTS page holds the log and the
+			// search, so a wheel turn anywhere else scrolls the log.
+			a.alertFocus = 2
 		}
 		switch a.alertFocus {
 		case 3:

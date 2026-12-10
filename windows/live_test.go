@@ -451,11 +451,13 @@ func TestWheelAndHover(t *testing.T) {
 		t.Errorf("wheel up: %d", a.setCursor)
 	}
 	a.screen = scrAlerts
-	a.lvBoard = listView{total: 10, view: 3}
+	// Owner order 2026-12-10: the ALERTS LOG is the page's one list, so the
+	// wheel scrolls it wherever the pointer stands.
+	a.lvLog = listView{total: 10, view: 3}
 	a.alertSplit, a.alertSplitX = 100, 100
 	a.onKey(Key{Kind: KMouse, X: 50, Y: 10, Btn: MouseWheelDown})
-	if a.lvBoard.off != 2 {
-		t.Errorf("wheel on alerts: %d", a.lvBoard.off)
+	if a.lvLog.off != 2 {
+		t.Errorf("wheel on alerts: %d", a.lvLog.off)
 	}
 	// Hover only moves the pointer; nothing is clicked.
 	screen := a.screen
@@ -471,9 +473,15 @@ func TestAlertsScreenListsTheLogAndBoard(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	a.screen = scrAlerts
 	s := plain(a)
-	for _, want := range []string{"BUYING", "SELLING", "ALERTS LOG (", "shares of", "QTY 20k to 50k", "QTY 50k and above", "BUY ORDER"} {
+	for _, want := range []string{"ALERTS LOG FOR BUYING & SELLING", "shares of", "QTY 20k and above", "BUY ORDER"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("alerts screen is missing %q", want)
+		}
+	}
+	// Owner order 2026-12-10: the two boards left the page.
+	for _, gone := range []string{"◆─BUYING", "◆─SELLING"} {
+		if strings.Contains(s, gone) {
+			t.Errorf("alerts screen still carries %q", gone)
 		}
 	}
 	before := len(a.flow.Log)
@@ -483,11 +491,6 @@ func TestAlertsScreenListsTheLogAndBoard(t *testing.T) {
 	}
 	if strings.Contains(plain(a), "DEL clears the log") {
 		t.Errorf("the ALERTS LOG still advertises a delete")
-	}
-	a.cfg.BigBuy = false
-	a.cfg.BigSell = false
-	if s := plain(a); !strings.Contains(s, "Press B or use Settings") || !strings.Contains(s, "Press S or use Settings") {
-		t.Errorf("off state, both boards say how to turn the flag on:\n%s", s)
 	}
 	a.cfg.BigBuy, a.cfg.BigSell = true, true
 	a.flow.Log = append(a.flow.Log, Flag{Time: a.now, Symbol: "XYZ", Kind: "flow", Side: "SELL", Value: 12e6,

@@ -125,7 +125,7 @@ func TestBuild188TheWatchAverageReadsItsDecimals(t *testing.T) {
 		if strings.Contains(r, lastSym) {
 			last = i
 		}
-		if strings.Contains(r, "The average change of the above scrips is") {
+		if strings.Contains(r, "The average change of the above stocks is") {
 			avgRow = i
 		}
 	}
@@ -195,8 +195,8 @@ func TestBuild188PkrStandsOneSpaceBeforeItsFigure(t *testing.T) {
 		}
 		seen++
 	}
-	if seen < 5 {
-		t.Fatalf("the page showed %d PKR figures, want the boards and the log:\n%s",
+	if seen < 1 {
+		t.Fatalf("the page showed %d PKR figures, want the log's own:\n%s",
 			seen, strings.Join(rows, "\n"))
 	}
 }

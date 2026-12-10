@@ -539,6 +539,12 @@ const appVersion = "4.0.21"
 // its two search keys, the slash for the SEARCH tile and S for the log, and
 // NET DELTA % leaves the build, its eleven cells going into the gaps between
 // the columns of ORDER FLOW and the WATCH LIST.
+// Build 225 is 4.6.9, the owner's order of 2026-12-10: the SEARCH tile follows
+// the broker feed on its own, the WATCH LIST takes the ORDER FLOW page's own
+// column gaps, TODAY'S CANDIDATE rings when it names a stock, the ALERTS page
+// stacks the price tile, the log and the search with the two boards withdrawn,
+// the log keeps every print from 20k up as ALERTS LOG FOR BUYING & SELLING with
+// NET DELTA after the percentage, and the build writes stock, never scrip.
 const hudBuild = "4.6.9"
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
@@ -547,7 +553,7 @@ const hudBuild = "4.6.9"
 const appVersionLabel = hudBuild
 
 // scripSearchHint is the same search line on every desktop search box.
-const scripSearchHint = "Search for a KMIALL scrip"
+const scripSearchHint = "Search for a KMIALL stock"
 
 // searchAnswers is how many matching scrips the SEARCH tile shows at a time.
 // Owner order 2026-12-04: five answers, then the list scrolls, so the tile

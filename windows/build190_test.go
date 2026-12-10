@@ -11,7 +11,7 @@ import (
 // QTY 50k and above.'. on the SECTORS tile, move the alignment of PKR and its
 // values one space to the left, make this change for the entire SECTORS tile.
 // on the TELEMETRY tile, in front of PHASE, write 'CLOSED' in red and 'OPEN' in
-// green. the results for the SCRIPS WITH LOWER LOCK and SCRPS WITH UPPER LOCK
+// green. the results for the STOCKS WITH LOWER LOCK and SCRPS WITH UPPER LOCK
 // are not accurate. I am seeing scrips with ~5% change as well. UPPER
 // LOCK/LOWER LOCKS on PSX contains ~20% and ~10%."
 

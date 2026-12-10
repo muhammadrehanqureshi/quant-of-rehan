@@ -19,6 +19,9 @@ type Settings struct {
 	PollMS          int    `json:"poll_ms"`
 	LastMarketEvent string `json:"last_market_event"`
 	LastSignal      string `json:"last_signal"`
+	// Owner order 2026-12-10: the day's candidate the notification has already
+	// named, written as "day:SYMBOL", so a restart never rings it twice.
+	LastCand string `json:"last_candidate"`
 	ReqDay          string `json:"req_day"`
 	ReqCount        int64  `json:"req_count"`
 	BigBuy          bool   `json:"big_buy"`      // flag large buying on the broker feed
@@ -59,15 +62,14 @@ const (
 )
 
 // alertFloorShares is the default one-second step that rings the banner, the
-// tone and the toast. Owner order 2026-12-05: the ALERTS LOG itself records
-// every print above the boards' 50k ceiling, but the pop-ups keep the size
-// Settings names here.
+// tone and the toast. Owner order 2026-12-10: the ALERTS LOG records every
+// print from 20k up, while the pop-ups keep the size Settings names here.
 const alertFloorShares int64 = 100_000
 
 // logFloorShares is the smallest one-second step the ALERTS LOG keeps. Owner
-// order 2026-12-05: the boards name the transactions from 20k to 50k and the
-// log takes everything above them, 50,001 and up.
-const logFloorShares int64 = 50_001
+// order 2026-12-10: the BUYING and SELLING boards are withdrawn, so the one
+// log carries every transaction from 20k up to the highest print of the day.
+const logFloorShares int64 = 20_000
 
 // bigOrderChoices are the share thresholds the Settings screen steps through.
 // The 50k board floor is not an alert threshold, so the choices start at 100k.

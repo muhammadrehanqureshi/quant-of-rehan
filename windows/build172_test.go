@@ -175,7 +175,7 @@ func TestBuild172OpenedSectorHasABlankLineAndIndentedScrips(t *testing.T) {
 	rows := c.PlainRows()
 	box := -1
 	for y, row := range rows {
-		if strings.Contains(row, "Search for a scrip") {
+		if strings.Contains(row, "Search for a stock") {
 			box = y
 			break
 		}

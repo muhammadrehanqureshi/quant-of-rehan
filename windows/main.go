@@ -233,9 +233,19 @@ func snapshotState(a *App, state string) {
 		a.quotes = nil
 		a.symbols = nil
 	case "alert":
-		if len(a.flow.Log) > 0 {
-			a.flow.Log[len(a.flow.Log)-1].Time = a.now
-			a.raiseFlag(a.flow.Log[len(a.flow.Log)-1])
+		// Owner order 2026-12-10: the log keeps every print from 20k up while
+		// the banner keeps the size Settings names, so a snapshot raises the
+		// newest print that can ring instead of the newest print at all.
+		pick := -1
+		for i := len(a.flow.Log) - 1; i >= 0; i-- {
+			if a.flow.Log[i].Shares >= a.cfg.BigOrderQty {
+				pick = i
+				break
+			}
+		}
+		if pick >= 0 {
+			a.flow.Log[pick].Time = a.now
+			a.raiseFlag(a.flow.Log[pick])
 		}
 	case "checking":
 		a.checking, a.link, a.market, a.head, a.signals = true, false, nil, nil, ""

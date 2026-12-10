@@ -251,6 +251,30 @@ func (a *App) liveCandidate(c candidate) *candidate {
 	return &c
 }
 
+// notifyCandidate raises the owner's notification the moment TODAY'S CANDIDATE
+// names a stock (owner order 2026-12-10: "Make sure I get notified when today's
+// candidate tile suggests a scrip"). The name is written to the settings file
+// as "day:SYMBOL", so the same stock is announced once and a restart or a
+// repeated frame never rings it again.
+func (a *App) notifyCandidate() {
+	// The demo feed is invented, so it never rings the owner's desktop.
+	if a.demo {
+		return
+	}
+	c := a.todayCandidate()
+	if c == nil || c.Symbol == "" {
+		return
+	}
+	mark := a.karachiNow().In(pkt).Format("2006-01-02") + ":" + c.Symbol
+	if mark == a.cfg.LastCand {
+		return
+	}
+	a.cfg.LastCand, a.dirty = mark, true
+	body := fmt.Sprintf("%s is today's candidate. Bought %s shares against %s sold, largest print %s, at PKR %s.",
+		c.Symbol, commaInt(c.Buy), commaInt(c.Sell), commaInt(c.Large), commaFloat(c.Price, 2))
+	a.alert("Quant of Rehan: today's candidate", body)
+}
+
 // drawCandidate is TODAY'S CANDIDATE, the tile that took LATEST SIGNAL's place.
 // Owner order 2026-12-04: with nothing to show it says exactly NO SCRIP RIGHT
 // NOW, SIR! and nothing else.
@@ -268,7 +292,7 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 		// and the owner's order of 2026-12-06 lifts it one line above the middle
 		// again, which is where it stands now.
 		row := max(iy, min(iy+ih/2-1, iy+ih-1))
-		centerText(c, ix, row, iw, "NO SCRIP RIGHT NOW, SIR!", th.Soft, true)
+		centerText(c, ix, row, iw, "NO STOCK RIGHT NOW, SIR!", th.Soft, true)
 		return
 	}
 	const lw = 13
@@ -281,7 +305,7 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 		c.Text(ix+lw, row, max(0, ix+iw-lw), v, vc, true)
 		row++
 	}
-	put("SCRIP", cand.Symbol, th.Hot)
+	put("SYMBOL", cand.Symbol, th.Hot)
 	put("BUY VOLUME", commaInt(cand.Buy)+" shares", th.Good)
 	put("SOLD", commaInt(cand.Sell)+" shares", th.Bad)
 	large := commaInt(cand.Large) + " shares"

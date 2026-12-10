@@ -107,7 +107,7 @@ func TestOrderFlowScreenShowsBSUTSeparately(t *testing.T) {
 	}
 	a := orderFlowApp(t, 122, 30, sampleOrderFlow)
 	s := plain(a)
-	for _, want := range []string{"BUYING (B)", "SELLING (S)", "UNCLEAR (U)", "TOTAL (T)", "BID", "ASK", "21.49", "21.51", "MEASURED: 2 scrips."} {
+	for _, want := range []string{"BUYING (B)", "SELLING (S)", "UNCLEAR (U)", "TOTAL (T)", "BID", "ASK", "21.49", "21.51", "MEASURED: 2 stocks."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("wide table is missing %q:\n%s", want, s)
 		}
@@ -184,7 +184,7 @@ func TestOrderFlowEmptyAndFailedStates(t *testing.T) {
 	page := plain(a)
 	// Owner order 2026-12-02 (third pass): the top line reads SCRIPS, never
 	// STOCKS, carries no day or age, and counts the rows the page holds.
-	if !strings.Contains(page, "SCRIPS: 2") {
+	if !strings.Contains(page, "STOCKS: 2") {
 		t.Errorf("the empty page does not count the build's own scrips: %q", page)
 	}
 	if !strings.Contains(page, "OGDC") || !strings.Contains(page, "PRL") {

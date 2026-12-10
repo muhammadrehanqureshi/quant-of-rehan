@@ -53,19 +53,25 @@ func TestAlertsPageKeepsLogSearchAndRightSearchTile(t *testing.T) {
 		{Time: a.now.Add(-time.Minute), Symbol: "XYZ", Kind: "flow", Side: "SELL", Value: 12e6,
 			Text: "XYZ is getting big selling orders", Detail: "Sold PKR 12M (900K shares) in 60 seconds."},
 	}
-	frame := ""
-	for _, row := range rowsOf(a) {
-		if strings.Contains(row, "ALERTS LOG") && strings.Contains(row, "SEARCH") {
-			frame = row
+	// Owner order 2026-12-10: the price tile stands on top, the ALERTS LOG
+	// under it and the SEARCH tile on the bottom, so the page stacks its three
+	// tiles instead of sharing one row.
+	rowsAll := rowsOf(a)
+	logRow, searchRow := -1, -1
+	for i, row := range rowsAll {
+		if logRow < 0 && strings.Contains(row, "ALERTS LOG FOR BUYING & SELLING") {
+			logRow = i
+		}
+	}
+	for i, row := range rowsAll {
+		if i > logRow && strings.Contains(row, "SEARCH") {
+			searchRow = i
 			break
 		}
 	}
-	if frame == "" {
-		t.Fatalf("the log and the SEARCH tile do not share a row:\n%s", strings.Join(rowsOf(a), "\n"))
-	}
-	logAt, searchAt := strings.Index(frame, "ALERTS LOG"), strings.Index(frame, "SEARCH")
-	if logAt < 0 || searchAt < 0 || logAt >= searchAt {
-		t.Fatalf("the log is not left of SEARCH: log %d search %d in %q", logAt, searchAt, frame)
+	if logRow < 0 || searchRow < 0 || searchRow <= logRow {
+		t.Fatalf("the log does not stand above the SEARCH tile: log %d search %d\n%s",
+			logRow, searchRow, strings.Join(rowsAll, "\n"))
 	}
 	a.onKey(Key{Kind: KRune, R: 's'})
 	if !a.alertLogSearch || a.alertFocus != 2 {

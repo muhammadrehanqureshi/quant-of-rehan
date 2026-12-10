@@ -80,7 +80,7 @@ func TestScreensShowTheAppsText(t *testing.T) {
 	home := plain(a)
 	for _, want := range []string{
 		"GREETING", "Good morning, Mr. Rehan!", "QUANT STATUS", "ONLINE", "TODAY'S CANDIDATE",
-		"KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME", "KSE100  166,4", "B=", "S=", "T=",
+		"KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME", "KSE100  166,4", "B=", "S=", "T=",
 		"QUANT CORE", "TELEMETRY", "DEMO DATA", "FRI 30 OCT 2026 11:42:18 UTC+5",
 		"1 HOME", "2 ALERTS", "3 ORDER FLOW", "4 SCANNER", "5 WATCH LIST", "6 SETTINGS",
 	} {
@@ -131,7 +131,7 @@ func TestClosedAndFaultWording(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	snapshotState(a, "closed")
 	s := plain(a)
-	for _, want := range []string{"OFFLINE", "NO SCRIP RIGHT NOW, SIR!", "NO SCRIPS TO SHOW, SIR!", "Market is closed and the quant is sleeping now."} {
+	for _, want := range []string{"OFFLINE", "NO STOCK RIGHT NOW, SIR!", "NO STOCKS TO SHOW, SIR!", "Market is closed and the quant is sleeping now."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("closed is missing %q", want)
 		}
@@ -165,10 +165,15 @@ func TestSearchDetailShowsBuySellTotal(t *testing.T) {
 	}
 	a.onKey(Key{Kind: KEnter})
 	s := plain(a)
-	for _, want := range []string{"ALFA", "PKR", "3,410,000", "1,250,000", "4,660,000"} {
+	for _, want := range []string{"ALFA", "PKR", "3,410,000", "1,250,000"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("stock detail is missing %q:\n%s", want, s)
 		}
+	}
+	// Owner order 2026-12-10: the tile's total is the live quote's own, so it
+	// carries the newest reading instead of the one-off one.
+	if q, ok := a.liveQuote("ALFA"); ok && q.Volume > 0 && !strings.Contains(s, commaInt(q.Volume)) {
+		t.Errorf("the tile does not carry the live total %d:\n%s", q.Volume, s)
 	}
 }
 
