@@ -469,7 +469,7 @@ class RelayWorkerContractTest(unittest.TestCase):
         # The slice must reach the end of the watchdog, including the forced
         # dispatch it ends with; the scan window guard of 2026-11-23 sits
         # inside it too.
-        body = self.source[start:start + 5200]
+        body = self.source[start:start + 6000]
         # Owner audit 2026-11-23: measured live, the watchdog forced a second
         # band dispatch at 09:15 PKT while the 08:55 loop was still running.
         # The pre-open recorder had printed nothing yet, so the newest frame
@@ -487,6 +487,25 @@ class RelayWorkerContractTest(unittest.TestCase):
             self.assertIn(want, body,
                           f"the watchdog body does not carry {want!r}")
 
+        # Owner order 2026-12-10 ("the feed must never stop"): a recorder
+        # pushes about every eight seconds, so two silent minutes mean it is
+        # gone. The gate was five minutes, and the 12:30 hole of that day was
+        # wide enough to swallow the band edge before the rescue started.
+        self.assertIn("const FEED_WATCHDOG_STALE_MS = 2 * 60 * 1000;",
+                      self.source)
+        self.assertIn("const FEED_WATCHDOG_COOLDOWN_MS = 5 * 60 * 1000;",
+                      self.source)
+        # Only a dispatch GitHub accepted may arm the cooldown: a failed
+        # attempt must leave the next wake free to try again.
+        self.assertIn("if (answer.dispatched) {", body)
+        self.assertLess(
+            body.index('dispatchBandScan(env, now, window, "watchdog"'),
+            body.index("if (answer.dispatched) {"),
+            "the cooldown must be armed after the dispatch, never before it")
+        self.assertLess(
+            body.index("if (answer.dispatched) {"),
+            body.index("kvPut(env, key, String(now.getTime())"),
+            "the cooldown write sits outside the accepted dispatch")
         dispatch = self.source[self.source.index("async function dispatchBandScan"):]
         dispatch = dispatch[:2600]
         self.assertIn("options = {}", dispatch,
