@@ -314,7 +314,7 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   its scan loop, `/signals`, paper gate and session workflows went with it.
   The quote recorder, the relay, the console and the archive are the whole of
   what runs.
-- **The console**: build 227, version 4.6.9. Six screens, TODAY'S CANDIDATE on
+- **The console**: build 228, version 4.6.9. Six screens, TODAY'S CANDIDATE on
   HOME, the one ALERTS LOG FOR BUYING & SELLING from 20k up, the KSE100 tile's
   four scrips with positive net delta, and the 17 PKR floor everywhere.
 - **Suite green**: every pull request runs `governance-guard` (the governance
@@ -326,5 +326,5 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   standing (SO-24); the checks are never waived.
 - **Signal-only**: there is no order path anywhere, and nothing is scored or
   traded.
-- **Versions**: the HUD is v4.6.9 (build 227). No part of the version reads
+- **Versions**: the HUD is v4.6.9 (build 228). No part of the version reads
   above ten: 3.10.10 is followed by 4.0.0.

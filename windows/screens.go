@@ -730,7 +730,9 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	case rq > 80000:
 		rc = th.Warn
 	}
-	label(reqRow, "REQ", []Span{{commaInt(rq), rc, false}, {note, th.Soft, false}})
+	// Owner order 2026-12-10: the row reads REQUESTS in full, so it takes the
+	// long heading form the tile already uses for KMIALL'S NET DELTA.
+	fullRow(reqRow, "REQUESTS", []Span{{commaInt(rq), rc, false}, {note, th.Soft, false}})
 }
 
 // leftTileHeights splits the left column into the QUANT CORE tile and the
@@ -1552,8 +1554,11 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 			}
 		}
 		row++
-		// Spare rows are shared out as a blank line between leaders.
-		if left := len(leaders) - i - 1; limit-row-need*left > left {
+		// Spare rows are shared out as a blank line between leaders, but only
+		// when there is a spare to give: owner order 2026-12-10, "there is
+		// only line space between no. 3 & 4 on KSE100 tile. Remove that line
+		// space." One leftover row never becomes a gap on its own.
+		if left := len(leaders) - i - 1; limit-row-need*left > left+1 {
 			row++
 		}
 	}

@@ -1017,10 +1017,21 @@ class RelayQuotePublisher:
                     return
                 continue
             self._last_attempt = time.monotonic()
+            # Owner report 2026-12-10: "the feed still lagging for more than 20
+            # seconds." Measured on the relay that day: pushes arrived in
+            # bursts about 20 s apart on both brokers, which is the shape of a
+            # push that times out and then climbs the retry ladder (1, 2, 4
+            # and 5 s) before one lands. The connect budget was one second and
+            # the read budget two, and a cloud runner's TLS handshake plus a
+            # 296 row upload can take longer than that, so a slow push was
+            # thrown away and re-queued while its data sat waiting. Both
+            # budgets are wider now; a relay that is truly down is still given
+            # up on inside ten seconds and the retry ladder above still holds
+            # the cadence.
             try:
                 response = session.post(
                     self._url + "/quotes", json=update,
-                    headers={"x-admin-token": self._token}, timeout=(1.0, 2.0))
+                    headers={"x-admin-token": self._token}, timeout=(5.0, 10.0))
                 response.raise_for_status()
                 body = response.json()
                 if not body.get("ok"):
