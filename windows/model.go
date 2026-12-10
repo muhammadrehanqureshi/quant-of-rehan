@@ -1,6 +1,11 @@
 package main
 
-import "time"
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
 
 // appVersion is the console's own version line, shown in the title and the
 // usage text.
@@ -545,7 +550,38 @@ const appVersion = "4.0.21"
 // stacks the price tile, the log and the search with the two boards withdrawn,
 // the log keeps every print from 20k up as ALERTS LOG FOR BUYING & SELLING with
 // NET DELTA after the percentage, and the build writes stock, never scrip.
-const hudBuild = "4.6.9"
+// Owner order 2026-12-10, hardcoded: the version number moves with every
+// build. It is three numbers, MAJOR.MINOR.PATCH, and each build takes the next
+// one: 4.6.9 is followed by 4.7.0, then 4.7.1, then 4.7.2 and so on, and a
+// build that fills PATCH to nine turns MINOR up by one and PATCH back to zero.
+// Two builds never ship the same version number.
+const hudBuild = "4.7.0"
+
+// nextBuildVersion is the version that follows v under that rule, so a session
+// reads the rule here instead of counting on its fingers, and one test proves
+// the sequence the owner named: 4.6.9, then 4.7.0, then 4.7.1.
+func nextBuildVersion(v string) string {
+	parts := strings.Split(strings.TrimSpace(v), ".")
+	if len(parts) != 3 {
+		return v
+	}
+	major, e1 := strconv.Atoi(parts[0])
+	minor, e2 := strconv.Atoi(parts[1])
+	patch, e3 := strconv.Atoi(parts[2])
+	if e1 != nil || e2 != nil || e3 != nil {
+		return v
+	}
+	patch++
+	if patch > 9 {
+		patch = 0
+		minor++
+	}
+	if minor > 9 {
+		minor = 0
+		major++
+	}
+	return fmt.Sprintf("%d.%d.%d", major, minor, patch)
+}
 
 // appVersionLabel is the version the SETTINGS page names. Owner order
 // 2026-11-09: the page shows 2.8 alone, with no Windows build number and no

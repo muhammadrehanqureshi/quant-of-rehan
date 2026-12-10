@@ -5,11 +5,10 @@ import (
 	"testing"
 )
 
-// Build 214 ships as 4.6.9, the version every build since 199 carries.
+// Owner order 2026-12-10: every build takes the next version now, so this test
+// reads the rule instead of one fixed number.
 func TestBuild214TheHudShipsAs469(t *testing.T) {
-	if hudBuild != "4.6.9" {
-		t.Fatalf("hudBuild is %q, want 4.6.9", hudBuild)
-	}
+	assertHudVersion(t)
 }
 
 // Owner order 2026-12-04: the two SCANNER tiles name the keys in the owner's

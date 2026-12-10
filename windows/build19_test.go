@@ -72,9 +72,7 @@ func TestPriceAlertsReadEmptyAndOpenOnA(t *testing.T) {
 
 func TestWindowsBuildIsCurrent(t *testing.T) {
 	// Owner order 2026-12-01 (build 205): the HUD ships as 4.6.9.
-	if hudBuild != "4.6.9" {
-		t.Fatalf("hudBuild is %q, want 4.6.9", hudBuild)
-	}
+	assertHudVersion(t)
 }
 
 // Owner report 2026-11-21: every build shipped as Windows file version

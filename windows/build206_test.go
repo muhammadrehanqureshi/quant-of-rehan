@@ -56,7 +56,5 @@ func TestBuild206TheRelayServesTheFloor(t *testing.T) {
 }
 
 func TestBuild206ShipsAsFourSixSeven(t *testing.T) {
-	if hudBuild != "4.6.9" {
-		t.Fatalf("hudBuild is %q, want 4.6.9", hudBuild)
-	}
+	assertHudVersion(t)
 }

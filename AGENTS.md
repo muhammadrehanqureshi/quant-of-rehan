@@ -84,6 +84,26 @@ number are the same number, and they can never drift apart again.
   pull request, waits for both required checks, and squash merges it. It never
   merges around a red check and never widens the change to cover a second one.
 
+## The version rule: every build takes the next number
+
+**The Windows build's version number moves with every build.** It is never the
+same number twice.
+
+Owner order 2026-12-10, verbatim: "you have been stuck on v 4.6.9, I told you
+that you will keep changing the version numbers, for example. After v4.6.9,
+v4.7.0 would come out. then 4.7.1 and so on. Hardcode this into the system."
+
+- **Three numbers, MAJOR.MINOR.PATCH.** After 4.6.9 comes 4.7.0, then 4.7.1,
+  then 4.7.2, and so on. A patch that reaches nine turns the minor up by one
+  and the patch back to zero: after 4.7.9 comes 4.8.0.
+- **The rule is written once, in code.** `nextBuildVersion` in
+  `windows/model.go` holds it, `hudBuild` beside it holds the number this build
+  ships, and `windows/build232_test.go` proves the sequence the owner named.
+- **Every build bumps `hudBuild`** in `windows/model.go`, the resource stamp in
+  `.github/workflows/windows-desktop.yml` (`<version>.0`), and the version in
+  the newest entry of `windows/README.md` and of `README.md`. A build that adds
+  an entry and leaves the number alone fails its own test.
+
 ## The human face rule
 
 Owner order 2026-12-07, hardcoded: "the entire repo/project should look like

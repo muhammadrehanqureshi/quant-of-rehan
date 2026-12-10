@@ -7,9 +7,7 @@ import (
 
 // Build 205 ships as 4.6.9.
 func TestBuild205TheHudShipsAs466(t *testing.T) {
-	if hudBuild != "4.6.9" {
-		t.Fatalf("hudBuild is %q, want 4.6.9", hudBuild)
-	}
+	assertHudVersion(t)
 }
 
 // numberedCell is the ink and the weight of the first "N." on one drawn row,

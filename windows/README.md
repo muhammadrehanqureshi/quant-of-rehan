@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 231
+# Quant of Rehan for Windows (console edition), build 232
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 232
+
+* **Build 232 (version 4.7.0).** The owner's order of 2026-12-10: "you have been stuck on v 4.6.9, I told you that you will keep changing the version numbers, for example. After v4.6.9, v4.7.0 would come out. then 4.7.1 and so on. Hardcode this into the system." The version number now moves with every build: three numbers, MAJOR.MINOR.PATCH, each build takes the next one, and a patch that reaches nine turns the minor up and the patch back to zero. This build is 4.7.0. `nextBuildVersion` in model.go writes the rule once, one test proves the sequence 4.6.9, 4.7.0, 4.7.1 and the two turn-overs, and every build checks its own number against the console's README and the Windows workflow's resource stamp.
 
 ## What is new in build 231
 
