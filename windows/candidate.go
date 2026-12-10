@@ -297,7 +297,9 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 		centerText(c, ix, row, iw, "NO SCRIP RIGHT NOW, SIR!", th.Soft, true)
 		return
 	}
-	const lw = 13
+	// Owner order 2026-12-10: the two volume lines read BUYING VOLUME and
+	// SELLING VOLUME, so the label column is as wide as the longer of them.
+	const lw = 15
 	row := iy
 	put := func(k, v string, vc RGB) {
 		if row >= iy+ih {
@@ -308,8 +310,8 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 		row++
 	}
 	put("SCRIP", cand.Symbol, th.Hot)
-	put("BUY VOLUME", commaInt(cand.Buy)+" shares", th.Good)
-	put("SOLD", commaInt(cand.Sell)+" shares", th.Bad)
+	put("BUYING VOLUME", commaInt(cand.Buy)+" shares", th.Good)
+	put("SELLING VOLUME", commaInt(cand.Sell)+" shares", th.Bad)
 	large := commaInt(cand.Large) + " shares"
 	if cand.LargeOrders > 1 {
 		large += fmt.Sprintf(" (%d prints)", cand.LargeOrders)
@@ -320,9 +322,6 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 		price += "  " + changeText(*cand.Pct)
 	}
 	put("PRICE", price, th.Text)
-	if row < iy+ih {
-		c.Text(ix, row, iw,
-			fit(fmt.Sprintf("%d reads in a row took 1,000+ shares each.", cand.Reads), iw),
-			th.Line, false)
-	}
+	// Owner order 2026-12-10: "the last line that you wrote 3 reads... remove
+	// that line." The tile ends on PRICE.
 }

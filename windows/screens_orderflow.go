@@ -400,15 +400,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		// panel's first cell, and the SYMBOL field is the heading's own six cells
 		// instead of build 152's eight, which takes the two spare cells out of
 		// the gap before PRICE.
-		cols, barX = flowColumns(rows)
-		barFieldW = flowTail(iw, barX)
-		if iw-barX < barFieldW {
-			// Owner order 2026-11-20 (latest): the last thing to give way is HIGH
-			// and LOW, so the bar keeps its cells and the NET DELTA stands.
-			flowDropHL = true
-			cols, barX = flowColumns(rows)
-			barFieldW = flowTail(iw, barX)
-		}
+		cols, barX, barFieldW = a.flowTable(iw, rows)
 		c.Text(ix+flowNumX, row, flowNumW, flowNumHeading, th.Soft, false)
 		c.Text(ix+flowSymX, row, flowSymW, flowSymHeading, th.Soft, false)
 		for k, hd := range flowHeads {
@@ -770,6 +762,32 @@ func flowColumns(rows []FlowRow) ([10]flowCell, int) {
 		x += w[i] + flowGutter
 	}
 	return cols, x
+}
+
+// flowTable measures the one-line table for a page. Owner order 2026-12-10:
+// "The alignment of the columns/values on ORDER FLOW page is good, I want the
+// same alignment for columns/values on WATCH LIST page as well. The exact same
+// one." A column is as wide as its heading or the widest figure the answer
+// carries, so a short list measured on its own few rows would stand its columns
+// on different cells from the 297 scrip ORDER FLOW table. Both pages measure
+// the ORDER FLOW answer, so a column stands on one cell on both pages whichever
+// scrips each page shows.
+func (a *App) flowTable(iw int, fallback []FlowRow) ([10]flowCell, int, int) {
+	rows := fallback
+	if a.of != nil && len(a.of.Rows) > 0 {
+		rows = a.of.Rows
+	}
+	flowDropHL = false
+	cols, barX := flowColumns(rows)
+	barFieldW := flowTail(iw, barX)
+	if iw-barX < barFieldW {
+		// Owner order 2026-11-20 (latest): the last thing to give way is HIGH
+		// and LOW, so the bar keeps its cells and the NET DELTA stands.
+		flowDropHL = true
+		cols, barX = flowColumns(rows)
+		barFieldW = flowTail(iw, barX)
+	}
+	return cols, barX, barFieldW
 }
 
 // drawFlowCols draws the four volume columns of the one-line table, which start

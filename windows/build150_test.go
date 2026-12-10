@@ -86,11 +86,12 @@ func TestBuild150SectorPercentageMovesOneCellRight(t *testing.T) {
 	if scrAt < 0 || pctAt < 0 {
 		t.Fatalf("the closed SECTORS tile carries no percentage:\n%s", strings.Join(rows, "\n"))
 	}
-	// The scrollbar owns the tile's last inner column and the two cells before
-	// it are the tile's right pad, so the order's one cell takes the figure from
-	// four cells left of the scrollbar to three.
-	if want := scrAt - 3; pctAt != want {
-		t.Errorf("the sector percentage ends on %d, want %d, three cells left of the scrollbar: %q",
+	// Owner order 2026-12-10: the percentage is measured from the tile rather
+	// than from the list's content width, so the scrips a group reveals stand
+	// their own change under it. The scrollbar owns the tile's last inner
+	// column, and the figure ends two cells left of it.
+	if want := scrAt - 2; pctAt != want {
+		t.Errorf("the sector percentage ends on %d, want %d, two cells left of the scrollbar: %q",
 			pctAt, want, row)
 	}
 }

@@ -303,9 +303,7 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 	if !wide {
 		per = 2
 	}
-	flowDropHL = false
-	cols, barX := watchColumns(rows)
-	barFieldW := flowTail(iw, barX)
+	cols, barX, barFieldW := a.flowTable(iw, rows)
 	barSpan := 0
 	if iw-barX >= barFieldW {
 		barSpan = min(shareBarSpan, barFieldW-shareNetW-shareBarGap)
@@ -317,6 +315,9 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 		c.Text(ix+flowNumX, row, flowNumW, flowNumHeading, th.Soft, false)
 		c.Text(ix+flowSymX, row, flowSymW, flowSymHeading, th.Soft, false)
 		for k, hd := range flowHeads {
+			if flowDropHL && (k == 2 || k == 3) {
+				continue
+			}
 			c.Text(ix+cols[k].x, row, cols[k].w, hd, th.Soft, false)
 		}
 		if iw-barX >= barFieldW {
@@ -371,18 +372,16 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 			c.Text(ix+flowSymX, ry, flowSymDrawW, r.Symbol, symCol, true)
 			c.Text(ix+cols[0].x, ry, cols[0].w, px, th.Text, true)
 			c.Text(ix+cols[1].x, ry, cols[1].w, chg, chgCol, true)
-			c.Text(ix+cols[2].x, ry, cols[2].w, watchNum(r.High), th.Good, true)
-			c.Text(ix+cols[3].x, ry, cols[3].w, watchNum(r.Low), th.Bad, true)
+			if !flowDropHL {
+				c.Text(ix+cols[2].x, ry, cols[2].w, watchNum(r.High), th.Good, true)
+				c.Text(ix+cols[3].x, ry, cols[3].w, watchNum(r.Low), th.Bad, true)
+			}
 			c.Text(ix+cols[4].x, ry, cols[4].w, watchNum(r.Bid), th.Text, true)
 			c.Text(ix+cols[5].x, ry, cols[5].w, watchNum(r.Ask), th.Text, true)
-			c.Text(ix+cols[6].x, ry, cols[6].w, watchVol(r.Buy), th.Good, true)
-			c.Text(ix+cols[7].x, ry, cols[7].w, watchVol(r.Sell), th.Bad, true)
-			uc := th.Soft
-			if r.Unclassified != nil && *r.Unclassified > 0 {
-				uc = th.Warn
-			}
-			c.Text(ix+cols[8].x, ry, cols[8].w, watchVol(r.Unclassified), uc, true)
-			c.Text(ix+cols[9].x, ry, cols[9].w, watchVol(r.Volume), totalBlue, true)
+			// Owner order 2026-12-10: the four volume columns are drawn by the
+			// ORDER FLOW page's own routine, so holding their ink, their dashes
+			// and their cells are the same cells on both lists.
+			a.drawFlowCols(c, ix, ry, r, cols, "")
 			if iw-barX >= barFieldW && r.Measured() && *r.Buy+*r.Sell > 0 {
 				a.shareBar(c, ix+barX, ry, barFieldW, *r.Buy, *r.Sell)
 			} else if iw-barX >= barFieldW {
