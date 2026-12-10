@@ -1125,16 +1125,18 @@ class RelayQuotePublisher:
 QUIET_STALL_SECONDS = 180.0
 
 # Owner order 2026-12-09 ("FIX IT"): a live silence limit may never be
-# shorter than one full venue sweep. The JS Global socket sends every scrip
-# about every ten seconds (10.02 s measured), so the five second limit tore a
-# healthy connection down before its first sweep could arrive. The log for
-# 2026-12-09 shows the result: 24 lines a minute from 09:15 to 09:49, a
-# reconnect every ten seconds, and each connection living exactly one sweep.
-# The capture still banked 204 frames a minute, so no frames were lost that
-# day, but a single missed sweep costs a scrip a whole minute of tape. Fifteen
-# seconds is above the sweep with room to spare and still reports a dead feed
-# quickly.
-SWEEP_STALL_SECONDS = 15.0
+# shorter than one full venue sweep: on 2026-12-09 a five second limit tore a
+# healthy connection down before its first sweep could arrive, 24 log lines a
+# minute from 09:15 to 09:49.
+# Owner order 2026-12-10: "You need to fix the lag of the feed, eClear didn't
+# use to lag over 20 seconds, it used to lag for about 5 or 6 seconds maximum."
+# Measured on the relay that day, on both brokers: a fresh connection is
+# answered with a full sweep within a second or two, and then the venue sends
+# NOTHING until the socket is rebuilt. Every push stood exactly twenty seconds
+# apart (15 s of silence, 2 s of backoff, the new handshake), so the desk's FEED
+# row climbed to 20 s and reset. The limit is six seconds now, so the rebuild
+# (and its sweep) comes back inside the owner's five or six seconds.
+SWEEP_STALL_SECONDS = 6.0
 
 
 def stall_limit() -> float:
@@ -1156,6 +1158,15 @@ def stall_limit() -> float:
     except Exception:  # noqa: BLE001 - the law is the safe answer here
         return live
     return QUIET_STALL_SECONDS
+
+
+class _QuietStall(ConnectionError):
+    """The venue went silent inside the live limit.
+
+    A rebuild is answered with a full sweep, so this one waits a single second
+    instead of the ordinary backoff: the sweep is the data the desk reads (owner
+    order 2026-12-10).
+    """
 
 
 class _BankOnly:
@@ -1321,6 +1332,7 @@ class CaptureSession:
         while self.deadline is None or time.time() < self.deadline:
             buf = b""
             sock = None
+            quiet = False
             try:
                 sock = self._connect()
                 sock.settimeout(2.0)
@@ -1370,7 +1382,7 @@ class CaptureSession:
                     # quiet outside it.
                     stall = stall_limit()
                     if time.time() - last_tick > stall:
-                        raise ConnectionError(
+                        raise _QuietStall(
                             f"the venue pushed no market data for "
                             f"{time.time() - last_tick:.0f}s "
                             f"(limit {stall:.0f}s); "
@@ -1382,6 +1394,7 @@ class CaptureSession:
                         self.flush()
                         last_status = time.time()
             except (OSError, ConnectionError) as exc:
+                quiet = isinstance(exc, _QuietStall)
                 self.counters["errors"] += 1
                 self.last_error = f"{type(exc).__name__}: {exc}"
                 print(f"{now_karachi():%H:%M:%S} feed error: {self.last_error}")
@@ -1399,8 +1412,12 @@ class CaptureSession:
                 break
             self.counters["reconnects"] += 1
             self.write_status()
-            print(f"{now_karachi():%H:%M:%S} reconnecting in {backoff:.0f}s")
-            time.sleep(backoff)
+            # A quiet stall asks for the next sweep, so it waits one second; a
+            # real fault keeps the doubling backoff that protects a venue in
+            # trouble from being hammered.
+            wait = 1.0 if quiet else backoff
+            print(f"{now_karachi():%H:%M:%S} reconnecting in {wait:.0f}s")
+            time.sleep(wait)
             backoff = min(backoff * 2, 60.0)
 
 

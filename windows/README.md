@@ -1,9 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 228
+# Quant of Rehan for Windows (console edition), build 229
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
 
-## What is new in build 228
+## What is new in build 229
+
+* **Build 229 (version 4.6.9).** The owner's order of 2026-12-10: "You need to fix the lag of the feed, eClear didn't use to lag over 20 seconds, it used to lag for about 5 or 6 seconds maximum." Measured on the relay on that day, on both brokers: the venue answers a fresh connection with one full sweep inside a second or two and then sends nothing, and a push stood exactly twenty seconds apart, which is fifteen seconds of silence plus the two second rebuild and its handshake. The recorder's live silence limit is six seconds now, and a rebuild that a silent venue asked for waits one second instead of the doubling backoff, so the next sweep returns inside the owner's window. A connection that actually fails keeps the doubling backoff and the sixty second ceiling.
 
 * **Build 228 (version 4.6.9).** The owner's order of 2026-12-10: "the feed still lagging for more than 20 seconds, also there is only line space between no. 3 & 4 on KSE100 tile. Remove that line space. on the TELEMETRY tile, write REQUESTS instead of REQ. You need to fix the lag of the feed, eClear didn't use to lag over 20 seconds, it used to lag for about 5 or 6 seconds maximum." The four KSE100 leader rows stand on consecutive rows: one leftover row is no longer spent as a blank line, so nothing stands between leader 3 and leader 4. TELEMETRY reads `REQUESTS` in full. In the recorder, a quote push is given five seconds to connect and ten to answer instead of one and two: a cloud runner's handshake plus a 296 row upload can take longer than that, and a push that timed out climbed the retry ladder (1, 2, 4 and 5 s) before one landed, which is the shape of the twenty second gap the relay showed on both brokers.
 
