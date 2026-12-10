@@ -198,6 +198,22 @@ func untilScanStart(t time.Time) time.Duration {
 	return day.Sub(p)
 }
 
+// inOpeningGap says whether Karachi time t stands inside the two minutes
+// between the pre-open auction's close and the first trading band, which the
+// owner's order of 2026-12-10 names ON BREAK.
+func inOpeningGap(t time.Time) bool {
+	p := t.In(pkt)
+	if isWeekend(p) {
+		return false
+	}
+	m := minuteOf(p)
+	wins := tradeWindows(p)
+	if len(wins) == 0 {
+		return false
+	}
+	return m >= wins[0].from-2 && m < wins[0].from
+}
+
 // phaseAt names the part of the day Karachi time t falls in, in the words the
 // telemetry tile shows. The pre-market runs from 09:00 to the open (so the two
 // minute matching gap is part of it), and the post-market from its own start to
@@ -212,6 +228,13 @@ func phaseAt(t time.Time) string {
 	m := minuteOf(p)
 	wins := tradeWindows(p)
 	if m >= preWindow.from && m < wins[0].from {
+		// Owner order 2026-12-10: the two minutes between the pre-open
+		// auction's close and the first band (09:30 to 09:32 Monday to
+		// Thursday, 09:15 to 09:17 on Friday) are the exchange's opening
+		// gap, so they read ON BREAK and not PRE MARKET.
+		if inOpeningGap(p) {
+			return qsBreak
+		}
 		return qsPre
 	}
 	for _, w := range wins {

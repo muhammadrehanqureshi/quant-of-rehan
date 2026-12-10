@@ -553,7 +553,7 @@ const hudBuild = "4.6.9"
 const appVersionLabel = hudBuild
 
 // scripSearchHint is the same search line on every desktop search box.
-const scripSearchHint = "Search for a KMIALL stock"
+const scripSearchHint = "Search for a KMIALL scrip"
 
 // searchAnswers is how many matching scrips the SEARCH tile shows at a time.
 // Owner order 2026-12-04: five answers, then the list scrolls, so the tile

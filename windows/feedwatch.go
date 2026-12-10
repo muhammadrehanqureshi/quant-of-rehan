@@ -108,7 +108,7 @@ func (w *feedWatcher) report() []string {
 	}
 	out = append(out, fmt.Sprintf("Round trip: median %.0f ms, slowest %d ms", median(rtts), slowest.Milliseconds()))
 	out = append(out, fmt.Sprintf("Freshest tick: 5 s or less in %d%% of answers, oldest seen %d s", fresh*100/okN, worstMin))
-	out = append(out, fmt.Sprintf("Longest stretch with no stock newer than 5 s: %d s", longest))
+	out = append(out, fmt.Sprintf("Longest stretch with no scrip newer than 5 s: %d s", longest))
 	// A burst feed: the freshest tick ages 0, 1, 2 ... and then drops back to
 	// 0 on a steady beat, because every stock arrives in the same instant.
 	var resets []float64
@@ -135,21 +135,21 @@ func (w *feedWatcher) report() []string {
 	}
 	rep := median(w.repeats)
 	if len(w.repeats) > 0 {
-		out = append(out, fmt.Sprintf("One stock repeats about every %.0f s (median of %d repeats)", rep, len(w.repeats)))
+		out = append(out, fmt.Sprintf("One scrip repeats about every %.0f s (median of %d repeats)", rep, len(w.repeats)))
 	} else {
-		out = append(out, "One stock repeats: not enough answers to tell, run it longer")
+		out = append(out, "One scrip repeats: not enough answers to tell, run it longer")
 	}
 	switch {
 	case (n-okN)*100/n >= 5 || median(rtts) > 1500:
 		out = append(out, "VERDICT: NETWORK. Answers fail or crawl. That is the link between this PC and the relay.")
 	case burst:
-		out = append(out, fmt.Sprintf("VERDICT: BURSTS. Every stock arrives together about every %.0f s, and between bursts the freshest tick ages, which is the LAGGING light. That fits the broker's wire cycle in your own audit (about 24 s). This app cannot shorten it, and neither can the relay. Only a faster source than that wire could.", median(resets)))
+		out = append(out, fmt.Sprintf("VERDICT: BURSTS. Every scrip arrives together about every %.0f s, and between bursts the freshest tick ages, which is the LAGGING light. That fits the broker's wire cycle in your own audit (about 24 s). This app cannot shorten it, and neither can the relay. Only a faster source than that wire could.", median(resets)))
 	case longest >= 10:
-		out = append(out, fmt.Sprintf("VERDICT: STALL. The whole feed went quiet for up to %d s, so no stock was newer than that. The cause is upstream of this app, in the feeder or the relay. Send this file to the agent.", longest))
+		out = append(out, fmt.Sprintf("VERDICT: STALL. The whole feed went quiet for up to %d s, so no scrip was newer than that. The cause is upstream of this app, in the feeder or the relay. Send this file to the agent.", longest))
 	case len(w.repeats) > 0 && rep >= 10:
-		out = append(out, fmt.Sprintf("VERDICT: WIRE. The feed as a whole is live, but each stock only repeats about every %.0f s. That is how the broker sends it. No setting in this app can make one stock tick faster than the wire.", rep))
+		out = append(out, fmt.Sprintf("VERDICT: WIRE. The feed as a whole is live, but each scrip only repeats about every %.0f s. That is how the broker sends it. No setting in this app can make one scrip tick faster than the wire.", rep))
 	case len(w.repeats) > 0:
-		out = append(out, "VERDICT: CLEAN. Stocks refreshed every few seconds and nothing stalled.")
+		out = append(out, "VERDICT: CLEAN. Scrips refreshed every few seconds and nothing stalled.")
 	default:
 		out = append(out, "VERDICT: NOT ENOUGH DATA. Run it for at least two minutes while the market is trading.")
 	}
@@ -161,7 +161,7 @@ func (s watchSample) line() string {
 	if !s.ok {
 		return fmt.Sprintf("%s  FAILED after %d ms", t, s.rtt.Milliseconds())
 	}
-	return fmt.Sprintf("%s  %5d ms  %3d stocks  freshest %2d s  typical %2d s  nine in ten within %2d s  %2d new ticks",
+	return fmt.Sprintf("%s  %5d ms  %3d scrips  freshest %2d s  typical %2d s  nine in ten within %2d s  %2d new ticks",
 		t, s.rtt.Milliseconds(), s.stats.N, s.stats.Min, s.stats.Median, s.stats.P90, s.changed)
 }
 

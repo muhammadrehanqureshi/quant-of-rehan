@@ -111,7 +111,7 @@ func TestBuild146KSE100NetDeltaClosesTheQuote(t *testing.T) {
 	inside, found := false, 0
 	for _, row := range rowsOf(a) {
 		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME"):
+		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME"):
 			inside = true
 			continue
 		case strings.Contains(row, "BUYING NOW"):
@@ -146,7 +146,7 @@ func TestBuild146PriceEditorHintsAndMatches(t *testing.T) {
 	c := NewCanvas(122, 36, a.th.Panel)
 	a.drawPriceEditor(c)
 	hints := strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"Enter stock", "Enter price"} {
+	for _, want := range []string{"Enter scrip", "Enter price"} {
 		if !strings.Contains(hints, want) {
 			t.Errorf("the price form is missing %q:\n%s", want, hints)
 		}

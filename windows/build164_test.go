@@ -53,7 +53,7 @@ func TestBuild164TheWatchRowsAreNumberedNotDiamond(t *testing.T) {
 	rows := rowsOf(a)
 	head, at := -1, -1
 	for i, row := range rows {
-		if strings.Contains(row, "#") && strings.Contains(row, "SYMBOL") && strings.Contains(row, "PRICE") {
+		if strings.Contains(row, "#") && strings.Contains(row, "SCRIP") && strings.Contains(row, "PRICE") {
 			head, at = i, runeAt(row, "#")
 			break
 		}
@@ -129,7 +129,7 @@ func TestBuild164TheBarIsBARAndScripKeepsItsBlank(t *testing.T) {
 		a.cfg.Watch = []string{"PRL", "OGDC"}
 		head := ""
 		for _, row := range rowsOf(a) {
-			if strings.Contains(row, "SYMBOL") && strings.Contains(row, "PRICE") {
+			if strings.Contains(row, "SCRIP") && strings.Contains(row, "PRICE") {
 				head = row
 				break
 			}
@@ -145,7 +145,7 @@ func TestBuild164TheBarIsBARAndScripKeepsItsBlank(t *testing.T) {
 		}
 		// Owner order 2026-12-09: the gap between the columns is two cells now
 		// that NET DELTA % is gone, so PRICE starts nine cells after SCRIP.
-		if got := runeAt(head, "PRICE") - runeAt(head, "SYMBOL"); got != 9 {
+		if got := runeAt(head, "PRICE") - runeAt(head, "SCRIP"); got != 9 {
 			t.Errorf("screen %d puts PRICE %d cells after SCRIP, want 9 (SCRIP, one blank, two gutters): %q",
 				scr, got, head)
 		}

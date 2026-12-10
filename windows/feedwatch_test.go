@@ -41,7 +41,7 @@ func TestFeedWatchSaysWire(t *testing.T) {
 	for s := 0; s < 120; s++ {
 		ages, obs := map[string]int{}, map[string]string{}
 		for i, sym := range syms {
-			phase := (s + i*3) % 24 // each stock is offset inside the 24 s cycle
+			phase := (s + i*3) % 24 // each scrip is offset inside the 24 s cycle
 			ages[sym] = phase
 			obs[sym] = fmt.Sprintf("%s@%d", sym, (s+i*3)/24)
 		}

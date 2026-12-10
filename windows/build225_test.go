@@ -49,8 +49,9 @@ func TestBuild225SearchTileFollowsTheLiveFrame(t *testing.T) {
 	}
 }
 
-// The tile says Reading the stock, and the build writes no scrip.
-func TestBuild225TheSearchTileReadsTheStock(t *testing.T) {
+// The tile says Reading the scrip. Owner order 2026-12-10 put the word back
+// across the build, so this test keeps the tile's own sentence.
+func TestBuild225TheSearchTileReadsTheScrip(t *testing.T) {
 	a := demoApp(t, 150, 40)
 	a.screen = scrScanner
 	a.searchText, a.selectedSym = "ALFA", "ALFA"
@@ -59,11 +60,12 @@ func TestBuild225TheSearchTileReadsTheStock(t *testing.T) {
 	// fill, so it says what it is doing.
 	a.quotes = &Quotes{Items: map[string]LiveQuote{"ALFA": {Price: 42.38, Fresh: true}}}
 	s := plain(a)
-	if !strings.Contains(s, "Reading the stock.") {
-		t.Fatalf("the tile does not say it is reading the stock:\n%s", s)
+	if !strings.Contains(s, "Reading the scrip.") {
+		t.Fatalf("the tile does not say it is reading the scrip:\n%s", s)
 	}
-	if strings.Contains(s, "Reading the symbol.") || strings.Contains(strings.ToLower(s), "scrip") {
-		t.Fatalf("the page still writes symbol or scrip:\n%s", s)
+	low := strings.ToLower(s)
+	if strings.Contains(low, "stock") || strings.Contains(low, "symbol") {
+		t.Fatalf("the page still writes stock or symbol:\n%s", s)
 	}
 }
 
@@ -167,7 +169,7 @@ func TestBuild225TodaysCandidateRingsOnce(t *testing.T) {
 	a.bannerTitle, a.bannerBody = "", ""
 	a.notifyCandidate()
 	if a.bannerTitle != "" {
-		t.Fatalf("the same stock rang twice: %q / %q", a.bannerTitle, a.bannerBody)
+		t.Fatalf("the same scrip rang twice: %q / %q", a.bannerTitle, a.bannerBody)
 	}
 }
 

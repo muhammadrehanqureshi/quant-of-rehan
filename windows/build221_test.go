@@ -1,7 +1,7 @@
 package main
 
 // Build 221 is 4.6.9, the owner's order of 2026-12-05 (fifth pass):
-// NO STOCK RIGHT NOW, SIR! moves one line further down the TODAY'S CANDIDATE
+// NO SCRIP RIGHT NOW, SIR! moves one line further down the TODAY'S CANDIDATE
 // tile, and on ORDER FLOW the row that was still reserved under the split note
 // is gone, so ORDER BY and every line under it stand one line higher and the
 // page shows one more scrip without scrolling.

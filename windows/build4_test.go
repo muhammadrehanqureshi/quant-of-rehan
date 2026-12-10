@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// busyApp is a demo app whose flow board holds n stocks being bought, the
+// busyApp is a demo app whose flow board holds n scrips being bought, the
 // biggest first, so lists have more rows than the window can show.
 func busyApp(t *testing.T, w, h, n int) *App {
 	t.Helper()
@@ -65,7 +65,7 @@ func TestHomeWordingAndLayoutAt122x30(t *testing.T) {
 	a := busyApp(t, 122, 30, 3)
 	rows := rowsOf(a)
 	s := strings.Join(rows, "\n")
-	if !strings.Contains(s, "KSE100 INDEX & THE TOP 3 STOCKS OF VOLUME") {
+	if !strings.Contains(s, "KSE100 INDEX & THE TOP 3 SCRIPS OF VOLUME") {
 		t.Errorf("the market tile has the new title")
 	}
 	for _, gone := range []string{"Live from your broker feed", "B and S are estimates", "as of ", "Karachi:", "KSE100 & TOP 3"} {
@@ -155,9 +155,9 @@ func TestPhaseAtMatchesTheSessionLaw(t *testing.T) {
 		t    time.Time
 		want string
 	}{
-		{at(2, 8, 59), qsClosed}, {at(2, 9, 0), qsPre}, {at(2, 9, 31), qsPre}, {at(2, 9, 32), qsOpen},
+		{at(2, 8, 59), qsClosed}, {at(2, 9, 0), qsPre}, {at(2, 9, 29), qsPre}, {at(2, 9, 30), qsBreak}, {at(2, 9, 31), qsBreak}, {at(2, 9, 32), qsOpen},
 		{at(2, 15, 29), qsOpen}, {at(2, 15, 30), qsBreak}, {at(2, 15, 31), qsBreak}, {at(2, 15, 32), qsPost}, {at(2, 15, 48), qsPost}, {at(2, 15, 49), qsClosed}, {at(2, 16, 0), qsClosed},
-		{at(6, 9, 16), qsPre}, {at(6, 9, 17), qsOpen}, {at(6, 12, 0), qsBreak}, {at(6, 14, 31), qsBreak},
+		{at(6, 9, 14), qsPre}, {at(6, 9, 15), qsBreak}, {at(6, 9, 16), qsBreak}, {at(6, 9, 17), qsOpen}, {at(6, 12, 0), qsBreak}, {at(6, 14, 31), qsBreak},
 		{at(6, 14, 32), qsOpen}, {at(6, 16, 29), qsOpen}, {at(6, 16, 30), qsBreak}, {at(6, 16, 31), qsBreak}, {at(6, 16, 32), qsPost}, {at(6, 16, 48), qsPost}, {at(6, 16, 49), qsClosed}, {at(6, 17, 0), qsClosed},
 		{at(7, 11, 0), qsClosed}, {at(8, 11, 0), qsClosed},
 	} {

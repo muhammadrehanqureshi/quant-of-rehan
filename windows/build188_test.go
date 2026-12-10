@@ -125,7 +125,7 @@ func TestBuild188TheWatchAverageReadsItsDecimals(t *testing.T) {
 		if strings.Contains(r, lastSym) {
 			last = i
 		}
-		if strings.Contains(r, "The average change of the above stocks is") {
+		if strings.Contains(r, "The average change of the above scrips is") {
 			avgRow = i
 		}
 	}

@@ -292,7 +292,7 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 		// and the owner's order of 2026-12-06 lifts it one line above the middle
 		// again, which is where it stands now.
 		row := max(iy, min(iy+ih/2-1, iy+ih-1))
-		centerText(c, ix, row, iw, "NO STOCK RIGHT NOW, SIR!", th.Soft, true)
+		centerText(c, ix, row, iw, "NO SCRIP RIGHT NOW, SIR!", th.Soft, true)
 		return
 	}
 	const lw = 13
@@ -305,7 +305,7 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 		c.Text(ix+lw, row, max(0, ix+iw-lw), v, vc, true)
 		row++
 	}
-	put("SYMBOL", cand.Symbol, th.Hot)
+	put("SCRIP", cand.Symbol, th.Hot)
 	put("BUY VOLUME", commaInt(cand.Buy)+" shares", th.Good)
 	put("SOLD", commaInt(cand.Sell)+" shares", th.Bad)
 	large := commaInt(cand.Large) + " shares"

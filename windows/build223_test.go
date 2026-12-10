@@ -7,7 +7,7 @@ import (
 )
 
 // Build 223 is the owner's order of 2026-12-08: TELEMETRY names the day's own
-// words in front of PHASE, the KSE100 tile says NO STOCKS TO SHOW, SIR! when it
+// words in front of PHASE, the KSE100 tile says NO SCRIPS TO SHOW, SIR! when it
 // has no scrip, and TODAY'S CANDIDATE gives the day one name, ten minutes into
 // the live market and only after more than one large print has gone through it.
 
@@ -47,13 +47,13 @@ func TestBuild223PhaseRowNamesTheDay(t *testing.T) {
 	}
 }
 
-// A KSE100 tile with no scrip to show says exactly NO STOCKS TO SHOW, SIR!, and
+// A KSE100 tile with no scrip to show says exactly NO SCRIPS TO SHOW, SIR!, and
 // neither of the sentences it used to say.
 func TestBuild223KSE100SaysNoScripsToShow(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	snapshotState(a, "closed")
 	s := plain(a)
-	if !strings.Contains(s, "NO STOCKS TO SHOW, SIR!") {
+	if !strings.Contains(s, "NO SCRIPS TO SHOW, SIR!") {
 		t.Fatalf("the KSE100 tile has no empty sentence:\n%s", s)
 	}
 	for _, old := range []string{"No stock has traded yet this session.", "Volume leaders unavailable right now."} {

@@ -128,7 +128,7 @@ func (a *App) drawFlowMatches(c *Canvas, ix, row, iw int) int {
 	q := strings.ToUpper(strings.TrimSpace(a.ofQuery))
 	m := a.flowMatches(q)
 	if len(m) == 0 {
-		c.Text(ix, row, min(iw, 40), "No stock starts with "+q+".", th.Soft, false)
+		c.Text(ix, row, min(iw, 40), "No scrip starts with "+q+".", th.Soft, false)
 		return 1
 	}
 	for i, r := range m {
@@ -254,7 +254,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	}
 	total := universeCount(of, 297)
 	c.Spans(ix, row, iw, []Span{
-		{"STOCKS: ", th.Soft, false},
+		{"SCRIPS: ", th.Soft, false},
 		{fmt.Sprintf("%d", shown), th.Text, true},
 		{" out of ", th.Soft, false},
 		{fmt.Sprintf("%d", total), th.Text, true},
@@ -265,7 +265,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 	// Owner order 2026-12-03: a colon follows MEASURED, the word stocks reads
 	// scrips on this line, a full stop follows the count, and the B, S, U and T
 	// figures start after it. The line reads MEASURED: <n> scrips.  B=...
-	t2 := []Span{{"MEASURED: ", th.Soft, false}, {fmt.Sprintf("%d stocks.  ", tot.Measured), th.Text, true},
+	t2 := []Span{{"MEASURED: ", th.Soft, false}, {fmt.Sprintf("%d scrips.  ", tot.Measured), th.Text, true},
 		{"B=", th.Soft, false}}
 	t2 = append(t2, volumeCommaSpans(tot.Buy, th.Good, true, th.Soft)...)
 	t2 = append(t2, Span{"  S=", th.Soft, false})
@@ -372,7 +372,7 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 
 	rows := a.flowPageRows()
 	if len(rows) == 0 {
-		msg := "The relay answered with no stock rows, and the build knows no stock yet."
+		msg := "The relay answered with no scrip rows, and the build knows no scrip yet."
 		c.Text(ix, row, iw, fit(msg, iw), th.Soft, false)
 		return
 	}
@@ -663,7 +663,7 @@ const (
 	flowSymX           = flowNumX + flowNumW + flowGutter
 	flowSymW           = 7 // SYMBOL and the one blank cell before PRICE
 	flowSymDrawW       = 8 // the cells a long ticker may use without being cut
-	flowSymHeading     = "SYMBOL"
+	flowSymHeading     = "SCRIP"
 )
 
 // flowPriceW is the widest figure an ORDER FLOW price field carries before its

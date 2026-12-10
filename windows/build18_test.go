@@ -14,8 +14,8 @@ func TestPriceAlertFormIsQuiet(t *testing.T) {
 	a.screen = scrAlerts
 	a.startPriceEdit(0)
 	s := plain(a)
-	if n := strings.Count(s, "Enter stock"); n != 1 {
-		t.Fatalf("want Enter stock in the scrip box, got %d:\n%s", n, s)
+	if n := strings.Count(s, "Enter scrip"); n != 1 {
+		t.Fatalf("want Enter scrip in the scrip box, got %d:\n%s", n, s)
 	}
 	if n := strings.Count(s, "Enter price"); n != 1 {
 		t.Fatalf("want Enter price in the price box, got %d:\n%s", n, s)

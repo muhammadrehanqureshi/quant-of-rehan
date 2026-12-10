@@ -69,7 +69,7 @@ func TestTheSearchTakesOneMatchAndLeavesManyToTheTap(t *testing.T) {
 	if len(a.cfg.Watch) != 1 || a.isWatched("E") {
 		t.Fatalf("two matches added a scrip anyway: %v", a.cfg.Watch)
 	}
-	if !strings.Contains(a.watchMsg, "2 stocks start with E") {
+	if !strings.Contains(a.watchMsg, "2 scrips start with E") {
 		t.Fatalf("the page says %q, want the count of the matches", a.watchMsg)
 	}
 	// A tap on one of the search's own rows adds that scrip and closes the box.
@@ -90,11 +90,11 @@ func TestTheFooterCountsWhatTheSearchFound(t *testing.T) {
 	a.prices = nil
 	a.of = &OrderFlow{Rows: []FlowRow{{Symbol: "ENGRO"}, {Symbol: "EFUG"}, {Symbol: "HCAR"}}}
 	a.watchQuery = "E"
-	if rows := plain(a); !strings.Contains(rows, `2 stocks start with "E". Tap one to add it.`) {
+	if rows := plain(a); !strings.Contains(rows, `2 scrips start with "E". Tap one to add it.`) {
 		t.Fatalf("the footer does not count the search:\n%s", rows)
 	}
 	a.watchQuery = "ZZ"
-	if rows := plain(a); !strings.Contains(rows, `No KMIALL stock starts with "ZZ".`) {
+	if rows := plain(a); !strings.Contains(rows, `No KMIALL scrip starts with "ZZ".`) {
 		t.Fatalf("an empty search has no line of its own:\n%s", rows)
 	}
 	a.watchQuery, a.watchSearch = "", false

@@ -11,7 +11,7 @@ import (
 // board.
 func TestBuild161BoardsCarryTheNetDeltaFigureAfterTheBar(t *testing.T) {
 	a := demoApp(t, 160, 40)
-	// The demo snapshot can be all buying. Seed one sell-dominant stock so the
+	// The demo snapshot can be all buying. Seed one sell-dominant scrip so the
 	// selling board has a priced row too.
 	a.flow.sym["SELLX"] = &symFlow{have: true, t: a.now, px: 10, vol: 45_000,
 		evts: []flowEvt{{t: a.now, dv: 45_000, px: 10, side: -1}}}

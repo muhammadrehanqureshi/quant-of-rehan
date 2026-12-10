@@ -58,7 +58,7 @@ func TestBuild154OrderFlowNumbersLineUpUnderTheHash(t *testing.T) {
 	rows := rowsOf(a)
 	head, first, tenth := -1, "", ""
 	for i, row := range rows {
-		if strings.Contains(row, "SYMBOL") && strings.Contains(row, "BUYING (B)") {
+		if strings.Contains(row, "SCRIP") && strings.Contains(row, "BUYING (B)") {
 			head = i
 		}
 		if strings.Contains(row, "S00") {
@@ -96,7 +96,7 @@ func TestBuild154OrderFlowNumbersLineUpUnderTheHash(t *testing.T) {
 }
 
 // Owner order 2026-11-21 (second pass): ORDER FLOW no longer writes STALE after
-// its NET DELTA values. A row the relay has not refreshed keeps its soft symbol.
+// its NET DELTA values. A row the relay has not refreshed keeps its soft scrip.
 func TestBuild154OrderFlowWritesNoStale(t *testing.T) {
 	a := orderFlowApp(t, 200, 50, flowSample154())
 	s := plain(a)

@@ -41,7 +41,7 @@ func largeBuy(sym string, shares int64) Flag {
 }
 
 // Owner order 2026-12-05: with no scrip to name, TODAY'S CANDIDATE says exactly
-// NO STOCK RIGHT NOW, SIR!, alone on its line. Owner order 2026-12-06 lifted
+// NO SCRIP RIGHT NOW, SIR!, alone on its line. Owner order 2026-12-06 lifted
 // that line one above the tile's middle; build 222's test holds the row.
 func TestCandidateSaysNoScripRightNowSirInTheMiddle(t *testing.T) {
 	a := flatApp(t)
@@ -61,7 +61,7 @@ func TestCandidateSaysNoScripRightNowSirInTheMiddle(t *testing.T) {
 	}
 	at := -1
 	for i, r := range rows {
-		if strings.Contains(r, "NO STOCK RIGHT NOW, SIR!") {
+		if strings.Contains(r, "NO SCRIP RIGHT NOW, SIR!") {
 			at = i
 			break
 		}
@@ -120,7 +120,7 @@ func TestCandidateIsTheScripBoughtInAStreak(t *testing.T) {
 			t.Fatalf("the tile is missing %q:\n%s", want, s)
 		}
 	}
-	if strings.Contains(s, "NO STOCK RIGHT NOW, SIR!") {
+	if strings.Contains(s, "NO SCRIP RIGHT NOW, SIR!") {
 		t.Fatalf("the tile still says it has nothing:\n%s", s)
 	}
 	// The tile says how long the run is when it has the rows for it.
