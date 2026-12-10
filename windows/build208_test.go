@@ -35,7 +35,5 @@ func TestBuild208TheTableListsOnlySentScrips(t *testing.T) {
 	if !strings.Contains(src, "a.of.Absent") {
 		t.Fatal("universeRows does not list the relay's absent members")
 	}
-	if hudBuild != "4.6.9" {
-		t.Fatalf("hudBuild is %q, want 4.6.9", hudBuild)
-	}
+	assertHudVersion(t)
 }

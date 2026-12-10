@@ -7,7 +7,5 @@ import "testing"
 // because the HUD paints whatever text the relay sends it, so the build pins
 // the number it prints and nothing else.
 func TestBuild203TheHudShipsAs464(t *testing.T) {
-	if hudBuild != "4.6.9" {
-		t.Fatalf("hudBuild is %q, want 4.6.9", hudBuild)
-	}
+	assertHudVersion(t)
 }
