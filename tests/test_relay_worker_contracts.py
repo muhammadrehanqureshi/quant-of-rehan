@@ -939,6 +939,36 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("async scheduled(controller, env, ctx)", self.source)
         self.assertIn("await trackMarketTransitions(env, snapshot, now, ctx);", self.source)
 
+    def test_a_dropped_dispatch_is_retried_once(self):
+        """Owner report 2026-12-10, measured live on the relay: the 12:30
+        band's own edge dispatch to GitHub aborted after its ten second limit
+        (`ok: false, status: 0, detail: "AbortError"`). The recorder never
+        started, and the tape had a hole from 12:30:09 to 12:38:45 PKT while
+        the watchdog waited out its five minute staleness gate. One retry
+        makes a single dropped connection cost a second, not five minutes.
+        """
+        self.assertIn("const SCAN_DISPATCH_ATTEMPTS = 2;", self.source)
+        self.assertIn("const SCAN_DISPATCH_RETRY_MS = 1500;", self.source)
+        # One POST lives in the helper, so the retry repeats it unchanged.
+        self.assertIn("async function postBandDispatch(repo, token, body, note) {",
+                      self.source)
+        self.assertIn("function dispatchRetryable(note) {", self.source)
+        self.assertIn("return note.status === 0 || note.status === 429 "
+                      "|| note.status >= 500;", self.source)
+        # The loop stops on success and on any failure a retry cannot change.
+        self.assertIn("for (let attempt = 1; attempt <= SCAN_DISPATCH_ATTEMPTS; "
+                      "attempt += 1) {", self.source)
+        self.assertIn("if (note.ok || !dispatchRetryable(note)) break;",
+                      self.source)
+        self.assertIn("note.attempts = attempt;", self.source)
+        # The abort timer is armed inside the helper, so a retry gets its own
+        # ten seconds instead of inheriting a spent one.
+        self.assertIn("const timer = setTimeout(() => controller.abort(), "
+                      "SCAN_DISPATCH_TIMEOUT_MS);", self.source)
+        # A failed pair still claims nothing: only a 204 writes the band key.
+        self.assertIn("note.ok = response.status === 204;", self.source)
+        self.assertIn("if (note.ok) {", self.source)
+
     def test_a_band_open_dispatches_the_scan_workflow_punctually(self):
         """Owner audit 2026-10-19: GitHub cron arrives hours late, so the
         relay's own punctual cron wake nudges the band workflow.

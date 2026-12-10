@@ -382,7 +382,15 @@ recorder in seconds. It is opt-in and fail-open:
   it holds the group and would swallow the rescue;
 - only a 204 from GitHub claims the band; a failure leaves the key free and is
   recorded in `SCAN:DISPATCH:LAST` for inspection;
-- the call has a ten second timeout and never blocks the open/close text.
+- the call has a ten second timeout per attempt and never blocks the
+  open/close text;
+- owner report 2026-12-10, measured live: the 12:30 band's dispatch aborted
+  after its ten seconds (`status: 0`, `AbortError`), no recorder started, and
+  the tape had a hole from 12:30:09 to 12:38:45 PKT while the watchdog waited
+  out its five minute gate. A failure one more attempt can change - no answer
+  at all, 429, or 5xx - is now tried once more after 1.5 s, with its own ten
+  second limit; a 401, 403 or 404 answers the same way next time and is
+  reported at once.
 
 To turn it on, mint a fine grained personal access token limited to this one
 repository with **Actions: write**, then set it as a Worker secret. Never put
