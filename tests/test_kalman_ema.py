@@ -177,9 +177,15 @@ class PreOpenFrameTest(unittest.TestCase):
     ]
 
     def feed(self, scanner):
-        """One close a minute from 09:15, the exchange's pre-open, on."""
+        """One close a minute from 09:15, the exchange's pre-open, on.
+
+        The tape carries the venue's day share total too, because the scan may
+        only call a scrip that trades (owner order 2026-12-11). 100,000 shares
+        at these prices is about PKR 10,000,000, over the floor.
+        """
         for step, price in enumerate(self.TAPE):
-            scanner.add_price("OGDC", self.at(9, 15 + step), price)
+            scanner.add_price("OGDC", self.at(9, 15 + step), price,
+                              volume=10_000 * (step + 1))
 
     def test_the_frames_begin_at_the_pre_open(self):
         self.assertEqual(live_scan.frame_open(self.DAY.date()), self.at(9, 15))
@@ -206,6 +212,49 @@ class PreOpenFrameTest(unittest.TestCase):
         found = scanner.scan(self.at(9, 50))
         self.assertEqual([s["symbol"] for s in found], ["OGDC"])
         self.assertAlmostEqual(found[0]["entry"], 102.5)
+
+
+class LiquidityTest(unittest.TestCase):
+    """Owner order 2026-12-11: only a scrip that trades may be called.
+
+    ELCM was called on two days running with no volume at all, so a verdict
+    now needs the day's traded value at or over MIN_SESSION_TRADED_VALUE.
+    """
+
+    DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
+    TAPE = PreOpenFrameTest.TAPE
+
+    def at(self, hour, minute):
+        return self.DAY.replace(hour=hour, minute=minute)
+
+    def feed(self, scanner, volume):
+        for step, price in enumerate(self.TAPE):
+            scanner.add_price("OGDC", self.at(9, 15 + step), price,
+                              volume=volume(step))
+
+    def test_a_scrip_with_no_volume_is_not_called(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        self.feed(scanner, lambda step: 0)
+        self.assertEqual(scanner.scan(self.at(9, 50)), [])
+
+    def test_a_scrip_with_no_volume_reading_is_not_called(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        for step, price in enumerate(self.TAPE):
+            scanner.add_price("OGDC", self.at(9, 15 + step), price)
+        self.assertEqual(scanner.scan(self.at(9, 50)), [])
+
+    def test_a_thin_scrip_is_not_called(self):
+        # 1,000 shares at about 100 PKR is about PKR 100,000, far under the
+        # PKR 5,000,000 floor.
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        self.feed(scanner, lambda step: 1_000)
+        self.assertEqual(scanner.scan(self.at(9, 50)), [])
+
+    def test_a_liquid_scrip_is_called(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        self.feed(scanner, lambda step: 100_000 * (step + 1))
+        found = scanner.scan(self.at(9, 50))
+        self.assertEqual([s["symbol"] for s in found], ["OGDC"])
 
 
 class CapTest(unittest.TestCase):

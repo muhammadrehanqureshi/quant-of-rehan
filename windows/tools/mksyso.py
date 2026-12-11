@@ -3,7 +3,11 @@ exe: the icon group, its images and the version information. The Go linker
 merges the .rsrc section of a .syso into the executable."""
 import sys, struct
 
-ico_path, out, version = sys.argv[1], sys.argv[2], sys.argv[3]   # version like 3.6.2.2
+# Owner order 2026-12-11: the exe's file version is the build version exactly,
+# so the version here is the three number one the HUD prints (4.7.3). The fixed
+# file info still needs four numbers, so the missing one is a zero and the
+# strings Windows shows carry the version as it was given.
+ico_path, out, version = sys.argv[1], sys.argv[2], sys.argv[3]   # version like 4.7.3
 ico = open(ico_path, "rb").read()
 _, _, n = struct.unpack_from("<HHH", ico, 0)
 frames = []
@@ -31,7 +35,10 @@ def vnode(key, value, vtype, children=(), vlen=None):
         b += b"".join(pad4(c) for c in children[:-1]) + children[-1]
     return struct.pack("<H", len(b)) + b[2:]
 
-fv = tuple(int(x) for x in version.split("."))
+parts = [int(x) for x in version.split(".")]
+if not 1 <= len(parts) <= 4:
+    sys.exit("the version %r does not have 1 to 4 numbers" % version)
+fv = tuple(parts + [0] * (4 - len(parts)))
 fixed = struct.pack("<13I", 0xFEEF04BD, 0x00010000, (fv[0] << 16) | fv[1], (fv[2] << 16) | fv[3],
                     (fv[0] << 16) | fv[1], (fv[2] << 16) | fv[3], 0x3F, 0, 0x00040004, 1, 0, 0, 0)
 strings = [("CompanyName", "Quant of Rehan, personal build"), ("FileDescription", "Quant of Rehan for Windows"),

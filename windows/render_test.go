@@ -109,7 +109,7 @@ func TestScreensShowTheAppsText(t *testing.T) {
 	for _, want := range []string{"RELAY STATUS", "NOTIFICATIONS", "CYAN & NAVY BLUE", "PURPLE & YELLOW", "BLACK & WHITE",
 		"VERSION", appVersionLabel, "REQUESTS TODAY",
 		"The requests reset at 05:00 PKT.",
-		"1 second relay poll from 08:55 to 15:49 on Mon-Thu and on Friday till 16:49.",
+		"1 second relay poll from 08:55 to 15:50 on Mon-Thu and on Friday till 16:50.",
 		"BIG BUYING FLAG", "BIG SELLING FLAG", "SOUND", "BIG ORDER SIZE", "TEST BUYING ALERT", "TEST SELLING ALERT"} {
 		if !strings.Contains(set, want) {
 			t.Errorf("settings is missing %q", want)
@@ -284,8 +284,8 @@ func TestDemoNextEventFollowsTheSessionLaw(t *testing.T) {
 		at   time.Time
 		want string
 	}{
-		{time.Date(2026, 10, 30, 14, 40, 0, 0, pkt), "16:49"},
-		{time.Date(2026, 11, 2, 10, 0, 0, 0, pkt), "15:49"},
+		{time.Date(2026, 10, 30, 14, 40, 0, 0, pkt), "16:50"},
+		{time.Date(2026, 11, 2, 10, 0, 0, 0, pkt), "15:50"},
 	} {
 		if got := demoSessionEnd(c.at); got != c.want {
 			t.Errorf("%v: %s, want %s", c.at, got, c.want)
@@ -300,7 +300,7 @@ func TestFriendlyNextShowsTheScanStart(t *testing.T) {
 	if got := friendlyNext("OPEN 2026-11-10 09:32"); got != "Tue 10 Nov, 08:55" {
 		t.Errorf("next open: %q", got)
 	}
-	if got := friendlyNext("CLOSE 2026-11-10 15:30"); got != "Closes Tue 10 Nov, 15:49" {
+	if got := friendlyNext("CLOSE 2026-11-10 15:30"); got != "Closes Tue 10 Nov, 15:50" {
 		t.Errorf("next close: %q", got)
 	}
 }

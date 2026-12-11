@@ -563,7 +563,18 @@ const appVersion = "4.0.21"
 // cyan one not the green one". The exe carries his cyan QUANT OF REHAN dial
 // again, byte for byte the picture build 223 carried, because the icon source
 // had been holding the green dial instead and builds 224 to 233 drew that one.
-const hudBuild = "4.7.2"
+// Build 235 is 4.7.3, the owner's order of 2026-12-11: TELEMETRY's MARKET
+// CLOSING reads 15:50 Monday to Thursday and 16:50 on Friday, because the
+// post-market is 15:35-15:50 and 16:35-16:50. Every value keeps the default
+// CYAN & NAVY BLUE ink on all three themes, so an UNCLEAR volume stays yellow
+// in BLACK & WHITE and a change keeps its green or red in PURPLE & YELLOW,
+// and every scrip's name reads in white, ALERTS LOG's sentence from the
+// quantity to the PKR value included. The bot no longer calls a scrip that has
+// not traded today: ELCM took signals on two days with no volume at all, so
+// the four-frame scan wants the day's PKR 5,000,000 traded value first. And the
+// file version of the exe is the build version exactly, 4.7.3, with no fourth
+// number.
+const hudBuild = "4.7.3"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

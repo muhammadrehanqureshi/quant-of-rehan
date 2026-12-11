@@ -7,9 +7,9 @@ import "time"
 // trading hours:
 //
 //	Monday to Thursday  pre-market 09:00 to 09:15, trading 09:32 to 15:30,
-//	                    post-market 15:32 to 15:49
+//	                    post-market 15:35 to 15:50
 //	Friday              pre-market 09:00 to 09:15, trading 09:17 to 12:00 and
-//	                    14:32 to 16:30, post-market 16:32 to 16:49
+//	                    14:32 to 16:30, post-market 16:35 to 16:50
 //
 // The quant reads the broker feed every second from 08:55, twenty minutes
 // before Monday to Thursday's 09:15 pre-open and five before Friday's 09:00,
@@ -18,8 +18,12 @@ import "time"
 // never missed. Owner order 2026-11-13 (latest): the start is 08:55 every
 // trading day, the same start the relay dispatch, the Worker's crons and the
 // GitHub Actions band keep; it was 09:00 under the 2026-11-12 order.
-// Each end is half open: 15:49:00 is already after it on Monday to Thursday
-// and 16:49:00 on Friday, and a short grace period after it catches the final
+// Owner order 2026-12-11: the post-market runs from 15:35 to 15:50 Monday to
+// Thursday and from 16:35 to 16:50 on Friday, because that is the window the
+// exchange prints its post-close trades in, and the tile's MARKET CLOSING row
+// names its end.
+// Each end is half open: 15:50:00 is already after it on Monday to Thursday
+// and 16:50:00 on Friday, and a short grace period after it catches the final
 // print.
 
 type window struct{ from, to int } // minutes after midnight, half open
@@ -28,12 +32,12 @@ var (
 	preWindow     = window{9*60 + 0, 9*60 + 15}
 	weekdayTrade  = []window{{9*60 + 32, 15*60 + 30}}
 	fridayTrade   = []window{{9*60 + 17, 12 * 60}, {14*60 + 32, 16*60 + 30}}
-	// Owner order 2026-11-12: the quant scans until 15:49 Monday to Thursday
-	// and until 16:49 on Friday. The exchange still closes at 15:30 and 16:30;
+	// Owner order 2026-12-11: the quant scans until 15:50 Monday to Thursday
+	// and until 16:50 on Friday. The exchange still closes at 15:30 and 16:30;
 	// the post-market window is the owner's scanning window and runs to the new
 	// ends, so the pre and post market volume is captured to the last minute.
-	weekdayPost   = window{15*60 + 32, 15*60 + 49}
-	fridayPost    = window{16*60 + 32, 16*60 + 49}
+	weekdayPost   = window{15*60 + 35, 15*60 + 50}
+	fridayPost    = window{16*60 + 35, 16*60 + 50}
 	scanGraceSecs = 30
 
 	// scanOpen is 08:55, the recorder warm-up before the exchange's first
@@ -99,8 +103,8 @@ func postWindow(p time.Time) window {
 	return weekdayPost
 }
 
-// inPostMarket is true inside the owner's post-market scanning window: 15:32
-// to 15:49 Monday to Thursday and 16:32 to 16:49 on Friday, plus the same
+// inPostMarket is true inside the owner's post-market scanning window: 15:35
+// to 15:50 Monday to Thursday and 16:35 to 16:50 on Friday, plus the same
 // short grace inScanWindow keeps, so the feed's last post-close print is
 // counted too. Owner order 2026-11-25: the exchange's own post-close session
 // prints real trades in this window, so the HUD counts them like any other
@@ -153,7 +157,7 @@ func sessionAt(t time.Time) string {
 }
 
 // inScanWindow is true on a weekday from 08:55 until the owner's scanning
-// window closes (15:49 Monday to Thursday, 16:49 on Friday), plus a short
+// window closes (15:50 Monday to Thursday, 16:50 on Friday), plus a short
 // grace period.
 func inScanWindow(t time.Time) bool {
 	p := t.In(pkt)
@@ -217,8 +221,8 @@ func inOpeningGap(t time.Time) bool {
 // phaseAt names the part of the day Karachi time t falls in, in the words the
 // telemetry tile shows. The pre-market runs from 09:00 to the open (so the two
 // minute matching gap is part of it), and the post-market from its own start to
-// its end (15:32 to 15:49 Monday to Thursday, 16:32 to 16:49 on Friday). Owner
-// order 2026-12-08: the two minutes after the trading close and Friday's midday
+// its end (15:35 to 15:50 Monday to Thursday, 16:35 to 16:50 on Friday). Owner
+// order 2026-12-11: the five minutes after the trading close and Friday's midday
 // gap read ON BREAK, not CLOSED.
 func phaseAt(t time.Time) string {
 	p := t.In(pkt)

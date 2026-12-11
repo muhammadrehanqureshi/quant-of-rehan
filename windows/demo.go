@@ -267,14 +267,14 @@ func (a *App) demoTick(now time.Time) {
 }
 
 // demoSessionEnd is when the trading day that the demo clock sits in ends.
-// Owner order 2026-11-12: 15:49 Monday to Thursday and 16:49 on Friday, with
+// Owner order 2026-12-11: 15:50 Monday to Thursday and 16:50 on Friday, with
 // Friday morning's answer staying at the 12:00 midday break.
 func demoSessionEnd(pk time.Time) string {
 	if pk.Weekday() != time.Friday {
-		return "15:49"
+		return "15:50"
 	}
 	if pk.Hour() < 12 {
 		return "12:00"
 	}
-	return "16:49"
+	return "16:50"
 }

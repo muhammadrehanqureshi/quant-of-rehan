@@ -79,13 +79,16 @@ func TestWindowsBuildIsCurrent(t *testing.T) {
 // 3.8.20.0, because the workflow called mksyso with that fixed number instead
 // of the HUD build, so the desktop could not tell one build from another. The
 // stamp is the HUD build now, and this test keeps the two from drifting apart.
+// Owner order 2026-12-11: the stamped version is the HUD build exactly, with
+// no fourth number, so the desktop reads 4.7.3 and not 4.7.3.0.
 func TestTheWorkflowStampsTheHudBuild(t *testing.T) {
 	body, err := os.ReadFile("../.github/workflows/windows-desktop.yml")
 	if err != nil {
 		t.Fatalf("the Windows workflow is unreadable: %v", err)
 	}
-	want := "mksyso.py assets/QuantOfRehan.ico rsrc_windows_amd64.syso " + hudBuild + ".0"
-	if !strings.Contains(string(body), want) {
-		t.Fatalf("the workflow does not stamp %s.0; want %q", hudBuild, want)
+	want := "mksyso.py assets/QuantOfRehan.ico rsrc_windows_amd64.syso " + hudBuild
+	if !strings.Contains(string(body), want+"\n") && !strings.Contains(string(body), want+"\r\n") {
+		t.Fatalf("the workflow does not stamp %q; it must end the line there, with "+
+			"no fourth number", want)
 	}
 }

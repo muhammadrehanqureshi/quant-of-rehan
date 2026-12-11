@@ -51,9 +51,23 @@ func assertHudVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the Windows workflow cannot be read: %v", err)
 	}
-	want := "rsrc_windows_amd64.syso " + hudBuild + ".0"
-	if !strings.Contains(string(workflow), want) {
-		t.Fatalf("the Windows workflow does not stamp %q", want)
+	// Owner order 2026-12-11: the exe's file version is the build version
+	// exactly, so the workflow stamps the three number version and never the
+	// four number one it used to write.
+	stamped := false
+	for _, line := range strings.Split(string(workflow), "\n") {
+		line = strings.TrimRight(line, "\r ")
+		if !strings.Contains(line, "mksyso.py") {
+			continue
+		}
+		if !strings.HasSuffix(line, " "+hudBuild) {
+			t.Fatalf("the Windows workflow stamps %q, want %q",
+				line, strings.TrimSpace(line)+" "+hudBuild)
+		}
+		stamped = true
+	}
+	if !stamped {
+		t.Fatal("the Windows workflow does not run mksyso.py")
 	}
 }
 

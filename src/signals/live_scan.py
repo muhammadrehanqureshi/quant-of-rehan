@@ -14,6 +14,15 @@ Bars are built from the prices the recorder sees. A minute with no priced
 frame has no bar, and a higher frame missing a minute is not built
 (src/signals/bars.py), so a gap is a hole in the frames rather than a guessed
 candle (SO-3). Asia/Karachi, UTC+5 (SO-8).
+
+Owner order 2026-12-11: the scan may only call a scrip that trades. It called
+ELCM on two days running, and ELCM has no volume at all, so a scrip must now
+show the session's traded value (its day's shares times its last price) at or
+over MIN_SESSION_TRADED_VALUE, the PKR 5,000,000 floor src/config.py already
+puts on a session, before it may call. A scrip with no volume reading has not
+proved that it trades, so it is not called either. The check runs on the
+verdict the four frames give, so the log names only a scrip the scan would
+have called and did not.
 """
 
 from __future__ import annotations
@@ -23,6 +32,7 @@ import queue
 import threading
 from datetime import datetime, timedelta
 
+from src.config import MIN_SESSION_TRADED_VALUE
 from src.data.sessions import (KARACHI, band_bounds, is_trading_day,
                                now_karachi, open_time, pre_market_windows,
                                session_bands)
@@ -80,6 +90,12 @@ class LiveScanner:
         self._max_per_day = max_signals_per_day
         self._bars: dict[str, list[Frame]] = {}
         self._forming: dict[str, Frame] = {}
+        #: The venue's own day total per scrip, the highest reading seen. It is
+        #: what proves the scrip trades (owner order 2026-12-11).
+        self._volume: dict[str, int] = {}
+        #: The scrips already named in the log as too thin to call today, so the
+        #: line is written once per scrip per day.
+        self._thin_noted: set[str] = set()
         self._day = (now or now_karachi()).date()
         self._counted: dict[str, int] = {}
         self._last_signal_at: dict[str, datetime] = {}
@@ -106,15 +122,32 @@ class LiveScanner:
             moment = _parse_ts(quote.get("observed_at") or "")
             if moment is None:
                 continue
-            self.add_price(symbol, moment, float(price))
+            volume = quote.get("volume")
+            if isinstance(volume, bool) or not isinstance(volume, (int, float)):
+                volume = None
+            elif volume < 0:
+                volume = None
+            else:
+                volume = int(volume)
+            self.add_price(symbol, moment, float(price), volume)
 
-    def add_price(self, symbol: str, moment: datetime, price: float) -> None:
-        """Fold one price into its minute bar (open, high, low, close)."""
+    def add_price(self, symbol: str, moment: datetime, price: float,
+                  volume: int | None = None) -> None:
+        """Fold one price into its minute bar (open, high, low, close).
+
+        `volume` is the venue's day total for the scrip when the frame carries
+        it. It is kept as the day's highest reading, because the counter is
+        cumulative and can be re-seeded inside a session.
+        """
         symbol = str(symbol).upper()
         minute = moment.replace(second=0, microsecond=0)
         with self._lock:
             if minute.date() != self._day:
                 return
+            if volume is not None:
+                seen = self._volume.get(symbol)
+                if seen is None or volume > seen:
+                    self._volume[symbol] = volume
             current = self._forming.get(symbol)
             if current is None or minute > current.timestamp:
                 if current is not None:
@@ -138,6 +171,43 @@ class LiveScanner:
                 if closed:
                     out[symbol] = closed
             return out
+
+    # ---------------------------------------------------------- liquidity
+    def traded_today(self, symbol: str, bars: list[Frame]) -> float | None:
+        """The scrip's traded value so far today in PKR, or None when unseen.
+
+        The venue's counter is the day's own share total, so the shares times
+        the last closed price is the value that has changed hands.
+        """
+        volume = self._volume.get(str(symbol).upper())
+        if volume is None or not bars:
+            return None
+        return float(volume) * float(bars[-1].close)
+
+    def liquid(self, symbol: str, bars: list[Frame]) -> bool:
+        """True when the scrip has traded today's floor (owner order 2026-12-11).
+
+        A scrip with no volume reading has not proved that it trades, so it is
+        not called. ELCM was called on 2026-12-10 and 2026-12-11 with no volume
+        at all, which is what this gate stops.
+        """
+        traded = self.traded_today(symbol, bars)
+        if traded is None:
+            self._note_thin(symbol, "no volume reading today")
+            return False
+        if traded < MIN_SESSION_TRADED_VALUE:
+            self._note_thin(symbol, "PKR {:.0f} traded today".format(traded))
+            return False
+        return True
+
+    def _note_thin(self, symbol: str, why: str) -> None:
+        """Write the skip once per scrip per day, then stay quiet."""
+        symbol = str(symbol).upper()
+        if symbol in self._thin_noted:
+            return
+        self._thin_noted.add(symbol)
+        print("intraday scan does not call {}: {}, under the PKR {:.0f} "
+              "floor".format(symbol, why, MIN_SESSION_TRADED_VALUE), flush=True)
 
     def scan(self, now: datetime | None = None) -> list[dict]:
         """Evaluate every scrip at the closed 1m bar ending at `now`."""
@@ -164,6 +234,10 @@ class LiveScanner:
         for symbol in sorted(bars):
             verdict = kalman_ema.evaluate(bars[symbol], session_open, minute)
             if verdict is None:
+                continue
+            # Owner order 2026-12-11: a scrip that did not trade today is not
+            # called, however well its frames line up.
+            if not self.liquid(symbol, bars[symbol]):
                 continue
             if not self.allow_signal(symbol, now):
                 continue
@@ -208,6 +282,8 @@ class LiveScanner:
         with self._lock:
             self._bars.clear()
             self._forming.clear()
+            self._volume.clear()
+        self._thin_noted.clear()
         self._day = now.date()
         self._counted.clear()
         self._last_signal_at.clear()

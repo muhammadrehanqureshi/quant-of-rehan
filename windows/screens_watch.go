@@ -113,7 +113,7 @@ func (a *App) drawWatchMatches(c *Canvas, ix, row, iw int) int {
 		cur := i == a.watchSuggest
 		a.selectRow(c, ix, ry, min(iw, 40), cur, func() { a.addWatchSymbol(sym) })
 		cut := min(len(q), len(sym))
-		c.Text(ix+1, ry, max(1, iw-1), sym[:cut], th.Hot, true)
+		c.Text(ix+1, ry, max(1, iw-1), sym[:cut], inkWhite, true)
 		c.Text(ix+1+cut, ry, max(0, iw-1-cut), sym[cut:], th.Text, false)
 	}
 	return min(len(m), watchSuggestRows)
@@ -356,7 +356,7 @@ func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 		if r.Symbol != "" && r.Symbol == pick {
 			numCol = th.Hot
 		}
-		symCol := th.Hot
+		symCol := inkWhite
 		if !r.Fresh && r.Volume == nil {
 			symCol = th.Soft
 		}

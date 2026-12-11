@@ -509,7 +509,7 @@ func (a *App) drawSearchTile(c *Canvas, x, y, w, h int) {
 		put := func(row int, s string, fg RGB, bold bool, keys ...string) {
 			vx += a.flashText(c, vx, row, s, fg, bold, keys...)
 		}
-		put(dy, *t.sym+"  ", th.Hot, true)
+		put(dy, *t.sym+"  ", inkWhite, true)
 		put(dy, "PKR ", th.Soft, false)
 		put(dy, commaFloat(lq.Price, 2), th.Text, true, pxKey)
 		if lq.ChangePct != nil {
@@ -960,7 +960,7 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 		ry := iy + 3 + n
 		a.selectRow(c, ix, ry, cw, false, func() { a.openSymbol(sym) })
 		nameW := max(1, priceX-(ix+2)-2)
-		c.Text(ix+2, ry, nameW, fit(fmt.Sprintf("%3d. %-9s", i+1, sym), nameW), th.Hot, true)
+		c.Text(ix+2, ry, nameW, fit(fmt.Sprintf("%3d. %-9s", i+1, sym), nameW), inkWhite, true)
 		if q, ok := tbl[sym]; ok && q.Price > 0 {
 			// Owner order 2026-11-19: PKR holds one column, the price its own
 			// field, and the arrow keeps one cell before the percentage, exactly
@@ -1495,7 +1495,7 @@ func (a *App) drawBoardPanel(c *Canvas, x, y, w, h int, side int) {
 		// column and the rows still line up with the PRICE ALERTS tile below.
 		c.Text(ix, ry, 4, fmt.Sprintf("%2d.", i+1), th.Soft, false)
 		c.Text(ix+4, ry, 2, "  ", th.Warn, false)
-		c.Text(ix+6, ry, 8, b.Symbol, th.Hot, true)
+		c.Text(ix+6, ry, 8, b.Symbol, inkWhite, true)
 		// Owner order 2026-11-16: both boards name the current price with PKR.
 		// Owner order 2026-11-20 (latest): PKR stands on one column, so the rows
 		// read as one quote group and the label never floats with a row's digits.
@@ -1847,9 +1847,12 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 			} else {
 				body = strings.TrimRight(body, " ") + "."
 			}
-			lead = append(lead, Span{body, th.Hot, true})
+			// Owner order 2026-12-11: from the quantity to the PKR value the log
+			// reads white, so the whole sentence is one ink instead of the hot
+			// shade that turned yellow on PURPLE & YELLOW.
+			lead = append(lead, Span{body, inkWhite, true})
 		} else {
-			lead = append(lead, Span{text, th.Hot, true})
+			lead = append(lead, Span{text, inkWhite, true})
 		}
 		// Owner order 2026-12-01 (build 205): "have only one space gap between
 		// at and PKR and its values, and also move the percentage closer". The

@@ -55,7 +55,15 @@ func scale(c RGB, k float64) RGB {
 // inkWhite is the page's plain white. Owner order 2026-11-27: on SETTINGS the
 // right hand side reads white on every theme, so the colour is named once here
 // rather than borrowed from a theme that tints its own Text ink.
+// Owner order 2026-12-11: every scrip's name reads in this white on every
+// theme. The theme tints its frame and its headings, never a scrip and never a
+// value, so the tables read the same in all three palettes.
 var inkWhite = hexc("#ffffff")
+
+// Owner order 2026-12-11: "the color for values will not change for any
+// theme". GOOD, BAD and WARN are fixed to the default CYAN & NAVY BLUE shades
+// on all three themes: an UNCLEAR volume is yellow in BLACK & WHITE too, and a
+// change keeps the same green or red in PURPLE & YELLOW.
 
 type Theme struct {
 	Name   string
@@ -88,14 +96,14 @@ var themes = []Theme{
 		Name: "PURPLE & YELLOW",
 		BG:   hexc("#0b070d"), Panel: hexc("#170d1c"), Field: hexc("#120a16"), Line: hexc("#6b4577"),
 		Accent: hexc("#d9a441"), Hot: hexc("#f8ce66"), Text: hexc("#f0eaf4"), Soft: hexc("#b9a6c2"),
-		Good: hexc("#2fae6f"), Bad: hexc("#c14a52"), Warn: hexc("#f8ce66"),
+		Good: hexc("#27f2a3"), Bad: hexc("#ff4a5c"), 		Warn: hexc("#ffb830"),
 		OnGood: hexc("#f2fbf6"), OnBad: hexc("#fdf3f3"), GoodFill: hexc("#1b6b45"), BadFill: hexc("#8e1f1f"),
 	},
 	{
 		Name: "BLACK & WHITE",
 		BG:   hexc("#000000"), Panel: hexc("#141414"), Field: hexc("#262626"), Line: hexc("#5e5e5e"),
 		Accent: hexc("#ffffff"), Hot: hexc("#ffffff"), Text: hexc("#f0f0f0"), Soft: hexc("#a0a0a0"),
-		Good: hexc("#2fae6f"), Bad: hexc("#c14a52"), Warn: hexc("#d9d9d9"),
+		Good: hexc("#27f2a3"), Bad: hexc("#ff4a5c"), 		Warn: hexc("#ffb830"),
 		OnGood: hexc("#f2fbf6"), OnBad: hexc("#fdf3f3"), GoodFill: hexc("#1b6b45"), BadFill: hexc("#8e1f1f"),
 	},
 }
