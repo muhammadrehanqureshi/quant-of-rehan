@@ -327,7 +327,10 @@ func (a *App) flashText(c *Canvas, x, y int, s string, fg RGB, bold bool, keys .
 				tint = th.Bad
 			}
 			bg = mix(bg, tint, 0.18*k)
-			ink = mix(fg, th.Hot, 0.9*k)
+			// Owner order 2026-12-11: a live figure flashes toward white, so it
+			// never turns to a theme's hot tint and never reads blue on the CYAN
+			// theme. The plate behind it still takes the direction's faint wash.
+			ink = mix(fg, inkWhite, 0.9*k)
 		}
 		c.Set(x+n, y, r, ink, bg, bold)
 		n++
