@@ -80,7 +80,7 @@ func TestWindowsBuildIsCurrent(t *testing.T) {
 // of the HUD build, so the desktop could not tell one build from another. The
 // stamp is the HUD build now, and this test keeps the two from drifting apart.
 // Owner order 2026-12-11: the stamped version is the HUD build exactly, with
-// no fourth number, so the desktop reads 4.7.4 and not 4.7.4.0.
+// no fourth number, so the desktop reads 4.7.5 and not 4.7.5.0.
 func TestTheWorkflowStampsTheHudBuild(t *testing.T) {
 	body, err := os.ReadFile("../.github/workflows/windows-desktop.yml")
 	if err != nil {

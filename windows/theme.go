@@ -58,6 +58,14 @@ func scale(c RGB, k float64) RGB {
 // Owner order 2026-12-11: every scrip's name reads in this white on every
 // theme. The theme tints its frame and its headings, never a scrip and never a
 // value, so the tables read the same in all three palettes.
+// Owner order 2026-12-11 (later): "the scrips/PKR value and on the ALERT LOG
+// tile, from qty to the value of PKR should be white. You got some different
+// font color that looks like white. I am on the CYAN & NAVY BLUE theme right
+// now, even on the ALERTS LOG tile, the value of PKR looks like it's very
+// light shade of blue. Make this change throughout the entire build for each
+// theme." Every theme's Text ink is this same white, so a price, a PKR figure
+// and a sentence all read #ffffff instead of the tinted shade the CYAN theme
+// wrote (#d4f4ff) and the other two themes wrote.
 var inkWhite = hexc("#ffffff")
 
 // Owner order 2026-12-11: "the color for values will not change for any
@@ -88,21 +96,21 @@ var themes = []Theme{
 		// the THEMES tile.
 		Name: "CYAN & NAVY BLUE",
 		BG:   hexc("#01060c"), Panel: hexc("#04121b"), Field: hexc("#03101a"), Line: hexc("#0e6a8c"),
-		Accent: hexc("#00d4ff"), Hot: hexc("#cffaff"), Text: hexc("#d4f4ff"), Soft: hexc("#6aa6ba"),
+		Accent: hexc("#00d4ff"), Hot: hexc("#cffaff"), Text: hexc("#ffffff"), Soft: hexc("#6aa6ba"),
 		Good: hexc("#27f2a3"), Bad: hexc("#ff4a5c"), Warn: hexc("#ffb830"),
 		OnGood: hexc("#eafff6"), OnBad: hexc("#fff0f0"), GoodFill: hexc("#0a5c3f"), BadFill: hexc("#7a1424"),
 	},
 	{
 		Name: "PURPLE & YELLOW",
 		BG:   hexc("#0b070d"), Panel: hexc("#170d1c"), Field: hexc("#120a16"), Line: hexc("#6b4577"),
-		Accent: hexc("#d9a441"), Hot: hexc("#f8ce66"), Text: hexc("#f0eaf4"), Soft: hexc("#b9a6c2"),
+		Accent: hexc("#d9a441"), Hot: hexc("#f8ce66"), Text: hexc("#ffffff"), Soft: hexc("#b9a6c2"),
 		Good: hexc("#27f2a3"), Bad: hexc("#ff4a5c"), 		Warn: hexc("#ffb830"),
 		OnGood: hexc("#f2fbf6"), OnBad: hexc("#fdf3f3"), GoodFill: hexc("#1b6b45"), BadFill: hexc("#8e1f1f"),
 	},
 	{
 		Name: "BLACK & WHITE",
 		BG:   hexc("#000000"), Panel: hexc("#141414"), Field: hexc("#262626"), Line: hexc("#5e5e5e"),
-		Accent: hexc("#ffffff"), Hot: hexc("#ffffff"), Text: hexc("#f0f0f0"), Soft: hexc("#a0a0a0"),
+		Accent: hexc("#ffffff"), Hot: hexc("#ffffff"), Text: hexc("#ffffff"), Soft: hexc("#a0a0a0"),
 		Good: hexc("#27f2a3"), Bad: hexc("#ff4a5c"), 		Warn: hexc("#ffb830"),
 		OnGood: hexc("#f2fbf6"), OnBad: hexc("#fdf3f3"), GoodFill: hexc("#1b6b45"), BadFill: hexc("#8e1f1f"),
 	},

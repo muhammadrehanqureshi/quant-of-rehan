@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 236
+# Quant of Rehan for Windows (console edition), build 237
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 237
+
+* **Build 237 (version 4.7.5).** The owner's order of 2026-12-11: "the scrips/PKR value and on the ALERT LOG tile, from qty to the value of PKR should be white. You got some different font color that looks like white. I am on the CYAN & NAVY BLUE theme right now, even on the ALERTS LOG tile, the value of PKR looks like it's very light shade of blue. It should be white. Make this change throughout the entire build for each theme." Every theme's `Text` ink is `#ffffff` now, the one white every scrip's name, every PKR figure and every sentence take, so a price no longer reads the CYAN theme's tinted `#d4f4ff`. A live figure flashes toward that white too instead of the theme's hot tint. The exe's file version reads `4.7.5`.
 
 ## What is new in build 236
 

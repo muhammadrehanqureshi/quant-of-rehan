@@ -579,7 +579,15 @@ const appVersion = "4.0.21"
 // talking about the number of shares traded, not the value in PKR." The scan's
 // floor is a share count now: MIN_SESSION_SHARES, 1,000,000 shares, and no
 // price enters the test.
-const hudBuild = "4.7.4"
+// Build 237 is 4.7.5, the owner's order of 2026-12-11 (later): "the scrips/PKR
+// value and on the ALERT LOG tile, from qty to the value of PKR should be
+// white. You got some different font color that looks like white. I am on the
+// CYAN & NAVY BLUE theme right now, even on the ALERTS LOG tile, the value of
+// PKR looks like it's very light shade of blue. It should be white. Make this
+// change throughout the entire build for each theme." Every theme's Text ink
+// is the one white now, the ink a price, a PKR figure and a live flash all
+// take, so no theme's tint reaches a value.
+const hudBuild = "4.7.5"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
