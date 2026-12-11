@@ -18,6 +18,10 @@ import (
 // The ORDER FLOW foot keeps the dot away and closes on "and above.".
 func TestBuild190OrderFlowFootDropsTheDotAndSaysAndAbove(t *testing.T) {
 	a := orderFlowApp(t, 160, 45, sampleOrderFlow)
+	a.flow.Log = []Flag{
+		logFlag(a, "OGDC", "BUY", 120_000, 900_000),
+		logFlag(a, "PRL", "SELL", 30_000, 90_000),
+	}
 	s := plain(a)
 	if strings.Contains(s, "and more.") {
 		t.Fatalf("the ORDER FLOW foot still says and more:\n%s", s)
@@ -33,8 +37,8 @@ func TestBuild190OrderFlowFootDropsTheDotAndSaysAndAbove(t *testing.T) {
 	}
 	// Owner order 2026-11-28 (build 191): the word "large" is withdrawn, so
 	// the foot names the board's prints and their quantity alone.
-	if !strings.Contains(string(rest), " prints of QTY 50k and above.") {
-		t.Fatalf("the foot does not close on prints of QTY 50k and above: %q", string(rest))
+	if !strings.Contains(string(rest), " 2 prints of QTY 20k and above.") {
+		t.Fatalf("the foot does not close on prints of QTY 20k and above: %q", string(rest))
 	}
 	if strings.Contains(string(rest), "large") {
 		t.Fatalf("the foot still says large: %q", string(rest))

@@ -326,9 +326,9 @@ func (a *App) wheel(d int) {
 // 2026-12-05: both ALERTS boards read "QTY 20k to 50k" and the ALERTS LOG
 // takes the prints above 50k, so the two tiles never carry the same print.
 const (
-	largePrintShares int64 = 50_000
+	largePrintShares int64 = 20_000 // owner order 2026-12-11: the capture starts at 20k
 	boardFloorShares int64 = 20_000
-	boardCeilShares  int64 = largePrintShares
+	boardCeilShares  int64 = 50_000 // the boards' band is unchanged; the foot's floor moved
 )
 
 // boardBandHint is the quantity line both boards carry. Owner order 2026-12-05.

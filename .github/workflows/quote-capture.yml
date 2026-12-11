@@ -170,10 +170,10 @@ jobs:
           case "${{ github.event.schedule }}" in
             "55 3 * * 1-4") seconds=12960 ;;   # 216 min, ends 12:31
             "30 7 * * 1-4") seconds=10860 ;;   # 181 min, ends 15:31
-            "32 10 * * 1-4") seconds=1020 ;;   # 17 min, post-market to 15:49
+            "32 10 * * 1-4") seconds=1080 ;;   # 18 min, post-market to 15:50
             "55 3 * * 5")   seconds=12960 ;;   # 216 min, ends 12:31
             "10 9 * * 5")   seconds=8400  ;;   # 140 min, ends 16:30
-            "32 11 * * 5")  seconds=1020  ;;   # 17 min, post-market to 16:49
+            "32 11 * * 5")  seconds=1080  ;;   # 18 min, post-market to 16:50
             *)              seconds="${{ inputs.seconds }}" ;;
           esac
           echo "seconds=${seconds}" >> "$GITHUB_OUTPUT"

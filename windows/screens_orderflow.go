@@ -598,13 +598,13 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-11-13: the heading above the column is UNCLEAR, so the
 		// foot says UNCLEAR too and names the feed and both totals in full.
 		line := "U = UNCLEAR: The volume that the feed could not capture, U is never added to either B or S."
-		if of.LargeTotal > 0 {
+		if n := a.flow.PrintsAt(largePrintShares); n > 0 {
 			// Owner order 2026-11-28 (build 190): the centred dot before the count
 			// is withdrawn and one space follows the full stop, so the foot reads
-			// "... either B or S. 12 prints of QTY 50k and above."
+			// "... either B or S. 12 prints of QTY 20k and above."
 			// Owner order 2026-11-28 (build 191): the word "large" is withdrawn
 			// from the foot, so it names the board's prints and their quantity.
-			more := fmt.Sprintf(" %d prints of QTY %s and above.", of.LargeTotal, compactNum(float64(largePrintShares)))
+			more := fmt.Sprintf(" %d prints of QTY %s and above.", n, compactNum(float64(largePrintShares)))
 			if runeLen(line)+runeLen(more) <= iw {
 				line += more
 			}

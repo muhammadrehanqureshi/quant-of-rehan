@@ -45,10 +45,10 @@ const (
 	// the session's own tape and not the opening auction's leftovers.
 	candidateWarmupMinutes = 10
 	// candidateLargeShares is the size that counts as a large order: one print
-	// of fifty thousand shares or more. It is the same fifty thousand the
-	// ALERTS page draws its line at, so the gate reads exactly the prints the
-	// log already shows.
-	candidateLargeShares = largePrintShares
+	// of fifty thousand shares or more. Owner order 2026-12-11: the capture's
+	// floor moved to 20k, but the candidate's own gate stays at fifty thousand,
+	// so the day's name is not opened by a small print.
+	candidateLargeShares int64 = 50_000
 	// candidateLargeOrders is the owner's count of 2026-12-08: one large print
 	// is a single buyer taking a position, and he asked for more than one
 	// before the tile calls the scrip accumulated, so two prints open the gate.
@@ -317,11 +317,24 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 		large += fmt.Sprintf(" (%d prints)", cand.LargeOrders)
 	}
 	put("LARGE ORDER", large, th.Good)
-	price := "PKR " + commaFloat(cand.Price, 2)
-	if cand.Pct != nil {
-		price += "  " + changeText(*cand.Pct)
+	// Owner order 2026-12-11: PKR wears the ink of the PRICE label, the figure
+	// keeps the page's own text ink, and the change wears the direction's ink,
+	// green when the scrip is up and red when it is down.
+	if row < iy+ih {
+		c.Text(ix, row, lw, "PRICE", th.Soft, false)
+		vx := ix + lw
+		vx += c.Text(vx, row, max(0, ix+iw-vx), "PKR", th.Soft, false)
+		vx++
+		vx += c.Text(vx, row, max(0, ix+iw-vx), commaFloat(cand.Price, 2), th.Text, true)
+		if cand.Pct != nil {
+			cc := th.Good
+			if *cand.Pct < 0 {
+				cc = th.Bad
+			}
+			c.Text(vx+2, row, max(0, ix+iw-vx-2), changeText(*cand.Pct), cc, true)
+		}
+		row++
 	}
-	put("PRICE", price, th.Text)
 	// Owner order 2026-12-10: "the last line that you wrote 3 reads... remove
 	// that line." The tile ends on PRICE.
 }

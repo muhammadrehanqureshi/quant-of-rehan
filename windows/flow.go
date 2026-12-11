@@ -159,6 +159,27 @@ func (f *Flow) addFlag(flag Flag) {
 	f.Log = append(f.Log, flag)
 }
 
+// PrintsAt counts the day's logged order prints at or above floor: the same
+// prints the ALERTS LOG keeps. Owner order 2026-12-11: the capture starts at
+// 20k, so ORDER FLOW's foot counts this build's own prints and not the
+// relay's short 100k list, so the number under the 20k label is the truth.
+func (f *Flow) PrintsAt(floor int64) int {
+	n := 0
+	for _, flag := range f.Log {
+		if flag.Kind != "order" {
+			continue
+		}
+		shares := flag.Shares
+		if v := int64(flag.Value); v > shares {
+			shares = v
+		}
+		if shares >= floor {
+			n++
+		}
+	}
+	return n
+}
+
 // SetValue changes the main threshold, for example from the settings file.
 func (f *Flow) SetMinShares(minShares int64) { f.cfg = defaultFlowCfg(minShares) }
 
