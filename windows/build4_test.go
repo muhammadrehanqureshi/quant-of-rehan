@@ -68,7 +68,7 @@ func TestHomeWordingAndLayoutAt122x30(t *testing.T) {
 	a := busyApp(t, 122, 30, 3)
 	rows := rowsOf(a)
 	s := strings.Join(rows, "\n")
-	if !strings.Contains(s, "KSE100 INDEX & THE TOP 4 SCRIPS OF POSITIVE NET DELTA") {
+	if !strings.Contains(s, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA") {
 		t.Errorf("the market tile has the new title")
 	}
 	for _, gone := range []string{"Live from your broker feed", "B and S are estimates", "as of ", "Karachi:", "KSE100 & TOP 3"} {

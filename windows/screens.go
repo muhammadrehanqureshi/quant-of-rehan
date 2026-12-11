@@ -1316,7 +1316,7 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 	th := a.th
 	// Owner order 2026-12-10: the tile names four scrips by their positive net
 	// delta instead of three by their volume.
-	ix, iy, iw, ih := a.panel(c, x, y, w, h, "KSE100 INDEX & THE TOP 4 SCRIPS OF POSITIVE NET DELTA", "")
+	ix, iy, iw, ih := a.panel(c, x, y, w, h, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA", "")
 	row := iy
 	end := iy + ih
 	sparkW := 0

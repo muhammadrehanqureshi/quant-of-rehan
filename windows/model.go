@@ -555,7 +555,11 @@ const appVersion = "4.0.21"
 // one: 4.6.9 is followed by 4.7.0, then 4.7.1, then 4.7.2 and so on, and a
 // build that fills PATCH to nine turns MINOR up by one and PATCH back to zero.
 // Two builds never ship the same version number.
-const hudBuild = "4.7.0"
+// Build 233 is 4.7.1, the owner's order of 2026-12-11: ORDER FLOW's foot names
+// the capture's 20k floor and counts the prints this build logs, TODAY'S
+// CANDIDATE writes PKR in the PRICE label's ink with the change in the
+// direction's colour, and the KSE100 tile reads WITH POSITIVE NET DELTA.
+const hudBuild = "4.7.1"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

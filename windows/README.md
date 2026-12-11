@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 232
+# Quant of Rehan for Windows (console edition), build 233
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 233
+
+* **Build 233 (version 4.7.1).** The owner's order of 2026-12-11: "On the footer of ORDER FLOW page, it says QTY 50k and above. I want you to change that to 20k and above. Because I have started the capture of orders from qty 20k and above. On today's candidate tile, write PKR in the same font color that is written first PRICE and the change should be in green/red. If down then red, if up then green. On the KSE100 tile, change '...scrips of positive net delta' to '...scrips with positive net delta' capitalize of course. Drop the latest build on my desktop." ORDER FLOW's foot stops at the capture's 20k floor, `12 prints of QTY 20k and above.`, and its count is the build's own day log, so the number below the label is the number of prints the capture holds. TODAY'S CANDIDATE writes `PKR` in the same soft ink as its `PRICE` label, the figure on the page's text ink, and the change in green when the scrip is up and red when it is down. The KSE100 tile is headed `KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA`.
 
 ## What is new in build 232
 

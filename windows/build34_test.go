@@ -42,13 +42,19 @@ func TestOrderFlowUnclearOrderChip(t *testing.T) {
 }
 
 // Owner order 2026-11-17: the large-print footer names the 50k share quantity.
+// Owner order 2026-12-11 (build 233): the capture starts at 20k, so the foot
+// names 20k and counts this build's own logged prints.
 // Owner order 2026-11-28 (build 190): it closes on "and above."
 // Owner order 2026-11-28 (build 191): the word "large" is withdrawn.
 func TestOrderFlowLargePrintFooterNamesQuantity(t *testing.T) {
 	a := orderFlowApp(t, 160, 45, sampleOrderFlow)
+	a.flow.Log = []Flag{
+		logFlag(a, "OGDC", "BUY", 120_000, 900_000),
+		logFlag(a, "PRL", "SELL", 30_000, 90_000),
+	}
 	s := plain(a)
-	if !strings.Contains(s, " prints of QTY 50k and above.") {
-		t.Fatalf("the footer does not name QTY 50k and above:\n%s", s)
+	if !strings.Contains(s, " 2 prints of QTY 20k and above.") {
+		t.Fatalf("the footer does not name two prints of QTY 20k and above:\n%s", s)
 	}
 	if strings.Contains(s, "large") {
 		t.Fatalf("the footer still says large:\n%s", s)

@@ -555,7 +555,15 @@ class StallWatchdogTest(unittest.TestCase):
         # stood exactly 20 s apart (15 s of silence plus the rebuild). Six
         # seconds asked for it inside nine (measured 05:52 to 05:53 PKT), and
         # five seconds plus a half second wait asks again inside that window.
-        self.assertEqual(feed_capture.stall_limit(), 5.0)
+        # The clock is pinned to a live minute: the limit is five seconds
+        # inside a scan window and the quiet 180 outside it, so a suite run
+        # before the open must not read the quiet answer.
+        live = type("State", (), {"is_scan_window": True})()
+        morning = __import__("datetime").datetime(2026, 12, 9, 10, 0)
+        with mock.patch("src.data.sessions.now_karachi", lambda: morning), \
+                mock.patch("src.data.sessions.market_state_at",
+                           lambda _moment: live):
+            self.assertEqual(feed_capture.stall_limit(), 5.0)
 
     def test_a_socket_that_stays_inside_the_limit_keeps_its_connection(self):
         session, made = self.run_session([self.BANNER, self.SWEEP],
@@ -572,7 +580,12 @@ class StallWatchdogTest(unittest.TestCase):
         on 2026-12-10, the wire sends nothing between rebuilds on either
         broker, so the fifteen second limit was the twenty second lag itself.
         """
-        self.assertEqual(feed_capture.stall_limit(), 5.0)
+        open_state = type("State", (), {"is_scan_window": True})()
+        morning = __import__("datetime").datetime(2026, 12, 9, 10, 0)
+        with mock.patch("src.data.sessions.now_karachi", lambda: morning), \
+                mock.patch("src.data.sessions.market_state_at",
+                           lambda _moment: open_state):
+            self.assertEqual(feed_capture.stall_limit(), 5.0)
         live = type("State", (), {"is_scan_window": True})()
         quiet = type("State", (), {"is_scan_window": False})()
         morning = __import__("datetime").datetime(2026, 12, 9, 10, 0)

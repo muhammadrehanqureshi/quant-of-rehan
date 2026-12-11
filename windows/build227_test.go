@@ -79,7 +79,7 @@ func TestBuild227TheKseTileNamesTheFourBestPositiveNets(t *testing.T) {
 	}
 	a.screen = scrHome
 	page := plain(a)
-	if !strings.Contains(page, "KSE100 INDEX & THE TOP 4 SCRIPS OF POSITIVE NET DELTA") {
+	if !strings.Contains(page, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA") {
 		t.Fatalf("the tile is not headed in the four positive nets:\n%s", page)
 	}
 	if strings.Contains(page, "HUBC") {

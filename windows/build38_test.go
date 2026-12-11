@@ -19,7 +19,7 @@ func TestKSE100VolumesKeepNineDigits(t *testing.T) {
 	checked := 0
 	for _, row := range rows {
 		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS OF POSITIVE NET DELTA"):
+		case strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA"):
 			inside = true
 			// Owner order 2026-11-24: the signal tile is taller, so the KSE100
 			// tile's rows can share a screen row with the telemetry panel's own
