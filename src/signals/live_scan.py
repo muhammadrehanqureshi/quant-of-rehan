@@ -17,12 +17,15 @@ candle (SO-3). Asia/Karachi, UTC+5 (SO-8).
 
 Owner order 2026-12-11: the scan may only call a scrip that trades. It called
 ELCM on two days running, and ELCM has no volume at all, so a scrip must now
-show the session's traded value (its day's shares times its last price) at or
-over MIN_SESSION_TRADED_VALUE, the PKR 5,000,000 floor src/config.py already
-puts on a session, before it may call. A scrip with no volume reading has not
-proved that it trades, so it is not called either. The check runs on the
-verdict the four frames give, so the log names only a scrip the scan would
-have called and did not.
+show at least MIN_SESSION_SHARES of its own volume, the number of shares the
+venue says have changed hands today, before it may call. Owner order
+2026-12-11 (second): the floor is a share count and not a PKR value: "I am
+talking about the number of shares traded, not the value in PKR. So 1M would
+be the minimum total volume at least." The counter is the venue's day total,
+so the highest reading of the day is the number it tests. A scrip with no
+volume reading has not proved that it trades, so it is not called either.
+The check runs on the verdict the four frames give, so the log names only a
+scrip the scan would have called and did not.
 """
 
 from __future__ import annotations
@@ -32,7 +35,6 @@ import queue
 import threading
 from datetime import datetime, timedelta
 
-from src.config import MIN_SESSION_TRADED_VALUE
 from src.data.sessions import (KARACHI, band_bounds, is_trading_day,
                                now_karachi, open_time, pre_market_windows,
                                session_bands)
@@ -43,6 +45,14 @@ from src.signals.bars import Frame
 #: is two per scrip; the day budget is the guard that keeps a runaway feed
 #: from spending GitHub's API on hundreds of comments (owner limit order).
 MAX_SIGNALS_PER_DAY = 40
+
+#: The least number of shares a scrip must trade today before the scan may
+#: call it. Owner order 2026-12-11: "the total volume for each scrip to be
+#: included in the scan should be 1M total volume. I am talking about the
+#: number of shares traded, not the value in PKR." The count is the venue's own
+#: day total, so no price enters this test. It replaces the PKR 5,000,000 value
+#: floor the first order set, which the owner called too high.
+MIN_SESSION_SHARES = 1_000_000
 
 
 def frame_open(day) -> datetime:
@@ -173,30 +183,24 @@ class LiveScanner:
             return out
 
     # ---------------------------------------------------------- liquidity
-    def traded_today(self, symbol: str, bars: list[Frame]) -> float | None:
-        """The scrip's traded value so far today in PKR, or None when unseen.
+    def volume_today(self, symbol: str) -> int | None:
+        """The shares the venue says have traded today, or None when unseen."""
+        return self._volume.get(str(symbol).upper())
 
-        The venue's counter is the day's own share total, so the shares times
-        the last closed price is the value that has changed hands.
+    def liquid(self, symbol: str) -> bool:
+        """True when the scrip has traded today's share floor.
+
+        Owner order 2026-12-11: 1,000,000 shares, not a PKR value. A scrip with
+        no volume reading has not proved that it trades, so it is not called.
+        ELCM was called on 2026-12-10 and 2026-12-11 with no volume at all,
+        which is what this gate stops.
         """
-        volume = self._volume.get(str(symbol).upper())
-        if volume is None or not bars:
-            return None
-        return float(volume) * float(bars[-1].close)
-
-    def liquid(self, symbol: str, bars: list[Frame]) -> bool:
-        """True when the scrip has traded today's floor (owner order 2026-12-11).
-
-        A scrip with no volume reading has not proved that it trades, so it is
-        not called. ELCM was called on 2026-12-10 and 2026-12-11 with no volume
-        at all, which is what this gate stops.
-        """
-        traded = self.traded_today(symbol, bars)
-        if traded is None:
+        volume = self.volume_today(symbol)
+        if volume is None:
             self._note_thin(symbol, "no volume reading today")
             return False
-        if traded < MIN_SESSION_TRADED_VALUE:
-            self._note_thin(symbol, "PKR {:.0f} traded today".format(traded))
+        if volume < MIN_SESSION_SHARES:
+            self._note_thin(symbol, "{:,} shares traded today".format(volume))
             return False
         return True
 
@@ -206,8 +210,8 @@ class LiveScanner:
         if symbol in self._thin_noted:
             return
         self._thin_noted.add(symbol)
-        print("intraday scan does not call {}: {}, under the PKR {:.0f} "
-              "floor".format(symbol, why, MIN_SESSION_TRADED_VALUE), flush=True)
+        print("intraday scan does not call {}: {}, under the {:,} share "
+              "floor".format(symbol, why, MIN_SESSION_SHARES), flush=True)
 
     def scan(self, now: datetime | None = None) -> list[dict]:
         """Evaluate every scrip at the closed 1m bar ending at `now`."""
@@ -237,7 +241,7 @@ class LiveScanner:
                 continue
             # Owner order 2026-12-11: a scrip that did not trade today is not
             # called, however well its frames line up.
-            if not self.liquid(symbol, bars[symbol]):
+            if not self.liquid(symbol):
                 continue
             if not self.allow_signal(symbol, now):
                 continue

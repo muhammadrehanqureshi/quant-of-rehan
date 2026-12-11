@@ -571,10 +571,15 @@ const appVersion = "4.0.21"
 // and every scrip's name reads in white, ALERTS LOG's sentence from the
 // quantity to the PKR value included. The bot no longer calls a scrip that has
 // not traded today: ELCM took signals on two days with no volume at all, so
-// the four-frame scan wants the day's PKR 5,000,000 traded value first. And the
-// file version of the exe is the build version exactly, 4.7.3, with no fourth
-// number.
-const hudBuild = "4.7.3"
+// the four-frame scan wants 1,000,000 shares traded first. And the file
+// version of the exe is the build version exactly, with no fourth number.
+// Build 236 is 4.7.4, the owner's order of 2026-12-11: "you moved the liquidity
+// bar for the intraday strategy too high, 5M PKR is too much. The total volume
+// for each scrip to be included in the scan should be 1M total volume. I am
+// talking about the number of shares traded, not the value in PKR." The scan's
+// floor is a share count now: MIN_SESSION_SHARES, 1,000,000 shares, and no
+// price enters the test.
+const hudBuild = "4.7.4"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
