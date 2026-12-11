@@ -180,12 +180,12 @@ class PreOpenFrameTest(unittest.TestCase):
         """One close a minute from 09:15, the exchange's pre-open, on.
 
         The tape carries the venue's day share total too, because the scan may
-        only call a scrip that trades (owner order 2026-12-11). 100,000 shares
-        at these prices is about PKR 10,000,000, over the floor.
+        only call a scrip that trades (owner order 2026-12-11). The total grows
+        to 1,800,000 shares by 09:50, over the 1,000,000 share floor.
         """
         for step, price in enumerate(self.TAPE):
             scanner.add_price("OGDC", self.at(9, 15 + step), price,
-                              volume=10_000 * (step + 1))
+                              volume=50_000 * (step + 1))
 
     def test_the_frames_begin_at_the_pre_open(self):
         self.assertEqual(live_scan.frame_open(self.DAY.date()), self.at(9, 15))
@@ -218,7 +218,9 @@ class LiquidityTest(unittest.TestCase):
     """Owner order 2026-12-11: only a scrip that trades may be called.
 
     ELCM was called on two days running with no volume at all, so a verdict
-    now needs the day's traded value at or over MIN_SESSION_TRADED_VALUE.
+    now needs the day's traded shares at or over MIN_SESSION_SHARES, 1,000,000
+    shares. The owner's second order of the day: the floor counts shares, not
+    PKR, and the PKR 5,000,000 value floor was too high.
     """
 
     DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
@@ -244,15 +246,25 @@ class LiquidityTest(unittest.TestCase):
         self.assertEqual(scanner.scan(self.at(9, 50)), [])
 
     def test_a_thin_scrip_is_not_called(self):
-        # 1,000 shares at about 100 PKR is about PKR 100,000, far under the
-        # PKR 5,000,000 floor.
+        # Just under a million shares, which is what the owner's floor counts.
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
-        self.feed(scanner, lambda step: 1_000)
+        self.feed(scanner, lambda step: 999_999)
         self.assertEqual(scanner.scan(self.at(9, 50)), [])
 
     def test_a_liquid_scrip_is_called(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
-        self.feed(scanner, lambda step: 100_000 * (step + 1))
+        self.feed(scanner, lambda step: 1_000_000)
+        found = scanner.scan(self.at(9, 50))
+        self.assertEqual([s["symbol"] for s in found], ["OGDC"])
+
+    def test_a_million_shares_clears_the_floor_under_pkr_five_million(self):
+        # 1,000,000 shares at about PKR 4 is about PKR 4,000,000, under the
+        # PKR 5,000,000 value floor the owner called too high. The share count
+        # is the test now, so the scan calls the scrip.
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        for step, price in enumerate(self.TAPE):
+            scanner.add_price("OGDC", self.at(9, 15 + step), price * 0.04,
+                              volume=1_000_000)
         found = scanner.scan(self.at(9, 50))
         self.assertEqual([s["symbol"] for s in found], ["OGDC"])
 
