@@ -42,8 +42,10 @@ func (a *App) orbMode() OrbMode {
 }
 
 // orbGreen says whether the quant mark wears the GIF's refined green. Owner
-// order 2026-11-13: green from 08:55 to 15:49 Monday to Thursday and from
-// 08:55 to 16:49 on Friday, red outside those windows and all weekend.
+// order 2026-12-11: green from 08:55 to the day's post-market end, 15:50
+// Monday to Thursday and 16:50 on Friday, red outside those windows and all
+// weekend. The end is the post-market window's own, so the mark and the
+// telemetry's MARKET CLOSING row can never disagree.
 // A PSX holiday is not a market day, so it is red all day too, and the relay's
 // own trading-day flag can only add a red day, never turn one green.
 func (a *App) orbGreen() bool {
@@ -64,10 +66,7 @@ func (a *App) orbGreen() bool {
 		return false
 	}
 	start := scanOpen // 08:55
-	end := 15*60 + 49
-	if isFriday(p) {
-		end = 16*60 + 49
-	}
+	end := postWindow(p).to
 	m := minuteOf(p)
 	return m >= start && m < end
 }
@@ -616,7 +615,8 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	// Owner order 2026-11-11: SCAN follows PHASE. MARKET OPENING is the
 	// exchange's own first pre-open: 09:15 Monday to Thursday and 09:00 on
 	// Friday (owner order 2026-11-13). MARKET CLOSING is the day's own end,
-	// 15:49 Monday to Thursday and 16:49 on Friday, with no captions.
+	// 15:50 Monday to Thursday and 16:50 on Friday (owner order 2026-12-11),
+	// with no captions.
 	sw, sc := a.scanStatus()
 	label(3, "SCAN", []Span{{sw, sc, true}})
 	hm := func(m int) string { return fmt.Sprintf("%02d:%02d", m/60, m%60) }
@@ -1497,7 +1497,7 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 			break
 		}
 		pxKey, volKey := "px:"+l.Symbol, "vol:"+l.Symbol
-		c.Spans(ix, row, textW, []Span{{strconv.Itoa(i+1) + ". ", th.Soft, false}, {l.Symbol, th.Hot, true}})
+		c.Spans(ix, row, textW, []Span{{strconv.Itoa(i+1) + ". ", th.Soft, false}, {l.Symbol, inkWhite, true}})
 		// Owner order 2026-11-18: the bar stands on the name line, above the
 		// current price, and starts on the price's own cell.
 		// Owner order 2026-11-20 (latest): the bar stands on the name line above

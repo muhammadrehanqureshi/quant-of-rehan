@@ -293,7 +293,7 @@ func (a *App) drawPriceTile(c *Canvas, x, y, w, h int) {
 			c.Text(ix+6, ry, max(1, iw-6), fit("EMPTY", max(1, iw-6)), th.Soft, false)
 			continue
 		}
-		c.Text(ix+6, ry, 9, p.Symbol, th.Hot, true)
+		c.Text(ix+6, ry, 9, p.Symbol, inkWhite, true)
 		c.Text(ix+16, ry, 14, "PKR "+p.TargetText(), th.Text, true)
 		// Owner order 2026-11-20: the RISES TO TARGET and FALLS TO TARGET words are
 		// withdrawn. A slot that is armed says nothing; only a hit or a slot still

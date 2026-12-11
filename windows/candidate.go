@@ -309,7 +309,7 @@ func (a *App) drawCandidate(c *Canvas, x, y, w, h int) {
 		c.Text(ix+lw, row, max(0, ix+iw-lw), v, vc, true)
 		row++
 	}
-	put("SCRIP", cand.Symbol, th.Hot)
+	put("SCRIP", cand.Symbol, inkWhite)
 	put("BUYING VOLUME", commaInt(cand.Buy)+" shares", th.Good)
 	put("SELLING VOLUME", commaInt(cand.Sell)+" shares", th.Bad)
 	large := commaInt(cand.Large) + " shares"

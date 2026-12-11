@@ -140,7 +140,7 @@ func (a *App) drawFlowMatches(c *Canvas, ix, row, iw int) int {
 		cur := i == a.ofSuggest
 		a.selectRow(c, ix, ry, min(iw, 40), cur, func() { a.pickFlowSymbol(sym) })
 		cut := min(len(q), len(sym))
-		c.Text(ix+1, ry, max(1, iw-1), sym[:cut], th.Hot, true)
+		c.Text(ix+1, ry, max(1, iw-1), sym[:cut], inkWhite, true)
 		c.Text(ix+1+cut, ry, max(0, iw-1-cut), sym[cut:], th.Text, false)
 	}
 	return min(len(m), watchSuggestRows)
@@ -479,7 +479,9 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 			// scrip on the table, so it is found without hiding any other row.
 			a.selectRow(c, ix, row, cw, true, nil)
 		}
-		symCol := th.Hot
+		// Owner order 2026-12-11: a scrip's name reads in white on every theme,
+		// so PURPLE & YELLOW no longer turns the table yellow.
+		symCol := inkWhite
 		if !r.Fresh {
 			symCol = th.Soft
 		}

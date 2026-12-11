@@ -11,7 +11,7 @@ func TestBuild141Wording(t *testing.T) {
 	a := demoApp(t, 160, 42)
 	a.screen = scrSettings
 	set := plain(a)
-	if want := "1 second relay poll from 08:55 to 15:49 on Mon-Thu and on Friday till 16:49."; !strings.Contains(set, want) {
+	if want := "1 second relay poll from 08:55 to 15:50 on Mon-Thu and on Friday till 16:50."; !strings.Contains(set, want) {
 		t.Fatalf("the SETTINGS scanning line is missing %q:\n%s", want, set)
 	}
 	if w, _ := a.scanStatus(); w != "EVERY SECOND" {

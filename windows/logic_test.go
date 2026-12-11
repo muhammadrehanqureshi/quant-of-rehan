@@ -460,17 +460,17 @@ func TestScanWindow(t *testing.T) {
 		t    time.Time
 		want bool
 	}{
-		// Owner order 2026-11-13 (latest): every trading day the window is 08:55
-		// to the day's close, 15:49 Monday to Thursday and 16:49 on Friday.
+		// Owner order 2026-12-11: every trading day the window is 08:55 to the
+		// day's post-market end, 15:50 Monday to Thursday and 16:50 on Friday.
 		{at(2, 8, 54, 59), false}, {at(2, 8, 55, 0), true}, {at(2, 9, 0, 0), true}, {at(2, 9, 20, 0), true}, {at(2, 12, 0, 0), true},
 		{at(2, 15, 31, 0), true}, {at(2, 15, 48, 59), true}, {at(2, 15, 49, 0), true},
-		// The window closes at 15:49 and the grace period catches the final
-		// print, so 15:49:29 still scans and 15:49:30 does not.
-		{at(2, 15, 49, 29), true}, {at(2, 15, 49, 30), false}, {at(2, 16, 0, 0), false},
+		// The window closes at 15:50 and the grace period catches the final
+		// print, so 15:50:29 still scans and 15:50:30 does not.
+		{at(2, 15, 50, 0), true}, {at(2, 15, 50, 29), true}, {at(2, 15, 50, 30), false}, {at(2, 16, 0, 0), false},
 		{at(2, 23, 0, 0), false},
 		// Friday: the same start, an hour later at the end.
 		{at(6, 8, 54, 59), false}, {at(6, 8, 55, 0), true}, {at(6, 9, 0, 0), true}, {at(6, 13, 0, 0), true},
-		{at(6, 16, 48, 59), true}, {at(6, 16, 49, 0), true}, {at(6, 16, 49, 29), true}, {at(6, 16, 49, 30), false},
+		{at(6, 16, 48, 59), true}, {at(6, 16, 50, 0), true}, {at(6, 16, 50, 29), true}, {at(6, 16, 50, 30), false},
 		{at(6, 17, 0, 0), false},
 		// The weekend is never scanned.
 		{at(7, 11, 0, 0), false}, {at(8, 11, 0, 0), false},
@@ -489,11 +489,11 @@ func TestSessionNamesFollowThePSXLaw(t *testing.T) {
 		want string
 	}{
 		{at(2, 8, 30), sesClosed}, {at(2, 9, 5), sesPre}, {at(2, 9, 20), sesBetween}, {at(2, 9, 31), sesBetween},
-		{at(2, 9, 32), sesTrading}, {at(2, 15, 29), sesTrading}, {at(2, 15, 30), sesBetween}, {at(2, 15, 32), sesPost},
-		{at(2, 15, 48), sesPost}, {at(2, 15, 49), sesClosed}, {at(2, 16, 0), sesClosed},
+		{at(2, 9, 32), sesTrading}, {at(2, 15, 29), sesTrading}, {at(2, 15, 30), sesBetween}, {at(2, 15, 32), sesBetween},
+		{at(2, 15, 35), sesPost}, {at(2, 15, 48), sesPost}, {at(2, 15, 49), sesPost}, {at(2, 15, 50), sesClosed}, {at(2, 16, 0), sesClosed},
 		{at(6, 9, 10), sesPre}, {at(6, 9, 17), sesTrading}, {at(6, 11, 59), sesTrading}, {at(6, 12, 0), sesBreak},
-		{at(6, 14, 31), sesBreak}, {at(6, 14, 32), sesTrading}, {at(6, 16, 29), sesTrading}, {at(6, 16, 32), sesPost},
-		{at(6, 16, 48), sesPost}, {at(6, 16, 49), sesClosed}, {at(6, 17, 0), sesClosed}, {at(7, 11, 0), sesClosed},
+		{at(6, 14, 31), sesBreak}, {at(6, 14, 32), sesTrading}, {at(6, 16, 29), sesTrading}, {at(6, 16, 32), sesBetween},
+		{at(6, 16, 35), sesPost}, {at(6, 16, 48), sesPost}, {at(6, 16, 49), sesPost}, {at(6, 16, 50), sesClosed}, {at(6, 17, 0), sesClosed}, {at(7, 11, 0), sesClosed},
 	}
 	for _, c := range cases {
 		if got := sessionAt(c.t); got != c.want {
@@ -615,8 +615,8 @@ func TestAdaptivePolling(t *testing.T) {
 
 // TestDailyBudget adds up the requests a full day of the default pace would
 // use against the free Cloudflare allowance of 100,000 a day. The scanning
-// window runs from 08:55 to 30 seconds after the post-market closes: 15:49:30
-// Monday to Thursday and 16:49:30 on Friday (owner order 2026-11-13). The
+// window runs from 08:55 to 30 seconds after the post-market closes: 15:50:30
+// Monday to Thursday and 16:50:30 on Friday (owner order 2026-12-11). The
 // console is assumed open for
 // all 24 hours, with the Scanner or Search screen (the extra prices call) open
 // for the whole of it.
