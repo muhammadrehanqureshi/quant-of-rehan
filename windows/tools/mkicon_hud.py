@@ -1,11 +1,12 @@
 """Make the Windows icon from the owner's own picture.
 
-Owner order 2026-11-17: the icon is the owner's `QoR.png`, committed as
-`assets/icon-source.png` (sha256 c7a9275e...e1), which replaces his `QoR.png` of
-2026-11-12. It is never redrawn, recoloured, masked or replaced. The only
-transformation here is a square crop and a resize, because an .ico needs square
-sizes. A Go test pins the source hash, so a later session cannot swap the
-picture unless the owner says so.
+Owner order 2026-11-17 put the icon on his own picture, and owner order
+2026-12-11 named which one: "the latest icon is the cyan one not the green
+one", so `assets/icon-source.png` is his cyan QUANT OF REHAN dial again, the
+picture build 223 carried. It is never redrawn, recoloured, masked or replaced.
+The only transformation here is a square crop and a resize, because an .ico
+needs square sizes. A Go test pins the source hash, so a later session cannot
+swap the picture unless the owner says so.
 
 Usage:
     python mkicon_hud.py assets/QuantOfRehan.ico assets/icon-1024.png

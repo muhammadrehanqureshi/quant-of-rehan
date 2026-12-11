@@ -559,7 +559,11 @@ const appVersion = "4.0.21"
 // the capture's 20k floor and counts the prints this build logs, TODAY'S
 // CANDIDATE writes PKR in the PRICE label's ink with the change in the
 // direction's colour, and the KSE100 tile reads WITH POSITIVE NET DELTA.
-const hudBuild = "4.7.1"
+// Build 234 is 4.7.2, the owner's order of 2026-12-11: "the latest icon is the
+// cyan one not the green one". The exe carries his cyan QUANT OF REHAN dial
+// again, byte for byte the picture build 223 carried, because the icon source
+// had been holding the green dial instead and builds 224 to 233 drew that one.
+const hudBuild = "4.7.2"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

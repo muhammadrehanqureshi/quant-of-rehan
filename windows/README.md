@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 233
+# Quant of Rehan for Windows (console edition), build 234
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 234
+
+* **Build 234 (version 4.7.2).** The owner's order of 2026-12-11: "you got two quant of Rehan on the desktop, one has the old icon for the build. why is that? the latest icon is the cyan one not the green one", then "this file has old logo, I didn't open it". The exe carries his cyan QUANT OF REHAN dial again: `windows/assets/icon-source.png` is that picture, `windows/assets/QuantOfRehan.ico` is drawn from it and comes out byte for byte the icon build 223 shipped, and `assets/QoR.png` stands as the same bytes. The green dial that build 233 and its neighbours drew is gone from the resources. The Go test that pins the source hash now names the cyan picture under this order, so a later build cannot quietly put the green dial back.
 
 ## What is new in build 233
 

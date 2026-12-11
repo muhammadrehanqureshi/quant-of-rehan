@@ -13,10 +13,12 @@ import (
 	"testing"
 )
 
+// The pin moves with every build: this test names the version the exe prints
+// today, so the next build moves it and the number can never stand still.
 func TestBuild233TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.7.1" {
-		t.Fatalf("hudBuild is %q, want 4.7.1", hudBuild)
+	if hudBuild != "4.7.2" {
+		t.Fatalf("hudBuild is %q, want 4.7.2", hudBuild)
 	}
 }
 

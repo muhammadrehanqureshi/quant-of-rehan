@@ -9,12 +9,15 @@ import (
 )
 
 // ownerIconSHA256 is the exact picture the owner chose, committed as
-// assets/icon-source.png, byte for byte his QoR.png (owner order 2026-11-17,
-// which replaces his QoR.png of 2026-11-12): "this is the new/updated image
-// for the project... this image will be the new ICON of the windows build as
-// well". If this fails, restore his picture; never update the hash to match a
-// replacement.
-const ownerIconSHA256 = "c7a9275eef81b0ec38cbee0f8e886e617993eea8d433b9beb8d764434a45e2e1"
+// assets/icon-source.png. Owner order 2026-11-17 first pinned his QoR.png of
+// that day: "this is the new/updated image for the project... this image will
+// be the new ICON of the windows build as well". Owner order 2026-12-11 moved
+// the pin to his cyan QUANT OF REHAN dial: "one has the old icon for the
+// build... the latest icon is the cyan one not the green one" and "this file
+// has old logo". That dial is the picture build 223 carried and the one this
+// hash now names. If this fails, restore that picture; never update the hash
+// to match a replacement.
+const ownerIconSHA256 = "2408f8199fcea0184302641ba2256a89d6d54b151fef851621d947b88e450935"
 
 func TestIconIsTheOwnersExactPicture(t *testing.T) {
 	raw, err := os.ReadFile("assets/icon-source.png")
