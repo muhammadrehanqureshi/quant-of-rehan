@@ -218,6 +218,41 @@ func inOpeningGap(t time.Time) bool {
 	return m >= wins[0].from-2 && m < wins[0].from
 }
 
+// inShortBreak says whether Karachi time t stands in one of the exchange's own
+// two minute breaks: the opening gap (09:30 to 09:32 Monday to Thursday, 09:15
+// to 09:17 on Friday) and the gap between the trading close and the post-market
+// (15:30 to 15:35 Monday to Thursday, 16:30 to 16:35 on Friday).
+//
+// Owner order 2026-12-12: the quant does not sleep in these minutes. It stays
+// awake from 08:55 to the post-market's end, so the status and the Windows
+// notification say the quant is online during a short break.
+func inShortBreak(t time.Time) bool {
+	p := t.In(pkt)
+	if !isMarketDay(p) {
+		return false
+	}
+	if inOpeningGap(p) {
+		return true
+	}
+	m := minuteOf(p)
+	wins := tradeWindows(p)
+	last := wins[len(wins)-1]
+	return m >= last.to && m < postWindow(p).from
+}
+
+// inFridayMiddayBreak says whether Karachi time t stands in Friday's long gap
+// from 12:00 to 14:15. This is the one break the quant may sleep through,
+// because the exchange trades again at 14:32 and its second pre-open starts at
+// 14:15 (owner order 2026-12-12).
+func inFridayMiddayBreak(t time.Time) bool {
+	p := t.In(pkt)
+	if !isMarketDay(p) || !isFriday(p) {
+		return false
+	}
+	m := minuteOf(p)
+	return m >= 12*60 && m < 14*60+15
+}
+
 // phaseAt names the part of the day Karachi time t falls in, in the words the
 // telemetry tile shows. The pre-market runs from 09:00 to the open (so the two
 // minute matching gap is part of it), and the post-market from its own start to

@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 237
+# Quant of Rehan for Windows (console edition), build 238
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 238
+
+* **Build 238 (version 4.8.0).** The owner's order of 2026-12-12: "When the market is on a 2 minutes break during post and pre market, the quant says that quant is sleeping. It shouldn't be sleeping on 2 minutes break ... It can say on quant status and powershell notification, 'Market is on a break but the quant is online.' However, quant can sleep on friday from 12:00-14:14:59." The two minute breaks keep the quant online now: 09:30 to 09:32 Monday to Thursday, 09:15 to 09:17 on Friday, 15:30 to 15:34:59 and 16:30 to 16:34:59. In those minutes QUANT STATUS and the Windows notification both read `Market is on a break but the quant is online.`, and the quant light stays green. Friday's midday gap from 12:00 to 14:14:59 is still a sleep and still names 14:15. The intraday scan's volume floor is 250,000 shares now, down from 1,000,000. The exe's file version reads `4.8.0`.
 
 ## What is new in build 237
 

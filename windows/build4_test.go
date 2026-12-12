@@ -120,8 +120,11 @@ func TestStatusWordingFollowsThePart(t *testing.T) {
 	}{
 		{"before the pre-market", at(2, 8, 30), "PRE_OPEN", "Market is closed and the quant is sleeping now.", false},
 		{"the 08:55 gap", at(2, 9, 5), "PRE_OPEN", "Market is closed but the quant is online now.", true},
-		{"matching gap starts", at(2, 9, 30), "PRE_OPEN", "Market will be opened at 09:32.", true},
-		{"matching gap", at(2, 9, 31), "PRE_OPEN", "Market will be opened at 09:32.", true},
+		{"matching gap starts", at(2, 9, 30), "PRE_OPEN", "Market is on a break but the quant is online.", true},
+		{"matching gap", at(2, 9, 31), "PRE_OPEN", "Market is on a break but the quant is online.", true},
+		{"gap before the close's post-market", at(2, 15, 33), "BREAK", "Market is on a break but the quant is online.", true},
+		{"friday's opening gap", at(6, 9, 16), "PRE_OPEN", "Market is on a break but the quant is online.", true},
+		{"friday's close gap", at(6, 16, 33), "BREAK", "Market is on a break but the quant is online.", true},
 		{"market opens", at(2, 9, 32), "OPEN", "Market is open and the quant is online now.", true},
 		{"open", at(2, 11, 0), "OPEN", "Market is open and the quant is online now.", true},
 		{"post-market", at(2, 15, 40), "POST_CLOSE", "Post-market session is on and the quant is online now.", true},

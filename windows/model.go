@@ -587,7 +587,16 @@ const appVersion = "4.0.21"
 // change throughout the entire build for each theme." Every theme's Text ink
 // is the one white now, the ink a price, a PKR figure and a live flash all
 // take, so no theme's tint reaches a value.
-const hudBuild = "4.7.5"
+// Build 238 is 4.8.0, the owner's order of 2026-12-12: "When the market is on a
+// 2 minutes break during post and pre market, the quant says that quant is
+// sleeping. It shouldn't be sleeping on 2 minutes break ... It can say on quant
+// status and powershell notification, 'Market is on a break but the quant is
+// online.' However, quant can sleep on friday from 12:00-14:14:59." The two
+// minute breaks (09:30 to 09:32, 09:15 to 09:17, 15:30 to 15:34:59 and 16:30 to
+// 16:34:59) keep the quant awake and say so. Friday's midday gap still sleeps
+// and still names 14:15. The intraday scan's share floor is 250,000 now, not
+// 1,000,000.
+const hudBuild = "4.8.0"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

@@ -446,10 +446,10 @@ func (a *App) online() bool {
 	case qsOpen, qsPre, qsPost:
 		return true
 	case qsBreak:
-		// Owner order 2026-12-10: the two minutes between the pre-open
-		// auction's close and the first band read ON BREAK, and the quant is
-		// awake and scanning through them, so the light stays on.
-		return inOpeningGap(a.karachiNow())
+		// Owner order 2026-12-12: the two minute breaks before an open and after
+		// a close read ON BREAK, and the quant is awake and scanning through them,
+		// so the light stays on. Friday's midday gap is the only sleep.
+		return !inFridayMiddayBreak(a.karachiNow())
 	}
 	return false
 }
@@ -504,13 +504,11 @@ func (a *App) statusNoteBase() string {
 	// 09:00. In that gap the market is shut while the quant is awake, so the
 	// note says exactly that and never calls the pre-market running early.
 	pk := a.karachiNow()
-	// Owner order 2026-11-16: the 09:30-09:32 order-matching gap is not the
-	// pre-market. The status names the exact open instead of calling the
-	// pre-market running through the gap.
-	if !isWeekend(pk) && !isFriday(pk) && !isPsxHoliday(pk) {
-		if sec := secondOf(pk); sec >= (9*60+30)*60 && sec < (9*60+32)*60 {
-			return "Market will be opened at 09:32."
-		}
+	// Owner order 2026-12-12: the two minute breaks before an open and after a
+	// close are not sleep. The quant scans through them, so the status says it is
+	// online. It replaced the older sentence about the 09:32 open.
+	if inShortBreak(pk) {
+		return textBreakOnline
 	}
 	if a.market != nil && a.market.TradingDay {
 		// The exchange's own pre-open starts at 09:15 Monday to Thursday and
@@ -531,7 +529,12 @@ func (a *App) statusNoteBase() string {
 	case qsPost:
 		return "Post-market session is on and the quant is online now."
 	case qsBreak:
-		return "Market is on a break. Quant is sleeping now."
+		// Owner order 2026-12-12: Friday's 12:00 to 14:15 gap is the only break
+		// the quant sleeps through. Every other break keeps it online.
+		if inFridayMiddayBreak(pk) {
+			return "Market is on a break. Quant is sleeping now."
+		}
+		return textBreakOnline
 	case qsHalted:
 		return "Market is halted and the quant is offline now."
 	case qsUnknown:
