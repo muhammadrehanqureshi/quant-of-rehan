@@ -248,7 +248,7 @@ func TestNothingUnder17PKRComesIn(t *testing.T) {
 	if _, ok := a.quotes.Items["MEBL"]; !ok {
 		t.Fatalf("MEBL at 240.50 was dropped with it")
 	}
-	p := floorPrices(map[string]Quote{
+	p := bandPrices(map[string]Quote{
 		"CNERGY": {Price: 12.5},
 		"MEBL":   {Price: 240.5},
 	})
@@ -259,7 +259,7 @@ func TestNothingUnder17PKRComesIn(t *testing.T) {
 		t.Fatalf("MEBL was dropped from the scanner's prices")
 	}
 	f := &OrderFlow{Rows: []FlowRow{{Symbol: "CNERGY", Price: 12.5}, {Symbol: "MEBL", Price: 240.5}}}
-	dropSubFloorFlow(f)
+	dropOffBandFlow(f)
 	if len(f.Rows) != 1 || f.Rows[0].Symbol != "MEBL" {
 		t.Fatalf("the order flow still carries a scrip under the floor: %+v", f.Rows)
 	}

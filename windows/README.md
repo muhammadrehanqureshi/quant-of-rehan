@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 239
+# Quant of Rehan for Windows (console edition), build 240
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 240
+
+* **Build 240 (version 4.8.2).** The owner's order of 2026-12-12: "From now on, I don't want any scrips that are above 1200 PKR on my build. So if any of the scrips are above 1200 PKR in KMIALL 297 scrips, then don't show me those scrips at all. Same with the scrips that are below 17 PKR. Hardcode all this into the system. just now on the TELEMETRY, I am seeing FLOW/S is in millions, I think that is for the all day and it's written there on the telemetry as FLOW/S, that is wrong." The 17 PKR floor from build 206 is a band now: a scrip priced above 1200 PKR is dropped beside the ones under 17 PKR, and the drop happens on the way in, so TODAY'S CANDIDATE, the leaders, ALERTS, ORDER FLOW, the SCANNER, the WATCH LIST and the saved session can never carry one. The TELEMETRY flow row shows the day's B, S and U and its heading reads FLOW TODAY instead of FLOW/S, which claimed a per second figure the row never held. The exe's file version reads `4.8.2`.
 
 ## What is new in build 239
 
