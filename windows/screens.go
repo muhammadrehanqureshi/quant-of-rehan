@@ -59,10 +59,16 @@ func (a *App) orbGreen() bool {
 	// Owner order 2026-11-13: the mark is red while the exchange is on its
 	// midday break, and red while the relay reports a halt. The clock window
 	// alone is not enough: Friday's 12:00 break sits inside it.
-	if ph := a.quantPhase(); ph == qsBreak || ph == qsHalted {
+	// Owner order 2026-12-12: a two minute break is not a sleep, so the mark
+	// stays green in it. Only Friday's 12:00 to 14:15 gap turns it red.
+	if ph := a.quantPhase(); ph == qsHalted ||
+		(ph == qsBreak && inFridayMiddayBreak(a.karachiNow())) {
 		return false
 	}
-	if sessionAt(p) == sesBreak {
+	// Owner order 2026-12-12: the mark sleeps only in Friday's 12:00 to 14:15
+	// gap. From 14:15 the quant is awake for the second pre-open, so the mark is
+	// green again even though the exchange trades nothing until 14:32.
+	if inFridayMiddayBreak(p) {
 		return false
 	}
 	start := scanOpen // 08:55

@@ -13,6 +13,10 @@ const (
 	// names the 14:15 restart in the banner and the Windows notification.
 	textMarketBreakFriday = "Market is on a break. Quant is sleeping till 14:15."
 	textMarketBreak       = "Market is on a break. Quant is offline until the market reopens."
+	// Owner order 2026-12-12: the two minute breaks around the exchange's own
+	// windows are not sleep, so the banner and the Windows notification say the
+	// quant is online in them. Friday's midday gap keeps its own sentence below.
+	textBreakOnline = "Market is on a break but the quant is online."
 	textMarketClosed      = "Market is closed. Quant is sleeping now."
 )
 
@@ -21,10 +25,14 @@ func marketEventTitle(ev string, p time.Time) string {
 	case "online":
 		return textMarketOpen
 	case "break":
-		// The PSX midday break is Friday's, so the owner's sentence stands on a
-		// Friday and the general one covers any break the relay reports elsewhere.
-		if isFriday(p.In(pkt)) {
+		// Owner order 2026-12-12: only Friday's 12:00 to 14:15 gap is a sleep. The
+		// two minute breaks before an open and after a close keep the quant awake,
+		// and any other break the relay reports keeps the older sentence.
+		switch {
+		case inFridayMiddayBreak(p):
 			return textMarketBreakFriday
+		case inShortBreak(p):
+			return textBreakOnline
 		}
 		return textMarketBreak
 	}

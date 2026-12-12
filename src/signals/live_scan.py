@@ -18,10 +18,10 @@ candle (SO-3). Asia/Karachi, UTC+5 (SO-8).
 Owner order 2026-12-11: the scan may only call a scrip that trades. It called
 ELCM on two days running, and ELCM has no volume at all, so a scrip must now
 show at least MIN_SESSION_SHARES of its own volume, the number of shares the
-venue says have changed hands today, before it may call. Owner order
-2026-12-11 (second): the floor is a share count and not a PKR value: "I am
-talking about the number of shares traded, not the value in PKR. So 1M would
-be the minimum total volume at least." The counter is the venue's day total,
+venue says have changed hands today, before it may call. Owner order 2026-12-11 (second): the floor is a share count and not a PKR value: "I am
+        talking about the number of shares traded, not the value in PKR. So 1M would
+        be the minimum total volume at least." Owner order 2026-12-12: the floor is
+        250,000 shares, not 1,000,000. The counter is the venue's day total,
 so the highest reading of the day is the number it tests. A scrip with no
 volume reading has not proved that it trades, so it is not called either.
 The check runs on the verdict the four frames give, so the log names only a
@@ -50,9 +50,12 @@ MAX_SIGNALS_PER_DAY = 40
 #: call it. Owner order 2026-12-11: "the total volume for each scrip to be
 #: included in the scan should be 1M total volume. I am talking about the
 #: number of shares traded, not the value in PKR." The count is the venue's own
-#: day total, so no price enters this test. It replaces the PKR 5,000,000 value
-#: floor the first order set, which the owner called too high.
-MIN_SESSION_SHARES = 1_000_000
+#: day total, so no price enters this test. Owner order 2026-12-12: "the minimum
+#: volume to be scanned for intraday should be ... 250,000. 250,000 is the new
+#: minimum total volume limit for a scrip to be scanned for EMA crossover." It
+#: replaces the 1,000,000 share floor of 2026-12-11 and the PKR 5,000,000 value
+#: floor the owner called too high.
+MIN_SESSION_SHARES = 250_000
 
 
 def frame_open(day) -> datetime:
@@ -65,7 +68,8 @@ def frame_open(day) -> datetime:
     from 09:15 (09:00 on Friday) are real prices of the same trading day, so the
     frames begin there: at 09:46 the 15m frame holds two closed bars, the 5m
     frame six and the 3m frame ten, and the 1m frame's own cross is what
-    completes the set.
+    completes the set. Owner order 2026-12-12: the newest a signal may arrive is
+    09:50, so this 09:46 first read is inside the owner's deadline.
     """
     windows = pre_market_windows(day)
     if windows:
@@ -190,7 +194,7 @@ class LiveScanner:
     def liquid(self, symbol: str) -> bool:
         """True when the scrip has traded today's share floor.
 
-        Owner order 2026-12-11: 1,000,000 shares, not a PKR value. A scrip with
+        Owner order 2026-12-12: 250,000 shares, not a PKR value. A scrip with
         no volume reading has not proved that it trades, so it is not called.
         ELCM was called on 2026-12-10 and 2026-12-11 with no volume at all,
         which is what this gate stops.
