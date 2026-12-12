@@ -532,14 +532,13 @@ func TestTelemetryKeepsBuyingSellingAndUnclearApart(t *testing.T) {
 	a.market = marketIn("OPEN")
 	a.cfg.BigBuy, a.cfg.BigSell = true, true
 	a.now = time.Date(2026, 11, 2, 10, 0, 0, 0, pkt)
-	if a.flow == nil {
-		a.flow = NewFlow(defaultFlowCfg(100_000))
-	}
-	a.flow.sym["AAA"] = &symFlow{evts: []flowEvt{
-		{t: a.now.Add(-10 * time.Second), dv: 600, px: 10, side: 1},
-		{t: a.now.Add(-9 * time.Second), dv: 300, px: 10, side: -1},
-		{t: a.now.Add(-8 * time.Second), dv: 100, px: 10, side: 0},
-	}}
+	// Owner order 2026-12-12 (build 240): the row's figures are the day's own
+	// sides, so the test feeds the relay's day row that the tile reads now.
+	buy, sell, un, vol := int64(600), int64(300), int64(100), int64(1000)
+	a.of = &OrderFlow{Rows: []FlowRow{{
+		Symbol: "AAA", Buy: &buy, Sell: &sell, Unclassified: &un, Volume: &vol,
+		Method: methodMeasured,
+	}}}
 	flowRow := ""
 	for _, row := range rowsOf(a) {
 		// The navigation line says `3 ORDER FLOW`; the telemetry label is the

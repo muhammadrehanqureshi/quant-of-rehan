@@ -604,7 +604,9 @@ const appVersion = "4.0.21"
 // test pop-up. A test binary raises no Windows pop-up now, and that test turns
 // notifications off before it presses the row. The two SETTINGS rows still
 // raise their pop-up in the real exe, when the owner presses them.
-const hudBuild = "4.8.1"
+// Build 240 keeps the owner's 17 to 1200 PKR band on every scrip in the build
+// and names the TELEMETRY flow row by the day it measures.
+const hudBuild = "4.8.2"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

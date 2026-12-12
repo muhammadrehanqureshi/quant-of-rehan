@@ -1086,7 +1086,7 @@ func (a *App) onMsg(m any) {
 			if len(v.p) == 0 && len(a.prices) > 0 {
 				break // keep the last table, like the phone app
 			}
-			a.prices = floorPrices(v.p)
+			a.prices = bandPrices(v.p)
 			a.rebuildSymbols()
 			if len(v.p) > 0 {
 				a.sessionDirty = true
@@ -1098,7 +1098,7 @@ func (a *App) onMsg(m any) {
 		if ok {
 			if v.f != nil && (len(v.f.Rows) > 0 || a.of == nil || len(a.of.Rows) == 0) {
 				a.of = v.f
-				dropSubFloorFlow(a.of)
+				dropOffBandFlow(a.of)
 				a.ofErr = ""
 				// An empty answer must not relabel a stored day as today.
 				if v.f.Day != "" && (len(v.f.Rows) > 0 || a.sessionDate == "") {

@@ -663,15 +663,17 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		{"/", th.Text, false},
 		{strconv.Itoa(dec), th.Bad, true},
 	})
-	// FLOW. Owner order 2026-11-11 (eleventh pass): the row must not read zero
-	// after the closing bell. The live minute is the first read; when it is
-	// empty the relay's day sides take over, so the post market still shows the
-	// day's B, S and U. The three sides stay separate and U is always written.
+	// FLOW TODAY. Owner order 2026-11-11 (eleventh pass): the row must not read
+	// zero after the closing bell, so the relay's day sides carry it. Owner
+	// order 2026-12-12: "just now on the TELEMETRY, I am seeing FLOW/S is in
+	// millions, I think that is for the all day and it's written there on the
+	// telemetry as FLOW/S, that is wrong." The three figures are the day's own
+	// B, S and U, so the heading names the day: FLOW TODAY, on the long heading
+	// form that KMIALL'S NET DELTA uses, so the word fits whole and the three
+	// sides keep their cells. The three sides stay separate and U is always
+	// written.
 	var buy, sell, unclear int64
-	if a.flow != nil {
-		buy, sell, unclear = a.flow.WindowSides(a.karachiNow(), time.Minute)
-	}
-	if buy+sell+unclear == 0 && a.of != nil {
+	if a.of != nil {
 		tot := a.of.Totals()
 		buy, sell, unclear = tot.Buy, tot.Sell, tot.Unclassified
 	}
@@ -693,17 +695,15 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-11-28 (build 191): "on the TELEMETRY tile, make the
 		// values of B, S and U bold that are in front of FLOW". The three figures
 		// are bold like the letters before them, and each keeps its own ink.
-		// Owner order 2026-11-30 (build 201): "on the TELEMETRY tile, change NET
-		// DELTA word to \"KMIALL'S NET DELTA\". and write \"FLOW/S\" instead of
-		// \"FLOW\"". The row's heading is the one word FLOW/S, six cells, inside
-		// the seven cell heading column, so the three sides keep their cells.
-		label(8, "FLOW/S", []Span{
+		// Owner order 2026-12-12 (build 240): the heading is FLOW TODAY, the day
+		// the figures belong to, and the row is drawn on the long heading form.
+		fullRow(8, "FLOW TODAY", []Span{
 			{"B=", th.Soft, true}, {compactNum(float64(buy)), th.Good, true},
 			{",", th.Soft, true}, {"  S=", th.Soft, true}, {compactNum(float64(sell)), th.Bad, true},
 			{",", th.Soft, true}, {"  & U=", th.Soft, true}, {compactNum(float64(unclear)), th.Warn, true},
 		})
 	} else {
-		label(8, "FLOW/S", []Span{{"OFF", th.Bad, true}})
+		fullRow(8, "FLOW TODAY", []Span{{"OFF", th.Bad, true}})
 	}
 	// NET DELTA is the whole market's measured buying minus selling, in
 	// shares, from the relay's own day pair.

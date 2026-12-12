@@ -140,13 +140,14 @@ func (a *App) restoreSession(s *sessionSnapshot) {
 	}
 	// Owner order 2026-12-04: a stored day is held to the same 17 PKR floor
 	// as a live one, so a scrip read before the floor existed cannot come back
-	// on screen through yesterday's file.
+	// on screen through yesterday's file. Owner order 2026-12-12: the 1200 PKR
+	// ceiling holds a stored day to the same band.
 	if s.Quotes != nil && len(s.Quotes.Items) > 0 {
-		dropSubFloorQuotes(s.Quotes)
+		dropOffBandQuotes(s.Quotes)
 		a.quotes = s.Quotes
 	}
 	if len(s.Prices) > 0 {
-		a.prices = floorPrices(s.Prices)
+		a.prices = bandPrices(s.Prices)
 	}
 	if s.Sectors != nil && len(s.Sectors.Items) > 0 {
 		a.sectors = s.Sectors
@@ -155,7 +156,7 @@ func (a *App) restoreSession(s *sessionSnapshot) {
 		a.signals = s.Signals
 	}
 	if s.OrderFlow != nil {
-		dropSubFloorFlow(s.OrderFlow)
+		dropOffBandFlow(s.OrderFlow)
 		a.of = s.OrderFlow
 	}
 	a.sessionAt, a.sessionDate = s.SavedAt, s.Session
@@ -215,7 +216,7 @@ func (a *App) rebuildOrderFlowFromSession() {
 	if len(of.Rows) == 0 {
 		return
 	}
-	dropSubFloorFlow(of)
+	dropOffBandFlow(of)
 	of.Included = len(of.Rows)
 	a.of = of
 }
