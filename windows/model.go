@@ -596,7 +596,15 @@ const appVersion = "4.0.21"
 // 16:34:59) keep the quant awake and say so. Friday's midday gap still sleeps
 // and still names 14:15. The intraday scan's share floor is 250,000 now, not
 // 1,000,000.
-const hudBuild = "4.8.0"
+// Build 239 is 4.8.1, the owner's report of 2026-12-12: "I am keep getting these
+// test notifications because of my windows build, I didn't even open my windows
+// build ... but still got this notification at least 3 times today ... I don't
+// want these notifications until I trigger them." A go test run pressed the
+// SETTINGS test row with notifications on, so every test run sent the owner a
+// test pop-up. A test binary raises no Windows pop-up now, and that test turns
+// notifications off before it presses the row. The two SETTINGS rows still
+// raise their pop-up in the real exe, when the owner presses them.
+const hudBuild = "4.8.1"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

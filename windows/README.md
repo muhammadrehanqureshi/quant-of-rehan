@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 238
+# Quant of Rehan for Windows (console edition), build 239
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 239
+
+* **Build 239 (version 4.8.1).** The owner's report of 2026-12-12: "I am keep getting these test notifications because of my windows build, I didn't even open my windows build for Quant of Rehan but still got this notification at least 3 times today. You need to fix this issue. I don't want these notifications until I trigger them." The cause was a test, not the exe: one test of the SETTINGS screen turned notifications on and then pressed TEST BUYING ALERT, so each test run of the programme sent the owner the same test pop-up. A test build raises no Windows pop-up now, and that test turns notifications off before it presses the row. The two SETTINGS rows still raise their pop-up in the real exe, but only when the owner presses them. The exe's file version reads `4.8.1`.
 
 ## What is new in build 238
 
