@@ -23,6 +23,11 @@ backtests/output/
 #     drop goes to the OneDrive desktop folder, not the repository. ---
 /build_artifacts/
 
+# A compiled programme is never tracked either: the exe lives on the OneDrive
+# desktop, and a build that slipped into the tree sat there 12 MB and many
+# versions out of date.
+*.exe
+
 # --- Legacy local secrets: a token file is never a tracked artifact ---
 legacy/eod/data/
 legacy/sentinel/data/
