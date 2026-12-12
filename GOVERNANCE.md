@@ -240,7 +240,11 @@ own session runs no local computation: edits, git and gh only (owner order
 merges on the owner's behalf, while the governance and gitleaks checks still
 gate it (owner order 2026-11-07) · SO-25 the owner is the only contributor, in
 every ref: no agent identity is ever an author, committer, co-author or
-contributor (owner order 2026-11-09).
+contributor (owner order 2026-11-09) · SO-26 PR N is commit N, one commit per
+pull request (owner order 2026-12-07) · SO-27 the repository reads as one
+person's own work (owner order 2026-12-07) · SO-28 every artefact reads as the
+owner's own writing, in this repository and in every other one (owner order
+2026-12-12).
 
 ## SO-10 · Resource law: the owner's PC is for backtesting and local trials only (owner order, 2026-10-06)
 
@@ -573,4 +577,36 @@ real/human person."
 - **The work is described honestly.** The repository says what runs, what is
   measured and what is not yet proven (SO-3). A small change is never dressed
   up as a large one.
+- **Withdrawal.** Only a later written owner instruction, recorded here.
+
+## SO-28 · Every artefact reads as the owner's own writing (owner order, 2026-12-12)
+
+Owner order, verbatim: "Always make sure that all my work always looks like it
+has been done by me (a human), it should not look AI generated at all. Hardcode
+this into the repo and the entire system."
+
+- **The scope is everything the owner's name goes on.** This repository, his
+  profile README, every other repository he owns, every commit message, pull
+  request body, issue comment, release note, document and code comment, and
+  every reply a working session writes to him. SO-27 holds the scope of this
+  repository; this order carries the same law to the rest.
+- **No assistant voice.** A session never writes an opener it would not say out
+  loud: "Certainly", "Great question", "I hope this helps", "Here is a
+  summary", "In conclusion", "Happy to help", "Let me know if you need
+  anything else". It never calls itself a language model or an assistant,
+  never mentions training data, and never says it cannot browse.
+- **No list where a person writes sentences.** A reply is a few short
+  paragraphs in the owner's plain words. A heading with three bold labels
+  underneath is the shape a machine produces, not the shape he uses.
+- **No filler.** No restating the request, no closing offer of more help, no
+  praise of the question, no "as you can see", no summary of a summary.
+- **The same plain words everywhere.** Short sentences, active voice, commas
+  and full stops instead of em dashes (SO-7), no marketing register, no emoji
+  as punctuation, no decorative glyph in a heading, no number dressed up.
+- **The checks.** `check_human_voice` fails a tracked file that carries an
+  assistant phrase or a vendor, product or model name, against the pattern
+  lists in `scripts/check_governance.py`. `scripts/land.sh` refuses a commit
+  message and a branch name that carries one. The rule texts are exempt,
+  because they have to spell what they ban. A pull request in another
+  repository is read against this section by hand before it is opened.
 - **Withdrawal.** Only a later written owner instruction, recorded here.

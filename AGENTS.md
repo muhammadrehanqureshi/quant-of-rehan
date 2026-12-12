@@ -287,6 +287,12 @@ instruction, not to be discovered as a convenience.
   from every committed file and message, and no agent is named anywhere: no
   co-author trailer, no generated-by footer, no signature. Owner order
   2026-11-08 withdrew the old co-author rule.
+- **SO-27 / SO-28** every artefact reads as the owner's own work: no tool,
+  vendor or model named anywhere, no assistant phrase, no em dash. This holds
+  in this repository, in his profile README, in every other repository he owns
+  and in every reply a session writes to him. `check_human_voice` reads the
+  tracked files and `scripts/land.sh` reads the commit message and the branch
+  name; the other repositories are read against GOVERNANCE.md by hand.
 - **SO-8** Karachi time (UTC+5, Asia/Karachi) everywhere.
 - **SO-11** known drift is fixed in the same session it is found.
 - **SO-22** the agent never sleeps and never waits for the clock. No `sleep`,

@@ -267,9 +267,12 @@ legacy/                           quarantined code from the deleted sentinel rep
    Mr. Rehan and em dashes are banned from commits and files.
 7. **SO-7a No agent attribution.** No commit, PR body or merge carries a
    co-author trailer, generated-by footer or signature (owner order 2026-11-08).
-8. **SO-8 Karachi time forever.** UTC+5, hardcoded, no other zone.
-9. **SO-9 Owner notifications** at open and close, through the relay.
-10. **SO-12 / SO-13 Cloud cadence.** Everything recurring, the quote recorder
+8. **SO-27 / SO-28 It reads as his own work.** No tool, vendor or model is
+   named and no assistant phrase is used, here, in his other repositories and
+   in every reply (owner order 2026-12-12).
+9. **SO-8 Karachi time forever.** UTC+5, hardcoded, no other zone.
+10. **SO-9 Owner notifications** at open and close, through the relay.
+11. **SO-12 / SO-13 Cloud cadence.** Everything recurring, the quote recorder
     included, runs on Actions minutes and the Cloudflare relay, with the
     owner's PC switched off.
 

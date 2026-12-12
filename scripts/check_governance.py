@@ -27,6 +27,9 @@ Checks:
 11. SO-22: the agent never sleeps. A wait in the landing tool or in a
    workflow is pacing, thirty seconds at most, and no wait may be aimed at a
    market clock: the session works, the cloud waits.
+12. SO-27/SO-28: the tree reads as one person's own work. No file names a
+   tool, vendor or model, and no file carries an assistant phrase. The rule
+   texts themselves are exempt because they have to spell what they ban.
 
 Exit code 0 = compliant. Non-zero = PR must not merge.
 """
@@ -100,6 +103,56 @@ HUMAN_FACE_PATTERNS = (
     r"Codebuff",
     r"refs/freebuff/",
     r"\bas an AI\b",
+    r"\U0001F916",
+)
+
+# SO-28 (owner order, 2026-12-12): every artefact reads as the owner's own
+# writing, in this repository and in every other one. The assistant voice is
+# the giveaway: an opener a person would not say, a closing offer of more help,
+# a sentence about being a model. Every phrase below is absent from the tree
+# today, so a hit is a real one.
+ASSISTANT_VOICE_PATTERNS = (
+    r"i hope this helps",
+    r"hope that helps",
+    r"hope this helped",
+    r"great question",
+    r"feel free to",
+    r"let me know if you need",
+    r"here is a summary",
+    r"in conclusion",
+    r"as a language model",
+    r"as an assistant",
+    r"my training data",
+    r"i cannot browse",
+    r"would you like me to",
+    r"happy to help",
+    r"certainly[,!]",
+    r"\bdelve\b",
+)
+
+# SO-28: the other fingerprint is a vendor, product or model name. It is read
+# in the tree here and in every commit message by scripts/land.sh.
+TOOL_VENDOR_PATTERNS = (
+    r"\bclaude\b",
+    r"\bcopilot\b",
+    r"\bchatgpt\b",
+    r"\banthropic\b",
+    r"\bopenai\b",
+    r"\bgemini\b",
+    r"\bgrok\b",
+    r"\bllama\b",
+)
+
+HUMAN_FACE_PATTERNS = HUMAN_FACE_PATTERNS + ASSISTANT_VOICE_PATTERNS + TOOL_VENDOR_PATTERNS
+
+# SO-28: the rule texts and the two enforcers must be able to spell the
+# phrases and the names they refuse, so the scan skips them. Every other
+# tracked file is read, workflows and docs included.
+RULE_TEXTS = (
+    "GOVERNANCE.md",
+    "AGENTS.md",
+    "SESSION_DUTY.md",
+    "scripts/land.sh",
 )
 
 # SO-27: the older files that still carry a tool name or an old session branch
@@ -819,7 +872,7 @@ def check_human_voice(errors: list) -> None:
     """
     for p in iter_text_files():
         rel = p.relative_to(ROOT).as_posix()
-        if rel == "scripts/check_governance.py" or rel in HUMAN_FACE_PENDING:
+        if rel == "scripts/check_governance.py" or rel in RULE_TEXTS or rel in HUMAN_FACE_PENDING:
             continue
         if rel.startswith("tests/"):
             continue
@@ -830,8 +883,8 @@ def check_human_voice(errors: list) -> None:
         for line_no, line in enumerate(text.splitlines(), 1):
             if any(re.search(pat, line, re.IGNORECASE) for pat in HUMAN_FACE_PATTERNS):
                 errors.append(
-                    f"[SO-27] {rel}:{line_no}: names a tool or an assistant; the "
-                    f"repository reads as the owner's own work"
+                    f"[SO-27] {rel}:{line_no}: names a tool, a vendor or an "
+                    f"assistant; the repository reads as the owner's own work"
                 )
                 break
 
@@ -869,7 +922,8 @@ def main() -> int:
           "SO-22 no clock wait in the agent's tooling, "
           "SO-23 zero local compute in an agent session, "
           "SO-26 one commit per pull request with PR N at commit N, "
-          "SO-27 one human author and no tool named in the tree.")
+          "SO-27 one human author and no tool named in the tree, "
+          "SO-28 no assistant voice anywhere.")
     return 0
 
 

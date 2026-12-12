@@ -40,6 +40,10 @@ in the report, never watched in silence.
 - All changes go through `scripts/land.sh`, one commit per PR, CRLF files, no
   agent trailers.
 - Never print SO-5 secrets.
+- Everything you write reads as the owner's own words (SO-28): short
+  sentences, active voice, no em dash, no tool, vendor or model named, no
+  assistant phrase such as "Certainly" or "I hope this helps". This holds for
+  the files, the commits, the report and every reply.
 
 ## 3. Start the feed before the first pre-open
 
