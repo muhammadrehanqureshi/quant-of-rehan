@@ -103,6 +103,12 @@ fi
 
 BRANCH=$(git symbolic-ref --short -q HEAD) || die "detached HEAD: check out a feature branch first"
 [[ "$BRANCH" != "$BASE" ]] || die "refusing to land on $BASE itself (SO-2: every change is a pull request)"
+# SO-28 (owner order 2026-12-12): the branch name survives in the merged pull
+# request, so it is named the way the owner names one, an area and a slug. A
+# tool, a vendor or an agent name in it is refused before anything is staged.
+if printf '%s' "$BRANCH" | grep -Eiq 'freebuff|codebuff|buffy|claude|copilot|chatgpt|anthropic|openai|gemini|grok|llama|agent'; then
+    die "branch '$BRANCH' names a tool or an agent; name it as an area and a slug (SO-28)"
+fi
 git remote get-url origin >/dev/null 2>&1 || die "remote 'origin' is not configured"
 # The landing flow publishes to exactly one repository, and this checkout
 # declares which one. Origin must agree: running a copy of this flow from
@@ -158,6 +164,29 @@ if "co-authored-by:" in msg.lower():
 for trailer in ("generated with", "generated-by:", "signed-off-by:"):
     if trailer in msg.lower():
         print(f"SO-7: banned trailer pattern {trailer!r} in the message", file=sys.stderr)
+        sys.exit(1)
+# SO-28 (owner order 2026-12-12): the message reads as the owner's own words.
+# The assistant voice and every tool, vendor or model name are refused here, so
+# the history cannot carry a fingerprint the owner did not write.
+assistant = (
+    "i hope this helps", "hope that helps", "great question",
+    "feel free to", "let me know if you need", "here is a summary",
+    "in conclusion", "as a language model", "as an assistant",
+    "my training data", "i cannot browse", "happy to help",
+    "would you like me to", "certainly,", "certainly!",
+)
+for phrase in assistant:
+    if phrase in msg.lower():
+        print(f"SO-28: assistant phrase {phrase!r} in the message; write it as "
+              f"the owner would write it", file=sys.stderr)
+        sys.exit(1)
+for name in (
+    "freebuff", "codebuff", "buffy", "claude", "copilot", "chatgpt",
+    "anthropic", "openai", "gemini", "grok", "llama", "language model",
+):
+    if name in msg.lower():
+        print(f"SO-28: tool, vendor or model name {name!r} in the message",
+              file=sys.stderr)
         sys.exit(1)
 print("   message passes the SO-7 style rules; no agent attribution")
 PY
