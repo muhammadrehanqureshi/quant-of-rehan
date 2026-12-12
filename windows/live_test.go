@@ -398,6 +398,10 @@ func TestMouseOnListsAndSettings(t *testing.T) {
 	if !a.cfg.Notify || a.setCursor != 1 {
 		t.Errorf("notifications row: %v cursor %d", a.cfg.Notify, a.setCursor)
 	}
+	// Owner order 2026-12-12: a test run must never raise the owner's pop-up.
+	// The row above turns notifications ON, so the test alert at the end of this
+	// test turns them OFF again before it presses it.
+	a.cfg.Notify = false
 	clickText(t, a, "BLACK & WHITE")
 	if a.cfg.Theme != 2 || a.th != themeAt(2) {
 		t.Errorf("theme by click: %d", a.cfg.Theme)

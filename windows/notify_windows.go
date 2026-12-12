@@ -25,7 +25,21 @@ func system32(parts ...string) string {
 // not with a bypassed policy, because those two switches are what security
 // tools flag as malware behaviour. It still shows up in process logs as a
 // hidden PowerShell start, so notifications can be turned off in Settings.
+// isTestBinary reports whether a programme's file name is a Go test binary,
+// which is the name go test gives its own build. Owner order 2026-12-12: "I am
+// keep getting these test notifications ... I didn't even open my windows build
+// ... I don't want these notifications until I trigger them." A test run made
+// the same pop-up the Settings screen makes, so a test binary now raises none:
+// only the owner's own press in SETTINGS can raise a test alert.
+func isTestBinary(name string) bool {
+	base := strings.ToLower(filepath.Base(name))
+	return strings.HasSuffix(strings.TrimSuffix(base, ".exe"), ".test")
+}
+
 func sendToast(title, body string) {
+	if isTestBinary(os.Args[0]) {
+		return
+	}
 	cmd := exec.Command(system32("WindowsPowerShell", "v1.0", "powershell.exe"),
 		"-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "-")
 	cmd.Stdin = strings.NewReader(toastScript(title, body))
