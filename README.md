@@ -13,6 +13,9 @@ recorder, one relay, one Windows console, one five year bar archive.**
 No order placement, no broker trading integration: observation and research
 only.
 
+**Copyright 2026 Muhammad Rehan Qureshi. All rights reserved.** No copy, use,
+deployment or distribution without written permission. See [LICENSE](LICENSE).
+
 ## Contributors
 
 | Name | Role |
