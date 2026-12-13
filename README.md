@@ -62,8 +62,7 @@ The recorder and the builds live in the cloud (SO-12, SO-23); the screen is the
 owner's own console, and the owner's PC is never a dependency of the schedule.
 
 ```text
-JS Global MKT-FEED REG socket (read only: no order frame is sendable;
-   the same NXG wire eClear runs, and eClear is one flag away)
+eClear MKT-FEED REG socket (read only: no order frame is sendable)
    |
    v  src/data/feed_capture.py   banks the tape, seeds the day's baseline,
    |                             publishes one coalesced snapshot a second

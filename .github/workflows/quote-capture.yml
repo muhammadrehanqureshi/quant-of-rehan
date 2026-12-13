@@ -64,16 +64,11 @@ on:
           - "band"
           - "post"
         default: "band"
-      # Owner instruction 2026-12-07 ("ok do it", after the live comparison
-      # in reports/2026-12-06-jsglobal-feed-recon.md): JS Global is the tape
-      # this workflow records and publishes now. Measured on 2026-12-07 it
-      # refreshed each scrip every 10.02 s against eClear's 10.15 s, with
-      # 89.8% of shares attributed to a side against 75.6%, fewer repeated
-      # rows (81.2% against 89.6%) and finer eClear prints (0.757 against
-      # 0.599), on the same 20 fields. Every scheduled fire and every relay
-      # dispatch names no source,
-      # so they take this default. eClear stays one dispatch away, and a run
-      # that names it banks its frames and publishes nothing.
+      # Owner order 2026-12-11 (latest): eClear is the only feed. The JS
+      # Global socket and its address left this workflow, the recorder and
+      # the relay, so every scheduled fire and every relay dispatch records
+      # eClear. The akd choice stays for a measurement run only: it banks its
+      # frames and publishes nothing.
       source:
         description: "which broker socket to record: eclear live, or akd for a measurement that publishes nothing"
         type: choice
@@ -94,14 +89,11 @@ permissions:
   issues: write
 
 concurrency:
-  # Owner instruction 2026-12-07: a JS Global measurement has to record at the
-  # same time as the eClear recorder to be compared with it on the same
-  # minutes, and the shared group queued it behind the live window instead.
-  # The group is keyed by source now: two eClear recorders still cannot run at
-  # once (a second one would publish the same tape to the relay twice), while
-  # a run of the other broker - which publishes nothing at all - gets its own
-  # slot. Every scheduled fire and every relay dispatch names no source, so it
-  # is "jsglobal" and keeps the single live slot.
+  # The group is keyed by source: two eClear recorders cannot run at once (a
+  # second one would publish the same tape to the relay twice), while an akd
+  # measurement, which publishes nothing at all, gets its own slot. Every
+  # scheduled fire and every relay dispatch names no source, so it takes the
+  # eClear slot.
   group: quote-capture-${{ inputs.source || 'eclear' }}
   cancel-in-progress: false
 
@@ -193,12 +185,11 @@ jobs:
         run: |
           tail -n 30 feed_capture.log 2>/dev/null || true
 
-      # Owner instruction 2026-12-07: the two full sessions on JS Global decide
-      # whether it stays, and a session can only be audited if its tape outlives
-      # the runner. Until now only a hand-started measurement kept its file;
-      # every scheduled fire and every relay dispatch let the tape die with the
-      # job, so yesterday's session could never be measured after the fact.
-      # Every recorded window is banked now, whichever broker it recorded, and
+      # A session can only be audited if its tape outlives the runner. Until
+      # now only a hand-started measurement kept its file; every scheduled fire
+      # and every relay dispatch let the tape die with the job, so yesterday's
+      # session could never be measured after the fact.
+      # Every recorded window is banked now, whichever source recorded it, and
       # .github/workflows/feed-audit.yml reads it back by this run's id. The
       # name carries the source when a fallback run writes one, and the plain
       # day name when the default source does; the audit globs both.

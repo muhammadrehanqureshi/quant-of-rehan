@@ -1087,14 +1087,14 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn('const raw = await kvGet(env, "SCAN:DISPATCH:LAST");',
                       self.source)
 
-    def test_the_quote_gate_accepts_both_brokers_the_recorder_can_record(self):
-        # Owner switch 2026-12-07: the recorder publishes JS Global now and
-        # eClear stays one flag away. A gate keyed to one label 400s every push
-        # the moment the recorder switches, which is a frozen card with a
-        # perfectly healthy publisher behind it (incident 2026-12-07).
+    def test_the_quote_gate_accepts_the_one_feed_the_recorder_publishes(self):
+        # Owner order 2026-12-11: eClear is the only feed, so the JS Global
+        # label is refused with every other unknown source. The gate stays a
+        # list, and eClear is the label it must carry.
         self.assertIn(
-            'const ACCEPTED_QUOTE_SOURCES = ["JS Global MKT-FEED REG", '
-            '"eClear MKT-FEED REG"];', self.source)
+            'const ACCEPTED_QUOTE_SOURCES = ["eClear MKT-FEED REG"];',
+            self.source)
+        self.assertNotIn("JS Global MKT-FEED REG", self.source)
         self.assertIn("if (!ACCEPTED_QUOTE_SOURCES.includes(row.source)) {",
                       self.source)
 

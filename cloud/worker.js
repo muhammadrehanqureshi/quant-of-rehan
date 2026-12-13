@@ -464,13 +464,11 @@ const MARKET_STATE_KEY = "MARKET:LAST_CONFIRMED_STATE";
 // read as "numbers frozen" on the phone, so a per-second publisher makes a
 // 30 second window honest and a stale row a real degradation signal.
 const QUOTE_MAX_AGE_MS = 30 * 1000;
-// Owner switch 2026-12-07: the recorder records and publishes JS Global now
-// (reports/2026-12-06-jsglobal-feed-recon.md). Both brokers are the same NXG
-// wire with the same 20 fields, so this gate names the labels it accepts
-// instead of one broker: keyed to a single string, a source switch bounced
-// every push with a 400 and the card froze for as long as the gate stood
-// (incident 2026-12-07, eleven minutes after the switch).
-const ACCEPTED_QUOTE_SOURCES = ["JS Global MKT-FEED REG", "eClear MKT-FEED REG"];
+// Owner order 2026-12-11 (latest): eClear is the only feed. The JS Global
+// socket left the recorder and this relay, so its label is refused like any
+// other unknown source. The gate stays a list, and a name that is not on it
+// gets a stated 400 instead of a silent drop (incident 2026-12-07).
+const ACCEPTED_QUOTE_SOURCES = ["eClear MKT-FEED REG"];
 // The label a snapshot carries before any market-status frame has arrived.
 const LIVE_FEED_LABEL = "eClear REG market feed";
 const QUOTE_MAX_SYMBOLS = 600;
