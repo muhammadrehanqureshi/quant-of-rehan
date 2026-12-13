@@ -629,8 +629,13 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	sw, sc := a.scanStatus()
 	label(3, "SCAN", []Span{{sw, sc, true}})
 	hm := func(m int) string { return fmt.Sprintf("%02d:%02d", m/60, m%60) }
+	// Owner order 2026-12-13: on the weekend both market hours read a single
+	// dash in the page's own white and bold, so a shut week never writes a time.
 	open, close := "N/A", "N/A"
-	if !isWeekend(a.karachiNow()) {
+	hourInk, hourBold := th.Text, false
+	if isWeekend(a.karachiNow()) {
+		open, close, hourInk, hourBold = "-", "-", inkWhite, true
+	} else {
 		openMin := preWindow.to
 		if isFriday(a.karachiNow()) {
 			openMin = preWindow.from
@@ -638,8 +643,8 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		open = hm(openMin)
 		close = hm(postWindow(a.karachiNow()).to)
 	}
-	fullRow(4, "MARKET OPENING", []Span{{open, th.Text, false}})
-	fullRow(5, "MARKET CLOSING", []Span{{close, th.Text, false}})
+	fullRow(4, "MARKET OPENING", []Span{{open, hourInk, hourBold}})
+	fullRow(5, "MARKET CLOSING", []Span{{close, hourInk, hourBold}})
 	// Owner order 2026-11-11: MARKET BREADTH is the KSE100's own point move.
 	// Owner order 2026-11-20 (latest): at or over +1000 points is BULLISH, at
 	// or under -1 point is BEARISH, and every point between them is FLAT.
@@ -663,47 +668,50 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		{"/", th.Text, false},
 		{strconv.Itoa(dec), th.Bad, true},
 	})
-	// FLOW TODAY. Owner order 2026-11-11 (eleventh pass): the row must not read
+	// FLOW/S. Owner order 2026-11-11 (eleventh pass): the row must not read
 	// zero after the closing bell, so the relay's day sides carry it. Owner
-	// order 2026-12-12: "just now on the TELEMETRY, I am seeing FLOW/S is in
-	// millions, I think that is for the all day and it's written there on the
-	// telemetry as FLOW/S, that is wrong." The three figures are the day's own
-	// B, S and U, so the heading names the day: FLOW TODAY, on the long heading
-	// form that KMIALL'S NET DELTA uses, so the word fits whole and the three
-	// sides keep their cells. The three sides stay separate and U is always
+	// order 2026-12-13: "change that back to FLOW/S and you will show me the
+	// FLOW per second on the market hours. When the market is on break/closed,
+	// you will just have a single - in bold with white font color." The row
+	// divides the day's own B, S and U by the seconds the exchange has traded
+	// today, so the figure is a real per-second rate and never the all-day total
+	// the old FLOW/S heading sat over. Outside the trading band the row carries
+	// one white bold dash. The three sides stay separate and U is always
 	// written.
-	var buy, sell, unclear int64
-	if a.of != nil {
-		tot := a.of.Totals()
-		buy, sell, unclear = tot.Buy, tot.Sell, tot.Unclassified
-	}
-	if buy+sell+unclear == 0 {
-		for _, q := range a.prices {
-			if q.Buy != nil {
-				buy += *q.Buy
-			}
-			if q.Sell != nil {
-				sell += *q.Sell
+	const flowRow = 8
+	if ph != qsOpen {
+		label(flowRow, "FLOW/S", []Span{{"-", inkWhite, true}})
+	} else {
+		var buy, sell, unclear int64
+		if a.of != nil {
+			tot := a.of.Totals()
+			buy, sell, unclear = tot.Buy, tot.Sell, tot.Unclassified
+		}
+		if buy+sell+unclear == 0 {
+			for _, q := range a.prices {
+				if q.Buy != nil {
+					buy += *q.Buy
+				}
+				if q.Sell != nil {
+					sell += *q.Sell
+				}
 			}
 		}
-	}
-	if buy+sell+unclear > 0 || a.cfg.BigBuy || a.cfg.BigSell {
+		secs := minutesSinceOpen(a.karachiNow())*60 + a.karachiNow().In(pkt).Second()
+		if secs < 1 {
+			secs = 1
+		}
+		rate := func(n int64) string { return perSecondText(float64(n) / float64(secs)) }
 		// Owner order 2026-11-27 (build 187): only the three values carry an ink
 		// of their own, green for B, red for S and yellow for U. The letters, both
 		// equals signs, the ampersand and the commas wear FLOW's own soft ink, so
 		// the row reads as one label with three coloured figures in front of it.
-		// Owner order 2026-11-28 (build 191): "on the TELEMETRY tile, make the
-		// values of B, S and U bold that are in front of FLOW". The three figures
-		// are bold like the letters before them, and each keeps its own ink.
-		// Owner order 2026-12-12 (build 240): the heading is FLOW TODAY, the day
-		// the figures belong to, and the row is drawn on the long heading form.
-		fullRow(8, "FLOW TODAY", []Span{
-			{"B=", th.Soft, true}, {compactNum(float64(buy)), th.Good, true},
-			{",", th.Soft, true}, {"  S=", th.Soft, true}, {compactNum(float64(sell)), th.Bad, true},
-			{",", th.Soft, true}, {"  & U=", th.Soft, true}, {compactNum(float64(unclear)), th.Warn, true},
+		// Owner order 2026-11-28 (build 191): the three figures are bold too.
+		label(flowRow, "FLOW/S", []Span{
+			{"B=", th.Soft, true}, {rate(buy), th.Good, true},
+			{",", th.Soft, true}, {"  S=", th.Soft, true}, {rate(sell), th.Bad, true},
+			{",", th.Soft, true}, {"  & U=", th.Soft, true}, {rate(unclear), th.Warn, true},
 		})
-	} else {
-		fullRow(8, "FLOW TODAY", []Span{{"OFF", th.Bad, true}})
 	}
 	// NET DELTA is the whole market's measured buying minus selling, in
 	// shares, from the relay's own day pair.
@@ -742,6 +750,21 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	// Owner order 2026-12-10: the row reads REQUESTS in full, so it takes the
 	// long heading form the tile already uses for KMIALL'S NET DELTA.
 	fullRow(reqRow, "REQUESTS", []Span{{commaInt(rq), rc, false}, {note, th.Soft, false}})
+}
+
+// perSecondText writes a flow rate: compact above a thousand shares a second,
+// whole shares above a hundred, one decimal above a tenth, and a plain zero
+// below that, so a slow minute never reads as an empty cell.
+func perSecondText(v float64) string {
+	switch {
+	case v >= 1000:
+		return compactNum(v)
+	case v >= 100:
+		return strconv.FormatFloat(v, 'f', 0, 64)
+	case v >= 0.1:
+		return strconv.FormatFloat(v, 'f', 1, 64)
+	}
+	return "0"
 }
 
 // leftTileHeights splits the left column into the QUANT CORE tile and the

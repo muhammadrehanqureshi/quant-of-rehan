@@ -10,7 +10,13 @@ import (
 // both equals signs, the ampersand and the commas wear FLOW's own soft ink.
 func TestBuild187TelemetryFlowColoursOnlyTheValues(t *testing.T) {
 	a := demoApp(t, 140, 40)
-	buy, sell, un, vol := int64(600), int64(300), int64(100), int64(1000)
+	// Owner order 2026-12-13: the row divides the day's sides by the seconds
+	// traded, so the day totals carry the rate this test reads back.
+	secs := int64(minutesSinceOpen(a.karachiNow())*60 + a.karachiNow().In(pkt).Second())
+	if secs < 1 {
+		secs = 1
+	}
+	buy, sell, un, vol := 600*secs, 300*secs, 100*secs, 1000*secs
 	a.flow = nil
 	a.of = &OrderFlow{Rows: []FlowRow{{
 		Symbol: "AAA", Buy: &buy, Sell: &sell, Unclassified: &un, Volume: &vol,

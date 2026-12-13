@@ -630,11 +630,13 @@ func (a *App) effectiveLeaders() []Leader {
 // feed that has not sided a share) the relay's own list stands, so the tile is
 // never blank while it has news.
 func (a *App) netLeaders() []Leader {
-	// A shut exchange has no leaders, whatever a frame still holds: the tile
-	// says NO SCRIPS TO SHOW, SIR! exactly as it did before these four rows.
-	if a.market != nil && a.market.PhaseKnown() && !a.market.TradingDay {
-		return nil
-	}
+	// Owner order 2026-12-13: "On the KSE100 tile, I am not seeing 4 top scrips
+	// with the positive net delta from friday's session, while I am seeing all
+	// the other data from friday. KSE100 tile just says no scrips to show, sir!"
+	// The last session's frame keeps its four leaders after the close, exactly
+	// as the rest of the tiles keep their Friday figures, so a shut exchange no
+	// longer blanks the list. Only a frame with no sided scrip reads NO SCRIPS
+	// TO SHOW, SIR!.
 	pool := map[string]Leader{}
 	if a.of != nil {
 		for _, fr := range a.of.Rows {

@@ -698,9 +698,16 @@ func (a *App) showing(l *listView, noun string) string {
 // and the scrips it reveals take this one cell, measured from the tile's inner
 // width and never from a list's content width, so a scrollbar appearing on one
 // of the two lists can no longer move one column away from the other.
+//
+// Owner order 2026-12-13: "I want you to move the values i.e price and
+// percentages from the sectors tile 2 spaces to the left. The overall
+// percentage of each sector and the price/percentage of each scrip when I open
+// a certain sector." The one cell moves two cells left, so every group's overall
+// percentage and every revealed scrip's price, arrow and percentage take the
+// owner's two cells together and still read down one column.
 func sectorPctX(ix, iw int) int {
 	pctW := 1 + 1 + quotePctW
-	right := ix + iw - 1
+	right := ix + iw - 3
 	x := right - pctW + 1
 	if x+pctW > right {
 		x = right - pctW
