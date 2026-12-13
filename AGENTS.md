@@ -222,7 +222,7 @@ sentence: the agent is never the clock.
   turn he asked for it.
 - **The cloud waits instead.** When a number can only exist later (the EOD
   print, the close, the next open), say which piece of the cloud owns that
-  wait (an Actions schedule, the relay's clock, his phone reading the card)
+  wait (an Actions schedule, the relay's clock, his HUD reading the card)
   and finish the turn. `src/data/session_gate.py` and the cloud daemons may
   wait for a session; a session of yours may not.
 - **Blocking is allowed only on a job you started**, through that job's own

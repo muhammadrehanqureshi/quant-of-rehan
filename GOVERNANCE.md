@@ -187,8 +187,8 @@ repo and project."
   emails (pre, open, morning break, midday break, close, post, post close)
   are retired entirely. The ONLY owner emails an Actions job may send are
   the actual intraday signals (the trade entry and the call watch) and
-  the deduped ops alerts. The market phases still ride the app card, the
-  phone's own notifications and the run summaries.
+  the deduped ops alerts. The market phases still ride the HUD's tiles and
+  the run summaries.
 - Delivery is exactly once per event per day through the comment ledger's
   markers, and it fails closed with a clear log line when the send is
   impossible. No signal is ever silently dropped and none is ever fabricated.
@@ -332,13 +332,13 @@ terminal."
   exists and costs about 2.9s on the largest real session tape, so the loop
   cannot rank the universe twice inside one second. It asks for the next slot
   the instant a cycle ends and never queues a backlog: the achieved cadence is
-  the pipeline's own latency, about 3s, and the phone (which repaints every
-  second) shows the newest snapshot the relay holds. A true one second end to
+  the pipeline's own latency, about 3s, and the Windows HUD (which repaints
+  every second) shows the newest snapshot the relay holds. A true one second end to
   end needs the capture to publish the card on its own one second clock; the
   relay's `/quotes` stream is already built for it.
 - **One scan, two readers.** The same scan, observation and data-quality
-  report feed the phone's card and the intraday paper strategy. There is no
-  second, cheaper scan for the app.
+  report feed the HUD's tiles and the intraday paper strategy. There is no
+  second, cheaper scan for another client.
 - **Why it can be that dense.** The loop keeps the read-only broker recorder
   alive for the whole band, so a cycle does not fetch anything: it measures
   the tape that already exists. Measured on the real 2026-10-13 session tape
@@ -415,7 +415,7 @@ ever do that. Hardcode all this to your system."
   15:30 close is the exact offence this order is named after.
 - **What waits instead.** When a number can only exist later (an EOD print,
   the close, the next open), the cloud waits for it: a schedule in
-  `.github/workflows/`, the relay's own clock, or the owner's phone reading
+  `.github/workflows/`, the relay's own clock, or the owner's HUD reading
   the card when he looks. The session says which of those owns the wait, and
   then it finishes its turn. It never becomes the clock itself.
 - **What a session may block on.** Only a job it started itself, through that

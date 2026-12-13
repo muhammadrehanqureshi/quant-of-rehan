@@ -10,7 +10,7 @@ name: KMIALL quote capture
 # recorder (src/data/feed_capture.py). It holds the broker socket and POSTs
 # every frame to the relay's /quotes, and that is the only writer of the quote
 # snapshot every client reads - the Windows tiles, the scanner, the charts and
-# the phone. With no recorder the relay has nothing to serve, so this workflow
+# the HUD. With no recorder the relay has nothing to serve, so this workflow
 # keeps the recorder and adds no relay read of any kind. It writes quotes and
 # stops.
 #

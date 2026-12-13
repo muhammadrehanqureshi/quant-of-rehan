@@ -148,9 +148,9 @@ class SourceInfo:
 class MarketContext:
     """The session facts a chart needs, all of them server resolved.
 
-    The browser never derives a session from its own clock, so a phone, a
+    The browser never derives a session from its own clock, so a browser, a
     laptop and a cloud runner can never disagree about whether the exchange
-    is trading (the same law the phone app follows).
+    is trading (the same law the Windows HUD follows).
     """
 
     phase: str

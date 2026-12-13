@@ -81,7 +81,7 @@ enforced inside the one law:
     travels with the candidate and the observation.
   * **Buyers at least twice the sellers.** The split is attributed in the same
     tape pass that builds the bars, by the one side rule in
-    src/data/tick_volume.py, so the floor and the phone card read one
+    src/data/tick_volume.py, so the floor and the HUD card read one
     measurement of one tape. A window the tape slept through is unclassified,
     never called a side.
 

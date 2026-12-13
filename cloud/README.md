@@ -91,11 +91,11 @@ dispatch log's newest note was the 14:33 PKT window, started by a poll, and no
 wake of any kind ever claimed the 16:32 window. The day's tape ended at 16:28,
 the finalize had nothing to bank, and both apps kept showing the live close.
 The pillow that starts a missed window gave up ten minutes after it opened, so
-an app polling at 16:42 found the window open and did nothing; only the phone's
+an app polling at 16:42 found the window open and did nothing; only the HUD's
 `/signals` poll was a pillow at all. Now any poll inside the post-close window
 may start it (the loop's own length is measured to the window's close), and the
 desk's card (`/market`) and search (`/prices`) polls are pillows beside the
-phone's signal poll. A window is still claimed once, under the same key a cron
+HUD's signal poll. A window is still claimed once, under the same key a cron
 writes, so no path can start it twice.
 
 ## The day after the intraday retirement (2026-12-05)
@@ -104,8 +104,8 @@ Owner request: "yesterday I hit the daily limit of Durable Objects even before
 11:00 ... I have removed the intraday strategy bot completely ... make sure I
 don't hit my limit". What spent the rows was the scan's bar reads: four `/bars`
 answers per name per second, each charged its limit, and the 5,000,000 row day
-was gone by 10:53. The scan and the phone app are retired, so no client reads
-bars in a loop any more; the desk's reads (`/quotes`, `/prices`, `/market`,
+was gone by 10:53. The scan is retired and that app is gone, so no client
+reads bars in a loop any more; the desk's reads (`/quotes`, `/prices`, `/market`,
 `/sectors`, `/flow`) come from the snapshot in memory and cost the row budget
 nothing, and the recorder's pushes are writes.
 

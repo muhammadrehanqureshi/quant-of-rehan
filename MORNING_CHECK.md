@@ -8,7 +8,7 @@
 
 **Every trading day. All times are Karachi. Your PC stays off.**
 
-You are checking one thing: is the machine that feeds the phone alive and counting? Five lines on a black screen answer that. If they are green, close the window and get on with your day. Nothing needs starting by you, and nothing at all runs on this PC.
+You are checking one thing: is the machine that feeds your Windows HUD alive and counting? Five lines on a black screen answer that. If they are green, close the window and get on with your day. Nothing needs starting by you, and nothing at all runs on this PC.
 
 > **If you only have thirty seconds**, do section 3 and read five lines. Green means done. Anything else names the section to read.
 
@@ -86,7 +86,7 @@ On a good day it prints this, and you are finished:
 
 What each line means, in plain words:
 
-- **1 relay**: the Cloudflare service the phone and the scanners talk to. `OK` also tells you the day is a trading day and which phase the market is in (`PRE_OPEN`, `OPEN`, `CLOSED`).
+- **1 relay**: the Cloudflare service your HUD and the scanners talk to. `OK` also tells you the day is a trading day and which phase the market is in (`PRE_OPEN`, `OPEN`, `CLOSED`).
 - **2 dispatch**: the relay's own 08:55 alarm, which starts the scanner in GitHub. It shows the band it started, the time it fired in Karachi, and GitHub's answer (`204` is a success).
 - **3 quotes**: how old the newest quote is in seconds, and how many symbols came with it. About 150 or more early, around 300 by midday.
 - **4 flow**: how many of the 319 KMIALL symbols have a counted order flow today. It climbs through the session.

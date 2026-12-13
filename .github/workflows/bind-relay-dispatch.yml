@@ -80,8 +80,8 @@ jobs:
           }
           # A dispatch POST is the exact call the worker makes. The Windows
           # console workflow is the harmless target for it: it only rebuilds
-          # the artifact. Owner order 2026-12-04 removed the Android app, so
-          # this no longer points at the APK workflow.
+          # the artifact. That app is gone (owner order 2026-12-04), so this no
+          # longer points at its workflow.
           post_code=$(curl -sS -o /dev/null -w '%{http_code}' \
             -X POST -H "$AUTH" -H "Accept: application/vnd.github+json" \
             -H "Content-Type: application/json" \

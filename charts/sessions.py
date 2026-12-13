@@ -8,7 +8,7 @@ calls the authority and shapes the answer into the chart contract's
 
 Everything here is server side on purpose. The browser receives the resolved
 phase and the next event in the payload instead of computing them from its
-own clock, so the chart, the phone app, the relay and the scanners can never
+own clock, so the chart, the Windows HUD, the relay and the scanners can never
 disagree about whether the exchange is trading.
 """
 
@@ -44,7 +44,7 @@ def _band_of(moment: datetime) -> dict | None:
 def _next_event(moment: datetime) -> dict | None:
     """The next band edge today, or the next trading day's open.
 
-    The chart shades the coming break or close with this, and the phone's
+    The chart shades the coming break or close with this, and the HUD's
     card shows the same sentence, so the two cannot drift.
     """
     for step in range(0, 8):

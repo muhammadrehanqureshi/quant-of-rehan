@@ -9,7 +9,7 @@ slow upstream from becoming a slow page.
 
 Two details are worth more than they look:
 
-* **Bounded subscriber queues, drop oldest.** A phone that stops reading
+* **Bounded subscriber queues, drop oldest.** A client that stops reading
   cannot make the poller block, and cannot make the service grow without
   limit. The dropped-event count is published in the payload notes, so a
   consumer can tell that it missed something instead of silently showing a

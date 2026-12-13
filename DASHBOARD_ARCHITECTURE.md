@@ -86,7 +86,7 @@ Rules that hold across every layer:
 - **Every derived value carries its basis.** `measured` (venue increments and
   quotes), `inferred` (side from print location), `unclassified` (volume that
   could not be attributed), `estimated` (anything projected, marked with the
-  same U+2248 the phone card uses). Nulls are explicit, never zeros.
+  same U+2248 the HUD card uses). Nulls are explicit, never zeros.
 - **Staleness is data.** Each snapshot knows its arrival time; the gateway
   stamps `data_age_ms` on everything it sends, and the UI must dim and say so
   past 90 seconds. A frozen chart must never read as a live one.
@@ -98,10 +98,10 @@ Rules that hold across every layer:
 | Ingest | existing Python daemon (`src/data/feed_capture.py`) | read-only guard and field map are already written, tested and live-verified; a rewrite would re-litigate the wire |
 | Store | SQLite in WAL mode for the session, Parquet + DuckDB for research | single user, tens of MB per session; SQLite needs no server and survives reboots; Parquet answers research queries without touching the live file |
 | Gateway | FastAPI + uvicorn (Python, same venv) | one runtime for the whole machine, Pydantic models for the payload contract, native WebSocket support |
-| Web | React + TypeScript + Vite | the owner's stated preference; TS is what keeps nullable financial fields honest at the read site, the same argument the Android app already uses |
+| Web | React + TypeScript + Vite | the owner's stated preference; TS is what keeps nullable financial fields honest at the read site, the same argument the Windows HUD already uses |
 | Charts | TradingView **lightweight-charts 5.2.1** | 45 KB, canvas, and a documented custom-series API; built-in candlesticks and index lines for free |
 | Footprint pane | custom series (or a series primitive over candles) | the documented route for drawing inside each bar's slot; canvas `fillRect`/`fillText` per cell |
-| State | server-side SQLite, small client store | drawings and watchlists must survive a browser wipe and follow the owner to the phone |
+| State | server-side SQLite, small client store | drawings and watchlists must survive a browser wipe and follow the owner to another screen |
 | Hosting | loopback + Cloudflare Tunnel with Access | the feed lives at home; a public host cannot reach the broker socket |
 
 Node LTS is required at build time for the web tier. It is not installed on
@@ -147,7 +147,7 @@ the pane is usable at all:
 - The live bucket must be updated with `series.update(item)`, never by calling
   `setData()` on every frame.
 - Pixel ratio: size the canvas to `devicePixelRatio` and keep the cell grid
-  aligned to whole device pixels, or text will smear on the phone.
+  aligned to whole device pixels, or text will smear on a narrow screen.
 
 **Labeling requirements (SO-3, non-negotiable).**
 
@@ -211,7 +211,7 @@ the existing pattern (`scripts/install_kmiall_tick.py`): the capture daemon
 The web build is served as static files by the same gateway, so there is one
 process to supervise and no CORS. Logs go under `logs/`, beside the tick's.
 
-**Phone and second device: the existing Cloudflare tunnel.** `cloudflared`
+**Second device: the existing Cloudflare tunnel.** `cloudflared`
 tunnel to the loopback port, gated by Cloudflare Access with the owner's email
 as the only allowed identity. No port forwarding, no public IP, nothing to
 attack: the dashboard stays a private single-user tool, which is also what the
@@ -268,8 +268,8 @@ argument for opening it.
 | **M0** (done today) | this document and `scripts/tape_capability_report.py` | the report runs on a real session and prints the coverage, fidelity and side numbers above; 11 unit tests pin the increment rule, the side rule and the file pick |
 | **M1** | canonical store + replay: normalise a raw day into SQLite, rebuild from raw on demand | replaying 2026-10-13 from raw reproduces byte-identical store rows; a truncated raw file is reported, never silently accepted |
 | **M2** | gateway: REST history + WebSocket tail, with `basis`, `data_age_ms`, `session_phase` on every payload | loopback latency p95 under 1 second from tape frame to browser paint; a killed reconnect resumes from the last accepted sequence without duplicating a step |
-| **M3** | web console: watchlist, candlestick + index + volume charts, drawings with server persistence | drawings survive a browser wipe and a machine restart; the same set renders on a 375 px phone width; no layout shift past 60 ms |
-| **M4** | footprint and session-profile panes with coverage badges | the badge recomputes from the same store the pane draws; the unknown bucket is visible and non-zero on a real session; the pane holds 60 fps at 5k visible cells on the owner's phone |
+| **M3** | web console: watchlist, candlestick + index + volume charts, drawings with server persistence | drawings survive a browser wipe and a machine restart; the same set renders at a 375 px width; no layout shift past 60 ms |
+| **M4** | footprint and session-profile panes with coverage badges | the badge recomputes from the same store the pane draws; the unknown bucket is visible and non-zero on a real session; the pane holds 60 fps at 5k visible cells on the owner's screen |
 | **M5** | indicator runner with manifests, timeout, cache | a runaway script is killed at the timeout and recorded; a cached run is not recomputed; a changed script invalidates its own cache |
 
 A parallel change is worth deciding on before M3: this feed can also produce
@@ -425,6 +425,6 @@ milestone that builds them, and the anchors are the official docs
 3. **Order of work**: M1 through M5 as listed, or first wire tape-derived bars
    into the scanner (the parallel change above) and let the strategy run again
    on genuine bars before the console is built on top of them.
-4. **Phone access**: leave the console loopback-only, or expose it through the
+4. **Remote access**: leave the console loopback-only, or expose it through the
    existing Cloudflare tunnel with Access. Recommended: tunnel plus Access
    when M3 lands, never a public port.
