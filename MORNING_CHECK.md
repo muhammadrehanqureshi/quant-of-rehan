@@ -184,7 +184,7 @@ carry on: the next scheduled window starts itself.
 
 ### 4E. `5 budget STOP`
 
-The relay has spent 90,000 or more of its 100,000 daily Cloudflare calls, or its brake is no longer `normal`. **Do nothing at all.** No restarts, no scans, no deploys. The allowance resets at midnight Karachi. Tell me if it ever happens before 10:00.
+The relay has spent 90,000 or more of its 100,000 daily Cloudflare calls, or its brake reads `stopped` or `emergency`. **Do nothing at all.** No restarts, no scans, no deploys. The allowance resets at midnight Karachi. Tell me if it ever happens before 10:00.
 
 ## 5. What green means, in one sentence
 
