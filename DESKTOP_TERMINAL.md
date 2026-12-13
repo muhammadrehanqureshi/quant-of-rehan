@@ -138,7 +138,7 @@ than shown empty.
 ## How it looks and behaves (reworked 2026-11-03 after owner review)
 
 The first two builds were replaced after owner review. The terminal now
-reads as the same HUD the owner runs on the phone and the console:
+reads as the same HUD the owner runs on the Windows desktop and the console:
 
 - Near-black field, cyan bracket boards, gold brand. Status chips at the
   top: link state with live age (LIVE, LAGGING, OFFLINE), market phase,
@@ -222,7 +222,7 @@ the whole window offscreen, ticks its clock once and exits.
 
 The Windows executable build, its PyInstaller specs and its GitHub Actions
 workflow were removed on 2026-11-03. Run the terminal from source with the
-command above if it is needed; the cloud relay and the phone are the
+command above if it is needed; the cloud relay and the Windows HUD are the
 delivery surfaces.
 
 ## Where it writes

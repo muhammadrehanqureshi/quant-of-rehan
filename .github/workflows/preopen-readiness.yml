@@ -57,7 +57,7 @@ jobs:
           strict = minute >= 9 * 60 + 15  # 09:15 PKT onward: frames must exist
 
           # Owner report 2026-11-12: this check mailed "the relay did not answer
-          # /health (HTTP 403)" while the edge was serving the phone and every
+          # /health (HTTP 403)" while the edge was serving the HUD and every
           # push. A default Python user agent is refused by Cloudflare's
           # browser integrity check with that exact 403, so every read goes
           # through src/data/relay_http.py, which sends the project's browser

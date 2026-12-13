@@ -141,7 +141,7 @@ owner's own research, like the EOD crawl in section 8.3.
   session total, the last print, the best bid and the best ask, once the
   subscription names the market (`MKT-FEED|SYM:REG;...;%`). Bare symbols get
   only the index, movers and market-stats frames, which is what the 2026-10-06
-  probe saw. The tape is banked read-only and feeds the phone card's buy and
+  probe saw. The tape is banked read-only and feeds the HUD's buy and
   sell split (src/data/tick_volume.py); it is still not used for OHLC strategy
   signals, and it is not an L2 book or a per-trade tape.
   UPDATE 2026-10-13 (measured live on the banked tape): the socket's own
@@ -180,7 +180,7 @@ owner's own research, like the EOD crawl in section 8.3.
   only when no tape exists for the day. The same coverage, freshness, volume
   and structure gates in `src/signals/momentum_scanner.py` judge the bars
   either way, and the source label travels into the quality report, the
-  observation and the phone message, so no reader has to guess which source
+  observation and the HUD message, so no reader has to guess which source
   spoke. Two gates were added rather than relaxed: a bar history floor, so a
   capture too short to rank anything is DATA BLOCKED instead of a market
   NO TRADE, and a floor that keeps the volume counter a requirement.
