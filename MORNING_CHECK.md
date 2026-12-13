@@ -69,8 +69,8 @@ if ((-not $q.stale) -and $age -lt 60 -and $q.quotes.Count -ge 150) {
 if ($f.counts.included -gt 0) {
   "4 flow     OK  ($($f.counts.included) of $($f.counts.universe) counted)"
 } else { "4 flow     BAD -> section 4C" }
-if (($h.do_requests_brake -eq "normal") -and ($h.do_requests.requests_today -lt 90000)) {
-  "5 budget   OK  ($($h.do_requests.requests_today) of $($h.do_requests.limit) calls)"
+if (($h.do_requests_brake -ne "stopped") -and ($h.do_requests_brake -ne "emergency") -and ($h.do_requests.requests_today -lt 90000)) {
+  "5 budget   OK  ($($h.do_requests.requests_today) of $($h.do_requests.limit) calls, brake $($h.do_requests_brake))"
 } else { "5 budget   STOP -> section 4E" }
 ```
 
@@ -90,7 +90,7 @@ What each line means, in plain words:
 - **2 dispatch**: the relay's own 08:55 alarm, which starts the scanner in GitHub. It shows the band it started, the time it fired in Karachi, and GitHub's answer (`204` is a success).
 - **3 quotes**: how old the newest quote is in seconds, and how many symbols came with it. About 150 or more early, around 300 by midday.
 - **4 flow**: how many of the 319 KMIALL symbols have a counted order flow today. It climbs through the session.
-- **5 budget**: the relay's daily allowance of 100,000 Cloudflare calls. A few hundred by morning is normal. 90,000 is the emergency stop, and the brake would stop saying `normal`.
+- **5 budget**: the relay's daily allowance of 100,000 Cloudflare calls. A few hundred by morning is normal. 90,000 is the stop. The brake can read `unknown` before the day's first read, which means the counter is not read yet, not that the day is spent. Compare `requests_today` with 90,000, and stop only when the brake reads `stopped` or `emergency`.
 
 One last look, in the same window, for the recorder itself:
 
