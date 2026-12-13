@@ -6,7 +6,8 @@ import (
 )
 
 // Owner order 2026-11-19: the SETTINGS scanning line is the owner's exact
-// sentence, and TELEMETRY and the KSE100 footer say EVERY SECOND.
+// sentence, and the KSE100 footer says EVERY SECOND. Owner order 2026-12-13
+// puts EACH SECOND in front of SCAN.
 func TestBuild141Wording(t *testing.T) {
 	a := demoApp(t, 160, 42)
 	a.screen = scrSettings
@@ -14,8 +15,8 @@ func TestBuild141Wording(t *testing.T) {
 	if want := "1 second relay poll from 08:55 to 15:50 on Mon-Thu and on Friday till 16:50."; !strings.Contains(set, want) {
 		t.Fatalf("the SETTINGS scanning line is missing %q:\n%s", want, set)
 	}
-	if w, _ := a.scanStatus(); w != "EVERY SECOND" {
-		t.Fatalf("TELEMETRY reads %q, want EVERY SECOND", w)
+	if w, _ := a.scanStatus(); w != "EACH SECOND" {
+		t.Fatalf("TELEMETRY reads %q, want EACH SECOND", w)
 	}
 	if strings.Contains(set, "EVERY 1 SECOND") {
 		t.Fatalf("the build still says EVERY 1 SECOND:\n%s", set)

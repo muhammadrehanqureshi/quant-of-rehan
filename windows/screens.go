@@ -502,14 +502,38 @@ func hintSpans(s string, th *Theme) []Span {
 // follows the market's own day and clock: the weekend names itself, a trading
 // day the exchange has closed says so, and a weekday outside the band says
 // whether the scan has started yet or is done for the day.
+//
+// Owner order 2026-12-13: "on the TELEMETRY tile, in front of SCAN, write OFF ON
+// THE WEEKEND in red bold when its the weekend, and write EACH SECOND in green
+// bold when the market is open/pre/post and when when the market is on a break
+// then write OFF ON THE BREAK in red bold." The three words follow the phase,
+// and the Karachi clock outranks a stale closed flag, exactly as the scan law
+// already says.
 func (a *App) scanStatus() (string, RGB) {
 	th := a.th
-	if a.scanning() {
-		return "EVERY SECOND", th.Good
-	}
 	p := a.karachiNow().In(pkt)
 	if isWeekend(p) {
-		return "OFF ON THE WEEKEND", th.Soft
+		return "OFF ON THE WEEKEND", th.Bad
+	}
+	if isPsxHoliday(p) {
+		return "MARKET IS CLOSED TODAY", th.Soft
+	}
+	ph := a.quantPhase()
+	if ph == qsClosed || ph == qsUnknown {
+		// A relay that calls the day closed, or says nothing, loses to the
+		// Karachi clock while the clock stands inside the day's own windows.
+		ph = phaseAt(p)
+	}
+	switch ph {
+	case qsOpen, qsPre, qsPost:
+		return "EACH SECOND", th.Good
+	case qsBreak:
+		return "OFF ON THE BREAK", th.Bad
+	}
+	// The scan starts at 08:55, before the pre-market begins, and the row still
+	// reads EACH SECOND there because the scan is running.
+	if a.scanning() {
+		return "EACH SECOND", th.Good
 	}
 	switch {
 	case a.market != nil && a.market.PhaseKnown() && !a.market.TradingDay:
