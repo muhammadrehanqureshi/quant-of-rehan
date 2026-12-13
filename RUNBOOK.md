@@ -197,9 +197,12 @@ Healthy inside a window: the newest run is `in_progress` and the recorder step
 has no conclusion yet. A run that stopped before its window closed is the fault
 section 3 fixes with one start by hand.
 
-The current HUD is `QuantOfRehan.exe` on the Desktop, with its `SHA256SUMS.txt`
-beside it. It is build 221, version 4.6.9, and the hash proves the file matches
-the one Actions built. The workflow that builds it is `windows-desktop.yml`.
+The current HUD is the newest `QuantOfRehan-buildNNN.exe` on the Desktop. Right
+click it, choose Properties, then Details: the File version must equal `hudBuild`
+in `windows/model.go`, which is the version the last green `windows-desktop.yml`
+run built. The build number moves with every Windows change, so read the two
+values and never a number written on this page. One exe only: the previous build
+is deleted after the new one lands.
 
 
 ## 10. This runbook as a PDF
