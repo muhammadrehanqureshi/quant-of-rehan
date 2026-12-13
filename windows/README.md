@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 241
+# Quant of Rehan for Windows (console edition), build 242
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 242
+
+* **Build 242 (version 4.8.4).** The owner's order of 2026-12-13: "on the TELEMETRY tile, in front of SCAN, write OFF ON THE WEEKEND in red bold when its the weekend, and write EACH SECOND in green bold when the market is open/pre/post and when when the market is on a break then write OFF ON THE BREAK in red bold." The SCAN row now follows the phase: OFF ON THE WEEKEND in red bold all weekend, EACH SECOND in green bold through the pre-market, the trading band and the post-market, and OFF ON THE BREAK in red bold when the exchange is on a break, including Friday's midday gap. The Karachi clock still outranks a stale closed flag, so the row never says the scan is off while the clock stands inside a session. The exe's file version reads `4.8.4`.
 
 ## What is new in build 241
 

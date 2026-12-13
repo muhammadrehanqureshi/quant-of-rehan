@@ -62,7 +62,7 @@ func TestTelemetryCarriesMarketHoursBreadthAndDelta(t *testing.T) {
 		}
 		return -1
 	}
-	if !(at("PHASE") < at("EVERY SECOND") && at("EVERY SECOND") < at("MARKET OPENING")) {
+	if !(at("PHASE") < at("EACH SECOND") && at("EACH SECOND") < at("MARKET OPENING")) {
 		t.Errorf("SCAN does not follow PHASE:\n%s", s)
 	}
 	// Owner order 2026-11-11 (tenth pass): FLOW stands directly before NET
