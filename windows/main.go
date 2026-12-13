@@ -231,6 +231,7 @@ func snapshotState(a *App, state string) {
 		a.signals = "QUANT OF REHAN 10:00 PKT 2026-10-30\nScan blocked: WARMING UP. 299 of 317 scrips captured (94.3%). None of them holds the 20 bars the strategy needs yet. No trade issued; the bar source is still filling, not broken. Scan resumes on its own in about 279 minutes."
 		a.prices = map[string]Quote{}
 		a.quotes = nil
+		a.of = nil
 		a.symbols = nil
 	case "alert":
 		// Owner order 2026-12-10: the log keeps every print from 20k up while

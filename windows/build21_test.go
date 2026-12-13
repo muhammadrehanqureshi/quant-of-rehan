@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// Owner order 2026-11-14: the weekend names itself, and both market hours read
-// N/A when the exchange does not open.
+// Owner order 2026-11-14: the weekend names itself. Owner order 2026-12-13:
+// both market hours read a single dash on the weekend, in white and bold.
 func TestTelemetryWeekendReadsOffAndNA(t *testing.T) {
 	a := newTestApp(t)
 	a.w, a.h = 120, 34
@@ -24,13 +24,13 @@ func TestTelemetryWeekendReadsOffAndNA(t *testing.T) {
 			}
 			found["scan"] = true
 		case strings.Contains(row, "MARKET OPENING"):
-			if !strings.Contains(row, "N/A") {
-				t.Errorf("the weekend opening is not N/A: %q", row)
+			if !strings.Contains(row, "-") || strings.Contains(row, "N/A") {
+				t.Errorf("the weekend opening is not one dash: %q", row)
 			}
 			found["open"] = true
 		case strings.Contains(row, "MARKET CLOSING"):
-			if !strings.Contains(row, "N/A") {
-				t.Errorf("the weekend closing is not N/A: %q", row)
+			if !strings.Contains(row, "-") || strings.Contains(row, "N/A") {
+				t.Errorf("the weekend closing is not one dash: %q", row)
 			}
 			found["close"] = true
 		}

@@ -89,9 +89,10 @@ func TestBuild150SectorPercentageMovesOneCellRight(t *testing.T) {
 	// Owner order 2026-12-10: the percentage is measured from the tile rather
 	// than from the list's content width, so the scrips a group reveals stand
 	// their own change under it. The scrollbar owns the tile's last inner
-	// column, and the figure ends two cells left of it.
-	if want := scrAt - 2; pctAt != want {
-		t.Errorf("the sector percentage ends on %d, want %d, two cells left of the scrollbar: %q",
+	// column, and the figure ends two cells left of it. Owner order 2026-12-13
+	// moves the whole group two cells further left.
+	if want := scrAt - 4; pctAt != want {
+		t.Errorf("the sector percentage ends on %d, want %d, four cells left of the scrollbar: %q",
 			pctAt, want, row)
 	}
 }

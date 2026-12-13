@@ -606,7 +606,7 @@ const appVersion = "4.0.21"
 // raise their pop-up in the real exe, when the owner presses them.
 // Build 240 keeps the owner's 17 to 1200 PKR band on every scrip in the build
 // and names the TELEMETRY flow row by the day it measures.
-const hudBuild = "4.8.2"
+const hudBuild = "4.8.3"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

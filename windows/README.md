@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 240
+# Quant of Rehan for Windows (console edition), build 241
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 241
+
+* **Build 241 (version 4.8.3).** The owner's order of 2026-12-13: "on the TELEMETRY tile, you changed FLOW/S to FLOW TODAY, change that back to FLOW/S and you will show me the FLOW per second on the market hours. When the market is on break/closed, you will just have a single - in bold with white font color, also, I want you to change market opening/closing values to single dash \"-\" as well in white in bold when its the weekend. I want you to move the values i.e price and percentages from the sectors tile 2 spaces to the left. The overall percentage of each sector and the price/percentage of each scrip when I open a certain sector. On the KSE100 tile, I am not seeing 4 top scrips with the positive net delta from friday's session, while I am seeing all the other data from friday. KSE100 tile just says no scrips to show, sir!" TELEMETRY's flow row reads FLOW/S again and holds the day's B, S and U divided by the seconds the exchange has traded today, so it is a real per-second rate. On a break, before the open and after the close, the row and both market hours read one white bold dash; the two market hours read that dash all weekend. On the SECTORS tile the overall percentage of every group and the price, arrow and percentage of every revealed scrip stand two cells further left. The KSE100 tile keeps the last session's four leaders with their positive net delta after the close, so Friday's scrips still stand on Saturday and Sunday, and only a frame with no sided scrip reads NO SCRIPS TO SHOW, SIR!. The exe's file version reads `4.8.3`.
 
 ## What is new in build 240
 
