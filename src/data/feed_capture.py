@@ -147,43 +147,20 @@ FEED_PORT = 8484
 #: file name and publishes nothing to the relay, so a measurement run can
 #: never be mistaken for the tape the desk reads.
 #:
-#: Owner instruction 2026-12-07, "I got a demo account on AKD broker as
-#: well ... compare Eclear vs JS vs AKD". The owner's own APK of the AKD
-#: TradePro app (com.catalyst.akdtradepro, 1.0.6) is the same Catalyst/NXG
-#: build as the two sockets above, but it carries no tick address: the app
-#: is handed its feed server and port at login and keeps them in shared
-#: preferences (AKD_FeedServerIP, AKDSL_FeedServerPort in the dex), so the
-#: address had to be measured rather than read. scripts/feed_port_probe.py
-#: run from a GitHub runner by feed-reach.yml on 2026-12-07 resolved every
-#: akdtrade.biz name the build points at and dialled the NXG port on each
-#: one. The live names (nxgakdsl, tick2, tick, feed) refuse 8484 or
-#: black-hole it from outside the broker's own network, and one name
-#: answers: virtualtrading, with the vendor banner Welcome*% arriving ahead
-#: of any frame. That is the gateway the demo login is served by, so it is
-#: tried first, with the two live names behind it for a funded account.
-#: AKD measures exactly as eClear does: it banks its frames as
-#: capture_akd_YYYYMMDD.ndjson and publishes nothing, because only the
-#: default source may write the tape the desk and the relay read.
-AKD_HOSTS = [
-    "virtualtrading.akdtrade.biz",
-    "nxgakdsl.akdtrade.biz",
-    "tick2.akdtrade.biz",
-]
-
 #: Owner order 2026-12-10: "The FEED is lagging too much. Check the TELEMETRY
 #: tile, it's lagging for more than 20 seconds. I think I have to switch back to
 #: eClear broker's feed. JS Global feed is horseshit. Remove JS feed completely
 #: and restore eClear feed just like before." The eClear NXG socket is the one
-#: source this recorder reads and publishes again, and the JS Global address has
-#: left this file. AKD stays as the measuring socket a comparison dispatch can
-#: name: a run that is not the default banks its own file and publishes nothing.
+#: source this recorder reads and publishes, and the JS Global address has left
+#: this file. Owner order 2026-12-13: "remove AKD as well." No other broker's
+#: socket is named anywhere in this recorder, so eClear is the only source, the
+#: only tape, and the only label the relay accepts.
 FEED_SOURCES = {
     "eclear": {"hosts": FEED_HOSTS, "port": FEED_PORT},
-    "akd": {"hosts": AKD_HOSTS, "port": FEED_PORT},
 }
 DEFAULT_SOURCE = "eclear"
-#: How each broker's name reads in the fields the relay and the desk show.
-FEED_LABELS = {"akd": "AKD", "eclear": "eClear"}
+#: How the broker's name reads in the fields the relay and the desk show.
+FEED_LABELS = {"eclear": "eClear"}
 
 # The read-only law, enforced. Every frame this program sends must start
 # with one of these prefixes. There is deliberately no auth frame and no
@@ -1174,22 +1151,6 @@ class _QuietStall(ConnectionError):
     """
 
 
-class _BankOnly:
-    """A source that banks its frames and publishes nothing to the relay.
-
-    The relay's snapshot is the default tape, and a run that names the other
-    broker exists to measure a different wire. It must never mix that wire's
-    quotes into the numbers the desk and the relay read, so this stands in for
-    the publisher and does nothing at all.
-    """
-
-    def observe(self, record: dict) -> None:  # noqa: ARG002 - by design
-        return
-
-    def close(self) -> None:
-        return
-
-
 class CaptureSession:
     """One capture run: connect, subscribe, bank, reconnect as needed."""
 
@@ -1215,24 +1176,21 @@ class CaptureSession:
         self.started_at = now_karachi().isoformat()
         self._fh = None
         self._fh_day = None
-        self._relay_quotes = (RelayQuotePublisher(
+        self._relay_quotes = RelayQuotePublisher(
             source, universe={str(symbol).upper() for symbol in symbols})
-            if source == DEFAULT_SOURCE else _BankOnly())
         # Owner order 2026-12-09: the intraday scan rides this recorder, on
         # the frames it already holds. It adds no relay read, so the Durable
         # Object budget is untouched (owner limit order). It is opt-in per
-        # workflow (INTRADAY_SCAN=1) and off for a measurement run of the
-        # other broker, so a fallback tape can never call a signal.
+        # workflow (INTRADAY_SCAN=1).
         from src.signals import live_scan
         self._scanner = None
         self._scanner_error_logged = False
-        if source == DEFAULT_SOURCE:
-            try:
-                self._scanner = live_scan.build_live_scanner(symbols)
-            except Exception as exc:  # noqa: BLE001 - the tape comes first
-                print(f"intraday scan did not start: {type(exc).__name__}: "
-                      f"{exc}; the recorder continues", file=sys.stderr,
-                      flush=True)
+        try:
+            self._scanner = live_scan.build_live_scanner(symbols)
+        except Exception as exc:  # noqa: BLE001 - the tape comes first
+            print(f"intraday scan did not start: {type(exc).__name__}: "
+                  f"{exc}; the recorder continues", file=sys.stderr,
+                  flush=True)
 
     def _open_file(self) -> None:
         day = now_karachi().strftime("%Y%m%d")
@@ -1241,11 +1199,7 @@ class CaptureSession:
         if self._fh is not None:
             self._fh.close()
         CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
-        # One file per source per day: a fallback measurement must never be
-        # appended to the live tape, and the existing glob (capture_*.ndjson)
-        # still finds both.
-        name = (f"capture_{day}.ndjson" if self.source == DEFAULT_SOURCE
-                else f"capture_{self.source}_{day}.ndjson")
+        name = f"capture_{day}.ndjson"
         path = CAPTURE_DIR / name
         self._fh = open(path, "a", encoding="utf-8")
         self._fh_day = day
@@ -1435,11 +1389,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--symbols-file", type=Path, default=UNIVERSE_FILE,
                         help="KMIALL universe json "
                              "(default: the tracked src/data/universe_kmiall.json)")
-    parser.add_argument("--source", default=DEFAULT_SOURCE,
-                        choices=sorted(FEED_SOURCES),
-                        help="which broker's socket to read (default: eclear, "
-                             "the tape the relay publishes; akd banks its own "
-                             "file and publishes nothing)")
     args = parser.parse_args(argv)
 
     if args.status:
@@ -1456,9 +1405,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         symbols = load_universe(args.symbols_file)
-        session = CaptureSession(symbols, duration=args.duration,
-                                 source=args.source)
-        print(f"{now_karachi():%Y-%m-%d %H:%M:%S} {args.source} feed capture "
+        session = CaptureSession(symbols, duration=args.duration)
+        print(f"{now_karachi():%Y-%m-%d %H:%M:%S} eclear feed capture "
               f"starting: {len(symbols)} KMIALL symbols")
         try:
             session.run()

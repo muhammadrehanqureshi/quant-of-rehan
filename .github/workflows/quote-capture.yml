@@ -64,18 +64,9 @@ on:
           - "band"
           - "post"
         default: "band"
-      # Owner order 2026-12-11 (latest): eClear is the only feed. The JS
-      # Global socket and its address left this workflow, the recorder and
-      # the relay, so every scheduled fire and every relay dispatch records
-      # eClear. The akd choice stays for a measurement run only: it banks its
-      # frames and publishes nothing.
-      source:
-        description: "which broker socket to record: eclear live, or akd for a measurement that publishes nothing"
-        type: choice
-        options:
-          - "eclear"
-          - "akd"
-        default: "eclear"
+      # Owner order 2026-12-13 (latest): eClear is the only feed and the only
+      # source this workflow can name. The JS Global and AKD sockets have left
+      # the recorder, so there is no source choice to offer.
 
 # Owner order 2026-12-09: the recorder also runs the intraday scan on the
 # frames it already holds (1m, 3m, 5m and 15m Kalman plus EMA 9/21, long only,
@@ -89,12 +80,9 @@ permissions:
   issues: write
 
 concurrency:
-  # The group is keyed by source: two eClear recorders cannot run at once (a
-  # second one would publish the same tape to the relay twice), while an akd
-  # measurement, which publishes nothing at all, gets its own slot. Every
-  # scheduled fire and every relay dispatch names no source, so it takes the
-  # eClear slot.
-  group: quote-capture-${{ inputs.source || 'eclear' }}
+  # One recorder at a time: a second run would publish the same tape to the
+  # relay twice, so GitHub queues it behind the open window.
+  group: quote-capture
   cancel-in-progress: false
 
 jobs:
@@ -176,7 +164,6 @@ jobs:
         if: steps.gate.outputs.should_run == 'true'
         run: |
           python -m src.data.feed_capture \
-            --source "${{ inputs.source || 'eclear' }}" \
             --duration "${{ steps.window.outputs.seconds }}" \
             | tee feed_capture.log
 
@@ -189,10 +176,8 @@ jobs:
       # now only a hand-started measurement kept its file; every scheduled fire
       # and every relay dispatch let the tape die with the job, so yesterday's
       # session could never be measured after the fact.
-      # Every recorded window is banked now, whichever source recorded it, and
-      # .github/workflows/feed-audit.yml reads it back by this run's id. The
-      # name carries the source when a fallback run writes one, and the plain
-      # day name when the default source does; the audit globs both.
+      # Every recorded window is banked now, and
+      # .github/workflows/feed-audit.yml reads it back by this run's id.
       - name: Bank the window's tape
         if: always() && steps.gate.outputs.should_run == 'true'
         uses: actions/upload-artifact@v7
