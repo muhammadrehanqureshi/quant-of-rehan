@@ -136,16 +136,16 @@ FEED_PORT = 8484
 #: 296 of 297 KMIALL scrips answered by one subscription.
 #:
 #: Owner instruction 2026-12-07, "ok do it", after the live comparison in
-#: reports/2026-12-06-jsglobal-feed-recon.md. JS Global is the source this
-#: repository records and publishes now. Measured on 2026-12-07 on the same
+#: reports/2026-12-06-jsglobal-feed-recon.md. JS Global was the source this
+#: repository recorded and published for three days. Measured on the same
 #: instrument as eClear (reports/2026-12-07-eclear-vs-jsglobal-vs-akd.md), it
 #: refreshed each scrip every 10.02 s against eClear's 10.15 s, with print lag
 #: 4.2 s against 4.6 s at p50, fewer repeated rows (81.2% against 89.6%) and
 #: 89.8% of shares attributed to a side against 75.6%, on the same 20 fields.
-#: eClear stays one flag away (--source eclear) for exactly the
-#: fallback it always was. A source that is not the default banks its frames
-#: under its own file name and publishes nothing to the relay, so a fallback
-#: run can never be mistaken for the tape the desk reads.
+#: eClear returned as the default on 2026-12-10 and is the only publisher
+#: since. A source that is not the default banks its frames under its own
+#: file name and publishes nothing to the relay, so a measurement run can
+#: never be mistaken for the tape the desk reads.
 #:
 #: Owner instruction 2026-12-07, "I got a demo account on AKD broker as
 #: well ... compare Eclear vs JS vs AKD". The owner's own APK of the AKD
