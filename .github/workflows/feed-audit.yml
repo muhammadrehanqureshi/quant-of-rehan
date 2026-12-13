@@ -21,13 +21,6 @@ on:
         description: "the quote-capture run that holds the banked capture"
         required: true
         type: string
-      source:
-        description: "which broker's capture that run banked: eclear or akd"
-        type: choice
-        options:
-          - "eclear"
-          - "akd"
-        default: "eclear"
       expected:
         description: "the universe size to measure coverage against"
         default: "297"
@@ -69,10 +62,7 @@ jobs:
       - name: Audit the capture
         run: |
           set -euo pipefail
-          SOURCE="${{ inputs.source }}"
-          # The default source writes capture_YYYYMMDD.ndjson and a fallback
-          # run writes capture_<source>_YYYYMMDD.ndjson, so the glob covers
-          # both instead of demanding the source in the name.
+          SOURCE="eclear"
           FILE=$(find banked -type f -name "capture_*.ndjson" | sort | tail -1)
           if [ -z "$FILE" ]; then
             echo "no capture_*.ndjson in run ${{ inputs.run_id }}" >&2
@@ -117,7 +107,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: feed-audit-${{ inputs.source }}-${{ inputs.run_id }}
+          name: feed-audit-${{ inputs.run_id }}
           path: |
             banked/audit.txt
             banked/audit.json

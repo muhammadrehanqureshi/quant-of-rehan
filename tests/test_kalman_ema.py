@@ -318,11 +318,13 @@ class OptInTest(unittest.TestCase):
         os.environ.pop("GITHUB_TOKEN", None)
         self.assertIsNone(live_scan.build_live_scanner(["OGDC"]))
 
-    def test_the_recorder_wires_the_scan_and_only_for_the_live_source(self):
+    def test_the_recorder_wires_the_scan_for_the_one_source(self):
+        # Owner order 2026-12-13: eClear is the only source, so the scan is
+        # wired on every capture and needs no source gate.
         source = Path(ROOT / "src" / "data" / "feed_capture.py").read_text(
             encoding="utf-8")
         self.assertIn("live_scan.build_live_scanner(symbols)", source)
-        self.assertIn("if source == DEFAULT_SOURCE:", source)
+        self.assertNotIn("if source == DEFAULT_SOURCE:", source)
         # A fault in the scan may never stop the recorder: the tape comes first.
         self.assertIn("the recorder continues", source)
 

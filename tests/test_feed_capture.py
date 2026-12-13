@@ -637,10 +637,8 @@ class FeedSourceTest(unittest.TestCase):
     switch back to eClear broker's feed. JS Global feed is horseshit. Remove JS
     feed completely and restore eClear feed just like before."
 
-    eClear is the one source the recorder reads and publishes again, and the JS
-    Global address has left the recorder. The law that kept a measurement off
-    the tape still holds: a run that is not the default banks a file of its own
-    and publishes nothing to the relay.
+    Owner order 2026-12-13: "remove AKD as well." eClear is the only source
+    the recorder reads and publishes, and no other broker can be named.
     """
 
     def test_eclear_is_the_default_source(self):
@@ -655,6 +653,13 @@ class FeedSourceTest(unittest.TestCase):
         self.assertNotIn("jsglobal", feed_capture.FEED_LABELS)
         with self.assertRaises(ValueError) as caught:
             feed_capture.CaptureSession(["OGDC"], source="jsglobal")
+        self.assertIn("unknown feed source", str(caught.exception))
+
+    def test_the_akd_source_is_gone_and_eclear_is_alone(self):
+        self.assertEqual(sorted(feed_capture.FEED_SOURCES), ["eclear"])
+        self.assertEqual(sorted(feed_capture.FEED_LABELS), ["eclear"])
+        with self.assertRaises(ValueError) as caught:
+            feed_capture.CaptureSession(["OGDC"], source="akd")
         self.assertIn("unknown feed source", str(caught.exception))
 
     def test_a_session_reads_the_source_it_names(self):
@@ -672,11 +677,6 @@ class FeedSourceTest(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1] / "src" / "data" /
                   "feed_capture.py").read_text(encoding="utf-8")
         self.assertIn("timeout=(5.0, 10.0)", source)
-
-    def test_akd_banks_only(self):
-        session = feed_capture.CaptureSession(["OGDC"], duration=1,
-                                              source="akd")
-        self.assertIsInstance(session._relay_quotes, feed_capture._BankOnly)
 
     def test_the_default_source_still_publishes(self):
         session = feed_capture.CaptureSession(["OGDC"], duration=1)
@@ -698,18 +698,6 @@ class FeedSourceTest(unittest.TestCase):
         self.assertEqual(len(names), 1, names)
         self.assertRegex(names[0], r"^capture_\d{8}\.ndjson$")
 
-    def test_the_fallback_banks_under_its_own_name(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            with mock.patch.object(feed_capture, "CAPTURE_DIR", Path(tmp)):
-                session = feed_capture.CaptureSession(["OGDC"],
-                                                      source="akd")
-                session._open_file()
-                session._fh.close()
-                names = sorted(p.name for p in Path(tmp).iterdir())
-        self.assertEqual(len(names), 1, names)
-        self.assertTrue(names[0].startswith("capture_akd_"), names)
-        self.assertTrue(names[0].endswith(".ndjson"), names)
-
     def test_the_published_quote_names_the_source_it_came_from(self):
         """The desk shows which broker a row came from, so it must be true."""
         record = {"kind": "MKT-FEED", "ts": "2026-12-07T10:00:00+05:00",
@@ -719,14 +707,9 @@ class FeedSourceTest(unittest.TestCase):
                              "ask_size": "900", "volume": "1000"}]}
         live = feed_capture.relay_quote_updates(record)["quotes"][0]
         self.assertEqual(live["source"], "eClear MKT-FEED REG")
-        # The same frame through the other socket names AKD, and carries the
-        # same bid, ask and volume the split is inferred from.
-        fallback = feed_capture.relay_quote_updates(record,
-                                                    "akd")["quotes"][0]
-        self.assertEqual(fallback["source"], "AKD MKT-FEED REG")
-        self.assertEqual(fallback["bid"], 250.0)
-        self.assertEqual(fallback["ask"], 250.1)
-        self.assertEqual(fallback["volume"], 1000)
+        self.assertEqual(live["bid"], 250.0)
+        self.assertEqual(live["ask"], 250.1)
+        self.assertEqual(live["volume"], 1000)
 
 
 if __name__ == "__main__":
