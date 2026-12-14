@@ -142,6 +142,7 @@ func TestBuild244ThePortfolioHoldsFiveScripsAndTheirAverage(t *testing.T) {
 	for _, r := range "treet" {
 		a.onKey(Key{Kind: KRune, R: r})
 	}
+	a.onKey(Key{Kind: KEnter}) // the QTY box, added in build 247
 	a.onKey(Key{Kind: KEnter}) // the price box
 	for _, r := range "25" {
 		a.onKey(Key{Kind: KRune, R: r})

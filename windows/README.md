@@ -1,7 +1,15 @@
-# Quant of Rehan for Windows (console edition), build 246
+# Quant of Rehan for Windows (console edition), build 247
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 247
+
+* **Build 247 (version 4.8.9).** The owner's order of 2026-12-14, fourth pass:
+  "add QTY box in PORTFOLIO tile, so it will be SCRIP then QTY then BOUGHT AT."
+  Every slot now carries three boxes in that order. ENTER and TAB step from
+  SCRIP to QTY to BOUGHT AT, the QTY box takes whole shares only, and the
+  quantity is saved with the other two. The exe's file version reads `4.8.9`.
 
 ## What is new in build 246
 

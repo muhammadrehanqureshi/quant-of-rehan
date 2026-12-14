@@ -218,12 +218,13 @@ type App struct {
 	calcPrice string
 	calcQty   string
 
-	// the PORTFOLIO tile: five scrips, the price each one was bought at and
-	// the box the keys are in. portfolioEdit is -1 when the tile is closed.
+	// the PORTFOLIO tile: five scrips, the quantity and the price each one was
+	// bought at, and the box the keys are in. portfolioEdit is -1 when the tile
+	// is closed.
 	portfolio       [portfolioSpots]PortfolioSlot
 	portfolioCursor int
 	portfolioEdit   int
-	portfolioField  int // 0 the scrip, 1 the price he bought at
+	portfolioField  int // 0 the scrip, 1 the QTY, 2 the price he bought at
 
 	// the PRICE DIFFERENCE tile beside it, D: two prices and the
 	// percentage move from the first to the second.

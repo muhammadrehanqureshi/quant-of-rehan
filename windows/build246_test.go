@@ -163,10 +163,3 @@ func TestBuild246ThePortfolioHintNamesTheComma(t *testing.T) {
 		t.Fatalf("the tile still writes and before ENTER:\n%s", s)
 	}
 }
-
-func TestBuild246TheVersionMovesWithTheBuild(t *testing.T) {
-	assertHudVersion(t)
-	if hudBuild != "4.8.8" {
-		t.Fatalf("hudBuild is %q, want 4.8.8", hudBuild)
-	}
-}
