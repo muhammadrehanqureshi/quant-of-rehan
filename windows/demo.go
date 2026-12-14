@@ -118,8 +118,14 @@ func (d *demoSim) quotes(now time.Time) *Quotes {
 		c := y.px - y.prev
 		pct := c / y.prev * 100
 		age := int(min(d.sec-y.lastTick, 9))
+		// Owner order 2026-12-14: the demo carries a book around each price, so
+		// the invented tapes show both AT ASK and AT BID on the ALERTS LOG
+		// instead of a column of dashes.
+		tick := math.Max(0.01, math.Round(y.px*0.0004*100)/100)
+		bid := math.Round((y.px-tick)*100) / 100
+		ask := math.Round((y.px+tick)*100) / 100
 		q.Items[sym] = LiveQuote{Price: y.px, ChangePct: &pct, Change: &c, Fresh: true, Volume: y.vol,
-			High: y.hi, Low: y.lo, AgeSeconds: age}
+			High: y.hi, Low: y.lo, Bid: bid, Ask: ask, AgeSeconds: age}
 	}
 	return q
 }

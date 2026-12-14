@@ -74,9 +74,5 @@ func TestBuild247TheQtyBoxTakesShares(t *testing.T) {
 	}
 }
 
-func TestBuild247TheVersionMovesWithTheBuild(t *testing.T) {
-	assertHudVersion(t)
-	if hudBuild != "4.8.9" {
-		t.Fatalf("hudBuild is %q, want 4.8.9", hudBuild)
-	}
-}
+// The version pin moves to the build that ships the change, so this one is
+// build 248's to name and the file is left with the QTY orders alone.

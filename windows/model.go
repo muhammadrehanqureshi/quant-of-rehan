@@ -606,7 +606,15 @@ const appVersion = "4.0.21"
 // raise their pop-up in the real exe, when the owner presses them.
 // Build 240 keeps the owner's 17 to 1200 PKR band on every scrip in the build
 // and names the TELEMETRY flow row by the day it measures.
-const hudBuild = "4.8.9"
+// Build 248 is 4.9.0, the owner's order of 2026-12-14: "there is much space on
+// the ALERTS tile so you won't have any issue for making these changes." The
+// ALERTS LOG names the book each print stood on, on the one column after the
+// side: AT ASK when a bought print paid the offer, AT BID when a sold print
+// took the bid, and a dash when the book did not show which side crossed. No
+// word names an order type, because the feed carries none, and a market order
+// and a limit order priced through the offer print alike. A page narrower than
+// 100 cells keeps the row it had and drops the column.
+const hudBuild = "4.9.0"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
