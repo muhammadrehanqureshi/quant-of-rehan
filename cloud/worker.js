@@ -4461,7 +4461,19 @@ export default {
   async scheduled(controller, env, ctx) {
     const now = new Date();
     const k = karachiView(now.getTime());
-    if (!bandsFor(k).length) return;
+    if (!bandsFor(k).length) {
+      // Owner order 2026-12-14: "make sure post market gets scanned properly
+      // from 15:35-15:50 today". The post-close window (15:32 to 15:49
+      // Monday to Thursday, 16:32 to 16:49 on Friday) sits AFTER the last band
+      // has closed, so bandsFor names no band inside it and this wake used to
+      // answer here, before any dispatch. Only a client poll could start the
+      // window, and a desk with no HUD open got no post-market tape at all.
+      // bandOpenAt already knows the post window and its own grace, so the
+      // wake asks it: a wake outside every window answers null and does
+      // nothing, a wake inside the post window dispatches the recorder.
+      ctx.waitUntil(dispatchBandScan(env, now));
+      return;
+    }
 
     // The punctual path for the scanner (owner audit 2026-10-19): this same
     // wake that sends the open text also dispatches the band workflow, so a
