@@ -111,85 +111,7 @@ def send_event_telegram(event: dict) -> bool:
         f"{_telegram_safe(format_event(event))}\n"
         f"<i>{_telegram_safe(one_line(event))}</i>"
     )
-    ok = send_telegram(body)
-    if ok:
-        send_event_whatsapp(kind, event)
-    return ok
-
-
-# ---------------------------------------------------------------------------
-# WhatsApp (v4.0.2, owner's order 2026-09-27) - CallMeBot as the SECOND
-# backup channel, riding the same dedup ledger and delivery moments as
-# Telegram. The API is one GET: a free, personal-use relay that texts
-# the owner's own WhatsApp from the number he already activated.
-#   * number-optional: no CALLMEBOT_NUMBER + CALLMEBOT_APIKEY -> silently
-#     disabled, like Telegram;
-#   * never fatal: any failure is logged and swallowed;
-#   * plain text only: the free relay renders no HTML, so cards go out
-#     as clean text (asterisks still bold in WhatsApp).
-# Secrets (owner sets via repo Settings -> Secrets -> Actions):
-#   CALLMEBOT_NUMBER  - the owner's number with country code, e.g. +923xx
-#   CALLMEBOT_APIKEY  - the key the bot texted back at activation
-# Rate ceiling: CallMeBot's free relay is for personal use, and the
-# bot emits at most ~8 cards a day, far below any sane cap.
-# ---------------------------------------------------------------------------
-
-
-def _whatsapp_config() -> tuple[str, str] | None:
-    """(number, apikey) when both secrets exist, else None."""
-    number = os.environ.get("CALLMEBOT_NUMBER", "").strip()
-    apikey = os.environ.get("CALLMEBOT_APIKEY", "").strip()
-    if number and apikey:
-        return number, apikey
-    return None
-
-
-def send_whatsapp(message: str) -> bool:
-    """Text one message to the owner's WhatsApp via CallMeBot.
-
-    False when not configured. 3 attempts with backoff, mirroring the
-    Telegram path - one silent drop is one lost backup signal.
-    """
-    import time
-    import urllib.parse
-
-    cfg = _whatsapp_config()
-    if cfg is None:
-        return False
-    number, apikey = cfg
-    url = (
-        "https://api.callmebot.com/whatsapp.php?phone="
-        + urllib.parse.quote(number)
-        + "&text="
-        + urllib.parse.quote(message, safe="")
-        + "&apikey="
-        + urllib.parse.quote(apikey)
-    )
-    for attempt in range(3):
-        req = urllib.request.Request(url)
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                if 200 <= resp.status < 300:
-                    return True
-                _print(f"whatsapp: HTTP {resp.status}")
-        except Exception as exc:  # noqa: BLE001 - backup channel, never fatal
-            _print(f"whatsapp: attempt {attempt + 1}/3 failed: {exc}")
-        if attempt < 2:
-            time.sleep(2 * (attempt + 1))
-    return False
-
-
-def send_event_whatsapp(kind: str, event: dict) -> bool:
-    """Deliver one BUY/EXIT event over WhatsApp. False when disabled."""
-    cfg = _whatsapp_config()
-    if cfg is None:
-        return False
-    body = (
-        f"{kind} - The Sentinel (WhatsApp)\n"
-        f"{format_event(event)}\n"
-        f"{one_line(event)}"
-    )
-    return send_whatsapp(body)
+    return send_telegram(body)
 
 
 def _print(*args: object) -> None:
@@ -985,18 +907,6 @@ if __name__ == "__main__":
                 "arrive here. (GitHub email remains the primary.)"
             )
             _print("telegram: test", "sent" if ok else "FAILED")
-        if _whatsapp_config() is None:
-            _print(
-                "whatsapp: NOT configured - set CALLMEBOT_NUMBER and "
-                "CALLMEBOT_APIKEY repo secrets"
-            )
-        else:
-            ok = send_whatsapp(
-                "*The Sentinel - WhatsApp linked.* "
-                "Backup channel active: every BUY/EXIT will also "
-                "arrive here. (GitHub email remains the primary.)"
-            )
-            _print("whatsapp: test", "sent" if ok else "FAILED")
         sys.exit(0)
     summary = deliver(
         os.environ.get("GITHUB_REPOSITORY", ""),

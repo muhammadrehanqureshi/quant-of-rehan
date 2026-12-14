@@ -60,18 +60,13 @@ __all__ = [
 # index; the parser now selects the KSE100 group wherever it sits.
 # Adds the local pipeline rehearsal and the trailing-stop audit
 # scripts; sector map and company names regenerated from ScripServlet.
-# v4.0.2 (2026-09-27): WhatsApp (CallMeBot) joins as the second backup
-# delivery channel - every BUY/EXIT, session card and ops alert also
-# texts the owner's WhatsApp when CALLMEBOT_NUMBER and CALLMEBOT_APIKEY
-# exist. Silent no-op without the secrets, never fatal, same dedup
-# ledger as Telegram.
 # v4.1.0 (2026-09-30): the 8-feature ranking layer (src/ranking.py)
 # behind ranking_8f_enabled, the shared research core
 # (src/psx_core/research.py: barriers, overnight labels, walk-forward
 # folds, cost stack, signal log), and the overnight/feasibility
 # studies of the book's own data.
 # v4.3.0 (2026-10-02): the SENTINELS OF REHAN rebrand - every card
-# carries the brand, the viewer APK is renamed "Sentinels of Rehan"
+# carries the brand, the viewer is renamed "Sentinels of Rehan"
 # (launcher icon and in-app header cut from the owner's logo, the
 # dark-purple and gold UI), and pr-guard validates workflow YAML on
 # every pull request.
@@ -86,7 +81,7 @@ __all__ = [
 # proves from the bot's own decisions log that every entry respects
 # the penny floor, so a mystery "KEL call" on the owner's feed is
 # machine-proven in or out of the bot within one audit cycle.
-VERSION = "4.4.3"  # v4.4.3: heartbeat stamps on every run_decide return path (live_py) + stale-last-exit card marker (worker + APK) so a 28-day-old Rule-6 close is not headlined as a current exit.
+VERSION = "4.4.3"  # v4.4.3: heartbeat stamps on every run_decide return path (live_py) + stale-last-exit card marker (worker + card) so a 28-day-old Rule-6 close is not headlined as a current exit.
 # v4.4.3 (this round):
 #   * src/live.py: heartbeat.stamp(source='live_py') now fires on EVERY
 #     return path inside run_decide (fast-path, warm-up, cap-reached,

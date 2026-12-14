@@ -281,14 +281,6 @@ every change, no exceptions:
   are banned: every scheduled workflow runs fail-safe (continue-on-
   error on the risky step + a Telegram ops alert) so the run stays
   green and the recovery path is the next idempotent slot.
-* WHATSAPP LAW (owner's order, 2026-09-27, SUPERSEDED 2026-09-30):
-  the CallMeBot WhatsApp layer is built into the code but DORMANT by
-  the owner's later order - the free relay could not activate his
-  number (support confirmed a capacity overload), so the secrets are
-  never set and the channel never fires. The code stays (a silent
-  no-op without CALLMEBOT_NUMBER + CALLMEBOT_APIKEY, never fatal) in
-  case the owner re-arms it one day. Do not set the secrets and do
-  not wire any new WhatsApp gateway without a fresh owner's order.
 
 
 ## EXIT LAW (owner's standing order, 2026-09-21 - never changes)

@@ -52,10 +52,7 @@ signal withheld by the data is not a dropped signal.
 ## Delivery
 
 GitHub signals issue (email) is primary; Telegram is the independent
-backup. A WhatsApp layer (CallMeBot) is built into the code but
-DORMANT by the owner's decision (2026-09-30): the free relay could
-not activate his number, so no secrets are set and the channel never
-fires. A missing channel is retried by the watchdog slots from the
+backup. A missing channel is retried by the watchdog slots from the
 committed book, never re-decided. Every market day opens with a MARKET
 OPEN card and closes with a MARKET CLOSED card on the live channels,
 all times PKT. Every scheduled workflow job is fail-safe
@@ -73,7 +70,7 @@ src/session_cards.py  MARKET OPEN / MARKET CLOSED cards (stdlib-only channels)
 src/lock_memory.py    per-symbol lock memory (research; disarmed)
 src/market_lessons.py the rolling market-lesson sync (research; disarmed)
 src/lock_quality_gate.py grind-8/9 volume + prior-day quality gates
-src/telegram_notify.py the backup channel (Telegram; dormant WhatsApp layer)
+src/telegram_notify.py the backup channel (Telegram)
 src/refresh_universe.py KMIALL universe freshness (owner's standing order)
 src/psx_core/broker_feed.py the ECLEAR broker feed client (read-only)
 data/picks/           one committed book per day
@@ -122,9 +119,8 @@ OWN close-to-open history, `src/session_opens.py` records the real
 next-session opening print, and the trace enforces the exit ladder
 (open+5min sell, gap-stop, weak-open +15min, never hold a lock-open).
 The legacy lock-continuation policy stays behind
-`morning_fade.STRATEGY_SWITCH = False` for A/B. The WhatsApp layer
-stays DORMANT (owner's decision 2026-09-30), delivery is GitHub email
-+ Telegram, ECLEAR broker feed, PKT-only timestamps, fail-safe
+`morning_fade.STRATEGY_SWITCH = False` for A/B. Delivery is GitHub
+email + Telegram, ECLEAR broker feed, PKT-only timestamps, fail-safe
 workflows, and the owner's standing laws hardcoded in AGENTS.md:
 
 1. PKT is the only clock.
@@ -143,12 +139,7 @@ workflows, and the owner's standing laws hardcoded in AGENTS.md:
    free monthly minutes must never run out: a twice-weekly audit Telegrams
    at the 25% line, trims hit redundant slots first and never touch
    what the bot sees or decides.
-11. **The WhatsApp layer stays DORMANT** (owner's order, 2026-09-30,
-   superseding 2026-09-27): the CallMeBot relay could not activate
-   his number (support confirmed a capacity overload), so the
-   secrets are never set and the channel never fires. The code stays
-   as a silent no-op in case he re-arms it one day.
-12. **Bot B is the morning-fade trade** (owner's order, 2026-09-30,
+11. **Bot B is the morning-fade trade** (owner's order, 2026-09-30,
    superseding the v2.3.0 lock law as the default): buy on late
    momentum near the close, sell in the first minutes of the next
    session; the pick is rank 1 or NO TRADE; the 5 vetoes are price<10,

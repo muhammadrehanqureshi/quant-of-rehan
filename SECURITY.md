@@ -13,7 +13,7 @@ these rules; keep them standing.
   `*_token.txt`, `secrets*/`)
 - broker login material of any kind: cookies, session journals with credentials,
   portal captures, password pools
-- personal data: CNIC, passport, phone numbers, home or office addresses,
+- personal data: CNIC, passport, home or office addresses,
   bank/IBAN numbers, portfolio statements, balances, trade history exports
 - URLs carrying a user and password pair inside the address
 
