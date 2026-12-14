@@ -614,7 +614,16 @@ const appVersion = "4.0.21"
 // word names an order type, because the feed carries none, and a market order
 // and a limit order priced through the offer print alike. A page narrower than
 // 100 cells keeps the row it had and drops the column.
-const hudBuild = "4.9.0"
+// Build 249 is 4.9.1, the owner's orders of 2026-12-14: "show above/below mid
+// and tick up/down as well on ALERTS LOG" and "I am still getting those random
+// buy/sell tunes from the windows build. Make those fucking stop." The book
+// column now carries all six words the relay uses, in its own order: AT ASK, AT
+// BID, ABOVE MID, BELOW MID, TICK UP and TICK DOWN, and a dash only when no
+// book can place the print and its price did not move. A print rings once: a
+// poll that moved the volume while the relay's pair stood still no longer rings
+// the print it already rang. The tone starts off, the stored file's tone is
+// turned off once, and SOUND stays a switch on SETTINGS.
+const hudBuild = "4.9.1"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

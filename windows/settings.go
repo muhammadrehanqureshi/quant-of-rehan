@@ -59,8 +59,9 @@ const watchMax = 40
 // big selling flag and the 2.22 cell shape of a Windows Terminal cell (9 by 20
 // pixels), which replaces the 1.90 that builds 4 and 5 wrote on their own.
 // Version 4 replaces the PKR big-buy value with a share quantity, because the
-// owner's 2026-11-16 order measures a big order in shares.
-const settingsVer = 4
+// owner's 2026-11-16 order measures a big order in shares. Version 5 changes
+// the tone: see the Sound field.
+const settingsVer = 5
 
 // defaultCellShape is the height over width of a Windows Terminal cell at its
 // stock font, 20 pixels over 9.
@@ -89,7 +90,7 @@ const logFloorShares int64 = 20_000
 var bigOrderChoices = []int64{alertFloorShares, 250_000, 500_000, 1_000_000}
 
 func defaultSettings() Settings {
-	return Settings{Ver: settingsVer, Theme: 0, Notify: true, PollMS: 1000, BigBuy: true, Sound: true, BigOrderQty: alertFloorShares, CellShape: defaultCellShape, BigSell: true}
+	return Settings{Ver: settingsVer, Theme: 0, Notify: true, PollMS: 1000, BigBuy: true, Sound: false, BigOrderQty: alertFloorShares, CellShape: defaultCellShape, BigSell: true}
 }
 
 func settingsPath() string {
@@ -117,6 +118,16 @@ func loadSettings(path string) Settings {
 			s.BigBuy, s.Sound, s.BigOrderQty = true, true, 100_000
 		}
 		s.Ver = settingsVer
+	}
+	if ver < 5 {
+		// Owner order 2026-12-14: "I am still getting those random buy/sell
+		// tunes from the windows build. Make those fucking stop." A tone rang
+		// with every print the size Settings names, and a busy tape rang one
+		// every minute or two, so the build starts with the tone off and this
+		// build turns off the tone the stored file still carries. SOUND stays a
+		// switch on SETTINGS: the pop-up banner and the Windows notification are
+		// quiet, and only the owner's own press brings the tone back.
+		s.Sound = false
 	}
 	if ver < 3 {
 		// Builds 4 and 5 stored 1.90 without being asked. A Windows Terminal cell
