@@ -18,22 +18,38 @@ import (
 // day change while the price box is still empty, so the tile says something
 // useful from the first letter he types. The sentence under the slots is the
 // average of the changes the slots carry.
+//
+// Owner order of the same day, second pass: "extend the portfolio tile because
+// you have left the empty space between PORTFOLIO and bottom two tiles. Also
+// have 3 lines space after 5th portfolio scrip and the average change. Also when
+// there are no scrips in the portfolio, don't have the average line written on
+// the PORTFOLIO tile. Also let me navigate the PORTFOLIO tile with the left and
+// right arrow keys... Also, have the different shades color on the portfolio
+// tiles scrip just like you have for the PRICE ALERTS tile on ALERTS page. Also
+// change BOUGHT to 'BOUGHT AT' box." The tile now takes every row down to the
+// calculator pair, the sentence stands on its last row, so at least three blank
+// rows follow the fifth scrip, and it is left out while no scrip is set.
 
 // portfolioSpots is how many scrips the PORTFOLIO tile holds.
 const portfolioSpots = 5
 
+// portfolioGap is the blank rows between the fifth slot and the average
+// sentence the owner asked for.
+const portfolioGap = 3
+
 // portfolioHint is the line the tile writes while it is waiting for ENTER.
-const portfolioHint = `Press "ENTER" to add a scrip`
+const portfolioHint = `Press "LEFT & RIGHT ARROW KEYS" to move and "ENTER" to add a scrip`
 
 // portfolioKeyHint is the line the tile writes while it holds the keys, the
 // same words the two calculator tiles use.
 const portfolioKeyHint = `Press "tab" for next box and "esc" to leave`
 
 // portfolioSymW and portfolioBuyW are the two boxes' widths, so every row keeps
-// the same columns.
+// the same columns. The price box carries the label BOUGHT AT, so it is wide
+// enough for those words.
 const (
 	portfolioSymW = 10
-	portfolioBuyW = 10
+	portfolioBuyW = 12
 )
 
 // portfolioSlotAt is the slot the keys act on.
@@ -96,6 +112,17 @@ func (a *App) portfolioChange(slot PortfolioSlot) (float64, bool) {
 	return 0, false
 }
 
+// portfolioHolds reports whether any slot carries a scrip. The average
+// sentence is written only while one does.
+func (a *App) portfolioHolds() bool {
+	for _, slot := range a.portfolio {
+		if strings.TrimSpace(slot.Symbol) != "" {
+			return true
+		}
+	}
+	return false
+}
+
 // portfolioAverage is the average change of the slots that carry one.
 func (a *App) portfolioAverage() (float64, bool) {
 	sum, n := 0.0, 0
@@ -120,7 +147,7 @@ func (a *App) savePortfolio() {
 
 // keyPortfolio handles the PORTFOLIO tile while one of its boxes has the keys.
 // ENTER steps from the scrip to the price and then closes the slot and moves
-// down, TAB steps between the two boxes, UP and DOWN move the row, and ESC
+// down, TAB steps between the two boxes, the arrows move the row, and ESC
 // leaves the tile.
 func (a *App) keyPortfolio(k Key) {
 	slot := a.portfolioSlotAt(a.portfolioEdit)
@@ -144,12 +171,11 @@ func (a *App) keyPortfolio(k Key) {
 		}
 	case KTab:
 		a.portfolioField = 1 - a.portfolioField
-	case KUp, KDown:
-		d := -1
-		if k.Kind == KDown {
-			d = 1
-		}
-		a.portfolioCursor = max(0, min(portfolioSpots-1, a.portfolioCursor+d))
+	case KLeft, KUp:
+		a.portfolioCursor = max(0, a.portfolioCursor-1)
+		a.portfolioEdit = a.portfolioCursor
+	case KRight, KDown:
+		a.portfolioCursor = min(portfolioSpots-1, a.portfolioCursor+1)
 		a.portfolioEdit = a.portfolioCursor
 	case KBackspace:
 		if b := a.portfolioBuf(); b != nil {
@@ -184,7 +210,8 @@ func (a *App) keyPortfolio(k Key) {
 
 // drawPortfolio is the middle tile of the SCANNER page: five slots, each one
 // with its scrip, the price the owner bought it at, the live price and the
-// change, and the sentence of their average change on the tile's last row.
+// change, and the sentence of their average change on the tile's last row, at
+// least three blank rows under the fifth slot.
 func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	th := a.th
 	if h < 4 || w < 40 {
@@ -209,6 +236,9 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 		slot := a.portfolio[i]
 		ry := iy + i
 		cur := i == a.portfolioCursor
+		// Owner order 2026-12-14: the slots wear the PRICE ALERTS tile's own
+		// alternating shades, with the cursor row lifting over them.
+		a.zebraBand(c, ix, ry, iw, 1, i)
 		a.selectRow(c, ix, ry, iw, cur, func() { a.openPortfolio(i, 0) })
 		numInk := th.Soft
 		if cur {
@@ -222,11 +252,11 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 		} else if slot.Symbol != "" {
 			c.Text(bx, ry, portfolioSymW, fit(slot.Symbol, portfolioSymW), inkWhite, true)
 		}
-		// The price he bought at, and the live figure in front of it.
+		// The price he bought at, in the box the owner named BOUGHT AT.
 		if a.portfolioEdit == i && a.portfolioField == 1 {
-			a.drawInputBox(c, buyX, ry, portfolioBuyW, slot.Price, "BOUGHT", true)
+			a.drawInputBox(c, buyX, ry, portfolioBuyW, slot.Price, "BOUGHT AT", true)
 		} else if slot.Price != "" {
-			c.Text(buyX, ry, portfolioBuyW, "B "+fit(slot.Price, portfolioBuyW-2), th.Soft, false)
+			c.Text(buyX, ry, portfolioBuyW, fit(slot.Price, portfolioBuyW), th.Soft, false)
 		}
 		if q, ok := a.portfolioQuote(slot); ok {
 			pct, hasPct := a.portfolioChange(slot)
@@ -242,7 +272,16 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 			c.Text(buyX+portfolioBuyW+2, ry, max(1, priceX-(buyX+portfolioBuyW+2)), "No frame from the feed yet.", th.Soft, false)
 		}
 	}
-	a.drawPortfolioAverage(c, ix, iy+ih-1, iw)
+	// Owner order 2026-12-14: three blank rows follow the fifth scrip and the
+	// sentence stands under them, and no sentence is written while the portfolio
+	// holds no scrip.
+	avgY := iy + rows + portfolioGap
+	if avgY > iy+ih-1 {
+		avgY = iy + ih - 1
+	}
+	if a.portfolioHolds() {
+		a.drawPortfolioAverage(c, ix, avgY, iw)
+	}
 }
 
 // drawPortfolioAverage writes the sentence under the slots: the average change

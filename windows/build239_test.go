@@ -13,7 +13,6 @@ package main
 
 import (
 	"os"
-	"strings"
 	"testing"
 )
 
@@ -48,13 +47,6 @@ func TestBuild239TheNamesOfTheTwoProgrammes(t *testing.T) {
 	}
 }
 
-// The owner can still raise a test alert himself: the two SETTINGS rows keep
-// their banner, and only the pop-up is left to the real exe.
-func TestBuild239TheOwnersOwnPressStillRaisesTheTestBanner(t *testing.T) {
-	a := demoApp(t, 140, 44)
-	a.screen = scrSettings
-	a.activateSetting(6)
-	if !strings.Contains(a.bannerTitle, "TEST") {
-		t.Fatalf("the TEST BUYING ALERT row raised no banner: %q", a.bannerTitle)
-	}
-}
+// Owner order 2026-12-14: the two TEST rows left SETTINGS, so there is no row
+// left to press and no sample alert left in the build. Build 245's own test
+// reads that page.

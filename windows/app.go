@@ -1603,15 +1603,13 @@ func (a *App) keyScanner(k Key) {
 			a.setScreen(scrHome)
 		}
 	case KLeft:
+		// Owner order 2026-12-14: LEFT and RIGHT walk the PORTFOLIO tile's five
+		// slots, and ENTER then opens the slot the arrows reached.
 		a.scanFocus = 1
-		if a.scanCursor > 0 {
-			a.scanCursor--
-		}
+		a.portfolioCursor = max(0, a.portfolioCursor-1)
 	case KRight:
 		a.scanFocus = 1
-		if a.scanCursor < len(scanChoices)-1 {
-			a.scanCursor++
-		}
+		a.portfolioCursor = min(portfolioSpots-1, a.portfolioCursor+1)
 	case KUp:
 		if a.sectorOpen {
 			a.scanFocus = 0
@@ -1630,8 +1628,10 @@ func (a *App) keyScanner(k Key) {
 		}
 	case KEnter:
 		switch {
-		case a.scanFocus == 1 && len(scanChoices) > 0:
-			a.pickScan(min(a.scanCursor, len(scanChoices)-1) + 1)
+		case a.scanFocus == 1:
+			// Owner order 2026-12-14: the left and right arrows moved the
+			// PORTFOLIO mark, so ENTER adds the scrip there.
+			a.openPortfolio(a.portfolioCursor, 0)
 		// Owner order 2026-11-20 (latest): ENTER opens the sector the arrows
 		// marked. The pointer's row is the mouse's own business, so a pointer
 		// left resting over another row can no longer open that row instead and
@@ -2390,23 +2390,16 @@ func (a *App) stepBigOrder(d int) {
 	a.flowTouched, a.dirty = true, true
 }
 
-// testFlag raises a sample flag so the tone, the banner and the Windows toast
-// can be checked on this PC. It is marked TEST and never enters the log.
-func (a *App) testFlag(sell bool) {
-	fl := Flag{Time: a.now, Symbol: "TEST", Kind: "flow", Side: "BUY",
-		Text:   "100k shares of TEST were bought at PKR 114.65 ▲ 5.08%.",
-		Detail: "This is a test of the big buying alert, no real scrip is involved."}
-	if sell {
-		fl.Side = "SELL"
-		fl.Text = "100k shares of TEST were sold at PKR 114.65 ▼ 5.08%."
-		fl.Detail = "This is a test of the big selling alert, no real scrip is involved."
-	}
-	a.raiseFlag(fl)
-}
+// Owner order 2026-12-14: "I am getting these random pop ups sound from windows
+// build even when there is no 100k buying or selling at all. Actually remove
+// TEST BUYING/SELLING from the SETTINGS page, and I should only get the actual
+// alerts when there is actually buying/selling." The two sample rows are gone,
+// with the testFlag behind them, so only a real print rings the tone and the
+// pop-up now.
 
 // settingsRows: relay, notifications, big buying, big selling, sound, size,
-// test buying, test selling, then one row per theme.
-const settingsItems = 8
+// then one row per theme.
+const settingsItems = 6
 
 // settingsRows is the last row the cursor may stand on: one row per theme
 // follows the eight switches.
@@ -2480,10 +2473,6 @@ func (a *App) activateSetting(i int) {
 		}
 		a.cfg.BigOrderQty = bigOrderChoices[(idx+1)%len(bigOrderChoices)]
 		a.flowTouched, a.dirty = true, true
-	case i == 6:
-		a.testFlag(false)
-	case i == 7:
-		a.testFlag(true)
 	default:
 		a.cfg.Theme = i - settingsItems
 		a.th = themeAt(a.cfg.Theme)

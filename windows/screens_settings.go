@@ -43,7 +43,7 @@ func (a *App) whiteInk(sp []Span) []Span {
 
 func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 	th := a.th
-	settingsH := settingsItems + 2 // the eight switch rows, plus the frame
+	settingsH := settingsItems + 2 // the six switch rows, plus the frame
 	themesH := len(themes) + 2     // one row per theme, plus the frame
 	relayH := h - settingsH - themesH - 2
 	if relayH < 4 {
@@ -108,8 +108,8 @@ func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 	item(4, "SOUND", onoff(a.cfg.Sound, "  A tone plays with alerts."))
 	// Owner order 2026-11-27 (build 183): the order size reads green too.
 	item(5, "BIG ORDER SIZE", []Span{{compactNum(float64(a.cfg.BigOrderQty)) + " shares", th.Good, true}})
-	item(6, "TEST BUYING ALERT", []Span{{"Plays the buying tone and a test pop-up.", th.Soft, false}})
-	item(7, "TEST SELLING ALERT", []Span{{"Plays the selling tone and a test pop-up.", th.Soft, false}})
+	// Owner order 2026-12-14: the TEST BUYING ALERT and TEST SELLING ALERT rows
+	// are gone, so SETTINGS raises no sound and no pop-up of its own.
 
 	tx, ty, _, _ := a.panel(c, x, y+settingsH+1, w, themesH, "THEMES", "")
 	trow := ty

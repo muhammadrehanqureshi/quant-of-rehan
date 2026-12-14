@@ -97,8 +97,7 @@ func TestBuild213TheSettingsNamesWearTheSoftInkAgain(t *testing.T) {
 	a.screen = scrSettings
 	c := a.render()
 	for _, name := range []string{"RELAY STATUS", "NOTIFICATIONS", "BIG BUYING FLAG",
-		"BIG SELLING FLAG", "SOUND", "BIG ORDER SIZE", "TEST BUYING ALERT",
-		"TEST SELLING ALERT"} {
+		"BIG SELLING FLAG", "SOUND", "BIG ORDER SIZE"} {
 		if got := inkOf(t, c, name); got != a.th.Soft {
 			t.Errorf("%q wears %v, want the soft ink %v it wore before", name, got, a.th.Soft)
 		}

@@ -82,8 +82,9 @@ func TestKSE100VolumesKeepNineDigits(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-17: one blank row stands between CUSTOM SCRIPS OF VOLUME
-// and the calculator pair.
+// Owner order 2026-11-17: one blank row stood between CUSTOM SCRIPS OF VOLUME
+// and the calculator pair. Owner order 2026-12-14: the PORTFOLIO tile extends
+// down to the pair, so its own bottom frame is the row in front of it.
 func TestCalculatorPairHasOneBlankRowAboveIt(t *testing.T) {
 	a := demoApp(t, 158, 41)
 	a.screen = scrScanner
@@ -98,7 +99,7 @@ func TestCalculatorPairHasOneBlankRowAboveIt(t *testing.T) {
 	if at < 1 {
 		t.Fatalf("the scanner did not draw POSITION CALCULATOR:\n%s", strings.Join(rows, "\n"))
 	}
-	if strings.TrimSpace(rows[at-1]) != "" {
-		t.Fatalf("the row above POSITION CALCULATOR is not blank: %q", rows[at-1])
+	if !strings.Contains(rows[at-1], "┗") {
+		t.Fatalf("the row above POSITION CALCULATOR is not the PORTFOLIO tile's bottom frame: %q", rows[at-1])
 	}
 }

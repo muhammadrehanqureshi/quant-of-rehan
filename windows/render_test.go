@@ -93,7 +93,7 @@ func TestScreensShowTheAppsText(t *testing.T) {
 	// Owner order 2026-12-14: the scanner carries the SECTORS tile, the new
 	// PORTFOLIO tile and the two calculator tiles, and no SEARCH tile.
 	for _, want := range []string{"SECTORS", "PORTFOLIO", "POSITION CALCULATOR",
-		"PRICE DIFFERENCE", "The average change of the above scrips is"} {
+		"PRICE DIFFERENCE"} {
 		if !strings.Contains(scan, want) {
 			t.Errorf("scanner is missing %q", want)
 		}
@@ -113,7 +113,7 @@ func TestScreensShowTheAppsText(t *testing.T) {
 		"VERSION", appVersionLabel, "REQUESTS TODAY",
 		"The requests reset at 05:00 PKT.",
 		"1 second relay poll from 08:55 to 15:50 on Mon-Thu and on Friday till 16:50.",
-		"BIG BUYING FLAG", "BIG SELLING FLAG", "SOUND", "BIG ORDER SIZE", "TEST BUYING ALERT", "TEST SELLING ALERT"} {
+		"BIG BUYING FLAG", "BIG SELLING FLAG", "SOUND", "BIG ORDER SIZE"} {
 		if !strings.Contains(set, want) {
 			t.Errorf("settings is missing %q", want)
 		}
@@ -371,7 +371,7 @@ func TestSettingsDescriptionsAreNotCut(t *testing.T) {
 	a := demoApp(t, 130, 34)
 	a.screen = scrSettings
 	s := plain(a)
-	for _, want := range []string{"Windows pop-ups and the banner.", "Alerts you when buyers dominate.", "100k shares", "Plays the buying tone and a test pop-up.", "Alerts you when sellers dominate."} {
+	for _, want := range []string{"Windows pop-ups and the banner.", "Alerts you when buyers dominate.", "100k shares", "Alerts you when sellers dominate."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("settings text is cut: missing %q", want)
 		}
