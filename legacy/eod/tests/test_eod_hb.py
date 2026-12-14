@@ -129,7 +129,7 @@ def test_stamp_is_best_effort_and_never_raises(monkeypatch):
 
 
 def test_stamp_writes_source_the_owner_sees(monkeypatch):
-    """The seatbelt's Guard B and the phone feed read source= from the
+    """The seatbelt's Guard B and the card feed read source= from the
     committed heartbeat; confirm the helper writes it exactly as the runner
     passes it."""
     import run_eod_hb

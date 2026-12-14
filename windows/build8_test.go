@@ -59,7 +59,7 @@ func TestShareBarStillDrawsItsSixteenCells(t *testing.T) {
 }
 
 // Owner order 2026-11-11: one measured pair for every scrip, the same one the
-// Android app reads from the relay. No Windows display may derive a split from
+// relay answers. No Windows display may derive a split from
 // the day's price range again.
 func TestNoWindowsDisplayUsesTheRangeEstimate(t *testing.T) {
 	for _, name := range []string{"screens_lists.go", "app.go", "screens.go", "screens_orderflow.go"} {

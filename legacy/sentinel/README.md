@@ -18,21 +18,13 @@ proof of life. Every scheduled workflow job is fail-safe
 (`continue-on-error`) - a crashed pass can never red-X a run, so
 GitHub never emails a failure; an ops alert rides Telegram instead.
 
-## On your phone (Sentinels of Rehan)
+## The retired second client
 
-A private, read-only Android app pairs with the seatbelt's
-`/feed` endpoint and shows both bots on one screen: heartbeats,
-the intraday book and ledger, recent exits, and the evening
-pick card. It touches the network only while open - no service,
-no push, no widget - so its battery cost is the cost of reading
-it. The APK is built by the `android-apk` workflow (never scheduled,
-never on the owner's PC; the seatbelt fires the first build itself
-on quota-reset day). See
-`cloud/cloudflare/phone/FEED.md`. v4.3.0: the app is branded
-**Sentinels of Rehan** - launcher icon and in-app header cut from
-the owner's logo, dark purple and gold like the brand - and the
-delivered file is now `Sentinels of Rehan.apk` (same automated
-Telegram delivery, new name).
+A read-only companion screen once paired with the seatbelt's `/feed`
+endpoint and showed both bots on one screen: heartbeats, the intraday
+book and ledger, recent exits, and the evening pick card. It was
+withdrawn. Its source, its build workflow and its delivery script are
+gone from this tree, and nothing here runs it.
 
 ## The daily rhythm (all times PKT, with the triggering cron in UTC)
 
@@ -115,9 +107,7 @@ source, session lifecycle cards on the live delivery channels (GitHub
 email, Telegram; the WhatsApp layer stays dormant by the owner's
 decision), PKT-only timestamps,
 fail-safe workflows, and the owner's standing laws hardcoded in
-AGENTS.md. v4.2.1 (2026-10-01): the APK pipeline unmasked
-(setup-android bypassed, Telegram scream on failure, the built APK
-delivered to the owner's Telegram as a file), Rule 27
+AGENTS.md. v4.2.1 (2026-10-01): Rule 27
 `min_entry_price` (no entry under Rs 10 - the KEL fake-call fix),
 and the self-audit treats the retired corporate-actions source as
 acknowledged, not failed. v4.2.2 (2026-10-01 afternoon): Rule 27
@@ -154,7 +144,7 @@ dispatches any close run still missing at 15:33 PKT (Fri 16:33) and
 retries every 2-minute tick until :37, GitHub's own slots become the
 backup, and the cron alarm now tells the truth about GitHub's
 scheduler instead of crying wolf every morning. v4.4.2 (2026-10-02): the on-device live runner now stamps a local
-heartbeat (source=live_py) on every decide cycle, so the APK phone
+heartbeat (source=live_py) on every decide cycle, so the card
 feed and the keeper watchdog read a fresh heartbeat during session
 hours even when the GitHub cloud pass cadence is silent - fixes the
 'heartbeat: 109 min ago' lie during market hours. ATR is wired into
@@ -167,7 +157,7 @@ inside run_decide (not only after run_decide returns in run_live) - the
 build-stage-failure, warm-up, cap-reached, daily-loss-breaker and
 engine-evaluate paths all stamp source=live_py, so the 'heartbeat: N min
 ago' line cannot lie during session hours when no cloud pass fires. The
-phone feed's 'last exit' card line now marks a closed trade as stale when
+card's 'last exit' line now marks a closed trade as stale when
 its exit_date is older than the last completed session, and shows the
 exit_date plus a 'book flat since <date>' note - so the 2026-09-05 DCL
 close (-1.36% net, Rule 6 max-hold) shown on 2026-10-02 is rendered as a

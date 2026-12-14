@@ -1,7 +1,14 @@
-# Quant of Rehan for Windows (console edition), build 242
+# Quant of Rehan for Windows (console edition), build 243
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 243
+
+* **Build 243 (version 4.8.5).** A comment pass only: the console's source
+  comments no longer name the retired second client, so the code speaks of
+  the HUD and the relay alone. No display, no key, no colour and no number
+  in the console changed. The exe's file version reads `4.8.5`.
 
 ## What is new in build 242
 

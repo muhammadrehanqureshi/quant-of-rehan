@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// This file is a line for line port of the Android SignalText and the signal
-// helpers in Watcher, so the card shows exactly what the phone shows.
+// This file renders the signal card from the relay's own text, so the HUD
+// shows exactly what the card says.
 
 const (
 	notReported = "Not reported"
@@ -139,8 +139,8 @@ func signalScore(raw string) string {
 }
 
 // parseSignal ports SignalText.compact. The symbol line is a small addition:
-// the phone card never shows which stock a labelled signal is for, and a trade
-// card without its symbol is not much use on a desktop screen.
+// the relay's card never shows which stock a labelled signal is for, and a
+// trade card without its symbol is not much use on a desktop screen.
 func parseSignal(raw string) SignalFields {
 	trim := strings.TrimSpace(raw)
 	if trim == "" {
@@ -222,7 +222,7 @@ func parseSignal(raw string) SignalFields {
 	}
 }
 
-// compact reproduces the exact text the Android card shows (without my symbol
+// compact reproduces the exact text the card carries (without my symbol
 // addition when the symbol came from a Symbol: line).
 func compact(raw string) string {
 	f := parseSignal(raw)

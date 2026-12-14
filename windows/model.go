@@ -173,8 +173,8 @@ const appVersion = "4.0.21"
 // DELTA right aligned so every M ends on one cell, the green orb in one shade
 // like the red one, and the FEED row reading NO FEED when the relay answers
 // without any quotes table.
-// Build 154 is 3.8.29, NAVY BLUE & WHITE deleted so the palette is the phone's
-// own three, ORDER FLOW's numbers on the "#" cell with a full stop after each,
+// Build 154 is 3.8.29, NAVY BLUE & WHITE deleted so the palette is the
+// owner's three, ORDER FLOW's numbers on the "#" cell with a full stop after each,
 // the CUSTOM SCRIPS NET DELTA in a field only as wide as its widest figure and
 // two cells inside the tile, and the STALE words dropped from ORDER FLOW's
 // rows.
@@ -606,7 +606,7 @@ const appVersion = "4.0.21"
 // raise their pop-up in the real exe, when the owner presses them.
 // Build 240 keeps the owner's 17 to 1200 PKR band on every scrip in the build
 // and names the TELEMETRY flow row by the day it measures.
-const hudBuild = "4.8.4"
+const hudBuild = "4.8.5"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

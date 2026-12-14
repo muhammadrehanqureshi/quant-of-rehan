@@ -18,7 +18,7 @@ import notify
 
 
 def test_whatsapp_silent_noop_without_secrets(monkeypatch):
-    monkeypatch.delenv("CALLMEBOT_PHONE", raising=False)
+    monkeypatch.delenv("CALLMEBOT_NUMBER", raising=False)
     monkeypatch.delenv("CALLMEBOT_APIKEY", raising=False)
     importlib.reload(notify)
     assert notify._whatsapp_config() is None
@@ -27,21 +27,21 @@ def test_whatsapp_silent_noop_without_secrets(monkeypatch):
 
 
 def test_whatsapp_config_from_environment(monkeypatch):
-    monkeypatch.setenv("CALLMEBOT_PHONE", "+923001234567")
+    monkeypatch.setenv("CALLMEBOT_NUMBER", "+923001234567")
     monkeypatch.setenv("CALLMEBOT_APIKEY", "123456")
     importlib.reload(notify)
     assert notify._whatsapp_config() == ("+923001234567", "123456")
 
 
 def test_whatsapp_needs_both_secrets(monkeypatch):
-    monkeypatch.setenv("CALLMEBOT_PHONE", "+923001234567")
+    monkeypatch.setenv("CALLMEBOT_NUMBER", "+923001234567")
     monkeypatch.delenv("CALLMEBOT_APIKEY", raising=False)
     importlib.reload(notify)
     assert notify._whatsapp_config() is None
 
 
 def test_event_card_carries_the_message_body(monkeypatch):
-    monkeypatch.setenv("CALLMEBOT_PHONE", "+923001234567")
+    monkeypatch.setenv("CALLMEBOT_NUMBER", "+923001234567")
     monkeypatch.setenv("CALLMEBOT_APIKEY", "123456")
     importlib.reload(notify)
     seen = {}
@@ -59,7 +59,7 @@ def test_event_card_carries_the_message_body(monkeypatch):
 def test_telegram_delivery_also_fires_whatsapp(monkeypatch):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "t")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "c")
-    monkeypatch.setenv("CALLMEBOT_PHONE", "+923001234567")
+    monkeypatch.setenv("CALLMEBOT_NUMBER", "+923001234567")
     monkeypatch.setenv("CALLMEBOT_APIKEY", "123456")
     importlib.reload(notify)
     fired = {"whatsapp": 0}
@@ -81,7 +81,7 @@ def test_telegram_delivery_also_fires_whatsapp(monkeypatch):
 def test_telegram_failure_does_not_fire_whatsapp(monkeypatch):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "t")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "c")
-    monkeypatch.setenv("CALLMEBOT_PHONE", "+923001234567")
+    monkeypatch.setenv("CALLMEBOT_NUMBER", "+923001234567")
     monkeypatch.setenv("CALLMEBOT_APIKEY", "123456")
     importlib.reload(notify)
     fired = {"whatsapp": 0}

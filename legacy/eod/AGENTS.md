@@ -173,7 +173,7 @@ Operational rules that follow from it:
   the owner's later order - the free relay could not activate his
   number (support confirmed a capacity overload), so the secrets are
   never set and the channel never fires. The code stays (a silent
-  no-op without CALLMEBOT_PHONE + CALLMEBOT_APIKEY, never fatal) in
+  no-op without CALLMEBOT_NUMBER + CALLMEBOT_APIKEY, never fatal) in
   case the owner re-arms it one day. Do not set the secrets and do
   not wire any new WhatsApp gateway without a fresh owner's order.
 * INDICATOR WHITELIST (owner's order, 2026-09-25): Volume Profile

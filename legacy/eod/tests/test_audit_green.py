@@ -3,7 +3,7 @@
 check_corporate() used result.get("bySymbol", {}) on the dict that
 load_map() returns - but load_map() ALREADY unwraps the stored file's
 bySymbol. The double unwrap always produced {} -> "0 book-closure
-carriers on 0 symbols" -> a false RED on the owner's phone.
+carriers on 0 symbols" -> a false RED on the owner's card.
 """
 from __future__ import annotations
 

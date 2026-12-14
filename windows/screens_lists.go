@@ -181,8 +181,8 @@ func (a *App) scanTable() map[string]Quote {
 				q.Volume = old.Volume
 			}
 		}
-		// Owner order 2026-11-11: every scrip reads the same measured pair as
-		// the Android app, taken from the relay's flow row. The day-range
+		// Owner order 2026-11-11: every scrip reads the same measured pair the
+		// relay answers, taken from its flow row. The day-range
 		// estimate is gone from every Windows display.
 		if a.of != nil {
 			for _, fr := range a.of.Rows {

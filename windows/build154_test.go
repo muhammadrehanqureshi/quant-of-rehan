@@ -7,7 +7,7 @@ import (
 )
 
 // Owner order 2026-11-21: NAVY BLUE & WHITE is deleted from the Windows palette,
-// so the console shows the same three themes the phone already shows.
+// so the console shows the three themes the palette names.
 func TestBuild154NavyThemeIsGone(t *testing.T) {
 	if len(themes) != 3 {
 		t.Fatalf("the palette carries %d themes, want 3", len(themes))

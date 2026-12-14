@@ -261,7 +261,7 @@ func (r *Relay) getLimit(ctx context.Context, path string, limit int) (J, time.D
 }
 
 // errKind gives a short, stable name for a failure, like the exception names
-// the phone shows.
+// the HUD shows.
 func errKind(err error) string {
 	var dns *net.DNSError
 	var op *net.OpError
