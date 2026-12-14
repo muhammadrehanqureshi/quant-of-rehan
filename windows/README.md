@@ -1,7 +1,28 @@
-# Quant of Rehan for Windows (console edition), build 245
+# Quant of Rehan for Windows (console edition), build 246
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 246
+
+* **Build 246 (version 4.8.8).** The owner's order of 2026-12-14, third pass:
+  "when I navigate through the PORTFOLIO tile, when I am at the number 1 scrip
+  place and I press left arrow key then I should get to the number 5, and same
+  thing will happen when I will press right arrow key at number 5 then I should
+  get back to number 1, also you extended the portfolio tile too much. You need
+  to have the tile spacing just like there is spacing between SECTORS tile and
+  PORTFOLIO tile. The PORTFOLIO and SECTORS tile members are getting highlighted
+  when I even am not scrolling through either keyboard/mouse. Only highlight
+  that when I hover through keyboard/mouse. Also have different shades at
+  SECTORS tile and also the members of each sector just like PORTFOLIO tile. on
+  the PORTFOLIO tile, between move and ENTER, have "," instead of "and"." The
+  arrows wrap at either end of the five slots. PORTFOLIO stops at its own
+  content, so one blank row stands between each pair of tiles and it no longer
+  stretches down to the calculators. The PORTFOLIO and SECTORS rows light only
+  while the keys or the pointer walk them, and dim once he stops. The SECTORS
+  groups and the scrips an opened sector reveals wear the same alternating
+  shades as the PORTFOLIO slots. The tile's hint reads `to move, "ENTER"`. The
+  exe's file version reads `4.8.8`.
 
 ## What is new in build 245
 

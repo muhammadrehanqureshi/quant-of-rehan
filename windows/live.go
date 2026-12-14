@@ -234,6 +234,30 @@ func (a *App) hovering(x, y, w, h int) bool {
 	return a.hoverX >= x && a.hoverX < x+w && a.hoverY >= y && a.hoverY < y+h
 }
 
+// tileArmIdle is how long a tile keeps its cursor lit after the keys last
+// moved on it. Owner order 2026-12-14: "The PORTFOLIO and SECTORS tile members
+// are getting highlighted when I even am not scrolling through either
+// keyboard/mouse. Only highlight that when I hover through keyboard/mouse." The
+// mark stays lit while he walks the tile and dims a moment after he stops.
+const tileArmIdle = 3 * time.Second
+
+// tileArmed says whether the keys moved on the page within tileArmIdle.
+func (a *App) tileArmed() bool {
+	return !a.keyAt.IsZero() && a.now.Sub(a.keyAt) < tileArmIdle
+}
+
+// sectorRowLit says whether the SECTORS tile lights the group the arrows are
+// on: only while he walks that tile with the keys, never while the page sits.
+func (a *App) sectorRowLit() bool {
+	return a.scanFocus == 0 && a.tileArmed()
+}
+
+// portfolioRowLit says whether the PORTFOLIO tile lights the slot the arrows
+// are on: while one of its boxes holds the keys, or while he walks the tile.
+func (a *App) portfolioRowLit() bool {
+	return a.portfolioEdit >= 0 || (a.scanFocus == 1 && a.tileArmed())
+}
+
 // click runs the action of the top most region under the pointer.
 func (a *App) click(x, y int) bool {
 	for i := len(a.hits) - 1; i >= 0; i-- {
@@ -275,11 +299,15 @@ func (a *App) wheel(d int) {
 		t := a.scripTile()
 		switch {
 		case a.sectorOpen && sectorHover:
+			// The wheel over the tile is the mouse walking it, so the rows light
+			// for a moment as they do under the keys.
+			a.scanFocus, a.keyAt = 0, a.now
 			a.lvSectorStk.scroll(d * 2)
 		case !a.sectorOpen && sectorHover:
 			// The sector tile wins over the search and the ranked list: hovering
 			// it and turning the wheel always moves the groups, even while a
 			// search is typed above it.
+			a.scanFocus, a.keyAt = 0, a.now
 			a.lvSector.scroll(d)
 		case *t.text != "":
 			if n := len(a.matches()); n > 0 {

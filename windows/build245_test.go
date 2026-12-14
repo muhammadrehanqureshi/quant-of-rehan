@@ -38,26 +38,30 @@ func TestBuild245TheSettingsCarriesNoTestRow(t *testing.T) {
 }
 
 // Owner order 2026-12-14: "extend the portfolio tile because you have left the
-// empty space between PORTFOLIO and bottom two tiles."
-func TestBuild245ThePortfolioFillsDownToTheCalculators(t *testing.T) {
+// empty space between PORTFOLIO and bottom two tiles." Owner order of the same
+// day, third pass, took that extension back, so build 246's own test holds the
+// spacing rule now and this one only keeps the tile on the page.
+func TestBuild245ThePortfolioStandsUnderTheSectorTile(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
 	rows := rowsOf(a)
-	calc := -1
+	sectors, portfolio, calc := -1, -1, -1
 	for i, row := range rows {
-		if strings.Contains(row, "POSITION CALCULATOR") {
+		switch {
+		case sectors < 0 && strings.Contains(row, "SECTORS"):
+			sectors = i
+		case portfolio < 0 && strings.Contains(row, "PORTFOLIO"):
+			portfolio = i
+		case calc < 0 && strings.Contains(row, "POSITION CALCULATOR"):
 			calc = i
-			break
 		}
 	}
-	if calc <= 0 {
-		t.Fatalf("the calculator tile is not on the page:\n%s", strings.Join(rows, "\n"))
+	if sectors < 0 || portfolio < 0 || calc < 0 {
+		t.Fatalf("the page reads SECTORS %d, PORTFOLIO %d, calculators %d:\n%s",
+			sectors, portfolio, calc, strings.Join(rows, "\n"))
 	}
-	// The row in front of the calculator pair is the PORTFOLIO tile's own bottom
-	// frame, so no empty row stands between the two.
-	if !strings.Contains(rows[calc-1], "┗") || !strings.Contains(rows[calc-1], "┛") {
-		t.Fatalf("a gap stands between PORTFOLIO and the calculators:\n%s",
-			strings.Join(rows[calc-2:calc+1], "\n"))
+	if !(sectors < portfolio && portfolio < calc) {
+		t.Fatalf("the tiles are out of order: %d %d %d", sectors, portfolio, calc)
 	}
 }
 
@@ -104,7 +108,7 @@ func TestBuild245TheEmptyPortfolioWritesNoAverage(t *testing.T) {
 func TestBuild245ThePortfolioMovesWithTheArrows(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
-	if s := plain(a); !strings.Contains(s, `Press "LEFT & RIGHT ARROW KEYS" to move and "ENTER" to add a scrip`) {
+	if s := plain(a); !strings.Contains(s, `Press "LEFT & RIGHT ARROW KEYS" to move, "ENTER" to add a scrip`) {
 		t.Fatalf("the tile does not carry the owner's line:\n%s", s)
 	}
 	a.portfolioCursor = 0

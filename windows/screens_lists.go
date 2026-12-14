@@ -237,17 +237,23 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 			a.drawSectorTile(c, x, sy, w, sectorH)
 		}
 	}
-	// The calculator pair keeps the page's bottom, on the same four rows.
+	// Owner order 2026-12-14 (third pass): "you extended the portfolio tile too
+	// much. You need to have the tile spacing just like there is spacing
+	// between SECTORS tile and PORTFOLIO tile." PORTFOLIO keeps the height of its
+	// own content, and one blank row stands between each pair of tiles, so the
+	// calculator pair follows the middle tile instead of the page's bottom edge.
 	const calcH = 4
-	calcY := y + h - calcH
-	// PORTFOLIO takes the middle and every row down to the calculator pair: one
-	// title row, five slots and the sentence of their average change on the last
-	// row. Owner order 2026-12-14: the tile is extended, so no empty space is
-	// left between PORTFOLIO and the bottom two tiles.
 	portY := sy + sectorH + 1
-	portH := calcY - portY
+	portH := portfolioTileH
+	if room := y + h - calcH - 1 - portY; portH > room {
+		portH = room
+	}
 	if portH >= 4 {
 		a.drawPortfolio(c, x, portY, w, portH)
+	}
+	calcY := portY + max(portH, 0) + 1
+	if calcY+calcH > y+h {
+		calcY = y + h - calcH
 	}
 	if calcY >= y && calcY+calcH <= y+h {
 		a.drawCalcPair(c, x, calcY, w, calcH)
@@ -773,7 +779,12 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 		idx := vis[i]
 		g := groups[idx]
 		ry := listY + n
-		bg := a.selectRow(c, ix, ry, cw, idx == a.sectorChoice, func() { a.openSector(idx) })
+		// Owner order 2026-12-14 (third pass): "have different shades at SECTORS
+		// tile and also the members of each sector just like PORTFOLIO tile." The
+		// groups wear the lists' alternating band, and the chosen row is lifted
+		// over it only while he walks the tile.
+		a.zebraBand(c, ix, ry, cw, 1, i)
+		bg := a.selectRow(c, ix, ry, cw, idx == a.sectorChoice && a.sectorRowLit(), func() { a.openSector(idx) })
 		// Owner order 2026-11-29 (build 195): "remove the blue diamond that
 		// appears on the left of the SECTORS and CUSTOM SCRIPS OF VOLUME tiles
 		// submenus. scrolling through keyboard and mouse should be enough." The
@@ -804,7 +815,7 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 		// the chosen group's name keeps its lit row and loses the bold too, so a
 		// scroll lights the numbering alone.
 		numInk, numBold := th.Soft, false
-		if idx == a.sectorChoice {
+		if idx == a.sectorChoice && a.sectorRowLit() {
 			numInk = th.Hot
 		}
 		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", i+1), numInk, numBold)
@@ -973,6 +984,10 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 		}
 		sym := member[i]
 		ry := iy + 3 + n
+		// Owner order 2026-12-14 (third pass): the scrips an opened sector
+		// reveals wear the same alternating shades as the groups and the
+		// PORTFOLIO slots.
+		a.zebraBand(c, ix, ry, cw, 1, i)
 		a.selectRow(c, ix, ry, cw, false, func() { a.openSymbol(sym) })
 		nameW := max(1, priceX-(ix+2)-2)
 		c.Text(ix+2, ry, nameW, fit(fmt.Sprintf("%3d. %-9s", i+1, sym), nameW), inkWhite, true)
