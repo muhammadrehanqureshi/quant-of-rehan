@@ -194,7 +194,7 @@ def quote_rows(capture: Path | None = None, now: datetime | None = None,
 
 
 def session_status(now: datetime | None = None) -> dict:
-    """The one session law's answer, as the relay and the phone read it."""
+    """The one session law's answer, as the relay and the HUD read it."""
     from src.data import sessions
 
     return sessions.market_state(now)

@@ -6,7 +6,7 @@ servlet. That servlet is dead: it answers and serves no bars, so every
 scheduled scan reported DATA BLOCKED with a coverage of 0/319 while the tape
 this system already subscribes to was carrying the whole market. This module
 is the bar path that replaces it. The same read-only MKT-FEED capture that
-feeds the buy/sell split and the phone's card is now the bar source.
+feeds the buy/sell split and the market card is now the bar source.
 
 One bar is one minute (config.BAR_SECONDS, the grid config.BAR_RESOLUTION
 names):

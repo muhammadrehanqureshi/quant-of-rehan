@@ -9,7 +9,7 @@ one of them is the exchange's own midday break on a Friday, 12:00 to 14:32.
 
 Each condition is folded from the session bands in src/data/sessions.py, so
 a condition can never disagree with the bands the scanner, the relay and the
-phone app all read. These tests pin the boundaries, because a boundary is
+HUD app all read. These tests pin the boundaries, because a boundary is
 where the reported bug of 2026-10-10 lived: the app said ONLINE at 14:23 on
 a Friday while the exchange was shut.
 

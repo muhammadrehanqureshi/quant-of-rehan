@@ -503,7 +503,7 @@ class SubscribeFrameTest(unittest.TestCase):
 
 
 class MarketCardTest(unittest.TestCase):
-    """The card the phone renders, built offline from stubbed portal pages."""
+    """The card the HUD renders, built offline from stubbed portal pages."""
 
     def test_leaders_carry_the_days_percentage_change(self):
         rows = [{"symbol": "CNERGY", "current": 12.52, "change_pct": 1.049,

@@ -1,9 +1,9 @@
 """The live session's two jobs: a running trade tape, and a published card.
 
-Owner order 2026-10-12: the phone's card must carry the day's top three KMIALL
+Owner order 2026-10-12: the HUD's card must carry the day's top three KMIALL
 stocks with buy and sell volumes split from real-time trades. The split has one
 genuine source, the broker's per-trade tape, and that tape exists only while
-src/data/feed_capture.py runs for the session; the card reaches the phone only
+src/data/feed_capture.py runs for the session; the card reaches the HUD only
 because the snapshot is pushed to the relay. This module owns both halves, so
 these tests pin the decisions that make them real:
 
@@ -13,7 +13,7 @@ these tests pin the decisions that make them real:
     same trades);
   * nothing here raises: a card or a tape that cannot be delivered is reported
     in words, because the caller is a scan tick whose verdict must not depend
-    on the phone's card;
+    on the HUD's card;
   * the split sentence says which leaders were measured and which were
     estimated, so the tick log never claims a proxy is order flow (SO-3).
 

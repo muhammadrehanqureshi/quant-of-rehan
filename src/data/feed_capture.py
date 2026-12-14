@@ -126,35 +126,14 @@ KARACHI = timezone(timedelta(hours=5))  # SO-8: Karachi, UTC+5, forever
 FEED_HOSTS = ["nxg1.eclear.com.pk", "nxg2.eclear.com.pk", "nxg.eclear.com.pk"]
 FEED_PORT = 8484
 
-#: The same NXG socket at each broker this repository has looked at. Owner
-#: instruction 2026-12-06: JS Global's InvestPro app (com.catalyst.nxgjsgcl)
-#: is the same vendor build as these eClear hosts and answers the identical
-#: frames on the same port, so the recorder can point at either. Everything
-#: that makes it usable was measured read-only on 2026-12-06 and is written
-#: down in reports/2026-12-06-jsglobal-feed-recon.md: welcome banner, the 20
-#: field MKT-FEED row, EXS-FEED, MKT-STATS, MKT-Movers, HELLO both ways, and
-#: 296 of 297 KMIALL scrips answered by one subscription.
-#:
-#: Owner instruction 2026-12-07, "ok do it", after the live comparison in
-#: reports/2026-12-06-jsglobal-feed-recon.md. JS Global was the source this
-#: repository recorded and published for three days. Measured on the same
-#: instrument as eClear (reports/2026-12-07-eclear-vs-jsglobal-vs-akd.md), it
-#: refreshed each scrip every 10.02 s against eClear's 10.15 s, with print lag
-#: 4.2 s against 4.6 s at p50, fewer repeated rows (81.2% against 89.6%) and
-#: 89.8% of shares attributed to a side against 75.6%, on the same 20 fields.
-#: eClear returned as the default on 2026-12-10 and is the only publisher
-#: since. A source that is not the default banks its frames under its own
-#: file name and publishes nothing to the relay, so a measurement run can
-#: never be mistaken for the tape the desk reads.
-#:
 #: Owner order 2026-12-10: "The FEED is lagging too much. Check the TELEMETRY
 #: tile, it's lagging for more than 20 seconds. I think I have to switch back to
 #: eClear broker's feed. JS Global feed is horseshit. Remove JS feed completely
 #: and restore eClear feed just like before." The eClear NXG socket is the one
-#: source this recorder reads and publishes, and the JS Global address has left
-#: this file. Owner order 2026-12-13: "remove AKD as well." No other broker's
-#: socket is named anywhere in this recorder, so eClear is the only source, the
-#: only tape, and the only label the relay accepts.
+#: source this recorder reads and publishes. Owner order 2026-12-13: no other
+#: broker's socket may be named here, so eClear is the only source, the only
+#: tape, and the only label the relay accepts. The read-only measurement behind
+#: the retired source stays in reports/2026-12-06-jsglobal-feed-recon.md.
 FEED_SOURCES = {
     "eclear": {"hosts": FEED_HOSTS, "port": FEED_PORT},
 }
@@ -558,7 +537,7 @@ class RelayQuotePublisher:
     """Coalesce broker frames and push snapshots from cloud runners only."""
 
     MIN_PUBLISH_SECONDS = 1.0
-    # Owner order 2026-10-30: the phone's numbers must move at the broker's
+    # Owner order 2026-10-30: the HUD's numbers must move at the broker's
     # own one-second cadence, so one failed push may never retire the feed
     # for half a minute. The old 30s cap let a single 4xx from the edge mute
     # a live session for up to 30 seconds of backoff on top of the 4-6
@@ -642,7 +621,7 @@ class RelayQuotePublisher:
         if self._seed_required and adopted < 0:
             # A mid-session restart must not replace the morning pair with a
             # fresh baseline, and a relay that cannot be asked must not be
-            # guessed at. The capture keeps banking, but the phone keeps the
+            # guessed at. The capture keeps banking, but the HUD keeps the
             # last honest pair until a seed can be read.
             self._seed_failed = True
             print("flow seed unreadable for this mid-session start; "
@@ -651,7 +630,7 @@ class RelayQuotePublisher:
         if self._seed_required and adopted == 0:
             # Owner report 2026-11-06: the relay had no same-day pair because
             # no capture had pushed at all that day, and the refusal below
-            # then kept the phone blank for the whole session while the tape
+            # then kept the HUD blank for the whole session while the tape
             # itself was live (1472 messages and 13188 ticks were banked and
             # thrown away). With nothing to continue there is nothing to
             # overwrite: this capture's first frame seeds the day's baseline,
@@ -976,7 +955,7 @@ class RelayQuotePublisher:
         # One pooled HTTP session for the whole run. A fresh requests.post
         # paid a TCP and TLS handshake to Cloudflare for every quote batch;
         # from a GitHub runner that handshake was the 4-6 second round trip
-        # behind the phone's 10-12 second lag. Keep-alive removes it, and
+        # behind the HUD's 10-12 second lag. Keep-alive removes it, and
         # MIN_PUBLISH_SECONDS still holds the cadence at one batch a second.
         session = requests.Session()
         while True:
@@ -1021,7 +1000,7 @@ class RelayQuotePublisher:
             except (requests.RequestException, ValueError) as exc:
                 # Owner defect 2026-11-04: a refusal was invisible. The same
                 # answer came back every second, the job said nothing, and
-                # the only place it showed was an empty card on the phone.
+                # the only place it showed was an empty card on the HUD.
                 # One line a minute names it in the runner's own log.
                 self._note_refusal(exc)
                 # Owner incident 2026-11-10: one row the relay refuses for its

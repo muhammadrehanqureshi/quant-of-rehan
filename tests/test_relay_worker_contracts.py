@@ -235,7 +235,7 @@ class RelayWorkerContractTest(unittest.TestCase):
     def test_the_market_answer_carries_the_wl_ledger(self):
         """Owner order 2026-10-31: the W/L = W/L RATE tile reads ONE ledger.
 
-        The phone re-asks GET /market every second, so the closed-trade
+        The HUD re-asks GET /market every second, so the closed-trade
         rows are counted once into a five-minute cache row
         (RESEARCH:WINLOSS), never re-listed per second, and a cold or
         failing store leaves win_loss out of that one answer instead of
@@ -333,7 +333,7 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn('typeof body.captured_at !== "string"', self.source)
         self.assertIn('const stamps = [];', self.source)
 
-    def test_broker_feed_push_evaluates_market_transitions_without_phone_polling(self):
+    def test_broker_feed_push_evaluates_market_transitions_without_hud_polling(self):
         route = self.source[self.source.index('if (request.method === "POST" && path === "/quotes")'):]
         route = route[:route.index('if (request.method === "GET" && path === "/dashboard")')]
         self.assertIn("await trackMarketTransitions(env,", route)
@@ -518,7 +518,7 @@ class RelayWorkerContractTest(unittest.TestCase):
                       "the cron never arms the feed watchdog")
         signals = self.source[self.source.index('path === "/signals"'):]
         self.assertIn("ensureFeedAlive(env, now)", signals[:2600],
-                      "the phone poll never arms the feed watchdog")
+                      "the HUD poll never arms the feed watchdog")
 
     def test_the_store_windows_are_the_session_law_windows(self):
         """Owner order 2026-11-09: the broker feed carries the pre-market and
@@ -574,7 +574,7 @@ class RelayWorkerContractTest(unittest.TestCase):
                       "the store law no longer reads the post-close windows")
 
     def test_prices_does_not_scan_every_ack_row_on_each_poll(self):
-        """The phone reads /prices once per tick; that must not list 319 rows.
+        """The HUD reads /prices once per tick; that must not list 319 rows.
 
         The free Durable Objects plan allows 5,000,000 SQL rows reads a day.
         Listing the day's ACK rows for every /prices poll exhausted it on
@@ -680,7 +680,7 @@ class RelayWorkerContractTest(unittest.TestCase):
         one makes the storage call THROW inside the object. Two laws pin
         the guarantee: the accepted snapshot lives in the hub's memory -
         so a push does not SELECT the day's row back and a reading poll
-        (the phone's every-second card, the desk's slower pace) costs no
+        (the HUD's every-second card, the desk's slower pace) costs no
         SQLite read at all - and every throw inside the hub collapses to
         a JSON refusal, never an HTML page, with the persistence itself
         best effort and the reason recorded once for /health.
@@ -797,9 +797,8 @@ class RelayWorkerContractTest(unittest.TestCase):
         have been hitting limit almost 3 hours before the market closing,
         make sure cloudflare doesn't ever hit it's daily limit").
 
-        Workers Free allows 100,000 Durable Object requests a day. A phone
-        tick used to cost five (snapshot, ACK read, ACK write, transition
-        and the W/L row), so one phone and the one-second scanner reached
+        Workers Free allows 100,000 Durable Object requests a day. A HUD tick used to cost five (snapshot, ACK read, ACK write, transition
+        and the W/L row), so one HUD and the one-second scanner reached
         the cap by mid-afternoon. Every read now shares a short memory of
         its own and no read route writes an ACK row.
         """
@@ -917,7 +916,7 @@ class RelayWorkerContractTest(unittest.TestCase):
     def test_the_chart_routes_stop_before_the_day_can_reach_the_cap(self):
         """Owner request 2026-12-05 ("I have removed the intraday strategy bot
         completely ... make sure I don't hit my limit"): with the scan and the
-        phone app retired, nothing legitimate reads bars in a loop, so the two
+        HUD retired, nothing legitimate reads bars in a loop, so the two
         bar routes are the only reads a client can ask for thousands of rows.
         They stop at their own line, 1,200,000 metered rows, instead of walking
         the free plan's 5,000,000 row day into the cap, and the desk's card
@@ -1059,7 +1058,7 @@ class RelayWorkerContractTest(unittest.TestCase):
         """Measured 2026-10-30: GitHub delivered no scheduled fire all day
         (four workflows, zero runs) and the Worker's own crons left no dispatch
         note either, so both bands existed only because a human dispatched
-        them. The phone polls /signals every few seconds, so that poll is the
+        them. The HUD polls /signals every few seconds, so that poll is the
         third entry point: a band whose open is at most ten minutes old and
         that nothing has claimed is started once, after the answer is sent.
 
@@ -1190,12 +1189,12 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertEqual(body.count(f"--{boundary}".encode()), 3)
 
     def test_the_signal_read_is_public_and_the_write_is_gated(self):
-        """Owner order 2026-10-19: the phone carries no admin token.
+        """Owner order 2026-10-19: the HUD carries no admin token.
 
         Removing the token field from the app is only safe if the read it
         needs no longer requires the token. GET /signals returns the card the
         owner's own runner already sent him; POST /signals stores new fingers
-        on that card and stays admin gated, so nothing a phone can reach can
+        on that card and stays admin gated, so nothing a HUD can reach can
         change state.
         """
         read = self.source[self.source.index('if (request.method === "GET" && path === "/signals")'):]
@@ -1255,12 +1254,12 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("quote_fresh: Boolean(quote.fresh),", stock)
 
     def test_prices_rows_carry_the_relay_split_for_the_dropdowns(self):
-        """Owner order 2026-10-23: the phone ranks the dropdowns itself.
+        """Owner order 2026-10-23: the HUD ranks the dropdowns itself.
 
         Each /prices row is [symbol, price, change_pct, buy, sell], the buy
         and sell pair computed by the relay's own split law from the row's
         frame, with nulls where the frame's range is incomplete rather than
-        a guessed zero (SO-3). The phone ranks from these columns; the
+        a guessed zero (SO-3). The HUD ranks from these columns; the
         /stock route stays the human-readable answer with its labels.
         """
         prices = self.source[self.source.index('path === "/prices"'):]
@@ -1269,7 +1268,7 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("split ? split.buy_volume : null,", prices)
         self.assertIn("split ? split.sell_volume : null,", prices)
         # Owner order 2026-11-07: the day's high and low ride after the
-        # remainder, so the phone's search row prints H and L.
+        # remainder, so the HUD's search row prints H and L.
         self.assertIn(
             "high: Number.isFinite(quote.high) && quote.high > 0 ? quote.high : null,",
             prices)
@@ -1315,7 +1314,7 @@ class RelayWorkerContractTest(unittest.TestCase):
         whatever its stamp, and /prices walked every row, which is how the
         same scrip printed two prices at once. One helper now keeps the
         newest frame per symbol by its own observed_at, all three routes
-        read it, and the acknowledged total travels to the phone as
+        read it, and the acknowledged total travels to the HUD as
         /prices' sixth column so its answer moves with the card.
         """
         self.assertIn("function newestQuoteRows(quotes) {", self.source)
@@ -1379,15 +1378,15 @@ class RelayWorkerContractTest(unittest.TestCase):
 
     def test_the_post_close_window_is_started_by_any_awake_poll(self):
         """Owner report 2026-11-28: the post-market record stopped reaching the
-        Android and Windows builds, and the day's tape ended at the live close.
+        HUD build, and the day's tape ended at the live close.
 
         Measured on the live relay on 2026-11-27 (Friday): the dispatch log's
         newest note was the 14:33 PKT window, started by a poll, and no wake of
         any kind ever claimed the 16:32 window. The pillow gave up ten minutes
         after a window opened, so an app polling at 16:42 did nothing while the
-        window stood open, and only the phone's /signals route was a pillow at
+        window stood open, and only the HUD's /signals route was a pillow at
         all. Every poll inside the window may start it now, and the desk's own
-        card and search polls are pillows beside the phone's signal poll.
+        card and search polls are pillows beside the HUD's signal poll.
         """
         self.assertIn("if (mins <= open || mins >= close - 1) {", self.source)
         self.assertNotIn(

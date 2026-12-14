@@ -34,7 +34,7 @@ from src.data import feed_capture, quote_flow  # noqa: E402
 
 
 class PublisherRetryCapTest(unittest.TestCase):
-    """Owner order 2026-10-30: the phone's numbers must move at the
+    """Owner order 2026-10-30: the HUD's numbers must move at the
     broker's own one-second cadence, so one failed quote push may not
     retire the feed for half a minute. The backoff doubles from 1s but
     stops at the 5s cap, and a success handback resets it to the floor."""
@@ -278,7 +278,7 @@ class CaptureFlowSeedTest(unittest.TestCase):
         """Owner report 2026-11-06: no capture had pushed all day, so the
         relay held no same-day pair and the mid-session refusal threw away a
         live tape (1472 messages, 13188 ticks) for the whole session, leaving
-        the phone blank and B/S absent. Nothing exists to overwrite in that
+        the card blank and B/S absent. Nothing exists to overwrite in that
         case: the first frame seeds the baseline, the morning's prefix stays
         unclassified, and publishing starts. Only an unreachable relay still
         refuses, because whether a pair exists is then unknown.
@@ -637,8 +637,8 @@ class FeedSourceTest(unittest.TestCase):
     switch back to eClear broker's feed. JS Global feed is horseshit. Remove JS
     feed completely and restore eClear feed just like before."
 
-    Owner order 2026-12-13: "remove AKD as well." eClear is the only source
-    the recorder reads and publishes, and no other broker can be named.
+    Owner order 2026-12-13: no other broker may be named here. eClear is the
+    only source the recorder reads and publishes.
     """
 
     def test_eclear_is_the_default_source(self):

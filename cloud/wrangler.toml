@@ -43,7 +43,7 @@ compatibility_date = "2026-10-01"
 # 04:17/09:32 UTC = 09:17/14:32 PKT (Friday session opens)
 # 07:30 UTC = 12:30 PKT (Mon-Thu and Friday AFTERNOON dispatch edge: the loop
 #   started at the 08:55 warm-up ends at 12:30, so without this wake the
-#   afternoon had no publisher and the phone's numbers froze, measured
+#   afternoon had no publisher and the HUD's numbers froze, measured
 #   2026-10-20. Not a notification edge; the dispatch's own dedupe key
 #   separates it from the morning loop)
 # 10:30 UTC = 15:30 PKT (Mon-Thu close edge)

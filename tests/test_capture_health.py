@@ -181,7 +181,7 @@ class TestCaptureHealth(unittest.TestCase):
         # The fixture is the live message of 2026-10-12, kept exactly as it
         # arrived so the alert the owner actually saw stays covered. The
         # transport is patched, so the wiring is proven without the owner's
-        # phone being part of a unit test ever again.
+        # HUD being part of a unit test ever again.
         with tempfile.TemporaryDirectory() as temp_dir:
             flag = Path(temp_dir) / "ohlc_low_coverage.flag"
             flag.write_text(json.dumps({"coverage": 0.0, "symbols_ok": 0,

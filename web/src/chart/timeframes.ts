@@ -2,7 +2,7 @@
  * The timeframe labels the toolbar offers.
  *
  * The server owns which rungs exist; this module only gives them the names a
- * reader expects and groups them so a phone-sized toolbar can present twelve
+ * reader expects and groups them so a narrow toolbar can present twelve
  * choices without turning into a wall of chips.
  */
 

@@ -1,7 +1,7 @@
 """The relay reader's identity, and the alert that must never lie again.
 
 Owner report 2026-11-12: the pre-open readiness mail said the relay was down
-("HTTP 403") at 09:20 while the edge was serving the phone and every quote
+("HTTP 403") at 09:20 while the edge was serving the HUD and every quote
 push. Cloudflare's browser integrity check refuses a default Python user agent
 with that exact status and the body "error code: 1010". These tests pin the
 one shared reader every Actions job now uses, and pin that the two scheduled

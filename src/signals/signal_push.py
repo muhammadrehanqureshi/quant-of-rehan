@@ -1,13 +1,13 @@
-"""Push the daily fail-closed signal status to the relay (app card).
+"""Push the daily fail-closed signal status to the relay (signal card).
 
 GITHUB ACTIONS (SO-21). Reads the 5-year dataset and the relay URL/admin
 token, which arrive as workflow secrets (SO-5). Delivery path:
 
-    POST {relay}/signals  {signals: text}   -> phone app card (x-admin-token)
+    POST {relay}/signals  {signals: text}   -> signal card (x-admin-token)
 
 Owner order 2026-10-29: the retired chat channel is gone entirely;
 intraday notifications travel as owner email from the Actions jobs
-(src/notify/owner_email.py), and the daily push carries the app card
+(src/notify/owner_email.py), and the daily push carries the signal card
 only.
 
 READINESS: no rule has demonstrated positive net expectancy under a valid
@@ -272,8 +272,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     # Owner order 2026-10-08: a day without signals is a quiet day. The
-    # "No signal today" notice is retired: no relay card rewrite, no phone
-    # buzz, no email. Silence IS the no-signal verdict.
+    # "No signal today" notice is retired: no relay card rewrite, no alert,
+    # no email. Silence IS the no-signal verdict.
     if not today_signals:
         journal(f"push {signal_date_label}", True,
                 "0 signal(s); quiet day, nothing pushed (owner order "

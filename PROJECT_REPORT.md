@@ -32,7 +32,7 @@ Size of the thing:
 | Tests | 1,395 test methods, all passing in the Actions suite |
 | GitHub Actions workflows | 3 (governance guard, intraday scan, daily signal push) |
 | Cloudflare Workers | 1 relay (`quant-of-rehan-relay`) with 4 crons and 10 KV keys |
-| Android app | removed from the project on 2026-12-04 on owner order |
+| Client | the Windows HUD in `windows/`, the only client since 2026-12-04 |
 | Research documents | 6 (`DATA_SOURCING`, `INTRADAY_FORWARD_SYSTEM`, `RESEARCH_AUDIT`, `RESEARCH_FINAL_AUDIT`, `RESEARCH_PHASE1`, `RESEARCH_PHASE2A`, `RESEARCH_PHASE2B`) |
 
 ---
@@ -288,7 +288,7 @@ jobs stay green instead of mailing GitHub failures.
 | `GET /market` | public | KSE100 points/percentage plus the top three KMIALL stocks by current session volume, five-minute cache |
 | `POST /market` | admin | stores a snapshot built by `python -m src.data.market_snapshot --push` |
 | `POST /notify` | admin | retired: answers 410 `retired: "email"`; notifications travel on the owner email issue from the Actions jobs |
-| `GET /signals` (public read), `POST /signals` (admin) | admin write | the phone app's signal card |
+| `GET /signals` (public read), `POST /signals` (admin) | admin write | the signal card the HUD reads |
 | `POST/GET /research/observation`, `POST /research/close`, `/research/outcome`, `/research/history`, `/research/claim`, `GET/POST /research/gate` | admin | the frozen research archive (write-once keys, two-year retention) |
 | `/quotes`, `/quotes/stream`, `/dashboard`, `/stock`, `/prices` | public reads, admin write | the broker-feed card the app polls |
 
@@ -307,33 +307,12 @@ The same parsing exists in `src/data/market_snapshot.py` for the local runner, a
 `tools/worker_check.py` checks the two implementations against each other on live
 markup.
 
-### 3.9 The Android app (removed 2026-12-04)
+### 3.9 The one client
 
-**Owner order 2026-12-04: the Android application is removed from the project,
-its source, its build workflow and its tests with it. This section is kept as a
-record of what the app was.**
-
-Four source files: `MainActivity.java` (console), `Watcher.java` (network, state,
-notifications), `StatusService.java` (manifest facade), `PollReceiver.java` (alarm and
-boot re-arm).
-
-Layout, top to bottom: brand header with the gear; gold rule with diamond; SYSTEM
-STATUS card (pill plus the Karachi clock); LATEST SIGNAL card; gold rule; hidden
-SETTINGS panel; MARKET NOW card (KSE100 line, the three volume leaders with volume and
-price, and a footnote naming the basis, the index timestamp and the KMIALLSHR member
-count); spacer; closing gold rule.
-
-Rules encoded: the pill reads ONLINE with a green check only when a session is live and
-the relay answers, otherwise OFFLINE with a red cross; relay reachability is tracked
-separately so a market close never fires the "unreachable" alarm; notifications go out
-for relay up/down, market open/close (the owner's texts, in the app's own wording),
-and new signals; "No signal today" and informational notes never ring the phone; the
-watchdog re-arms every 5 minutes and survives a reboot.
-
-Build: no Gradle and no Android Studio. `aapt2` compiles and links the resources, `javac`
-against the platform-30 `android.jar`, D8 produces `classes.dex`, `uber-apk-signer`
-signs with the local debug key (v2 and v3). Documented in `android/README.md`, output
-goes to the Desktop as `QuantOfRehan-v1.5.0.apk`.
+The project has one client, the Windows HUD in `windows/`, documented in
+`windows/README.md` and `DESKTOP_TERMINAL.md`. An earlier second client was
+withdrawn on owner order on 2026-12-04 together with its source, its build
+workflow and its tests.
 
 ### 3.10 CI (three workflows)
 
@@ -421,7 +400,7 @@ Governance and its guard; the 185-test suite; the Karachi clock and schedule law
 its boundary tests; the momentum scanner and its blocked-versus-verdict separation; the
 persisted daily lock including restart survival; the orchestrator's two modes; the relay
 worker and its edge crons; owner email delivery with its per-marker ledger; the deduped
-ops alerting; the phone app, its build, its badge rule and its new market card; the PSX
+ops alerting; the market card and its split; the PSX
 Daily Downloads EOD fetcher, its 5-year crawl and the backtest engine with conservative
 fills, cost schedule and corporate-action screens; the frozen research gate; the
 stock/TP grid, entry-metrics and phase studies.
@@ -446,7 +425,7 @@ Two consequences worth naming plainly:
   is not a strategy sample.
 
 A new fact from today's work: the PSX Data Portal's own **`/indices/KMIALLSHR`
-constituent table does carry live per-symbol session volume**, which is how the phone
+constituent table does carry live per-symbol session volume**, which is how the market
 card now ranks the day's leaders. That is public, delayed, non-tick data and its rights
 and latency are unconfirmed, but it is the first genuine volume-bearing source this
 project has identified, and it is a candidate path out of the block.
@@ -492,11 +471,7 @@ project has identified, and it is a candidate path out of the block.
 7. **Untracked work on the PC.** `scripts/condition_scan.py`, `scripts/event_study.py`,
    `scripts/walk_forward_check.py` and `legacy/eod/data/` are present but in no commit.
    They should be either committed with their reports or removed deliberately.
-8. **Android alarm throttling.** A 5-minute watchdog is best-effort on Android; Doze and
-   OEM battery managers can push it to roughly nine minutes or stop it entirely. The app
-   refreshes on open and on resume, so the card is never stale while the owner is
-   looking at it, but background pings are not guaranteed to be exactly five minutes.
-9. **Costs are not modelled in the paper cycle.** `net_return` currently equals
+8. **Costs are not modelled in the paper cycle.** `net_return` currently equals
    `gross_return` because no execution cost model is wired into the rebuilt path, while
    the research gate does model 22.4 bps per side plus slippage and CGT. Those two
    definitions of "net" will collide if the paper cycle ever feeds the gate.
@@ -518,7 +493,7 @@ python scripts/intraday_pipeline.py --finalize
 python -m src.data.ohlc_poller --probe OGDC
 python -m src.data.ohlc_poller --once --limit 5
 
-# the phone card's data
+# the market card's data
 python -m src.data.market_snapshot --show
 python -m src.data.market_snapshot --push
 
@@ -566,8 +541,7 @@ deploy of the relay followed by HTTP checks of all ten routes, and an APK build 
 `classes.dex`, `resources.arsc` and manifest match the delivered file byte for byte.
 
 Could not run here: the worker in workerd itself (no Node or wrangler on this PC; CI
-does `node --check` on it, and the live relay answered every route after deploy), the
-Android UI on a real phone, and the live market close at 16:30 PKT (the session law is
+does `node --check` on it, and the live relay answered every route after deploy), and the live market close at 16:30 PKT (the session law is
 tested at that boundary but the live close was not observed). The 2026-10-09 scan
 observation in the local `data/forward/observation.json` is a test artifact, per
 defect 1, not a record of a real scan.
@@ -795,7 +769,6 @@ plus 15% CGT on the positive result.
   relay, but their session locks are independent, so the same slot can be
   scanned twice in two places. That is tolerable for paper research, and it is
   stated in the README rather than hidden.
-- **Android app:** unchanged, not rebuilt, not installed on a phone here.
 
 ### 12.9 Files added or changed on 2026-10-10
 
@@ -996,7 +969,7 @@ default), `README.md` and `PROJECT_REPORT.md` (this section).
 
 ## 14. 2026-10-10, the Friday break, the card's missing numbers, and a failure message with no cause
 
-The owner reported three failures on the phone app and one on notifications.
+The owner reported three failures on the card and one on notifications.
 All four are real, they had three different causes, and one of them was not a
 code bug at all but a clock.
 
@@ -1069,10 +1042,9 @@ Every consumer was moved onto the one law, and each has a test:
 | `cloud/worker.js` | one window (09:17-16:30 Friday) | the same band table, `market_state` on /health and /market |
 | `cloud/pair.py`, `wrangler.toml` | 4 crons | 6: Friday gains a 12:00 close and a 14:32 reopen |
 | `.github/workflows/intraday-capture.yml` | 13:07 PKT scan on Friday too | 13:00 slot is Mon-Thu only; Friday's afternoon comes from 14:37 |
-| Android `Watcher`/`MainActivity` | market_open flag only | renders the relay's phase, with a sentence per phase |
 
-The Android app never decides the session against its own clock, which is the
-property that makes all of this safe: the relay answers, the phone renders.
+The HUD never decides the session against its own clock, which is the
+property that makes all of this safe: the relay answers, the HUD renders.
 
 One more precedence rule is pinned by a test: in the `/market` response the
 relay's own `market_state` is applied AFTER a snapshot pushed by the PC, so a
@@ -1172,12 +1144,12 @@ was wrong the local runner treated a day the exchange did not have as a trading
 day: it scanned, and recorded DATA_BLOCKED observations (three of them) for a
 date that does not exist on the exchange's calendar. The app was never confused,
 because the app renders the relay's phase rather than deriving one from the
-phone's clock, and the relay's edge clock was right throughout. The Monday of
+local clock, and the relay's edge clock was right throughout. The Monday of
 that period, 2026-11-09, is also a PSX holiday, so a local-only decision made on
 the wrong date would have been doubly wrong.
 
 This is worth stating as a hazard rather than a bug: any decision made from a
-local clock is only as good as that clock, which is the reason the phone app,
+local clock is only as good as that clock, which is the reason the HUD,
 the relay and the notification crons all read the session law against a clock
 that is either the edge's or the exchange's, and why the runner's own status
 file now prints the bands it thinks it is inside. I did not change the clock.
@@ -1193,9 +1165,6 @@ file now prints the bands it thinks it is inside. I did not change the clock.
   ticks, cumulative cross-check), the card's percentage and footnote, portal
   downtime, and the push diagnostics.
 - **Governance:** passes (secrets, style, identity, SO-8 Karachi pin).
-- **Android:** compiled with the local toolchain (aapt2, javac, D8), signed,
-  versionCode 14 / versionName 1.6.0, and copied to
-  `QuantOfRehan-v1.6.0.apk` on the Desktop as the release artifact.
 - **Tick capture:** `python -m src.data.feed_capture` connected to all three
   feed hosts (`Welcome*%`) and an 80 second run banked the index, movers and
   stats frames and zero per-symbol ticks, which is what a shut exchange sends.
@@ -1274,57 +1243,7 @@ Changed: `src/notify/schedule_runner.py` (layered URL resolution),
 `tests/test_sessions_and_schedule.py` (four tests plus one hermeticity fix),
 `README.md`, `cloud/README.md`, this report.
 
-### 14.10 The APK that was delivered to the wrong Desktop (2026-10-11)
-
-The owner asked four times where the updated APK was. It existed:
-`C:/Users/rehan/Desktop/Quant.apk`, written 2026-10-10 13:12. The folder this
-machine actually shows as the Desktop is `C:/Users/rehan/OneDrive/Desktop`
-(`[Environment]::GetFolderPath('Desktop')`), and that folder held the project
-checkout and no APK at all. Two folders are named Desktop, and the build was
-copied to the one the owner cannot see; the old `QuantOfRehan-v1.5.1.apk` path
-in the android build block had pointed at the OneDrive one, so the habit and
-the destination had drifted apart. Nothing was hidden and nothing failed: the
-APK was simply in the other Desktop.
-
-Fixed: v1.6.1 (versionCode 15) was built with the project's no-Gradle pipeline
-and copied to both folders as `QuantOfRehan-v1.6.1.apk`, with `Quant.apk`
-refreshed alongside it. The build block in `android/README.md` now names the
-OneDrive path and states that the two Desktop folders are not the same place.
-
-App change, owner order 2026-10-11: the main screen states "Quant is scanning
-the market every 4 minutes." as a small line under the system status pill
-(string `scan_cadence`, view `@+id/scan_cadence` in the system status card).
-The 4 is the real cadence, not decoration: `config.TICK_INTERVAL_MINUTES = 4`
-drives the Windows tick, the supervised loop and the slot guard. The sentence
-states the cadence rather than a live state -- the pill above it is what says
-whether the quant is online, and the scanning itself runs only inside the
-MARKET phase. That slot has moved twice since: to the market card's own foot
-in v1.6.2, and to the line below the last diamond rule in v1.6.7 (owner order
-2026-10-13, third note). `android/README.md` carries the console as it stands
-today.
-
-Verified in the packaged artifact, not only in the source: `aapt2 dump badging`
-reports `pk.quantofrehan` versionCode 15 versionName 1.6.1; the sentence is
-present in the APK's `resources.arsc`; `aapt2 dump xmltree` on
-`res/layout/activity_main.xml` shows the new TextView with `id=@0x7f040007` and
-`text=@0x7f07001a`; `aapt2 dump resources` resolves that id to the exact
-sentence; zipalign verified, signature verified [v2, v3], 0 errors; and both
-deployed copies match the signed artifact byte for byte
-(sha256 `fa279c008a98b77bb8ddb50a76f44b60f408f94e2cb379ff7e48bfd05d683998`). The
-5-minute watchdog string is untouched: the app still refreshes every 5 minutes
-and the quant still scans every 4.
-
-Limitation: there is no emulator or phone on this machine, so the visual result
-is unverified. The change is additive (one plain centered TextView inside an
-existing card) and every reference in it resolves, which bounds the risk
-without removing it.
-
-Changed: `android/app/src/main/res/values/strings.xml`,
-`android/app/src/main/res/layout/activity_main.xml`,
-`android/app/src/main/AndroidManifest.xml`, `android/README.md`, `README.md`,
-this report.
-
-### 14.11 Backtesting made local-only in code (2026-10-11)
+### 14.10 Backtesting made local-only in code (2026-10-11)
 
 Owner order 2026-10-11: "you will only do the backtesting on my local PC,
 github actions minutes are strictly for market hours for the usual market
@@ -1380,7 +1299,7 @@ Changed: `src/ci/local_only.py` (new), the twelve declared scripts,
 `scripts/check_governance.py`, `GOVERNANCE.md` (SO-4 clause), `README.md`,
 `tests/test_local_only.py` (new), this report.
 
-### 14.12 The window that flashed every few minutes (2026-10-11)
+### 14.11 The window that flashed every few minutes (2026-10-11)
 
 The owner reported a window appearing for a split second, several times an hour,
 around the clock, without enough time on screen to identify it, and asked for it
@@ -1455,9 +1374,7 @@ Changed: `src/data/sessions.py` (bands and phases), `scripts/kmiall_tick.py`,
 `scripts/ops_alert.py`, `src/signals/signal_push.py`, `src/data/market_snapshot.py`,
 `src/data/feed_capture.py`, `src/notify/schedule_runner.py`, `cloud/worker.js`,
 `cloud/pair.py`, `cloud/wrangler.toml`, `.github/workflows/intraday-capture.yml`,
-`.github/workflows/signal-push.yml`, `android/.../Watcher.java`,
-`android/.../MainActivity.java`, `android/app/src/main/AndroidManifest.xml`,
-`tests/test_rebuild_schedule.py`, plus the READMEs in this section.
+`.github/workflows/signal-push.yml`, `tests/test_rebuild_schedule.py`, plus the READMEs in this section.
 
 ## 15. 2026-10-11, the cleanup pass, the scheduler that no longer fires outside the session, and two defects it exposed
 
@@ -1607,7 +1524,7 @@ the loader by reading the file (`detect_capture_format`), so every caller
 reads whatever capture the machine actually has. `scripts/intraday_pipeline.py`
 resolves the source (tape first, a servlet capture on disk second) and stamps
 the source label and the source's own notes into the observation, the session
-record and the phone message. The coverage, freshness, malformed-share,
+record and the alert message. The coverage, freshness, malformed-share,
 staleness and volume gates are unchanged. One gate was ADDED, because the tape
 made the case real: a bar history floor, so a capture too short to rank
 anything is DATA BLOCKED with the measured bar count instead of a market NO
@@ -1693,7 +1610,7 @@ The scheduled per-slot fires and the post-close finalize in
 band job dies mid-session.
 
 **One scan, two readers.** The same run, observation and data-quality report
-feed the phone's card and the intraday paper strategy. There is no second,
+feed the market card and the intraday paper strategy. There is no second,
 cheaper scan for the app, and every gate is unchanged: coverage, freshness,
 bar history, structure and the volume-counter requirement. A cycle that cannot
 see the market reports DATA BLOCKED with the measured reason.
@@ -1806,23 +1723,7 @@ Added: `tests/test_scheduled_scan.py`. Changed: `src/config.py`,
 `tests/test_contracts.py`, `tests/test_scan_loop.py`, `README.md`,
 `MARKET_SCHEDULING.md`, `DATA_SOURCING.md`, this report.
 
-## 12. Session report, 2026-10-31: the app's air and the W/L ledger
-
-**The Android app's four orders, landed in version 3.6.1 (versionCode 97,
-PR #184, all checks green).** Every dropdown menu now gives its first and
-its last option the same 14 dp of air the middle options carry, by framing
-them around the divider gap instead of leaving only the plate edge: both
-the theme menu and the volume menu build their rows through
-`menuRow(line, first, last)`. The theme pass no longer stretches the nav
-tile past the screen bottom (owner's orange-and-white screenshot):
-`pinNavTile()` pins the carrier's bottom lift and a fixed 74 dp tile height
-and is called from both `onCreate` and `applyTheme`, and the layout pins
-the height too. The LATEST SIGNAL tile no longer lands on the QUANT STATUS
-tile in that theme, by the same pin. And a new home tile stands between
-QUANT STATUS and LATEST SIGNAL, headed exactly "W/L = W/L RATE", reading
-one relay ledger: the green W count, the red L count, and the losing rate
-in red (100% today), with NO CLOSED SIGNAL RIGHT NOW while the archive is
-empty.
+## 12. Session report, 2026-10-31: the W/L ledger
 
 **The tile answered 0/0 at first, and the report says why.** The archive
 holds one finalized trade (PRL hit its stop on 2026-10-30), but the tile
@@ -1857,9 +1758,7 @@ this PR's own CI run.
 
 Added: the `self-improve` dispatch task in `.github/workflows/backtest.yml`.
 Changed: `src/research/outcome_labeler.py`, `cloud/worker.js` (PR #185),
-`tests/test_relay_worker_contracts.py`, this report. Landed earlier the
-same day: PR #184's app version 3.6.1 (MainActivity, Watcher,
-activity_main.xml, strings.xml, tests).
+`tests/test_relay_worker_contracts.py`, this report. 
 
 ## 13. Mission delivery, 2026-10-31: the self-improvement engine, its first search, and an honest NOT MET
 

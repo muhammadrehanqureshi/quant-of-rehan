@@ -391,7 +391,7 @@ above:
    the first bar reads 0.02000 instead of being divided down by 155.0.
 4. **Serialisation is strict.** `as_dict` replaces any non-finite value with
    `None`, so `json.dumps(..., allow_nan=False)` cannot fail downstream and a
-   `NaN` can never reach the Cloudflare edge or the phone app (finding 5).
+   `NaN` can never reach the Cloudflare edge or the card (finding 5).
 
 ```python
 class Regime(str, Enum):

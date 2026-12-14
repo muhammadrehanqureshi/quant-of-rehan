@@ -968,7 +968,7 @@ def scan_blocked_message(quality: QualityReport) -> str:
         f"Newest bar: {newest}",
     ]
     # What the source could not see travels with the block. Two lines are
-    # enough for a phone message; the full list is in the observation.
+    # enough for an alert message; the full list is in the observation.
     for note in quality.notes[:2]:
         lines.append(f"Note: {note}")
     if quality.warming_up:

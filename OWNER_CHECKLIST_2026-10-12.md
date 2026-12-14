@@ -1,17 +1,17 @@
 # Quant of Rehan, operations checkup and owner checklist
 
 **Date:** 2026-10-12, ~14:25-14:36 PKT, taken while the PSX session was live.
-**Scope:** repo state, test suite, governance, local services (tape, tick, notifier), data health, relay and phone card, GitHub Actions.
+**Scope:** repo state, test suite, governance, local services (tape, tick, notifier), data health, the relay and the market card, GitHub Actions.
 **Method:** every claim below was measured just now, live process/files/API reads, the CI test command, and the vendor endpoint probed directly.
 
 ---
 
 ## 1. Verdict
 
-Everything that can run locally **is** running, and nothing in the codebase is erroring. The one hard failure is the **intraday quote vendor**: the OHLC servlet has returned nothing for the whole session (0.0% coverage), so the scanner correctly stayed `DATA_BLOCKED` and took no trades. The one process gap is that **no alert reached the phone today** about that outage.
+Everything that can run locally **is** running, and nothing in the codebase is erroring. The one hard failure is the **intraday quote vendor**: the OHLC servlet has returned nothing for the whole session (0.0% coverage), so the scanner correctly stayed `DATA_BLOCKED` and took no trades. The one process gap is that **no alert reached you today** about that outage.
 
 - ✅ 705 tests pass; governance guard passes; PR CI green.
-- ✅ Tape daemon, 4-minute tick, notification runner, relay, and phone card all live and fresh.
+- ✅ Tape daemon, 4-minute tick, notification runner, the relay and the market card all live and fresh.
 - ⛔ Intraday quote source returning bare acknowledgements since at least 2026-10-09 → no intraday bars, no scans.
 - ⚠️ Outage did not page the owner today; CI crons unreliable (no scheduled fire since 2026-10-10).
 
@@ -27,7 +27,7 @@ Everything that can run locally **is** running, and nothing in the codebase is e
 | Tick scheduler | Scheduled task `quant-of-rehan-kmiall-tick` Running, next fire 14:28; `data/tick.lock` pid 24888 @14:31:57; `data/tick_health.json` fresh; forward-observation files written each tick (`data/forward/*` @14:31) |
 | Notification runner | `pythonw -m src.notify.schedule_runner` pid **16320**, alive since 09:32:18 (Startup-folder script); relay reports `paired: true`; next event **CLOSE 15:30** |
 | Relay | `/health` 200, market OPEN; `/market` 200, card `as_of` 14:28 with KSE100 165,610.95 (−0.88%) and leaders TREET / PRL / PIBTL; **all three splits `tape_flow`** with honest `split_source` notes; admin routes 403 without token |
-| Phone card path | Card refreshed every tick and served to the app; last publish 14:31 |
+| Market card path | Card refreshed every tick and served by the relay; last publish 14:31 |
 | EOD window | `data/eod_signal_window.csv.gz` content through **2026-10-09** (last completed session), 73 sessions, 152,492 rows |
 | Git / PRs | Branch 2 commits ahead of master, in sync with origin; PRs **#72** and **#73** open; all governance runs today green |
 
@@ -49,7 +49,7 @@ Everything that can run locally **is** running, and nothing in the codebase is e
 
 ### B. HIGH: the outage did not page you today
 
-The local tick alerts **once, exactly at the 3rd consecutive capture failure**. That crossing already happened (counter is now **34**), so a continuing outage never alerts again. The daily flag-gated alert (`scripts/ops_alert.py --capture-health`) exists for exactly this case but is only invoked from the **CI workflow**, which did not fire today. Net result: a full-session outage produced **no message to your phone** today.
+The local tick alerts **once, exactly at the 3rd consecutive capture failure**. That crossing already happened (counter is now **34**), so a continuing outage never alerts again. The daily flag-gated alert (`scripts/ops_alert.py --capture-health`) exists for exactly this case but is only invoked from the **CI workflow**, which did not fire today. Net result: a full-session outage produced **no message to you** today.
 
 - [ ] **Arm a daily local reminder while coverage stays 0**, e.g. the tick calls `ops_alert.py --capture-health` (or the relay `/notify` ops path) once per session; the relay already dedupes per UTC day, so you get one reminder per day, not spam.
 - [ ] Optionally rerun this check after the 15:30 close: `data/notify_log.jsonl` should appear with the CLOSE notice (it does not exist yet, nothing sent today).
@@ -79,7 +79,7 @@ A full 319-symbol sweep needs **~734 s** of polite asking, but the local tick gi
 
 ## 4. What was not verified
 
-- **The phone itself**, no install/use of the APK here; the card path is verified from the relay side (which is what the app reads).
+- **The client itself**, nothing was installed or opened here; the card path is verified from the relay side.
 - **Node/worker syntax**, `node` is not installed locally, so the `cloud/worker.js` syntax check ran only in CI (green). The relay itself answered live, which exercises the deployed worker.
 - **GitHub Actions minutes/billing**, the token lacks billing scope (404), as noted in item C.
 - **The 15:30 close and tonight's 18:45 signal push**, they had not happened yet at checkup time; recheck `data/notify_log.jsonl` and the signal-push run afterwards.

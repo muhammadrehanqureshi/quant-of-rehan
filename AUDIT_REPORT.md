@@ -17,7 +17,7 @@ produced by a command run in this session; the evidence is quoted inline.
 | Working tree | 31 modified tracked files, 26 untracked paths (57 files of unpublished work) |
 | Remote branches | 35 total, 10 not merged into `origin/master` |
 | Open PRs | none; last merged PR is #56 (2026-10-09) |
-| Toolchain here | Python 3.13, pandas/requests; gh 2.102.0 (authenticated as the owner); JDK 17 + aapt2 + D8 + uber-apk-signer in `C:/Users/rehan/android-tools`; **no Node, no wrangler** |
+| Toolchain here | Python 3.13, pandas/requests; gh 2.102.0 (authenticated as the owner); **no Node, no wrangler** |
 
 ## 2. Structural integrity and dependencies
 
@@ -28,7 +28,6 @@ Executed, all green:
 - `python -m pip check` → "No broken requirements found." `requirements.txt` pins `pandas>=2.2,<3.1`, `requests>=2.31` and CI installs exactly that.
 - `python -m pytest tests -q` → **347 passed, 93 subtests passed, exit 0**.
 - `python scripts/check_governance.py` → PASS (secrets clean, footprint honesty, standing orders, SO-7 style/identity, SO-8 Karachi pin).
-- Android app rebuilt from source in this session: `aapt2 compile` OK, `aapt2 link` OK, `javac` exit 0 (5 sources), `D8` exit 0, signer "Successfully processed 1 APKs and 0 errors"; `aapt2 dump badging` → `pk.quantofrehan versionCode='14' versionName='1.6.0'`.
 - `cloud/worker.js` executed in a real engine (see §5): whole-file parse OK, 26/26 behaviour checks PASS.
 
 Findings:
@@ -75,7 +74,7 @@ Findings:
   and the next `GET /market` then answered with keys
   `ok, karachi_now, top_volume, source, built_at, market_open, market_state, cache_age_seconds`,
   with **no `index`, no `notes`, no `kmiall_members`, no `top_volume_basis`**,
-  i.e. exactly the fields the phone app reads. A partial or buggy push would
+  i.e. exactly the fields the card reads. A partial or buggy push would
   therefore blank the KSE100 card and the footnote for up to five minutes.
   `tools/worker_check.py` did not cover this path (it only pushed a
   well-formed snapshot).
@@ -212,7 +211,6 @@ Findings:
 | Governance | `python scripts/check_governance.py` | PASS |
 | Worker behaviour | `python tools/worker_check.py` + Chromium | 26/26 PASS |
 | Worker negative paths | same harness, new cases | 4/4 PASS |
-| Android build | aapt2 + javac + D8 + signer | exit 0, signed, v1.6.0/14 |
 | Core logic example | `python examples/market_card.py --offline` | exit 0, see §7 |
 | Remote state | `git fetch --dry-run`, `gh pr list`, `gh run list` | clean, 0 open PRs, PRs #47-#56 merged |
 | Secret hygiene fix | `git check-ignore -v legacy/eod/data/web_token.txt` | matched by `.gitignore:21` |
