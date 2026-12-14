@@ -12,6 +12,8 @@ and the opt-in switch the recorder reads.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import sys
 import unittest
@@ -149,6 +151,42 @@ class MinuteBarTest(unittest.TestCase):
         first = closed["OGDC"][0]
         self.assertEqual(first.open, 100.0)
         self.assertEqual(first.low, 100.0)
+
+
+class HeartbeatTest(unittest.TestCase):
+    """Owner order 2026-12-14: the scan says every 30 minutes what it holds.
+
+    "I can add one line to the scan that prints every 30 minutes how many scrips
+    it is tracking." The line is written on the first scan of the day and every
+    half hour after it, so a silent job log can be told apart from a dead scan.
+    """
+
+    def setUp(self):
+        self.day = datetime(2026, 12, 9, 10, 0, tzinfo=KARACHI)
+        self.scanner = live_scan.LiveScanner(["OGDC", "TREET"], now=self.day)
+        self.scanner.add_price("OGDC", self.day - timedelta(minutes=3), 100.0)
+        self.scanner.add_price("TREET", self.day - timedelta(minutes=3), 50.0)
+
+    def _scan(self, minutes):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.scanner.scan(self.day + timedelta(minutes=minutes))
+        return [row for row in out.getvalue().splitlines()
+                if row.startswith("intraday scan: tracking")]
+
+    def test_the_first_scan_names_the_scrips_and_the_time(self):
+        rows = self._scan(0)
+        self.assertEqual(len(rows), 1, rows)
+        self.assertIn("tracking 2 scrips", rows[0])
+        self.assertIn("2 with a bar", rows[0])
+        self.assertIn("at 10:00", rows[0])
+
+    def test_the_line_waits_half_an_hour(self):
+        self.assertEqual(len(self._scan(0)), 1)
+        self.assertEqual(self._scan(29), [])
+        rows = self._scan(30)
+        self.assertEqual(len(rows), 1, rows)
+        self.assertIn("at 10:30", rows[0])
 
 
 class PreOpenFrameTest(unittest.TestCase):
