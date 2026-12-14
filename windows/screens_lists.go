@@ -1762,6 +1762,14 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 			netW = max(netW, runeLen("NET DELTA="+signedCompact(f.Net)))
 		}
 	}
+	// Owner order 2026-12-14: the ALERTS LOG names the book each print stood on,
+	// on the one column after the side. The word is six cells wide, the width of
+	// AT ASK, with a blank cell either side of it. It stands only on a page with
+	// the room to hold it: the widest row measured 100 cells of the tile's inner
+	// width before the column, so below 108 the column gives way and the row
+	// reads exactly as it did before instead of cutting the scrip.
+	const aggW = 6
+	showRule := liw >= 108
 	for _, f := range log {
 		if f.Kind == "order" && f.Shares > 0 && f.Symbol != "" {
 			qtyW = max(qtyW, runeLen(compactNum(float64(f.Shares))))
@@ -1853,6 +1861,19 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 		// down the whole log and lead into the price and percentage columns.
 		lead := []Span{{f.Time.In(pkt).Format("15:04:05") + "  ", th.Soft, false},
 			{padRight(f.Side+" "+kind, 11), sc, true}}
+		if showRule {
+			// An order names its book, or a dash when the book cannot say. A
+			// price alert has no book to name, so its sentence keeps a blank
+			// column and the rows below it still line up.
+			word := ""
+			if f.Kind == "order" {
+				word = f.Rule
+				if word == "" {
+					word = ruleNone
+				}
+			}
+			lead = append(lead, Span{" " + padRight(word, aggW) + " ", th.Soft, false})
+		}
 		if f.Kind == "order" && f.Shares > 0 && f.Symbol != "" {
 			verb := "were bought"
 			if f.Side == "SELL" {

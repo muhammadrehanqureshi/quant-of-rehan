@@ -46,11 +46,51 @@ type flowEvt struct {
 	px   float64
 	side int8     // +1 bought, -1 sold, 0 unclassified
 	chg  *float64 // the change the quote carried when this step printed
+	// rule is the one book this print stood on, from aggressorRule: the ask it
+	// paid or the bid it hit. Empty when the book cannot say, and the ALERTS
+	// LOG writes a dash there.
+	rule string
 	// Owner order 2026-11-25: NET DELTA belongs to the print, so the day's
 	// measured buying minus selling is copied here when the step is recorded
 	// and never read live again. A board row is a receipt, not a live figure.
 	net      int64
 	netKnown bool
+}
+
+// The two words the ALERTS LOG writes in its book column. Owner order
+// 2026-12-14: the page names the side that crossed the spread, so a bought
+// print that paid the offer reads AT ASK and a sold print that took the bid
+// reads AT BID. Any other print carries a dash, because the book did not show
+// which side crossed. Neither word names an order type: the feed carries none,
+// and a market order and a limit order priced through the offer print alike.
+const (
+	ruleAtAsk = "AT ASK"
+	ruleAtBid = "AT BID"
+	ruleNone  = "-"
+)
+
+// aggressorRule names the book a print stood on, when that book backs the side
+// the print is already on. The book that stood before the poll is read first,
+// then the frame's own book, exactly as the relay does: after a seller hits the
+// bid, the frame's ask can already have stepped down onto that old bid. A print
+// that agrees with neither book earns no word.
+func aggressorRule(side int8, px, prevBid, prevAsk, bid, ask float64) string {
+	if px <= 0 || side == 0 {
+		return ""
+	}
+	for _, book := range [][2]float64{{prevBid, prevAsk}, {bid, ask}} {
+		b, a := book[0], book[1]
+		if b <= 0 || a <= b {
+			continue
+		}
+		if side > 0 && px >= a {
+			return ruleAtAsk
+		}
+		if side < 0 && px <= b {
+			return ruleAtBid
+		}
+	}
+	return ""
 }
 
 // sideBuy and sideSell index the per side alert memory.
@@ -73,6 +113,9 @@ type symFlow struct {
 	buy   int64
 	sell  int64
 	pair  bool // the relay supplied its own measured B/S pair
+	// bid and ask are the book the last poll carried, so the next print is read
+	// against the book that stood before it.
+	bid, ask float64
 	// runNet is the sided running net a relay without the measured pair gets,
 	// kept so a print can still carry its own NET DELTA.
 	runNet int64
@@ -99,6 +142,9 @@ type Flag struct {
 	Share     float64 // the flagged side's share of the classified volume
 	Price     float64
 	ChangePct *float64
+	// Rule is the book this print stood on, ruleAtAsk or ruleAtBid, or empty
+	// when the book cannot say. The ALERTS LOG writes it as its own column.
+	Rule string
 	// Owner order 2026-12-10: the ALERTS LOG writes the day's NET DELTA as it
 	// stood when this transaction printed, so the figure is copied onto the
 	// flag and never restamped from the live pair.
@@ -193,6 +239,7 @@ func (f *Flow) Reset() {
 func (s *symFlow) set(now time.Time, q LiveQuote) {
 	s.have, s.t, s.px, s.vol = true, now, q.Price, q.Volume
 	s.buy, s.sell, s.pair, s.runNet = 0, 0, false, 0
+	s.bid, s.ask = q.Bid, q.Ask
 	if b, sl, ok := relayPair(q); ok {
 		s.buy, s.sell, s.pair = b, sl, true
 	}
@@ -237,7 +284,9 @@ func (f *Flow) Observe(now time.Time, q *Quotes, trading bool) []Flag {
 			continue
 		}
 		if lq.Volume == sf.vol && lq.Price == sf.px && !pairAdvanced(sf, lq) {
-			sf.t = now
+			// No shares printed, but the book may have moved. It is kept, so the
+			// next print is read against the book that stood before it.
+			sf.t, sf.bid, sf.ask = now, lq.Bid, lq.Ask
 			continue
 		}
 		// After a gap, or when the day's volume went backwards, what was added
@@ -248,8 +297,14 @@ func (f *Flow) Observe(now time.Time, q *Quotes, trading bool) []Flag {
 			continue
 		}
 		prevPx := sf.px
+		prevBid, prevAsk := sf.bid, sf.ask
 		dv := lq.Volume - sf.vol
 		sf.t, sf.px, sf.vol = now, lq.Price, lq.Volume
+		sf.bid, sf.ask = lq.Bid, lq.Ask
+		// Owner order 2026-12-14: every print carries the book it stood on, so
+		// the ALERTS LOG can name the side that crossed the spread.
+		buyRule := aggressorRule(1, lq.Price, prevBid, prevAsk, lq.Bid, lq.Ask)
+		sellRule := aggressorRule(-1, lq.Price, prevBid, prevAsk, lq.Bid, lq.Ask)
 		if b, sl, ok := relayPair(lq); ok {
 			if !sf.pair {
 				// The first measured frame is a baseline, never a whole day of
@@ -261,12 +316,12 @@ func (f *Flow) Observe(now time.Time, q *Quotes, trading bool) []Flag {
 				// last price did not move between the two frames.
 				if db > 0 {
 					sf.evts = append(sf.evts, flowEvt{t: now, dv: db, px: lq.Price, side: 1, chg: lq.ChangePct,
-						net: b - sl, netKnown: true})
+						rule: buyRule, net: b - sl, netKnown: true})
 					sf.side = 1
 				}
 				if ds > 0 {
 					sf.evts = append(sf.evts, flowEvt{t: now, dv: ds, px: lq.Price, side: -1, chg: lq.ChangePct,
-						net: b - sl, netKnown: true})
+						rule: sellRule, net: b - sl, netKnown: true})
 					sf.side = -1
 				}
 				sf.buy, sf.sell = b, sl
@@ -287,8 +342,12 @@ func (f *Flow) Observe(now time.Time, q *Quotes, trading bool) []Flag {
 			sf.side = side
 			if dv > 0 {
 				sf.runNet += int64(side) * dv
+				rule := buyRule
+				if side < 0 {
+					rule = sellRule
+				}
 				sf.evts = append(sf.evts, flowEvt{t: now, dv: dv, px: lq.Price, side: side, chg: lq.ChangePct,
-					net: sf.runNet, netKnown: true})
+					rule: rule, net: sf.runNet, netKnown: true})
 			}
 		}
 		cut := now.Add(-f.cfg.Window - 5*time.Second)
@@ -403,7 +462,7 @@ func (f *Flow) evaluate(now time.Time, sym string, sf *symFlow, q LiveQuote, sid
 	mem.at, mem.val = now, float64(last.dv)
 	fl := &Flag{Time: now, Symbol: sym, Kind: "order", Side: word,
 		Value: float64(last.dv), Shares: last.dv, Share: 1,
-		Price: q.Price, ChangePct: q.ChangePct,
+		Price: q.Price, ChangePct: q.ChangePct, Rule: last.rule,
 		Net: last.net, NetKnown: last.netKnown}
 	// Owner order 2026-11-16: the alert says the quantity, the scrip, the side
 	// and the current price in one sentence, with the day's direction and

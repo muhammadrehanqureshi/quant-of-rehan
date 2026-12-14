@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 247
+# Quant of Rehan for Windows (console edition), build 248
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 248
+
+* **Build 248 (version 4.9.0).** The owner's order of 2026-12-14, fifth pass: "there is much space on the ALERTS tile so you won't have any issue for making these changes." The ALERTS LOG now names the book each print stood on, on the one column after BUY or SELL. `AT ASK` means a bought print paid the offer. `AT BID` means a sold print took the bid. A dash means the book did not show which side crossed. No word names an order type, because the feed carries none: a market order and a limit order priced through the offer print alike. On a page narrower than 100 cells the column gives way, so the row reads as it did before. The exe's file version reads `4.9.0`.
 
 ## What is new in build 247
 
