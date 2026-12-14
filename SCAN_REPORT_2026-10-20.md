@@ -210,7 +210,6 @@ Deleted, all of it regenerable or superseded:
 | `.pytest_cache/` | 219 KB |
 | every `__pycache__` under the tree | small |
 | stale clone `Desktop/quant-of-rehan-repo` (4 October, clean) | 400 KB |
-| five superseded APKs on `C:/Users/rehan/Desktop` (1.6.1, 1.6.2, 1.7.1, Quant, Quant-previous) | 2.3 MB |
 | local branches already contained in master | 115 branches |
 
 The repository folder went from 784 MB to 357 MB.
@@ -219,11 +218,7 @@ Kept, with reasons: `data/` (the only copy of the historical corpus and the
 forward state), `legacy/` (documented reference), `web/node_modules` (needed to
 run the web app), `charts-of-rehan`, `J.A.R.V.I.S`, `jarvis` and the other
 personal folders on the desktop (different projects, not mine to delete), the
-`buffy/wip-two-days` branch (not merged into master), and the current APK.
-
-The APK on the OneDrive desktop had gone missing before the cleanup and was
-restored from the Actions artifact: `QuantOfRehan-v1.7.8.apk`, 568,478 bytes,
-badging reads `versionCode=32 versionName=1.7.8`.
+`buffy/wip-two-days` branch (not merged into master), and the current build.
 
 ## 6. Pull requests landed today
 

@@ -536,9 +536,8 @@ Ran and passed on the merged master: `python scripts/check_governance.py`, `pyth
 unittest discover -s tests` (185 tests then, 233 after the 2026-10-10 work in section
 12), `tools/worker_check.py` in the browser engine
 (whole-file parse, parser parity with Python on live markup, all four session boundaries,
-the `/market` contract, the five-minute cache, the admin gate, the 404 path), a live
-deploy of the relay followed by HTTP checks of all ten routes, and an APK build whose
-`classes.dex`, `resources.arsc` and manifest match the delivered file byte for byte.
+the `/market` contract, the five-minute cache, the admin gate, the 404 path), and a live
+deploy of the relay followed by HTTP checks of all ten routes.
 
 Could not run here: the worker in workerd itself (no Node or wrangler on this PC; CI
 does `node --check` on it, and the live relay answered every route after deploy), and the live market close at 16:30 PKT (the session law is
@@ -1136,7 +1135,6 @@ relay=False local=True". The cause was not the session law, it was the clock:
 | Cloudflare edge (the relay) | 2026-10-10 10:26 PKT | real world: Saturday, weekend |
 | this PC, at the start | 2026-10-10 09:49 PKT | agrees |
 | this PC, mid-session | 2026-11-10 10:09 PKT | a month ahead: a trading day |
-| this PC, while signing the APK | 2026-12-11 10:24 PKT | five weeks further ahead |
 | this PC, at the end | 2026-10-10 10:35 PKT | agrees again |
 
 So the machine's clock moved forward a month and then jumped back, and while it
@@ -1856,8 +1854,7 @@ four orders delivered with this mission: the dropdown carets at the exact
 vertical middle of their faces in both menus and both states, the diamond
 rule in the seam above the W/L tile, the heading W/L & W/L RATE, and the
 digits-only line 0/1 & 100% with the win digit green, the loss digit red,
-and the rate in the colour of the side ahead. The APK stands on the owner's
-Desktop as QuantOfRehan-v3.6.2.apk.
+and the rate in the colour of the side ahead.
 
 **The three biggest remaining risks.**
 

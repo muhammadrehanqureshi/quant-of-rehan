@@ -6,11 +6,8 @@ every 30 minutes during market hours poll the feed once, manage exits
 against fresh prices, and take at most ONE entry per day. The owner's
 PC is optional - off, on, or in another city, the bots keep watch.
 
-Delivery: GitHub (signals issue -> email) is primary, Telegram is the
-independent backup. A WhatsApp layer (CallMeBot) is built into the
-code but DORMANT by the owner's decision (2026-09-30): the free relay
-could not activate his number, so no secrets are set and the channel
-never fires. Every market day opens with a MARKET OPEN card and
+Delivery: GitHub (signals issue -> email) is primary and Telegram is
+the independent backup. Every market day opens with a MARKET OPEN card and
 closes with a MARKET CLOSED card (including the day's win/loss
 summary) on both live channels, all times PKT. A Cloudflare Worker seatbelt
 (every 10 min) rescues a stalled cadence; the open bell is the daily
@@ -104,8 +101,7 @@ book's own data (`scripts/overnight_study.py`,
 `scripts/intraday_feasibility_study.py`, reports in
 `data/backtest/`), the ECLEAR broker feed as the sole market-data
 source, session lifecycle cards on the live delivery channels (GitHub
-email, Telegram; the WhatsApp layer stays dormant by the owner's
-decision), PKT-only timestamps,
+email, Telegram), PKT-only timestamps,
 fail-safe workflows, and the owner's standing laws hardcoded in
 AGENTS.md. v4.2.1 (2026-10-01): Rule 27
 `min_entry_price` (no entry under Rs 10 - the KEL fake-call fix),
@@ -116,7 +112,7 @@ mirrored in the EOD bot (5th hard veto, price<10), the forensic
 the seatbelt now CURES GitHub's never-resume cron bug by cycling
 every workflow in both repos when crons die, within one tick. v4.3.0 (2026-10-02): the
 SENTINELS OF REHAN rebrand - every card from both channels carries
-the brand, the viewer APK is renamed "Sentinels of Rehan" with the
+the brand, the viewer is renamed "Sentinels of Rehan" with the
 owner's logo as launcher icon and in-app header and a
 dark-purple/gold UI, a pr-guard workflow validates every workflow
 YAML on pull requests (a bad push can never email a startup

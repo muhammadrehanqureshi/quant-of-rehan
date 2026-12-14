@@ -1,13 +1,13 @@
 # App and card update, 2026-10-12
 
 Four requested changes, plus the one that explains the missing buy and sell
-volumes. Install `QuantOfRehan-v1.6.2.apk` from the OneDrive Desktop.
+volumes.
 
 ## 1. What was asked, and what is now true
 
 | # | request | state |
 |---|---|---|
-| 1 | remove "MARKET NOW" from the third tile | done: the label is gone from the layout, the copy, and the built APK (verified: `MARKET NOW` is not in its `resources.arsc`) |
+| 1 | remove "MARKET NOW" from the third tile | done: the label is gone from the layout and the copy |
 | 2 | separate buy and sell volumes, from real-time data | done in the card: see section 3. Rows read `B=... S=... T=...`, with `=` for measured and the estimate mark for an inference |
 | 3 | replace the "Index as of ... to total volume only" line with "Quant will be scanning the market every 4 minutes during market open." | done, verbatim, as the market card's own foot (one string resource, `scan_cadence`) |
 | 4 | remove the footer at the very bottom | done: the pinned bottom cadence and the rule under it are gone, so the interface ends at the card |
