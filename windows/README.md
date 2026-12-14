@@ -1,7 +1,31 @@
-# Quant of Rehan for Windows (console edition), build 244
+# Quant of Rehan for Windows (console edition), build 245
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 245
+
+* **Build 245 (version 4.8.7).** The owner's order of 2026-12-14, second pass:
+  "I am getting these random pop ups sound from windows build even when there is
+  no 100k buying or selling at all. Actually remove TEST BUYING/SELLING from the
+  SETTINGS page, and I should only get the actual alerts when there is actually
+  buying/selling. I want you to extend the portfolio tile because you have left
+  the empty space between PORTFOLIO and bottom two tiles. Also have 3 lines
+  space after 5th portfolio scrip and the average change. Also when there are no
+  scrips in the portfolio, don't have the average line written on the PORTFOLIO
+  tile. Also let me navigate the PORTFOLIO tile with the left and right arrow
+  keys and write on the tile, 'Press "LEFT & RIGHT ARROW KEYS" to move and
+  "ENTER" to add a scrip'. Also, have the different shades color on the
+  portfolio tiles scrip just like you have for the PRICE ALERTS tile on ALERTS
+  page. Also change BOUGHT to 'BOUGHT AT' box." The two TEST rows and the sample
+  flag behind them are gone from SETTINGS, so only a real print from the feed
+  rings the tone and the Windows pop-up. PORTFOLIO now fills every row down to
+  the calculator pair, its sentence stands on the tile's last row, three blank
+  rows under the fifth scrip, and it is left out while the portfolio holds no
+  scrip. LEFT and RIGHT walk the five slots and ENTER opens the slot they
+  reached, as the tile's own line says. The slots wear the PRICE ALERTS tile's
+  alternating shades, and the price box is named BOUGHT AT. The exe's file
+  version reads `4.8.7`.
 
 ## What is new in build 244
 

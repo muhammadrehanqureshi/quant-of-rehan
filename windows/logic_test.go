@@ -774,16 +774,20 @@ func TestKeyNavigation(t *testing.T) {
 		t.Fatalf("cap: %q", a.sectorQuery)
 	}
 	a.sectorQuery, a.sectorSearch = "", false
-	// Owner order 2026-11-15: the CUSTOM SCRIPS selection moves with LEFT and
-	// RIGHT, and ENTER opens the one the arrows reached.
+	// Owner order 2026-12-14: the PORTFOLIO tile moves with LEFT and RIGHT, and
+	// ENTER opens the slot the arrows reached.
+	a.portfolioCursor = 0
 	press(Key{Kind: KRight})
-	press(Key{Kind: KEnter})
-	if a.scanChoice != 2 {
-		t.Fatalf("scanner choice: %d", a.scanChoice)
+	if a.portfolioCursor != 1 {
+		t.Fatalf("portfolio mark: %d", a.portfolioCursor)
 	}
-	press(Key{Kind: KBackspace})
-	if a.scanChoice != 0 {
-		t.Fatalf("scanner clear: %d", a.scanChoice)
+	press(Key{Kind: KEnter})
+	if a.portfolioEdit != 1 || a.portfolioField != 0 {
+		t.Fatalf("enter opened slot %d field %d, want slot 1's scrip box", a.portfolioEdit, a.portfolioField)
+	}
+	press(Key{Kind: KEsc})
+	if a.portfolioEdit != -1 {
+		t.Fatalf("esc left the box open: %d", a.portfolioEdit)
 	}
 	// With an empty box a digit still jumps to its tab.
 	press(r('3'))

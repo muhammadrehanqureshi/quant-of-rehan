@@ -435,11 +435,10 @@ func TestMouseOnListsAndSettings(t *testing.T) {
 		t.Errorf("right: %d", a.cfg.BigOrderQty)
 	}
 
-	// The test alert row raises a banner marked as a test.
-	a.bannerUntil = time.Time{}
-	clickText(t, a, "TEST BUYING ALERT")
-	if !strings.Contains(a.bannerTitle, "TEST") || len(a.flow.Log) != 0 && a.flow.Log[len(a.flow.Log)-1].Symbol == "TEST" {
-		t.Errorf("test alert: %q", a.bannerTitle)
+	// Owner order 2026-12-14: the two TEST rows left SETTINGS, so the page has
+	// no sample alert left to press.
+	if strings.Contains(plain(a), "TEST BUYING ALERT") || strings.Contains(plain(a), "TEST SELLING ALERT") {
+		t.Errorf("SETTINGS still carries a TEST row:\n%s", plain(a))
 	}
 }
 

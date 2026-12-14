@@ -240,12 +240,14 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 	// The calculator pair keeps the page's bottom, on the same four rows.
 	const calcH = 4
 	calcY := y + h - calcH
-	// PORTFOLIO takes the middle: one title row, five slots and the sentence
-	// of their average change, so eight rows, and whatever the window gives.
+	// PORTFOLIO takes the middle and every row down to the calculator pair: one
+	// title row, five slots and the sentence of their average change on the last
+	// row. Owner order 2026-12-14: the tile is extended, so no empty space is
+	// left between PORTFOLIO and the bottom two tiles.
 	portY := sy + sectorH + 1
-	portH := calcY - 1 - portY
+	portH := calcY - portY
 	if portH >= 4 {
-		a.drawPortfolio(c, x, portY, w, min(portH, 8))
+		a.drawPortfolio(c, x, portY, w, portH)
 	}
 	if calcY >= y && calcY+calcH <= y+h {
 		a.drawCalcPair(c, x, calcY, w, calcH)

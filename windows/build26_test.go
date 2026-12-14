@@ -32,37 +32,35 @@ func TestSectorsMoveWithUpAndDown(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-15: CUSTOM SCRIPS OF VOLUME moves with LEFT and RIGHT
-// only. UP and DOWN belong to the SECTORS tile, and ENTER opens the sort the
-// LEFT and RIGHT keys reached.
+// Owner order 2026-11-15: the scanner's list moves with LEFT and RIGHT only,
+// while UP and DOWN belong to the SECTORS tile. Owner order 2026-12-14: the
+// CUSTOM SCRIPS sort list left the page, so LEFT and RIGHT now walk the
+// PORTFOLIO tile's five slots and ENTER opens the slot they reached.
 func TestCustomScripsMoveWithLeftAndRightOnly(t *testing.T) {
 	a := demoApp(t, 122, 36)
 	a.screen = scrScanner
-	a.scanChoice, a.scanCursor, a.scanFocus = 0, 0, 0
+	a.portfolioCursor, a.scanChoice, a.scanCursor = 0, 0, 0
 	a.onKey(Key{Kind: KDown})
-	if a.scanChoice != 0 || a.scanCursor != 0 {
-		t.Fatalf("DOWN must not move CUSTOM SCRIPS: choice %d cursor %d", a.scanChoice, a.scanCursor)
+	if a.portfolioCursor != 0 || a.scanCursor != 0 {
+		t.Fatalf("DOWN must not move the PORTFOLIO mark: mark %d cursor %d", a.portfolioCursor, a.scanCursor)
 	}
 	a.onKey(Key{Kind: KUp})
-	if a.scanChoice != 0 || a.scanCursor != 0 {
-		t.Fatalf("UP must not move CUSTOM SCRIPS: choice %d cursor %d", a.scanChoice, a.scanCursor)
+	if a.portfolioCursor != 0 || a.scanCursor != 0 {
+		t.Fatalf("UP must not move the PORTFOLIO mark: mark %d cursor %d", a.portfolioCursor, a.scanCursor)
 	}
 	a.onKey(Key{Kind: KRight})
-	if a.scanChoice != 0 || a.scanCursor != 1 {
-		t.Fatalf("RIGHT must move the sort cursor only: choice %d cursor %d", a.scanChoice, a.scanCursor)
-	}
-	a.onKey(Key{Kind: KEnter})
-	if a.scanChoice != 2 {
-		t.Fatalf("ENTER must open the second sort: %d", a.scanChoice)
+	if a.portfolioCursor != 1 {
+		t.Fatalf("RIGHT must move the PORTFOLIO mark: %d", a.portfolioCursor)
 	}
 	a.onKey(Key{Kind: KLeft})
-	if a.scanChoice != 2 || a.scanCursor != 0 {
-		t.Fatalf("LEFT must move the cursor without closing the sort: choice %d cursor %d", a.scanChoice, a.scanCursor)
+	if a.portfolioCursor != 0 {
+		t.Fatalf("LEFT must move the PORTFOLIO mark: %d", a.portfolioCursor)
 	}
 	a.onKey(Key{Kind: KEnter})
-	if a.scanChoice != 1 {
-		t.Fatalf("ENTER must open the first sort: %d", a.scanChoice)
+	if a.portfolioEdit != 0 {
+		t.Fatalf("ENTER must open the slot the arrows reached: %d", a.portfolioEdit)
 	}
+	a.onKey(Key{Kind: KEsc})
 }
 
 // Owner order 2026-11-16: every B, S, U and T field is followed by the same two
