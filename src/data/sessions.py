@@ -16,12 +16,12 @@ published trading hours (psx.com.pk/psx/exchange/general/trading-hours):
 
 The Friday midday break is real and the exchange does not trade through
 it. Before this correction the law described Friday as one continuous
-09:17 to 16:30 session, which made the app claim ONLINE while the
+09:17 to 16:30 session, which made the card claim ONLINE while the
 exchange was shut (observed at 14:23 on a Friday, with trading resuming
 at 14:32). A session is therefore a set of BANDS, not one window, and
 every phase decision in the repository comes from `market_phase` below:
-the local runner, the tick script, the Cloudflare relay and the phone
-app must all agree about which band, if any, is live.
+the local runner, the tick script, the Cloudflare relay and the HUD
+must all agree about which band, if any, is live.
 
 Phases (`MarketPhase`):
 
@@ -37,7 +37,7 @@ Owner's market-state law (2026-10-11), alongside the bands:
 The owner asked for one function that answers "which market state is this",
 with four states and strict post-close gaps, and for the scanner to run ONLY
 in the market state. `market_state_at` below is that function; it never
-replaces the phases, which the relay, the app and the notification texts
+replaces the phases, which the relay, the desk and the notification texts
 still read:
 
     PRE_MARKET   the exchange's own pre-open windows: Mon-Thu 09:15 to
@@ -65,7 +65,7 @@ The Friday midday break and CLOSED remain sleep windows in every mode.
 Owner's condition law (2026-10-11), the owner-facing half of the same clock:
 
 `market_condition_at` folds the six phases into the three conditions the
-phone app and the card are allowed to speak about, so no caller ever has to
+card is allowed to speak about, so no caller ever has to
 invent a sentence from a phase name:
 
     OPERATIONAL  the exchange is trading (phase OPEN or WARMUP)
@@ -82,7 +82,7 @@ says ONLINE.
 
 This module is the only place that may build a market time (SO-8). It
 never invents a band: what the exchange publishes is what is encoded
-here, and the phone app is never the authority on whether the market is
+here, and the HUD is never the authority on whether the market is
 open, it only renders what the relay answers.
 
 Notification texts are fixed by the owner (SO-9) and live here so every

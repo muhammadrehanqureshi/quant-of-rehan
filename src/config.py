@@ -522,7 +522,7 @@ TICK_WARMUP_MINUTES = _number("TICK_WARMUP_MINUTES", 20)
 # bars, load them, gate and rank them. So the loop cannot start a new scan every
 # second; it starts the next one the instant the previous finishes, and the
 # cadence it achieves is its own latency (about 3s), never a queued backlog.
-# The phone is the 1 second part: it repaints every second and takes the newest
+# The HUD is the 1 second part: it repaints every second and takes the newest
 # snapshot the relay holds. A true 1 second end to end needs the capture to
 # publish the card on its own 1 second clock instead of once per scan; that is
 # the producer-side change the relay's /quotes stream is ready for.

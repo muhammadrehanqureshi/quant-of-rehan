@@ -1,4 +1,4 @@
-"""Tests for the phone app's market snapshot (owner order 2026-10-09).
+"""Tests for the HUD app's market snapshot (owner order 2026-10-09).
 
 The fixtures below are trimmed copies of the real portal markup captured on
 2026-10-09, so a portal layout change fails these tests instead of silently

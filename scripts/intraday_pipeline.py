@@ -272,7 +272,7 @@ def push_card(text: str, state: SessionState | None = None,
     was decided, while the dated header carries the slot the decision was
     taken in. Owner report 2026-10-19: a one second loop republished a card
     whose only difference was the header time, which spent the relay's free KV
-    write quota (1,000 a day) and left the phone showing a three-day-old card
+    write quota (1,000 a day) and left the card showing three-day-old numbers
     once writes started being refused. Deduping on the verdict is what makes
     the one second cadence free; the app's once-a-second freshness comes from
     /health and the broker feed, not from a rewritten card.
@@ -589,7 +589,7 @@ def resolve_capture(day) -> Path:
     """Which capture a scan should read, and why it is that one.
 
     The tape comes first because it is the source that is genuinely alive: the
-    system subscribes to it every session, and it is what the phone's card and
+    system subscribes to it every session, and it is what the market card and
     the buy/sell split already read. The servlet capture is used when no tape
     exists for the day at all, so a machine that has an older capture on disk
     still scans off it instead of reporting an empty market. When neither

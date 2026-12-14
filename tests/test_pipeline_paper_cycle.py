@@ -371,7 +371,7 @@ class PipelineCycleTest(unittest.TestCase):
         The card header carries the slot, so a one second loop used to
         republish the card every second even when the verdict had not moved.
         The relay's free plan allows about 1,000 KV writes a day, which such a
-        loop exhausts in minutes, and the phone was left holding a card from
+        loop exhausts in minutes, and the HUD was left holding a card from
         three days earlier once the writes were refused. What must be
         republished is a CHANGED VERDICT, and what makes the app fresh every
         second is /health plus the broker feed, not a rewritten card.
@@ -521,7 +521,7 @@ class PipelineCycleTest(unittest.TestCase):
         self.assert_real_forward_untouched()
 
     def test_a_terminal_stop_card_is_not_overwritten_by_the_locked_card(self):
-        """The stop card must be the last thing the phone is told.
+        """The stop card must be the last thing the HUD is told.
 
         Owner defect 2026-11-02: CNERGY stopped at 10:11 and the stop email
         went out, but the scan that detected the exit then fell through to

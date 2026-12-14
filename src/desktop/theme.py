@@ -1,8 +1,8 @@
 """Palette and stylesheet for the desktop terminal.
 
-Owner order 2026-11-03: the terminal reads like the Quant of Rehan HUD he
-already runs on the phone and the console: a near-black field, cyan bracket
-boards, gold brand, white data in a monospaced face, green up and red down.
+Owner order 2026-11-03: the terminal reads like the Quant of Rehan HUD: a
+near-black field, cyan bracket boards, gold brand, white data in a monospaced
+face, green up and red down.
 Flat surfaces, one-pixel borders, no rounded pills, no arc gauges. Every
 rule here is a colour or a border, never a timer.
 """

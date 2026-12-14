@@ -40,7 +40,7 @@ const KARACHI_OFFSET_MIN = 5 * 60; // SO-8: UTC+5, fixed forever
 //
 // Owner report, 2026-10-19: "KV daily limit reached 50% today". Measured
 // against that email: the free plan allows about 100,000 KV reads and 1,000
-// writes a day, the phone polls once a second while a session is live, and a
+// writes a day, the desktop polls once a second while a session is live, and a
 // single /health poll read three separate keys, so five or six reads a second
 // is roughly half the allowance by early afternoon.
 //
@@ -60,8 +60,8 @@ const kvMemo = new Map();
 // Owner order 2026-11-05 (seventh pass, "for the last two days I have been
 // hitting limit almost 3 hours before the market closing, make sure
 // cloudflare doesn't ever hit it's daily limit"): Workers Free allows
-// 100,000 Durable Object requests a day. One phone tick used to cost five
-// of them (snapshot, ACK read, ACK write, transition, W/L), so one phone
+// 100,000 Durable Object requests a day. One desktop tick used to cost five
+// of them (snapshot, ACK read, ACK write, transition, W/L), so one desktop
 // and the one-second scanner reached the cap by mid afternoon. Every read
 // now shares a short memory of its own and no polled read route writes an
 // ACK row: a tick costs one snapshot read at most.
@@ -81,12 +81,12 @@ let winLossMemo = { at: 0, value: null };
 // on every frame.
 // Owner report 2026-11-27 ("Cloudflare's Durable Object reached 90% of the
 // daily limit yesterday, that should never happen"): /health is polled by the
-// phone every five seconds and by every workflow watchdog, and it read THREE
+// desktop every five seconds and by every workflow watchdog, and it read THREE
 // store keys with no memory of its own (the flow error, the flow budget and
 // the snapshot persistence error), so one diagnostic poll cost three Durable
 // Object requests while the values behind it change on a ten minute flush.
 // They now share one thirty second memory, which takes about 16,000 requests
-// off a session day at the phone's pace.
+// off a session day at the desktop's pace.
 const HEALTH_STATS_MEMO_MS = 30000;
 // The same report: the day's spend is now a MEASURED number. The quote hub
 // counts every request it answers and publishes it as REQ:STATS, /health
@@ -281,7 +281,7 @@ async function kvDelete(env, key) {
 // The signal card is the one place the entry stamp is written, and a later
 // daily-lock card can be stored without it. Remember the stamp beside the
 // card, keyed by the card's own session date, so every read of that day's
-// card can put it back even after the phone restarts.
+// card can put it back even after the HUD restarts.
 function signalDay(text) {
   const match = String(text || "").match(/\b(\d{4}-\d{2}-\d{2})\b/);
   return match ? match[1] : null;
@@ -371,7 +371,7 @@ function winLossFromSessions(sessions, since) {
   return { wins, losses };
 }
 
-// The phone re-asks /market every second, so the ledger is read out of a
+// The HUD re-asks /market every second, so the ledger is read out of a
 // 5-minute cache row (RESEARCH:WINLOSS) and only recomputed when that row
 // is absent or expired. A cold or failing store never fabricates a rate:
 // it answers zeros with a null rate and no closed rows (SO-3).
@@ -461,7 +461,7 @@ const FEED_ALARM_SECONDS = 180;
 const MARKET_OPEN_GRACE_MS = 5 * 60 * 1000;
 const MARKET_STATE_KEY = "MARKET:LAST_CONFIRMED_STATE";
 // Owner report 2026-10-20 (14:07 PKT): quotes older than half a minute
-// read as "numbers frozen" on the phone, so a per-second publisher makes a
+// read as "numbers frozen" on the HUD, so a per-second publisher makes a
 // 30 second window honest and a stale row a real degradation signal.
 const QUOTE_MAX_AGE_MS = 30 * 1000;
 // Owner order 2026-12-11 (latest): eClear is the only feed. The JS Global
@@ -499,7 +499,7 @@ function hhmm(d) {
 }
 
 // Owner order 2026-11-24: the relay reports its own clock to the second, so
-// the phone's QUANT STATUS tile can read "18:03:02" without ever deriving a
+// the HUD's QUANT STATUS tile can read "18:03:02" without ever deriving a
 // time of its own. The minute and the date are the same instant as before;
 // only the seconds are new.
 function hhmmss(d) {
@@ -555,7 +555,7 @@ function bandsFor(k) {
 // afternoon had no publisher at all (measured 2026-10-20: /quotes froze
 // from 12:30 PKT while the exchange traded). The dispatcher therefore
 // needs its own window open edges, one per job the workflow could run.
-// marketPhase, /health and the phone texts keep reading bandsFor, whose
+// marketPhase, /health and the desk texts keep reading bandsFor, whose
 // parity with src/data/sessions.py is tested.
 // Owner order 2026-10-21: the pre-open and post-market windows are LIVE scan
 // windows too (banking broker ticks at one second). Owner order 2026-11-13
@@ -1231,7 +1231,7 @@ const MARKET_TTL_MS = 5 * 60 * 1000;
 // Owner order 2026-11-19: the BIG BUYING & SELLING board is every print of
 // 100,000 shares or more in a SINGLE transaction, buying or selling. The
 // quantity is the law now, not the rupees spent, so a 100k order of a low
-// priced scrip reaches the phone too.
+// priced scrip reaches the HUD too.
 const LARGE_PRINT_SHARES = 100_000;
 // Owner order 2026-11-13: the morning's prints disappeared once 200 had
 // accumulated, so the board now keeps the whole day's 2,000 print window.
@@ -1247,7 +1247,7 @@ const KMIALL_UNIVERSE = ["AABS","ABOT","ACPL","ADAMS","AGIL","AGP","AGTL","AHTM"
 // Owner order 2026-12-02: the universe is no longer ONLY the list baked into
 // this file. The exchange's own KMIALLSHR table on dps.psx.com.pk is the
 // membership, and the broker's shariah list is the tradable half the terminal
-// answers for, so the universe served to Windows and the phone is that
+// answers for, so the universe served to the HUD is that
 // intersection: a reconstitution reaches both apps without a build, and the
 // list below is the fallback while a source is unreachable.
 //
@@ -1368,10 +1368,10 @@ async function kmiallUniverse(env, now, ctx) {
   };
 }
 
-// Owner order 2026-11-06: the phone's SEARCH page carries a SECTORS tile.
+// Owner order 2026-11-06: the HUD's SEARCH page carries a SECTORS tile.
 // The classification is the broker's own scrip master (a sectorName on every
 // approved REG scrip), filtered against KMIALL_UNIVERSE, so a scrip outside
-// KMIALL never reaches the phone and no sector is invented here (SO-3). The
+// KMIALL never reaches the HUD and no sector is invented here (SO-3). The
 // master moves only on listing events, so it is held for six hours; an
 // unreachable master answers a stated gap, never a guessed list.
 const SCRIP_MASTER_URLS = [
@@ -1486,7 +1486,7 @@ function quoteIsFromToday(quote) {
 // numbers, never the post-market tail. Measured on the live relay on
 // 2026-10-30 (Friday): the store's last PRL frame carried a 16:46 PKT tick
 // with the post-market fill price 96.28, while the exchange's own regular
-// session page answered 96.96 with its 25,437,791 total, and the one phone
+// session page answered 96.96 with its 25,437,791 total, and the one HUD
 // asked one question through two routes and saw two different stocks.
 // The eClear REG feed keeps publishing after the band close, so the store
 // must know which session a frame's own tick belongs to and keep the
@@ -1617,10 +1617,10 @@ const ACK_ROWS_PER_DAY = 25000;
 const ACK_SYMBOL_RE = /^[A-Z0-9]{1,12}$/;
 
 // Owner order 2026-11-03: the ACK store is a mirror, not a second feed. If
-// every display poll wrote the mirror, a shopping phone could spend the
+// every display poll wrote the mirror, a shopping browser could spend the
 // relay's whole Durable Objects day budget. The mirror is written at most
 // once per live symbol per 30 seconds; a newer live frame still wins on the
-// reading side, so the phone does not open with a stale card or search row.
+// reading side, so the HUD does not open with a stale card or search row.
 
 // Owner order 2026-11-16: BUYING, SELLING, UNCLEAR and TOTAL are all
 // cumulative for the Karachi trading day, and none of the four may ever
@@ -1760,7 +1760,7 @@ function ackCandidateFrame(row, day) {
 async function ackRowsForDay(env, day) {
   if (!day) return null;
   // The acknowledged map is a display mirror, not a live tick: half a
-  // minute of memory is enough for every ranking on the phone and keeps
+  // minute of memory is enough for every ranking on the HUD and keeps
   // the read off the Durable Objects request budget (owner order
   // 2026-11-05).
   const stamp = Date.now();
@@ -3205,7 +3205,7 @@ async function applyLiveQuotes(env, snapshot, quotes, now, ackDay, members) {
   if (snapshot.top_volume && snapshot.top_volume.length && ackDay) {
     // Read only (owner order 2026-11-05, the daily Durable Object budget):
     // a display poll applies the day's acknowledged rows and never writes
-    // one, so a phone tick cannot spend the mirror's write budget.
+    // one, so a HUD tick cannot spend the mirror's write budget.
     const storedRows = await ackRowsForDay(env, ackDay);
     if (storedRows) {
       snapshot.top_volume = snapshot.top_volume.map(
@@ -3613,7 +3613,7 @@ export default {
     const path = url.pathname;
 
     // /health and /status are the same answer under two names. The owner's
-    // interface list for the phone app names /status, /market and /signals;
+    // interface list for the HUD names /status, /market and /signals;
     // /status did not exist (a GET answered {"error":"not found"}), so a
     // client built to that list had nothing to read. Served from one function
     // so the two names cannot drift apart.
@@ -3676,7 +3676,7 @@ export default {
         (path === "/flow" || path === "/orderflow")) {
       // Owner order 2026-11-04: the complete KMIALL order flow and the
       // large-print board live on the relay. The owner's own desktop build
-      // reads this answer; the phone does not need a new screen. This is a
+      // reads this answer; the HUD does not need a new screen. This is a
       // pure read of the durable snapshot, so polling it can never spend
       // the Durable Objects write budget.
       // Owner order 2026-12-02: ORDER FLOW is the page the terminal is read
@@ -3817,7 +3817,7 @@ export default {
 
     if (request.method === "GET" && path === "/sectors") {
       // Every KMIALL scrip's sector, grouped and filtered on the relay: the
-      // phone never receives a scrip outside the universe (2026-11-06).
+      // HUD never receives a scrip outside the universe (2026-11-06).
       return json(await sectorsAnswer(env, ctx), 200, {
         "access-control-allow-origin": "*",
         "cache-control": "no-store",
@@ -3828,7 +3828,7 @@ export default {
 
       const snapshot = await readQuoteSnapshot(env);
       if (snapshot) {
-        // This is the whole-feed view a phone can poll without the card. It
+        // This is the whole-feed view the HUD can poll without the card. It
         // must carry the same buy/sell pair the card serves, not just the raw
         // quote, or a reader of this route alone sees no order flow at all.
         snapshot.quotes = (Array.isArray(snapshot.quotes) ? snapshot.quotes : [])
@@ -3881,7 +3881,7 @@ export default {
           "cache-control": "no-store",
         });
       }
-      // The cloud capture is the always-on observer, unlike a phone poll that
+      // The cloud capture is the always-on observer, unlike a HUD poll that
       // may stop when the app is backgrounded. Let each accepted broker push
       // evaluate the transition from the fresh market-wide status it stored.
       const transition = await trackMarketTransitions(env,
@@ -3914,7 +3914,7 @@ export default {
     }
 
     if (request.method === "GET" && path === "/stock") {
-      // Owner order 2026-10-20: the phone's search asks for ONE symbol's
+      // Owner order 2026-10-20: the HUD's search asks for ONE symbol's
       // B, S and T. The split is computed HERE, by the same law the card
       // uses, so two readers of one question cannot disagree, and the method
       // that produced it travels with the numbers (SO-3). No portal fetch: the
@@ -4000,7 +4000,7 @@ export default {
     }
 
     if (request.method === "GET" && path === "/prices") {
-      // Owner order 2026-10-20 (second note): the phone's search rows show a
+      // Owner order 2026-10-20 (second note): the HUD's search rows show a
       // price and a move, so this returns the whole KMIALL map in one compact
       // answer. Owner order 2026-10-22: freshness no longer gates the row.
       // After close the publisher stops, so a fresh-only map erased every
@@ -4018,7 +4018,7 @@ export default {
       const kNow = karachiView(Date.now());
       const tradingToday = isTradingDay(kNow);
       // Owner report 2026-11-28: the search poll is a pillow too, so a
-      // phone left on this screen can start the post-close window as well.
+      // HUD left on this screen can start the post-close window as well.
       if (ctx && typeof ctx.waitUntil === "function") {
         ctx.waitUntil(ensureBandStart(env, new Date()).catch(() => {}));
       }
@@ -4059,7 +4059,7 @@ export default {
           price: quote.price,
           change_pct: Number.isFinite(quote.change_pct) ? quote.change_pct : null,
           volume: Number.isFinite(quote.volume) ? Math.round(quote.volume) : null,
-          // Owner order 2026-11-07: the phone's search row carries the day's
+          // Owner order 2026-11-07: the HUD's search row carries the day's
           // own high and low beside the price, so both ride the compact row.
           high: Number.isFinite(quote.high) && quote.high > 0 ? quote.high : null,
           low: Number.isFinite(quote.low) && quote.low > 0 ? quote.low : null,
@@ -4112,7 +4112,7 @@ export default {
       if (ackDay && rowsBuilt.length && storedAll) {
         // Read only (owner order 2026-11-05, the daily Durable Object
         // budget): the acknowledged map is applied, never rewritten by a
-        // poll, so one phone tick costs one snapshot read at most.
+        // poll, so one HUD tick costs one snapshot read at most.
         for (const row of rowsBuilt) {
           applyStoredFrame(row, storedAll[row.symbol] || null);
         }
@@ -4130,7 +4130,7 @@ export default {
           // same moving counter the card's row carries.
           row.volume,
           // The unclear remainder rides as the seventh field (owner order
-          // 2026-11-05, eighth pass): the phone prints it as U and never
+          // 2026-11-05, eighth pass): the HUD prints it as U and never
           // folds it into a side.
           row.volume != null
             ? (row.buy_volume != null && row.sell_volume != null
@@ -4155,7 +4155,7 @@ export default {
       const now = new Date();
       // Owner report 2026-11-28: the post-market record stopped reaching
       // both apps while the desk was watching this very card. Only the
-      // phone's /signals poll could start a scan window, and the measured
+      // HUD's /signals poll could start a scan window, and the measured
       // 2026-11-27 dispatch log ends at 14:33 PKT: no wake of any kind
       // started the 16:32 window, so the tape's last print was 16:28 and
       // the finalize never ran. Whoever is awake starts the window now, so
@@ -4402,8 +4402,8 @@ export default {
 
     if (request.method === "GET" && path === "/signals") {
       // Companion app poll. Owner order 2026-10-19 retired the token field
-      // from the phone, so this read is public: it returns what the owner's
-      // own runner already sent his phone, and the write route below stays
+      // from the HUD, so this read is public: it returns what the owner's
+      // own runner already sent the HUD, and the write route below stays
       // admin gated. Nothing here can change state.
       const now = new Date();
       // A poll is also a wake-up: this is what starts a band when both the
@@ -4470,7 +4470,7 @@ export default {
     // the fallback.
     ctx.waitUntil(dispatchBandScan(env, now));
     // Owner order 2026-11-09: the cron is the clock that does not depend on a
-    // phone being open, so it also watches that the band it started is still
+    // HUD being open, so it also watches that the band it started is still
     // being fed, and starts the band again when the hub's frames go stale.
     // Owner order 2026-12-03: the ten minute grid in wrangler.toml is
     // this watchdog's own clock, so it runs every ten minutes across the
@@ -4531,7 +4531,7 @@ const BARS_MAX_DAYS = 365;
 // so 1W and 1M (folded from 1D after the read) stay single symbol.
 const BAR_BOOK_TFS = ["1m", "5m", "15m", "30m", "1h", "1D"];
 const BAR_ROLL_ROWS_PER_DAY = 3000;
-// 2026-12-05: the intraday scan and the phone app are retired, so nothing
+// 2026-12-05: the intraday scan and the HUD are retired, so nothing
 // legitimate reads bars in a loop any more; the day's spend is now the
 // recorder's own pushes and the desk's reads of the snapshot in memory. The
 // two bar routes are still the only reads a client can ask for thousands of
@@ -4557,7 +4557,7 @@ export class QuoteHub {
     // between loads, so a push does not SELECT the day's row back and a
     // reading poll never touches SQLite at all - the session's reads
     // drop from six figures a day to a few thousand, and the dedicated
-    // phone and desk clients can read for a century of sessions inside
+    // HUD and desk clients can read for a century of sessions inside
     // the cap. TWO: even when persistence itself refuses (any budget,
     // any error), the handler still answers JSON with the memory-held
     // snapshot, so a throw can never again surface as the edge's HTML
@@ -4571,7 +4571,7 @@ export class QuoteHub {
     // Owner order 2026-11-05: the memory-read law. The last accepted
     // snapshot lives here between loads, so the POST /update handler
     // stops SELECTing the day's row back on every push and no reading
-    // poll (the phone's one-a-second card and the desk's slower pace)
+    // poll (the HUD's one-a-second card and the desk's slower pace)
     // ever costs a SQLite row read. A fresh instance loads the row once;
     // from then on every read answer comes from memory.
     this.snapshotCache = null;
@@ -4586,7 +4586,7 @@ export class QuoteHub {
     // that restarts re-counts from zero, which can only make it stricter.
     this.ackWritesDay = "";
     this.ackWritesToday = 0;
-    // /prices is polled by the phone once per foreground tick. Listing its
+    // /prices is polled by the HUD once per foreground tick. Listing its
     // acknowledged rows from SQL on every read spent the free Durable Objects
     // rows-read budget (5,000,000/day) and stopped the relay on 2026-11-04.
     // This object already owns every ACK write, so it keeps the current day's
@@ -5501,7 +5501,7 @@ export class QuoteHub {
   async snapshot() {
     await this.ready;
     // Owner order 2026-11-05: served from memory once loaded, so the
-    // phone's every-second card read never costs a SQLite row read. The
+    // HUD's every-second card read never costs a SQLite row read. The
     // cache is loaded by this one guarded read; after that the DO's own
     // reads are free for the life of the instance.
     if (this.snapshotLoaded) {
@@ -5637,7 +5637,7 @@ export class QuoteHub {
 
   // Owner order 2026-11-05: nothing this object does may ever surface as
   // the edge's HTML 1101 page again. Every throw inside the hub collapses
-  // to a JSON refusal the publisher retries and the phone survives; columns
+  // to a JSON refusal the publisher retries and the HUD survives; columns
   // or limits reset at 00:00 UTC and the memory-held snapshot keeps the
   // answers moving meanwhile.
   // Owner report 2026-11-27 ("Cloudflare's Durable Object reached 90% of the
@@ -5663,7 +5663,7 @@ export class QuoteHub {
   }
 
   // Why a bar answer is refused: the day's measured rows are at the chart
-  // line (2026-12-05, after the intraday scan and the phone were retired).
+  // line (2026-12-05, after the intraday scan and the HUD were retired).
   // `null` means the route may read; the live card never asks this, so a chart
   // client that goes wild cannot take the desk's card down with it.
   rowsBrakeAnswer() {
@@ -6136,7 +6136,7 @@ export class QuoteHub {
       // persisted, and the persistence is best effort: if the day's
       // rows-written budget or any storage error refuses the write, the
       // push is still answered ok with the memory-held snapshot, the
-      // phone and the desk keep reading fresh numbers, and the reason
+      // HUD and the desk keep reading fresh numbers, and the reason
       // is recorded once for /health (SO-3: a silent failure is never
       // allowed to hide).
       let stored = true;

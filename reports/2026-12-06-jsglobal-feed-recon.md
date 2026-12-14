@@ -8,7 +8,7 @@ Live measurement added 2026-12-07 (Monday session): sections 5, 8 and 9 now
 carry measured numbers instead of blanks.
 
 Feed: JS Global, `tick2.jsglobalonline.com:8484`, the socket behind the
-InvestPro Android app. Status: read-only throughout. The only frames sent were
+InvestPro app. Status: read-only throughout. The only frames sent were
 `MKT-FEED|SYM:REG;...;%` and nothing else. No login, no order, no cancel, no
 account or portfolio message was sent by anything described here.
 

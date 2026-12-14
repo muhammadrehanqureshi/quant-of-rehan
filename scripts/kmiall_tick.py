@@ -39,11 +39,11 @@ What a tick does, in order:
     5. SCAN      hand the whole job to the one orchestrator
                  (scripts/intraday_pipeline.py --scan), which does its own
                  session, coverage and one-trade-per-day enforcement.
-    6. CARD      keep the phone's market card real (src/data/live_card.py of
+    6. CARD      keep the market card real (src/data/live_card.py of
                  the owner's order of 2026-10-12): the broker trade tape is
                  kept alive for the session, so the card's buy/sell split
                  comes from the day's own trades, and the rebuilt card is
-                 pushed to the relay the phone reads. Best effort both ways:
+                 pushed to the relay the HUD reads. Best effort both ways:
                  a card problem never turns a scan into a failure.
     7. FINALIZE  after the close, value the day and write the session record
                  ONCE. A finalized day is never finalized twice.
@@ -432,7 +432,7 @@ def main(argv: list[str] | None = None) -> int:
         return 4
     try:
         # The tape first, before the slow bar capture: the split on the
-        # phone can only be measured from a capture that has been banking
+        # HUD can only be measured from a capture that has been banking
         # ticks since the open, so a dead one is restarted as early in the
         # slot as possible (owner's order, 2026-10-12).
         tape_note = "skipped by flag"

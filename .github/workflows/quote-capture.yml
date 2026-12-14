@@ -65,8 +65,8 @@ on:
           - "post"
         default: "band"
       # Owner order 2026-12-13 (latest): eClear is the only feed and the only
-      # source this workflow can name. The JS Global and AKD sockets have left
-      # the recorder, so there is no source choice to offer.
+      # source this workflow can name. No other broker's socket is named by the
+      # recorder, so there is no source choice to offer.
 
 # Owner order 2026-12-09: the recorder also runs the intraday scan on the
 # frames it already holds (1m, 3m, 5m and 15m Kalman plus EMA 9/21, long only,

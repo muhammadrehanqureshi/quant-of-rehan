@@ -12,9 +12,9 @@ volumes. Install `QuantOfRehan-v1.6.2.apk` from the OneDrive Desktop.
 | 3 | replace the "Index as of ... to total volume only" line with "Quant will be scanning the market every 4 minutes during market open." | done, verbatim, as the market card's own foot (one string resource, `scan_cadence`) |
 | 4 | remove the footer at the very bottom | done: the pinned bottom cadence and the rule under it are gone, so the interface ends at the card |
 
-The APK on the Desktop was rebuilt from this source and carries all four.
+The build of that day was made from this source and carried all four.
 
-## 2. Why the phone showed only `T=`
+## 2. Why the card showed only `T=`
 
 Three separate faults, each measured before it was fixed.
 
@@ -70,7 +70,7 @@ Two guards were added after measuring real failures on the day:
 
 ## 4. What the card carries right now (live, 14:09 PKT)
 
-Fetched back from the deployed relay, exactly what the phone renders:
+Fetched back from the deployed relay, exactly what the card showed:
 
 ```
 TREET    B=15,248,197  S=7,386,902   T=22,635,099   from the tape's prints

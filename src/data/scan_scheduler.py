@@ -17,7 +17,7 @@ One authority per question (SO-8). The scheduler decides nothing itself:
 Why not exchange_calendars (the obvious third-party market-hours library)?
 It does ship an XKAR Pakistan calendar, but adding it would create a second
 authority on PSX hours next to src/data/sessions.py, which every runner, the
-relay and the phone app already read (SO-8), and no third-party calendar
+relay and the HUD already read (SO-8), and no third-party calendar
 knows this system's own rules: the owner's 09:32 band starts, the Friday
 split sessions, the 20 minute warmup, or the pre-market and post-market
 never-scan orders of 2026-10-11. requirements.txt is deliberately four

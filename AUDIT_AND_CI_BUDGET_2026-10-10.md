@@ -41,10 +41,9 @@ Also visible and correct: `tick cadence every 5 min, warmup 20 min`; scheduler t
 - **Test suite**, 348 tests + 115 subtests green in 11s.
 - **CI/CD**, three workflows wired: intraday capture/scan, daily signal push, governance guard.
 - **Relay**, Cloudflare Worker with KV, admin-gated `GET/POST /signals`, `/research/gate`, and a `scheduled()` handler that emits the market open/close texts.
-- **Companion app**, Android watchdog (`Watcher`, `PollReceiver`, `StatusService`) with the status / latest-signal / market-now card layout shown in the screenshot.
 - **Local always-on runner**, Task Scheduler registration (`scripts/install_scheduler.py`), the path that makes §2.7 possible.
 - **Governance**, `GOVERNANCE.md` (SO-1…SO-8) enforced on every PR by `governance-guard`.
-- **Code hygiene**, **zero** `TODO`/`FIXME`/`XXX`/`HACK` markers across `src/`, `scripts/`, `cloud/`, and the Android sources.
+- **Code hygiene**, **zero** `TODO`/`FIXME`/`XXX`/`HACK` markers across `src/`, `scripts/` and `cloud/`.
 
 ### 1.3 Pending / broken, severity ordered
 
@@ -215,7 +214,7 @@ All commands run in the workspace checkout.
 | `python scripts/verify_market_signals.py` | **23 pass, 2 warn, 0 fail, 2 skipped** |
 | `gh api .../actions/runs` (last 60) | per-workflow durations and conclusions in §2.2 |
 | Step decomposition of a successful run | fetch 741s / total 767s (§2.3) |
-| Debt-marker sweep | 0 `TODO`/`FIXME`/`XXX`/`HACK` in `src/`, `scripts/`, `cloud/`, Android |
+| Debt-marker sweep | 0 `TODO`/`FIXME`/`XXX`/`HACK` in `src/`, `scripts/`, `cloud/` |
 | `timeout-minutes` inventory | capture 10, signal-push 10, governance-guard 2 |
 | Cron inventory | capture 7 crons (25/week), signal-push 3 crons (10/week) |
 

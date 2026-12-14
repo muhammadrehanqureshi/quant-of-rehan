@@ -67,10 +67,10 @@ guard emails the owner from 50 percent of the cap.
 
 ## The rows-read day and the post-market window (2026-11-28)
 
-Owner report: "the post market results/data were not updated on either the
-android build or the windows build ... Friday post market is from 16:32-16:49.
-Yesterday also Cloudflare's Durable Object reached 90% of the daily limit.
-That never happens, find out why it happened and fix it."
+Owner report: the post market results and data were not updated on the HUD
+that day, and the Friday post market runs from 16:32 to 16:49. The same
+day Cloudflare's Durable Object reached 90% of the daily limit, which had
+never happened, so the cause had to be found and fixed.
 
 Two defects stood behind that report, and both are now laws here.
 

@@ -1,4 +1,4 @@
-"""Keep the phone's market card real: a live trade tape, and the card pushed.
+"""Keep the market card real: a live trade tape, and the card pushed.
 
 Owner order 2026-10-12: the card must show the day's top three KMIALL stocks
 with their buy and sell volumes split from the market's own real-time trades,
@@ -17,13 +17,13 @@ them:
 
     1. TAPE  is a capture alive and current? If not, start one on this PC and
              leave it running for the rest of the session. A capture that was
-             never running is why every card on the phone showed the total
+             never running is why every card on the HUD showed the total
              volume alone with no buy and sell sides (measured 2026-10-12:
              the capture had connected and received only index, movers and
              market-stats frames).
     2. CARD  build the snapshot -- src/data/market_snapshot.py ranks by the
              exchange's own session volume and splits it from the tape just
-             checked -- and push it to the relay, which is where the phone
+             checked -- and push it to the relay, which is where the HUD
              reads it.
 
 Caller: the owner's 4-minute tick (``scripts/kmiall_tick.py``), which already
@@ -374,7 +374,7 @@ def publish_card(now: datetime | None = None, dry_run: bool = False) -> dict:
     card that differs is sent at most once per minute, because the edge
     serves a pushed card for five minutes anyway and every relay request
     counts against the Workers free plan. A skipped push still reports
-    ``ok``: the card the phone reads already shows what this snapshot
+    ``ok``: the card the HUD reads already shows what this snapshot
     describes.
     """
     try:
@@ -391,7 +391,7 @@ def publish_card(now: datetime | None = None, dry_run: bool = False) -> dict:
     if signature == CARD_PUSH_STATE["signature"]:
         # The edge is already serving exactly this card byte for byte, so
         # repeating it spends a request the cap will eventually bill for
-        # nothing the phone could see (owner order 2026-11-03).
+        # nothing the HUD could see (owner order 2026-11-03).
         return {"ok": True,
                 "detail": ("card unchanged since the last push; the edge "
                            "still holds it (no relay request)"),

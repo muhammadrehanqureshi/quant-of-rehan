@@ -1,6 +1,6 @@
 """Band state survives a GitHub runner: restore, push, prune, skip gracefully.
 
-The R2 API is faked, so no test phones home, and the day's files live in a
+The R2 API is faked, so no test calls home, and the day's files live in a
 temporary directory instead of the repo's data/.
 """
 

@@ -1,7 +1,7 @@
 """The one identity every reader of the relay sends, and its honest answers.
 
 Measured 2026-11-12: the pre-open readiness mail said "the relay did not answer
-/health (HTTP 403)" while the edge was serving the phone, the HUD and every
+/health (HTTP 403)" while the edge was serving the HUD, the card and every
 quote push. Cloudflare's browser integrity check refuses a default Python
 User-Agent (urllib's and requests') with 403 and the body "error code: 1010",
 which looks exactly like a broken relay and is not. The HUD already sends a

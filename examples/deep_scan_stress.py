@@ -19,7 +19,7 @@ asserts a specific, pre-declared outcome for each pathological input:
 Two invariants are enforced beyond the readings themselves:
 
     * every assessment must serialise to STRICT JSON (allow_nan=False), so a
-      NaN or infinity can never reach the edge or the phone app as `NaN`;
+      NaN or infinity can never reach the edge or the HUD as `NaN`;
     * a malformed bar must raise at the boundary, so bad data can never be
       quietly scored.
 

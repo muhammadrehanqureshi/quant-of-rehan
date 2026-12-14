@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """How the market status and the stock card are fetched, validated, rendered.
 
-This is the usage example for the phone card: it answers the two questions
-the app answers, using the same modules the app's data comes from.
+This is the usage example for the market card: it answers the two questions
+the card answers, using the same modules the card's data comes from.
 
     1. WHAT STATE IS THE MARKET IN?  src/data/sessions.py knows, as bands:
        Monday to Thursday one session, Friday two with the exchange's midday
        break, weekends and holidays closed. `market_state()` returns the phase
        (CLOSED, PRE_OPEN, WARMUP, OPEN, BREAK, POST_CLOSE), the live band and
        the next band edge. The app renders that answer; it never builds a
-       market time of its own, which is why a phone in another timezone, or a
+       market time of its own, which is why a screen in another timezone, or a
        PC whose clock has drifted, cannot disagree with the exchange.
 
     2. WHAT IS THE MARKET DOING?  src/data/market_snapshot.py reads the PSX

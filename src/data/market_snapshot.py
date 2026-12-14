@@ -1,4 +1,4 @@
-"""Market snapshot for the phone app: KSE100 points and the volume leaders.
+"""Market snapshot for the HUD: KSE100 points and the volume leaders.
 
 Owner order 2026-10-09: the app must show the KSE100 index with its points and
 percentage, plus the top three KMIALL stocks by volume, refreshed every five
@@ -298,7 +298,7 @@ def fetch_constituents(membership: str = INDEX_MEMBERSHIP) -> list[dict]:
 
 
 def build_snapshot() -> dict:
-    """Assemble the snapshot the phone app renders."""
+    """Assemble the snapshot the HUD renders."""
     now = now_karachi()
     snapshot: dict = {
         "as_of": now.isoformat(timespec="seconds"),
@@ -391,14 +391,14 @@ def build_snapshot() -> dict:
 
 
 def push_snapshot(snapshot: dict) -> dict:
-    """Store the snapshot on the relay so the phone card can render it.
+    """Store the snapshot on the relay so the market card can render it.
 
     Both credentials are resolved through the resolvers the rest of this
     repository already uses -- ``RELAY_URL`` then ``data/relay_url.txt``, and
     ``RELAY_ADMIN_TOKEN`` from the environment then the gitignored repo
     ``.env`` -- rather than from the environment alone.
 
-    Owner bug report, 2026-10-12: the phone card showed a buy/sell split of
+    Owner bug report, 2026-10-12: the market card showed a buy/sell split of
     ``null`` with no capture reason, and this function was part of why. It
     read ``os.environ`` only, and a Windows process started without a
     wrapper has neither variable set, so every run of this command raised

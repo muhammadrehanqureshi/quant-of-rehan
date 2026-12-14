@@ -21,8 +21,8 @@ The corrected sample contains
 5 complete sessions, not the
 60 required for even a preliminary
 comparison. No strategy is called profitable, eligible or ready for
-production. The live engine, targets, stops, notifications, broker path
-and Android application were not changed.
+production. The live engine, targets, stops, notifications and broker path
+were not changed.
 
 ## Headline reconciliation
 

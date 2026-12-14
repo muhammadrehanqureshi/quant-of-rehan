@@ -10,15 +10,14 @@ dead-code audit. No local test run, no local build, no backtest: per the
 ## 1. Verdict
 
 The machine is alive and honest. The scanner is running on the cloud schedule,
-the relay is serving quotes that are seconds old, the phone build is produced
-in Actions, and the suite is green. Today it is saying NO TRADE, and that
+the relay is serving quotes that are seconds old and the suite is green. Today it is saying NO TRADE, and that
 refusal is correct: breadth is 27.7 percent against a 35 percent floor.
 
 Two things are not healthy, and neither is the scanner:
 
 1. Telegram is not paired. `GET /status` returns `paired: false` and
    `last_delivery: null`, so the alert path cannot deliver a message. The card
-   still reaches the phone through `GET /signals`, which is why the screen is
+   still reaches the card through `GET /signals`, which is why the card is
    current while the alert channel is silent.
 2. There is no fresh market-wide REG frame. `market_feed` is `UNKNOWN` with
    `fresh: false`, so the relay cannot confirm OPEN or HALTED from the broker.
@@ -40,7 +39,6 @@ Two things are not healthy, and neither is the scanner:
 | Quote age at read | 17 seconds |
 | Relay version | e6fe76ce3f44ed4c6d9004773772e4a967452480 |
 | Test suite at last PR | 1,231 tests, all green |
-| Phone build | v1.7.8, versionCode 32, 568,478 bytes, 2026-10-20 |
 
 The card at `/signals` is dated today and rewritten by the running band job.
 Nothing is stale, and nothing is invented.
@@ -111,7 +109,7 @@ by default (`AI_GATE_ENABLED = False`).
 - Entry: the last price at signal time, labelled a paper reference.
 - Target: entry times 1.02, exactly 2 percent.
 - Stop loss: none. The position is valued at the session close if the target is
-  not touched. The phone prints "Stop Loss: Not reported" because that is true.
+  not touched. The card prints "Stop Loss: Not reported" because that is true.
 - One trade per market day (`MAX_TRADES_PER_DAY = 1`). The lock is persisted in
   `data/forward/session_state.json` and claimed across runners through the
   relay's `/research/claim`, so two runners cannot both enter.
@@ -124,7 +122,7 @@ by default (`AI_GATE_ENABLED = False`).
 `intraday-session.yml` runs the loop for each band. The request is one second;
 one cycle costs about 2.9 seconds on the 2026-10-13 tape, so the achieved rate
 is the pipeline's own latency. Every verdict is posted to `/signals` (the
-phone's card) and a taken trade is posted to `/notify` for Telegram. A blocked
+market card) and a taken trade is posted to `/notify` for Telegram. A blocked
 scan updates the card without an alert.
 
 ## 4. Findings
@@ -134,7 +132,7 @@ scan updates the card without an alert.
 `/status` reports `paired: false` and `last_delivery: null`. Any trade today
 would be entered and would update the card, but `deliver()` would be refused
 and the journal would record `TRADE_UNDELIVERED`. This is an owner action: pair
-the chat (`cloud/pair.py start`, then confirm) or state that the phone card is
+the chat (`cloud/pair.py start`, then confirm) or state that the market card is
 the only channel. The code already refuses to call this a delivery.
 
 ### F2, medium: no market-wide feed frame
@@ -149,13 +147,13 @@ the REG market status frame with the same cadence as the quotes.
 The scan reports 317 expected symbols; the relay reports 313 KMIALL members.
 The difference is four symbols between the scan list and the membership table
 the relay derives. It is small, but it means coverage percentages are computed
-against a different denominator than the one shown on the phone.
+against a different denominator than the one shown on the card.
 
 ### F4, medium: no stop loss
 
 The live strategy has a target and a session-close exit, and no adverse stop.
 That is a deliberate shape, but it should be a stated risk rather than a blank
-field on the phone. If a stop is wanted, it belongs in `config.py` beside
+field on the card. If a stop is wanted, it belongs in `config.py` beside
 `TARGET_PCT` and in the state machine, not only in the old retired engine.
 
 ### F5, low, fixed: the card header shipped mojibake
@@ -210,7 +208,6 @@ Deleted, all of it regenerable or superseded:
 | `tmp/` (HCAR postmortem copies, replay capture, audit logs) | 413 MB |
 | `logs/` (October 12 to 16 logs) | 1.5 MB |
 | `.pytest_cache/` | 219 KB |
-| `android/app/build/` (generated APK and classes) | 2.6 MB |
 | every `__pycache__` under the tree | small |
 | stale clone `Desktop/quant-of-rehan-repo` (4 October, clean) | 400 KB |
 | five superseded APKs on `C:/Users/rehan/Desktop` (1.6.1, 1.6.2, 1.7.1, Quant, Quant-previous) | 2.3 MB |
@@ -232,10 +229,10 @@ badging reads `versionCode=32 versionName=1.7.8`.
 
 | PR | Change |
 |---|---|
-| #45 | Phone tiles read the live feed, symbol search, green ONLINE badge, 1 second watchdog |
+| #45 | Card tiles read the live feed, symbol search, green ONLINE badge, 1 second watchdog |
 | #46 | One spelling for the empty signal tile |
-| #47 | APK build in Actions |
-| #48 | setup-android asks only for packages that still exist |
+| #47 | Client build in Actions |
+| #48 | The build setup asks only for packages that still exist |
 | #49 | Missing semicolon in the search panel (caught by the new build) |
 | #50 | Dispatch token bound to the Worker from CI, never from a file |
 | #51 | Node 22 for wrangler |

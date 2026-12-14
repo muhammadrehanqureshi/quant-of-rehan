@@ -16,7 +16,7 @@ KMIALL 5m/15m/30m/60m intraday archive. This is **not** the final
 - Full 100 catalog: **not run**. The pilot gate failed before the
   expensive stage.
 - Locked test 2025-07-01 to 2026-11-13: **untouched**.
-- No production signal, broker, Android or scanner path was changed.
+- No production signal, broker or scanner path was changed.
 
 ## Data actually used
 

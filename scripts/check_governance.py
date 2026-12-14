@@ -163,7 +163,6 @@ HUMAN_FACE_PENDING = (
     ".gitignore",
     ".github/workflows/strip-agent-trailers.yml",
     "OWNER_CHECKLIST_2026-10-12.md",
-    "REMOTE_BRANCHES_2026-12-05.md",
     "SCAN_REPORT_2026-10-20.md",
 )
 
