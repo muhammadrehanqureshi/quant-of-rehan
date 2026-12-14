@@ -147,7 +147,7 @@ func TestBuild245ThePortfolioMovesWithTheArrows(t *testing.T) {
 func TestBuild245ThePriceBoxIsNamedBoughtAt(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
-	a.openPortfolio(0, 1)
+	a.openPortfolio(0, 2)
 	s := plain(a)
 	if !strings.Contains(s, "BOUGHT AT") {
 		t.Fatalf("the price box does not carry its name:\n%s", s)

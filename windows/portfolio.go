@@ -60,13 +60,18 @@ const portfolioHint = `Press "LEFT & RIGHT ARROW KEYS" to move, "ENTER" to add a
 // same words the two calculator tiles use.
 const portfolioKeyHint = `Press "tab" for next box and "esc" to leave`
 
-// portfolioSymW and portfolioBuyW are the two boxes' widths, so every row keeps
-// the same columns. The price box carries the label BOUGHT AT, so it is wide
+// portfolioSymW, portfolioQtyW and portfolioBuyW are the three boxes' widths, so
+// every row keeps the same columns: the scrip, then the quantity, then the price
+// he bought it at. The price box carries the label BOUGHT AT, so it is wide
 // enough for those words.
 const (
 	portfolioSymW = 10
+	portfolioQtyW = 6
 	portfolioBuyW = 12
 )
+
+// portfolioFields is how many boxes one slot has: SCRIP, QTY and BOUGHT AT.
+const portfolioFields = 3
 
 // portfolioStep moves the tile's mark by d slots and wraps it, so LEFT on the
 // first slot lands on the last and RIGHT on the last lands on the first. Owner
@@ -86,8 +91,8 @@ func (a *App) portfolioSlotAt(i int) *PortfolioSlot {
 	return &a.portfolio[i]
 }
 
-// openPortfolio gives the keys to one slot's scrip box or its price box, and
-// takes them from the two calculator tiles, which share this page.
+// openPortfolio gives the keys to one of a slot's three boxes, and takes them
+// from the two calculator tiles, which share this page.
 func (a *App) openPortfolio(i, field int) {
 	if a.portfolioSlotAt(i) == nil {
 		return
@@ -105,6 +110,9 @@ func (a *App) portfolioBuf() *string {
 	}
 	if a.portfolioField == 0 {
 		return &slot.Symbol
+	}
+	if a.portfolioField == 1 {
+		return &slot.Qty
 	}
 	return &slot.Price
 }
@@ -172,9 +180,9 @@ func (a *App) savePortfolio() {
 }
 
 // keyPortfolio handles the PORTFOLIO tile while one of its boxes has the keys.
-// ENTER steps from the scrip to the price and then closes the slot and moves
-// down, TAB steps between the two boxes, the arrows move the row, and ESC
-// leaves the tile.
+// ENTER steps from the scrip to the QTY and then to the price, and then closes
+// the slot and moves down, TAB steps through the three boxes, the arrows move
+// the row, and ESC leaves the tile.
 func (a *App) keyPortfolio(k Key) {
 	slot := a.portfolioSlotAt(a.portfolioEdit)
 	if slot == nil {
@@ -186,8 +194,8 @@ func (a *App) keyPortfolio(k Key) {
 		a.portfolioEdit = -1
 		a.savePortfolio()
 	case KEnter:
-		if a.portfolioField == 0 {
-			a.portfolioField = 1
+		if a.portfolioField < portfolioFields-1 {
+			a.portfolioField++
 		} else {
 			a.portfolioEdit = -1
 			if a.portfolioCursor < portfolioSpots-1 {
@@ -196,7 +204,7 @@ func (a *App) keyPortfolio(k Key) {
 			a.savePortfolio()
 		}
 	case KTab:
-		a.portfolioField = 1 - a.portfolioField
+		a.portfolioField = (a.portfolioField + 1) % portfolioFields
 	case KLeft, KUp:
 		a.portfolioStep(-1)
 		a.portfolioEdit = a.portfolioCursor
@@ -228,6 +236,13 @@ func (a *App) keyPortfolio(k Key) {
 			}
 			return
 		}
+		// A quantity is whole shares, so the QTY box takes digits only.
+		if a.portfolioField == 1 {
+			if r >= '0' && r <= '9' && runeLen(*b) < portfolioQtyW {
+				*b += string(r)
+			}
+			return
+		}
 		if ((r >= '0' && r <= '9') || r == '.') && runeLen(*b) < portfolioBuyW {
 			*b += string(r)
 		}
@@ -235,9 +250,9 @@ func (a *App) keyPortfolio(k Key) {
 }
 
 // drawPortfolio is the middle tile of the SCANNER page: five slots, each one
-// with its scrip, the price the owner bought it at, the live price and the
-// change, and the sentence of their average change on the tile's last row, at
-// least three blank rows under the fifth slot.
+// with its scrip, the quantity he holds, the price the owner bought it at, the
+// live price and the change, and the sentence of their average change on the
+// tile's last row, at least three blank rows under the fifth slot.
 func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	th := a.th
 	if h < 4 || w < 40 {
@@ -257,7 +272,8 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	rows := min(portfolioSpots, ih-1)
 	// The quote group stands on the frame's right, as every quote group does.
 	priceX := ix + iw - quoteWidth(8)
-	buyX := ix + 4 + portfolioSymW + 2
+	qtyX := ix + 4 + portfolioSymW + 2
+	buyX := qtyX + portfolioQtyW + 2
 	for i := 0; i < rows; i++ {
 		slot := a.portfolio[i]
 		ry := iy + i
@@ -281,8 +297,16 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 		} else if slot.Symbol != "" {
 			c.Text(bx, ry, portfolioSymW, fit(slot.Symbol, portfolioSymW), inkWhite, true)
 		}
-		// The price he bought at, in the box the owner named BOUGHT AT.
+		// The quantity he holds, between the scrip and the price. Owner order
+		// 2026-12-14: "add QTY box in PORTFOLIO tile, so it will be SCRIP then
+		// QTY then BOUGHT AT."
 		if a.portfolioEdit == i && a.portfolioField == 1 {
+			a.drawInputBox(c, qtyX, ry, portfolioQtyW, slot.Qty, "QTY", true)
+		} else if slot.Qty != "" {
+			c.Text(qtyX, ry, portfolioQtyW, fit(slot.Qty, portfolioQtyW), th.Soft, false)
+		}
+		// The price he bought at, in the box the owner named BOUGHT AT.
+		if a.portfolioEdit == i && a.portfolioField == 2 {
 			a.drawInputBox(c, buyX, ry, portfolioBuyW, slot.Price, "BOUGHT AT", true)
 		} else if slot.Price != "" {
 			c.Text(buyX, ry, portfolioBuyW, fit(slot.Price, portfolioBuyW), th.Soft, false)

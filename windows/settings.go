@@ -40,10 +40,13 @@ type Settings struct {
 	Portfolio []PortfolioSlot `json:"portfolio"`
 }
 
-// PortfolioSlot is one row of the PORTFOLIO tile: the scrip and the price the
-// owner bought it at. Both are his own words, never a secret.
+// PortfolioSlot is one row of the PORTFOLIO tile: the scrip, the quantity he
+// holds, and the price he bought it at. All three are his own words, never a
+// secret. Owner order 2026-12-14: "add QTY box in PORTFOLIO tile, so it will be
+// SCRIP then QTY then BOUGHT AT."
 type PortfolioSlot struct {
 	Symbol string `json:"symbol"`
+	Qty    string `json:"qty,omitempty"`
 	Price  string `json:"price"`
 }
 
