@@ -1,7 +1,39 @@
-# Quant of Rehan for Windows (console edition), build 243
+# Quant of Rehan for Windows (console edition), build 244
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 244
+
+* **Build 244 (version 4.8.6).** The owner's order of 2026-12-14: "on the
+  footer of ORDER FLOW page, I saw written, 1 prints of QTY 20k and above,
+  where there is 1 QTY only, you should have 1 print of ... On the TELEMETRY
+  tile, there is double spacing between UP and the values of UP, make sure you
+  got single space there. On the KSE100 tile, the prices that have 2 digits
+  have double spacing after PKR, and only one space with the 3 digits price.
+  Only have one space after PKR but don't change the alignment of drop down/up
+  icon and percentage right in front of PKR and PKR's values. On the SECTORS
+  tile, when I select a certain sector, I want to see it like this, REFINERY
+  IS UP/DOWN BY 10% AND 4 OF 4 SCRIPS ARE IN KMIALL INDEX. I want you to
+  remove the SEARCH tile from the SCANNER page, move the SECTORS tile at the
+  top, then move the PRICE DIFFERENCE and POSITION CALCULATOR at the bottom,
+  then I want you to introduce a new tile PORTFOLIO in the middle. There I
+  would be able to enter my scrip/the price I bought at. There should be about
+  5 scrips vacancy in that portfolio tile. Then I would also see at the bottom
+  of that tile, The average change of the above scrips is drop down/up icon
+  (percentage)." ORDER FLOW's foot now says `1 print of QTY 20k and above.` for
+  one print and `N prints` above that. TELEMETRY writes one space between UP
+  and its milliseconds. The KSE100 tile starts every price on the cell after
+  PKR, so a two digit price reads one space as a three digit one does, while
+  the arrow and the percentage keep their cells. An opened sector reads
+  `CEMENT IS UP BY 0.79% AND 4 OF 4 SCRIPS ARE IN KMIALL INDEX.` The SCANNER
+  page is SECTORS on top, the new PORTFOLIO tile in the middle and the two
+  calculator tiles at the bottom, and its SEARCH tile is gone, so the slash
+  and every letter now go into the SECTORS box. PORTFOLIO holds five slots,
+  each with the scrip and the price the owner bought it at, reads the live
+  price and his own change from that price, and closes with `The average
+  change of the above scrips is ▲ 2.10%`. ENTER opens a slot, TAB moves between
+  its two boxes, and ESC leaves it. The exe's file version reads `4.8.6`.
 
 ## What is new in build 243
 

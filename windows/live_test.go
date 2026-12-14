@@ -51,10 +51,11 @@ func TestFooterActionsAreUppercase(t *testing.T) {
 }
 
 func TestSearchBoxesAndEmptySortText(t *testing.T) {
+	// Owner order 2026-12-14: the SCANNER page's own box is the SECTORS one.
 	a := demoApp(t, 120, 30)
 	a.screen = scrScanner
-	if s := plain(a); !strings.Contains(s, scripSearchHint) {
-		t.Errorf("scanner search box is missing %q", scripSearchHint)
+	if s := plain(a); !strings.Contains(s, "Search for a sector") {
+		t.Errorf("the scanner is missing its sector search box")
 	}
 	a.scanChoice = 0
 	if s := plain(a); strings.Contains(s, "Choose a sort") {

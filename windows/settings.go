@@ -35,6 +35,16 @@ type Settings struct {
 	// Owner order 2026-11-24: the WATCH LIST is the owner's own scrips, in his
 	// own order, written here so they survive a restart.
 	Watch []string `json:"watch"`
+	// Owner order 2026-12-14: the PORTFOLIO tile's five scrips and the prices
+	// he bought them at, written here so they survive a restart.
+	Portfolio []PortfolioSlot `json:"portfolio"`
+}
+
+// PortfolioSlot is one row of the PORTFOLIO tile: the scrip and the price the
+// owner bought it at. Both are his own words, never a secret.
+type PortfolioSlot struct {
+	Symbol string `json:"symbol"`
+	Price  string `json:"price"`
 }
 
 // watchMax is how many scrips the WATCH LIST keeps. It is more than any screen

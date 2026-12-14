@@ -206,32 +206,14 @@ func (a *App) scanTable() map[string]Quote {
 	return out
 }
 
-// drawScanner is the scanner with the search tile on top. The search tile is as
-// tall as it needs to be (three rows when nothing is typed), and the scanner
-// continues below it.
+// drawScanner is the SCANNER page. Owner order 2026-12-14: "I want you to
+// remove the SEARCH tile from the SCANNER page, move the SECTORS tile at the
+// top, then move the PRICE DIFFERENCE and POSITION CALCULATOR at the bottom,
+// then I want you to introduce a new tile PORTFOLIO in the middle." The page
+// now reads SECTORS, PORTFOLIO, then the two calculator tiles, with one blank
+// row between each pair.
 func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
-	// Owner order 2026-12-04: the CUSTOM SCRIPS OF VOLUME tile is withdrawn
-	// from the build, so the page carries the SEARCH tile, the SECTORS tile
-	// and the two calculator tiles, and the rows the old list took go back to
-	// them.
 	a.sectorY, a.sectorH = 0, 0
-	sh := a.searchTileHeight(w, h)
-	a.drawSearchTile(c, x, y, w, sh)
-	// Owner order 2026-11-11: the SEARCH tile and the SECTORS tile are two
-	// separate tiles, with one blank row between them so their frames never
-	// read as one crowded box.
-	sy := y + sh + 1
-	// The new breathing rows inside the search tile cost two rows. On the
-	// shortest windows the gap between the search and sector tiles gives one
-	// back, so the ranked list keeps all three scrips.
-	if h-sh < 28 {
-		sy = y + sh
-	}
-	// Owner order 2026-12-04: with the CUSTOM SCRIPS list gone the calculator
-	// pair sits directly under the SECTORS tile, with one blank row between
-	// them, and every row below the pair is left empty for what the owner adds
-	// there later.
-	const calcH = 4
 	// The sector tile grows to show every group it can and scrolls when there
 	// are more groups than rows. Owner order 2026-11-13: the tile shows six
 	// groups at most; the rest scroll. Owner order 2026-12-03 (second pass): an
@@ -244,20 +226,29 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 		// title, its search box, one blank line and five scrips.
 		sectorH = min(max(n+4, 9), 10)
 	}
-	if room := y + h - sy; room >= 5 && sectorH > room {
-		sectorH = room
+	if h < 20 {
+		sectorH = max(5, min(sectorH, h-9))
 	}
-	pairY := sy
-	if sectorH >= 5 && y+h-sy >= sectorH {
+	sy := y
+	if sectorH >= 5 && h >= sectorH {
 		if a.sectorOpen {
 			a.drawSectorOpen(c, x, sy, w, sectorH)
 		} else {
 			a.drawSectorTile(c, x, sy, w, sectorH)
 		}
-		pairY = sy + sectorH + 1
 	}
-	if pairY+calcH <= y+h {
-		a.drawCalcPair(c, x, pairY, w, calcH)
+	// The calculator pair keeps the page's bottom, on the same four rows.
+	const calcH = 4
+	calcY := y + h - calcH
+	// PORTFOLIO takes the middle: one title row, five slots and the sentence
+	// of their average change, so eight rows, and whatever the window gives.
+	portY := sy + sectorH + 1
+	portH := calcY - 1 - portY
+	if portH >= 4 {
+		a.drawPortfolio(c, x, portY, w, min(portH, 8))
+	}
+	if calcY >= y && calcY+calcH <= y+h {
+		a.drawCalcPair(c, x, calcY, w, calcH)
 	}
 }
 
@@ -894,16 +885,31 @@ func (a *App) drawSectorOpen(c *Canvas, x, y, w, h int) {
 	g := groups[a.sectorChoice]
 	all := a.sectorMembers()
 	member := a.visibleSectorMembers()
-	detail := fmt.Sprintf("%d of %d scrips in KMIALLSHR", len(all), len(g.Symbols))
+	// Owner order 2026-12-14: "on the SECTORS tile, when I select a certain
+	// sector, I want to see it like this, REFINERY IS UP/DOWN BY 10% AND 4 OF 4
+	// SCRIPS ARE IN KMIALL INDEX." The opened group's line is that one sentence:
+	// its name, the side it moved to and by how much, and how many of its scrips
+	// the KMIALL index carries.
+	members := fmt.Sprintf("%d OF %d SCRIPS ARE IN KMIALL INDEX.", len(all), len(g.Symbols))
 	if len(member) != len(all) {
-		detail += fmt.Sprintf(", %d match", len(member))
+		members = fmt.Sprintf("%d OF %d SCRIPS ARE IN KMIALL INDEX, %d MATCH.", len(all), len(g.Symbols), len(member))
 	}
-	spans := []Span{{g.Name, th.Hot, true}}
+	spans := []Span{{g.Name, th.Hot, true}, {" IS ", th.Soft, false}}
 	if v, n := a.sectorChange(g); n > 0 {
-		spans = append(spans, Span{"  ·  ", th.Soft, false},
-			Span{changeText(v), a.dirColor(v), true})
+		side, pctInk := "FLAT", th.Soft
+		if v > 0 {
+			side, pctInk = "UP BY", a.dirColor(v)
+		} else if v < 0 {
+			side, pctInk = "DOWN BY", a.dirColor(v)
+		}
+		spans = append(spans, Span{side, th.Soft, false})
+		if side != "FLAT" {
+			spans = append(spans, Span{" " + strconv.FormatFloat(math.Abs(v), 'f', 2, 64) + "%", pctInk, true})
+		}
+	} else {
+		spans = append(spans, Span{"UNCHANGED", th.Soft, false})
 	}
-	spans = append(spans, Span{"  ·  ", th.Soft, false}, Span{detail, th.Soft, false})
+	spans = append(spans, Span{" AND ", th.Soft, false}, Span{members, th.Soft, false})
 	c.Spans(ix, iy, iw, spans)
 	if len(all) == 0 {
 		c.Text(ix+2, iy+3, max(1, iw-2), "None of this sector's scrips is in KMIALLSHR right now.", th.Soft, false)

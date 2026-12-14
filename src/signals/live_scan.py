@@ -57,6 +57,13 @@ MAX_SIGNALS_PER_DAY = 40
 #: floor the owner called too high.
 MIN_SESSION_SHARES = 250_000
 
+#: How often the scan writes one line saying how many scrips it follows.
+#: Owner order 2026-12-14: "I can add one line to the scan that prints every 30
+#: minutes how many scrips it is tracking." The line is written on the first
+#: scan of the day and every half hour after it, so a job log always says
+#: whether the scan is alive and what it holds.
+HEARTBEAT_MINUTES = 30
+
 
 def frame_open(day) -> datetime:
     """The instant the session's frames begin: the exchange's first pre-open.
@@ -115,6 +122,8 @@ class LiveScanner:
         self._last_signal_at: dict[str, datetime] = {}
         self._signals_today = 0
         self._last_minute: datetime | None = None
+        #: When the scan last said how many scrips it follows.
+        self._heartbeat_at: datetime | None = None
         self._lock = threading.Lock()
         self._queue: queue.Queue = queue.Queue()
         self._stop = threading.Event()
@@ -208,6 +217,23 @@ class LiveScanner:
             return False
         return True
 
+    def _heartbeat(self, now: datetime) -> None:
+        """Say every 30 minutes how many scrips the scan is following.
+
+        Owner order 2026-12-14: the job log must say what the scan holds, so a
+        silent day can be told apart from a dead scan.
+        """
+        if (self._heartbeat_at is not None
+                and now - self._heartbeat_at
+                < timedelta(minutes=HEARTBEAT_MINUTES)):
+            return
+        self._heartbeat_at = now
+        with self._lock:
+            with_bars = len(self._bars) + len(self._forming)
+        print("intraday scan: tracking {:,} scrips, {} with a bar, at {}."
+              .format(len(self._symbols), with_bars,
+                      now.strftime("%H:%M")), flush=True)
+
     def _note_thin(self, symbol: str, why: str) -> None:
         """Write the skip once per scrip per day, then stay quiet."""
         symbol = str(symbol).upper()
@@ -223,6 +249,7 @@ class LiveScanner:
         minute = now.replace(second=0, microsecond=0)
         if not is_trading_day(minute.date()):
             return []
+        self._heartbeat(now)
         session_open = frame_open(minute.date())
         if minute <= session_open:
             return []

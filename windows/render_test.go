@@ -90,13 +90,16 @@ func TestScreensShowTheAppsText(t *testing.T) {
 	}
 	a.screen = scrScanner
 	scan := plain(a)
-	// Owner order 2026-12-04: the scanner carries the SEARCH tile, the SECTORS
-	// tile and the two calculator tiles; the CUSTOM SCRIPS list is gone.
-	for _, want := range []string{"SEARCH", "SECTORS", "POSITION CALCULATOR",
-		"PRICE DIFFERENCE"} {
+	// Owner order 2026-12-14: the scanner carries the SECTORS tile, the new
+	// PORTFOLIO tile and the two calculator tiles, and no SEARCH tile.
+	for _, want := range []string{"SECTORS", "PORTFOLIO", "POSITION CALCULATOR",
+		"PRICE DIFFERENCE", "The average change of the above scrips is"} {
 		if !strings.Contains(scan, want) {
 			t.Errorf("scanner is missing %q", want)
 		}
+	}
+	if strings.Contains(scan, scripSearchHint) {
+		t.Errorf("the scanner still draws the SEARCH tile:\n%s", scan)
 	}
 	if strings.Contains(scan, "CUSTOM SCRIPS") {
 		t.Errorf("the scanner still draws the CUSTOM SCRIPS tile:\n%s", scan)
@@ -158,8 +161,10 @@ func TestClosedAndFaultWording(t *testing.T) {
 }
 
 func TestSearchDetailShowsBuySellTotal(t *testing.T) {
+	// Owner order 2026-12-14: the scrip detail stands on the ALERTS page's
+	// SEARCH tile, the only one the build has now.
 	a := demoApp(t, 120, 30)
-	a.screen = scrScanner
+	a.screen, a.alertFocus = scrAlerts, 4
 	for _, c := range "alf" {
 		a.onKey(Key{Kind: KRune, R: c})
 	}

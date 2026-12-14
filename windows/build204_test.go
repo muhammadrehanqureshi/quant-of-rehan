@@ -18,8 +18,8 @@ func TestBuild204TheTwoSearchTilesAreIndependent(t *testing.T) {
 	if a.alertSearchText != "ALF" {
 		t.Fatalf("the ALERTS box holds %q, want ALF", a.alertSearchText)
 	}
-	if a.searchText != "" {
-		t.Fatalf("the ALERTS typing landed on the SCANNER box: %q", a.searchText)
+	if a.sectorQuery != "" {
+		t.Fatalf("the ALERTS typing landed on the SECTORS box: %q", a.sectorQuery)
 	}
 	c := NewCanvas(90, 20, a.th.Panel)
 	a.drawSearchTile(c, 0, 0, 90, 20)
@@ -27,14 +27,16 @@ func TestBuild204TheTwoSearchTilesAreIndependent(t *testing.T) {
 		t.Fatalf("the ALERTS tile does not draw the words typed on it:\n%s", s)
 	}
 
+	// Owner order 2026-12-14: the SCANNER page lost its SEARCH tile, so its own
+	// search is the SECTORS box. The two still never share a word.
 	a.setScreen(scrScanner)
-	if a.searchText != "" {
-		t.Fatalf("the SCANNER box opens with the ALERTS words: %q", a.searchText)
+	if a.sectorQuery != "" {
+		t.Fatalf("the SECTORS box opens with the ALERTS words: %q", a.sectorQuery)
 	}
 	a.onKey(Key{Kind: KRune, R: 'E'})
-	if a.searchText != "E" || a.alertSearchText != "ALF" {
+	if a.sectorQuery != "E" || a.alertSearchText != "ALF" {
 		t.Fatalf("the two boxes share their words: scanner %q, alerts %q",
-			a.searchText, a.alertSearchText)
+			a.sectorQuery, a.alertSearchText)
 	}
 	a.setScreen(scrAlerts)
 	if a.alertSearchText != "ALF" {

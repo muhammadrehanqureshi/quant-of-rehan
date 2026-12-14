@@ -742,38 +742,38 @@ func TestKeyNavigation(t *testing.T) {
 		t.Fatalf("F6 is settings: %v", a.screen)
 	}
 	press(Key{Kind: KF4})
-	// In the scanner, q is search text, not quit.
+	// Owner order 2026-12-14: on the scanner a letter is the SECTORS box's
+	// text, not quit.
 	press(r('q'))
 	press(r('a'))
-	if a.quit || a.searchText != "QA" {
-		t.Fatalf("search typing: quit=%v text=%q", a.quit, a.searchText)
+	if a.quit || a.sectorQuery != "QA" {
+		t.Fatalf("search typing: quit=%v text=%q", a.quit, a.sectorQuery)
 	}
 	press(Key{Kind: KBackspace})
-	if a.searchText != "Q" {
-		t.Fatalf("backspace: %q", a.searchText)
+	if a.sectorQuery != "Q" {
+		t.Fatalf("backspace: %q", a.sectorQuery)
 	}
 	press(Key{Kind: KEsc})
-	if a.searchText != "" || a.screen != scrScanner {
-		t.Fatalf("first esc clears: %q %v", a.searchText, a.screen)
+	if a.sectorQuery != "" || a.screen != scrScanner {
+		t.Fatalf("first esc clears: %q %v", a.sectorQuery, a.screen)
 	}
 	press(Key{Kind: KEsc})
 	if a.screen != scrHome {
 		t.Fatalf("second esc goes home: %v", a.screen)
 	}
-	// Long input is capped, odd characters are ignored. C is the calculator
-	// key now, so the cap is filled with the other letters.
+	// Long input is capped, odd characters are ignored. Owner order 2026-12-14:
+	// the scanner's text box is the SECTORS one. C and D are the two calculator
+	// keys, so the cap is filled with the other letters.
 	a.setScreen(scrScanner)
-	// C and D are the two calculator keys, so the cap is filled with the
-	// other letters.
 	for _, c := range "abefghijklmnopqrstuvwxyz" {
 		press(r(c))
 	}
 	press(r('!'))
 	press(r(' '))
-	if runeLen(a.searchText) != 12 {
-		t.Fatalf("cap: %q", a.searchText)
+	if runeLen(a.sectorQuery) != 16 {
+		t.Fatalf("cap: %q", a.sectorQuery)
 	}
-	a.clearSearch()
+	a.sectorQuery, a.sectorSearch = "", false
 	// Owner order 2026-11-15: the CUSTOM SCRIPS selection moves with LEFT and
 	// RIGHT, and ENTER opens the one the arrows reached.
 	press(Key{Kind: KRight})

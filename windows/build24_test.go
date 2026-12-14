@@ -95,7 +95,8 @@ func TestEverySearchBoxHasABlankRowOnEachSide(t *testing.T) {
 		needle string
 		before bool
 	}{
-		{"scanner", scrScanner, 120, 42, scripSearchHint, false},
+		// Owner order 2026-12-14: the SCANNER page's SEARCH tile is gone, so its
+		// only box is the SECTORS one.
 		{"sectors", scrScanner, 120, 42, "Search for a sector", false},
 		{"order flow", scrOrderFlow, 120, 40, scripSearchHint, true},
 		// Owner order 2026-11-18: the ALERTS page carries two search boxes.
