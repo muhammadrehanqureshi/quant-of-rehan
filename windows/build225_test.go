@@ -23,8 +23,10 @@ import (
 
 // The SEARCH tile follows the broker feed on its own, with no second ENTER.
 func TestBuild225SearchTileFollowsTheLiveFrame(t *testing.T) {
+	// Owner order 2026-12-14: the SCANNER page has no SEARCH tile, so this
+	// reading stands on the ALERTS page's own tile.
 	a := demoApp(t, 150, 40)
-	a.screen = scrScanner
+	a.screen, a.alertFocus = scrAlerts, 4
 	for _, c := range "alf" {
 		a.onKey(Key{Kind: KRune, R: c})
 	}
@@ -52,10 +54,11 @@ func TestBuild225SearchTileFollowsTheLiveFrame(t *testing.T) {
 // The tile says Reading the scrip. Owner order 2026-12-10 put the word back
 // across the build, so this test keeps the tile's own sentence.
 func TestBuild225TheSearchTileReadsTheScrip(t *testing.T) {
+	// Owner order 2026-12-14: the reading stands on the ALERTS page's tile.
 	a := demoApp(t, 150, 40)
-	a.screen = scrScanner
-	a.searchText, a.selectedSym = "ALFA", "ALFA"
-	a.selectedSt, a.selectedInfo = "loading", nil
+	a.screen, a.alertFocus = scrAlerts, 4
+	a.alertSearchText, a.alertSearchSym = "ALFA", "ALFA"
+	a.alertSearchSt, a.alertSearchInfo = "loading", nil
 	// A quote with a price and nothing else is the one case the tile cannot
 	// fill, so it says what it is doing.
 	a.quotes = &Quotes{Items: map[string]LiveQuote{"ALFA": {Price: 42.38, Fresh: true}}}

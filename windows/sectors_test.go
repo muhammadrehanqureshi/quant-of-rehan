@@ -72,10 +72,10 @@ func TestScannerShowsSectorsAndCyclesThem(t *testing.T) {
 			t.Errorf("the open sector is missing %q:\n%s", want, opened)
 		}
 	}
-	// Owner order 2026-12-04: the CUSTOM SCRIPS tile is gone, so the check is
-	// that the SEARCH tile stays above the opened sector.
-	if !strings.Contains(opened, "SEARCH") {
-		t.Errorf("the open sector hid the SEARCH tile:\n%s", opened)
+	// Owner order 2026-12-14: the SEARCH tile is gone from the page, so the
+	// check is that the PORTFOLIO tile stays under the opened sector.
+	if !strings.Contains(opened, "PORTFOLIO") {
+		t.Errorf("the open sector hid the PORTFOLIO tile:\n%s", opened)
 	}
 	// Owner order 2026-11-07: BACKSPACE brings every sector back, in place.
 	a.onKey(Key{Kind: KBackspace})
@@ -137,26 +137,22 @@ func TestSlashTakesTheKeysOnEverySearchPage(t *testing.T) {
 	if s := plain(a); !strings.Contains(s, pressSearchHint) {
 		t.Fatalf("the ALERTS frame must name the key:\n%s", s)
 	}
-	// SCANNER: the slash hands the keys back from the SECTORS box to the page's
-	// own SEARCH box, never types itself, and the tile names the key while the
-	// box is empty.
+	// SCANNER: owner order 2026-12-14 withdrew the page's SEARCH tile, so the
+	// slash gives the keys to the SECTORS box, the page's only search.
 	a.screen = scrScanner
-	a.sectorSearch = true
+	a.sectorSearch = false
 	a.onKey(Key{Kind: KRune, R: '/'})
-	if a.sectorSearch {
-		t.Fatal("slash must hand the keys back to the page's own SEARCH box")
+	if !a.sectorSearch {
+		t.Fatal("slash must give the SECTORS box the keys on the scanner")
 	}
-	if a.searchText != "" {
-		t.Fatalf("the slash typed itself: %q", a.searchText)
-	}
-	if s := plain(a); !strings.Contains(s, pressSearchHint) {
-		t.Fatalf("the SEARCH tile must name the key while the box is empty:\n%s", s)
+	if a.sectorQuery != "" {
+		t.Fatalf("the slash typed itself: %q", a.sectorQuery)
 	}
 	for _, r := range "PIA" {
 		a.onKey(Key{Kind: KRune, R: r})
 	}
-	if a.searchText != "PIA" {
-		t.Fatalf("the SEARCH box holds %q, want PIA", a.searchText)
+	if a.sectorQuery != "PIA" {
+		t.Fatalf("the SECTORS box holds %q, want PIA", a.sectorQuery)
 	}
 }
 
@@ -185,8 +181,8 @@ func TestSectorSearchFiltersGroupsAndScrips(t *testing.T) {
 	if len(vis) != 1 || a.sectorGroups()[vis[0]].Name != "CEMENT" {
 		t.Fatalf("CEM must filter to CEMENT: %v", vis)
 	}
-	if s := plain(a); !strings.Contains(s, "SEARCH") {
-		t.Fatalf("the sector search hid the SEARCH tile:\n%s", s)
+	if s := plain(a); !strings.Contains(s, "PORTFOLIO") {
+		t.Fatalf("the sector search hid the PORTFOLIO tile:\n%s", s)
 	}
 	a.onKey(Key{Kind: KEnter})
 	if !a.sectorOpen || a.sectorChoice != vis[0] {

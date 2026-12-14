@@ -23,7 +23,9 @@ func TestBuild215TheScannerHasNoCustomScripsTile(t *testing.T) {
 	if strings.Contains(s, "CUSTOM SCRIPS") {
 		t.Fatalf("the scanner still draws the CUSTOM SCRIPS tile:\n%s", s)
 	}
-	for _, want := range []string{"SEARCH", "SECTORS", "POSITION CALCULATOR",
+	// Owner order 2026-12-14: SECTORS on top, PORTFOLIO in the middle, the two
+	// calculator tiles at the bottom, and no SEARCH tile on the page.
+	for _, want := range []string{"SECTORS", "PORTFOLIO", "POSITION CALCULATOR",
 		"PRICE DIFFERENCE"} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("the scanner is missing %q:\n%s", want, s)
@@ -34,17 +36,19 @@ func TestBuild215TheScannerHasNoCustomScripsTile(t *testing.T) {
 			t.Fatalf("the withdrawn sort %q is still drawn", sort)
 		}
 	}
-	// The SEARCH tile still stands above the SECTORS tile.
-	ts, tc := -1, -1
+	// SECTORS stands first, PORTFOLIO under it, the calculators last.
+	ts, tp, tc := -1, -1, -1
 	for i, row := range rowsOf(a) {
-		if ts < 0 && strings.Contains(row, "SEARCH") {
+		switch {
+		case ts < 0 && strings.Contains(row, "SECTORS"):
 			ts = i
-		}
-		if tc < 0 && strings.Contains(row, "SECTORS") {
+		case tp < 0 && strings.Contains(row, "PORTFOLIO"):
+			tp = i
+		case tc < 0 && strings.Contains(row, "POSITION CALCULATOR"):
 			tc = i
 		}
 	}
-	if ts < 0 || tc < 0 || ts >= tc {
-		t.Fatalf("search tile row %d, sectors row %d", ts, tc)
+	if ts < 0 || tp < 0 || tc < 0 || !(ts < tp && tp < tc) {
+		t.Fatalf("sectors row %d, portfolio row %d, calculators row %d", ts, tp, tc)
 	}
 }

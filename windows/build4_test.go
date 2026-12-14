@@ -42,14 +42,11 @@ func TestBSTFormatEverywhere(t *testing.T) {
 		set  func(a *App)
 	}{
 		{"home", func(a *App) {}},
-		// Owner order 2026-12-04: the SCANNER page carries no CUSTOM SCRIPS
-		// list, so its B, S, U and T readings are covered by the search case.
-		{"search", func(a *App) {
-			a.screen = scrScanner
-			for _, r := range "alf" {
-				a.onKey(Key{Kind: KRune, R: r})
-			}
-			a.onKey(Key{Kind: KEnter})
+		// Owner order 2026-12-14: the SCANNER page lost its SEARCH tile and with
+		// it the only B, S, U and T line it carried, so the list reading comes
+		// from the ORDER FLOW page.
+		{"order flow", func(a *App) {
+			a.screen = scrOrderFlow
 		}},
 	} {
 		a := busyApp(t, 122, 30, 6)

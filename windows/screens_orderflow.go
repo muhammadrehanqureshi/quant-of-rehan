@@ -606,7 +606,13 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 			// "... either B or S. 12 prints of QTY 20k and above."
 			// Owner order 2026-11-28 (build 191): the word "large" is withdrawn
 			// from the foot, so it names the board's prints and their quantity.
-			more := fmt.Sprintf(" %d prints of QTY %s and above.", n, compactNum(float64(largePrintShares)))
+			// Owner order 2026-12-14: one print is a print, not prints, so the
+			// foot reads "1 print of QTY 20k and above."
+			noun := "prints"
+			if n == 1 {
+				noun = "print"
+			}
+			more := fmt.Sprintf(" %d %s of QTY %s and above.", n, noun, compactNum(float64(largePrintShares)))
 			if runeLen(line)+runeLen(more) <= iw {
 				line += more
 			}

@@ -1,0 +1,266 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+)
+
+// The PORTFOLIO tile (owner order 2026-12-14): "introduce a new tile
+// PORTFOLIO in the middle. There I would be able to enter my scrip/the price I
+// bought at. There should be about 5 scrips vacancy in that portfolio tile.
+// Then I would also see at the bottom of that tile, 'The average change of the
+// above scrips is drop down/up icon (percentage)'."
+//
+// Five slots stand on the tile, each one with the scrip and the price he paid.
+// A slot's change is his own change from the price he typed, and the scrip's
+// day change while the price box is still empty, so the tile says something
+// useful from the first letter he types. The sentence under the slots is the
+// average of the changes the slots carry.
+
+// portfolioSpots is how many scrips the PORTFOLIO tile holds.
+const portfolioSpots = 5
+
+// portfolioHint is the line the tile writes while it is waiting for ENTER.
+const portfolioHint = `Press "ENTER" to add a scrip`
+
+// portfolioKeyHint is the line the tile writes while it holds the keys, the
+// same words the two calculator tiles use.
+const portfolioKeyHint = `Press "tab" for next box and "esc" to leave`
+
+// portfolioSymW and portfolioBuyW are the two boxes' widths, so every row keeps
+// the same columns.
+const (
+	portfolioSymW = 10
+	portfolioBuyW = 10
+)
+
+// portfolioSlotAt is the slot the keys act on.
+func (a *App) portfolioSlotAt(i int) *PortfolioSlot {
+	if i < 0 || i >= portfolioSpots {
+		return nil
+	}
+	return &a.portfolio[i]
+}
+
+// openPortfolio gives the keys to one slot's scrip box or its price box, and
+// takes them from the two calculator tiles, which share this page.
+func (a *App) openPortfolio(i, field int) {
+	if a.portfolioSlotAt(i) == nil {
+		return
+	}
+	a.portfolioCursor, a.portfolioEdit, a.portfolioField = i, i, field
+	a.calcOpen, a.pctOpen = false, false
+	a.priceEdit, a.priceMsg = -1, ""
+}
+
+// portfolioBuf is the box the keys are in.
+func (a *App) portfolioBuf() *string {
+	slot := a.portfolioSlotAt(a.portfolioEdit)
+	if slot == nil {
+		return nil
+	}
+	if a.portfolioField == 0 {
+		return &slot.Symbol
+	}
+	return &slot.Price
+}
+
+// portfolioQuote is the live frame of the slot's scrip, when the feed has one.
+func (a *App) portfolioQuote(slot PortfolioSlot) (Quote, bool) {
+	if slot.Symbol == "" {
+		return Quote{}, false
+	}
+	q, ok := a.prices[slot.Symbol]
+	if !ok || q.Price <= 0 {
+		return Quote{}, false
+	}
+	return q, true
+}
+
+// portfolioChange is the change the tile names for one slot: his own change
+// from the price he bought at, and the scrip's day change while the price box
+// is empty.
+func (a *App) portfolioChange(slot PortfolioSlot) (float64, bool) {
+	q, ok := a.portfolioQuote(slot)
+	if !ok {
+		return 0, false
+	}
+	if bought, err := strconv.ParseFloat(strings.TrimSpace(slot.Price), 64); err == nil && bought > 0 {
+		return (q.Price - bought) / bought * 100, true
+	}
+	if q.ChangePct != nil {
+		return *q.ChangePct, true
+	}
+	return 0, false
+}
+
+// portfolioAverage is the average change of the slots that carry one.
+func (a *App) portfolioAverage() (float64, bool) {
+	sum, n := 0.0, 0
+	for _, slot := range a.portfolio {
+		if v, ok := a.portfolioChange(slot); ok {
+			sum += v
+			n++
+		}
+	}
+	if n == 0 {
+		return 0, false
+	}
+	return sum / float64(n), true
+}
+
+// savePortfolio writes the five slots into the settings file, so the owner's
+// scrips come back with the window.
+func (a *App) savePortfolio() {
+	a.cfg.Portfolio = a.portfolio[:]
+	a.dirty = true
+}
+
+// keyPortfolio handles the PORTFOLIO tile while one of its boxes has the keys.
+// ENTER steps from the scrip to the price and then closes the slot and moves
+// down, TAB steps between the two boxes, UP and DOWN move the row, and ESC
+// leaves the tile.
+func (a *App) keyPortfolio(k Key) {
+	slot := a.portfolioSlotAt(a.portfolioEdit)
+	if slot == nil {
+		a.portfolioEdit = -1
+		return
+	}
+	switch k.Kind {
+	case KEsc:
+		a.portfolioEdit = -1
+		a.savePortfolio()
+	case KEnter:
+		if a.portfolioField == 0 {
+			a.portfolioField = 1
+		} else {
+			a.portfolioEdit = -1
+			if a.portfolioCursor < portfolioSpots-1 {
+				a.portfolioCursor++
+			}
+			a.savePortfolio()
+		}
+	case KTab:
+		a.portfolioField = 1 - a.portfolioField
+	case KUp, KDown:
+		d := -1
+		if k.Kind == KDown {
+			d = 1
+		}
+		a.portfolioCursor = max(0, min(portfolioSpots-1, a.portfolioCursor+d))
+		a.portfolioEdit = a.portfolioCursor
+	case KBackspace:
+		if b := a.portfolioBuf(); b != nil {
+			if r := []rune(*b); len(r) > 0 {
+				*b = string(r[:len(r)-1])
+			}
+		}
+	case KDel:
+		if b := a.portfolioBuf(); b != nil {
+			*b = ""
+		}
+	case KRune:
+		r := k.R
+		b := a.portfolioBuf()
+		if b == nil {
+			return
+		}
+		if a.portfolioField == 0 {
+			if r >= 'a' && r <= 'z' {
+				r -= 'a' - 'A'
+			}
+			if ((r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')) && runeLen(*b) < portfolioSymW {
+				*b += string(r)
+			}
+			return
+		}
+		if ((r >= '0' && r <= '9') || r == '.') && runeLen(*b) < portfolioBuyW {
+			*b += string(r)
+		}
+	}
+}
+
+// drawPortfolio is the middle tile of the SCANNER page: five slots, each one
+// with its scrip, the price the owner bought it at, the live price and the
+// change, and the sentence of their average change on the tile's last row.
+func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
+	th := a.th
+	if h < 4 || w < 40 {
+		return
+	}
+	hint := portfolioHint
+	if a.portfolioEdit >= 0 {
+		hint = portfolioKeyHint
+	}
+	ix, iy, iw, ih := a.panel(c, x, y, w, h, "PORTFOLIO", hint)
+	if ih < 2 {
+		return
+	}
+	if a.portfolioCursor < 0 || a.portfolioCursor >= portfolioSpots {
+		a.portfolioCursor = 0
+	}
+	rows := min(portfolioSpots, ih-1)
+	// The quote group stands on the frame's right, as every quote group does.
+	priceX := ix + iw - quoteWidth(8)
+	buyX := ix + 4 + portfolioSymW + 2
+	for i := 0; i < rows; i++ {
+		slot := a.portfolio[i]
+		ry := iy + i
+		cur := i == a.portfolioCursor
+		a.selectRow(c, ix, ry, iw, cur, func() { a.openPortfolio(i, 0) })
+		numInk := th.Soft
+		if cur {
+			numInk = th.Hot
+		}
+		c.Text(ix, ry, 3, fmt.Sprintf("%d.", i+1), numInk, false)
+		// The scrip box.
+		bx := ix + 4
+		if a.portfolioEdit == i && a.portfolioField == 0 {
+			a.drawInputBox(c, bx, ry, portfolioSymW, slot.Symbol, "SCRIP", true)
+		} else if slot.Symbol != "" {
+			c.Text(bx, ry, portfolioSymW, fit(slot.Symbol, portfolioSymW), inkWhite, true)
+		}
+		// The price he bought at, and the live figure in front of it.
+		if a.portfolioEdit == i && a.portfolioField == 1 {
+			a.drawInputBox(c, buyX, ry, portfolioBuyW, slot.Price, "BOUGHT", true)
+		} else if slot.Price != "" {
+			c.Text(buyX, ry, portfolioBuyW, "B "+fit(slot.Price, portfolioBuyW-2), th.Soft, false)
+		}
+		if q, ok := a.portfolioQuote(slot); ok {
+			pct, hasPct := a.portfolioChange(slot)
+			var pp *float64
+			if hasPct {
+				pp = &pct
+			}
+			px := commaFloat(q.Price, 2)
+			if priceX > buyX+portfolioBuyW+2 {
+				a.drawQuoteLeft(c, priceX, ry, 8, px, pp, "px:"+slot.Symbol)
+			}
+		} else if slot.Symbol != "" {
+			c.Text(buyX+portfolioBuyW+2, ry, max(1, priceX-(buyX+portfolioBuyW+2)), "No frame from the feed yet.", th.Soft, false)
+		}
+	}
+	a.drawPortfolioAverage(c, ix, iy+ih-1, iw)
+}
+
+// drawPortfolioAverage writes the sentence under the slots: the average change
+// of the scrips the tile carries, the arrow and the figure in the direction's
+// own ink, exactly as the WATCH LIST words it.
+func (a *App) drawPortfolioAverage(c *Canvas, x, y, w int) {
+	if w < 1 {
+		return
+	}
+	avg, ok := a.portfolioAverage()
+	if !ok {
+		c.Text(x, y, w, fit("The average change of the above scrips is -.", w), a.th.Soft, false)
+		return
+	}
+	ink := a.dirColor(avg)
+	c.Spans(x, y, w, []Span{
+		{"The average change of the above scrips is ", a.th.Soft, false},
+		{arrow(avg) + " ", ink, true},
+		{fmt.Sprintf("%.2f%%", math.Abs(avg)), ink, true},
+	})
+}

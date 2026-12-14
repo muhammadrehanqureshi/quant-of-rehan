@@ -270,8 +270,17 @@ func (a *App) drawQuoteTail(c *Canvas, pxEnd, y int, net bool, buy, sell *int64,
 // equals sign hard against the label and its figure on the cell after it. The
 // rest of the group keeps the one rule every tile uses: PKR, its price field,
 // one cell, the arrow, one cell, the percentage, then a gutter before NET DELTA.
+//
+// Owner order 2026-12-14: "on the KSE100 tile, the prices that have 2 digits have
+// double spacing after PKR, and only one space with the 3 digits price. Only
+// have one space after PKR but don't change the alignment of drop down/up icon
+// and percentage right in front of PKR and PKR's values." The price now starts on
+// the cell after PKR and the arrow keeps the cell the price field's own end
+// gives it, so every price reads one space after PKR.
 func (a *App) drawQuoteNetLast(c *Canvas, pkrX, y, pxW int, px, pxKey string, buy, sell *int64, pct *float64) int {
-	x := a.drawQuoteStart(c, pkrX, y, pxW, px, pxKey)
+	c.Text(pkrX, y, 3, "PKR", a.th.Soft, false)
+	a.flashText(c, pkrX+quoteLabelW, y, px, a.th.Text, true, pxKey)
+	x := pkrX + quoteLabelW + pxW
 	if pct != nil {
 		x = a.drawQuotePct(c, x+quoteGap, y, *pct)
 	}
@@ -581,7 +590,8 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	default:
 		// Owner order 2026-11-26: the latency closes with a full stop and the
 		// word opens with a capital.
-		link := []Span{{"UP", th.Good, true}, {"  " + strconv.Itoa(int(a.rtt.Milliseconds())) + " ms.", th.Text, false}}
+		// Owner order 2026-12-14: one space stands between UP and its figure.
+		link := []Span{{"UP", th.Good, true}, {" " + strconv.Itoa(int(a.rtt.Milliseconds())) + " ms.", th.Text, false}}
 		if !a.lastMarketOK.IsZero() {
 			// Owner order 2026-11-26 (later): one space stands between the full
 			// stop and the word. Owner order 2026-11-27: SYNCED is the tile's one

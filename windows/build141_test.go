@@ -84,11 +84,13 @@ func TestBuild141OpenSectorDownPercentageAlignment(t *testing.T) {
 
 // Owner order 2026-11-19: HIGH and LOW carry an ampersand between them.
 func TestBuild141HighAndLowUseAmpersand(t *testing.T) {
+	// Owner order 2026-12-14: the SCANNER page has no SEARCH tile now, so this
+	// reading stands on the ALERTS page's own tile.
 	a := demoApp(t, 140, 36)
-	a.screen = scrScanner
-	a.searchText, a.searchCursor = "AL", 0
-	a.selectedSym, a.selectedSt = "ALFA", "ok"
-	a.selectedInfo = demoStock("ALFA")
+	a.screen, a.alertFocus = scrAlerts, 4
+	a.alertSearchText, a.alertSearchCursor = "AL", 0
+	a.alertSearchSym, a.alertSearchSt = "ALFA", "ok"
+	a.alertSearchInfo = demoStock("ALFA")
 	s := plain(a)
 	if !strings.Contains(s, "HIGH ") || !strings.Contains(s, "  &  LOW ") {
 		t.Fatalf("the SEARCH tile does not join HIGH and LOW with an ampersand:\n%s", s)

@@ -30,13 +30,15 @@ func TestRelayStatusRowShowsTheCurrentState(t *testing.T) {
 // Owner order 2026-11-13: the search tile's separate VOL line is gone. The
 // B, S, U and T line under HIGH and LOW already carries the volume.
 func TestSearchTileDropsTheSeparateVolumeLine(t *testing.T) {
+	// Owner order 2026-12-14: the SCANNER page has no SEARCH tile now, so the
+	// reading stands on the ALERTS page's own tile.
 	a := demoApp(t, 122, 36)
-	a.screen = scrScanner
-	a.searchText = "ALFA"
-	a.searchCursor = 0
-	a.selectedSym = "ALFA"
-	a.selectedSt = "ok"
-	a.selectedInfo = demoStock("ALFA")
+	a.screen, a.alertFocus = scrAlerts, 4
+	a.alertSearchText = "ALFA"
+	a.alertSearchCursor = 0
+	a.alertSearchSym = "ALFA"
+	a.alertSearchSt = "ok"
+	a.alertSearchInfo = demoStock("ALFA")
 	s := plain(a)
 	if strings.Contains(s, "VOL ") {
 		t.Fatalf("the SEARCH tile still prints a separate VOL line:\n%s", s)

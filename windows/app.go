@@ -218,6 +218,13 @@ type App struct {
 	calcPrice string
 	calcQty   string
 
+	// the PORTFOLIO tile: five scrips, the price each one was bought at and
+	// the box the keys are in. portfolioEdit is -1 when the tile is closed.
+	portfolio       [portfolioSpots]PortfolioSlot
+	portfolioCursor int
+	portfolioEdit   int
+	portfolioField  int // 0 the scrip, 1 the price he bought at
+
 	// the PRICE DIFFERENCE tile beside it, D: two prices and the
 	// percentage move from the first to the second.
 	pctOpen   bool
@@ -297,6 +304,10 @@ func NewApp(cfg Settings, cfgPath string, relay *Relay) *App {
 	// Owner order 2026-11-30 (build 196): the names the last run saw come back
 	// with the window, so ORDER FLOW lists the scrips before the first frame.
 	a.known = loadUniverse(cfgPath)
+	// Owner order 2026-12-14: the PORTFOLIO tile's slots come back with the
+	// window, so his scrips are never typed twice.
+	copy(a.portfolio[:], cfg.Portfolio)
+	a.portfolioEdit = -1
 	// Owner order 2026-12-05: the flow records every print above the boards'
 	// band; Settings names only the size that rings.
 	a.flow = NewFlow(defaultFlowCfg(logFloorShares))
@@ -1267,6 +1278,8 @@ func (a *App) save() {
 	// Owner order 2026-11-24: the WATCH LIST is the owner's own list, so it is
 	// written every time it changes.
 	out.Watch = a.cfg.Watch
+	// Owner order 2026-12-14: the PORTFOLIO tile's scrips are written with it.
+	out.Portfolio = a.portfolio[:]
 	_ = saveSettings(a.cfgPath, out)
 	a.persist = out
 	a.dirty = false
@@ -1406,6 +1419,10 @@ func (a *App) onKey(k Key) {
 	}
 	if a.calcOpen {
 		a.keyCalc(k)
+		return
+	}
+	if a.portfolioEdit >= 0 {
+		a.keyPortfolio(k)
 		return
 	}
 	switch k.Kind {
@@ -1566,18 +1583,22 @@ func (a *App) onKey(k Key) {
 // sector, then edits the search and clears the sort when the box is empty. ESC
 // clears the search, and goes Home when there is none.
 func (a *App) keyScanner(k Key) {
+	if a.portfolioEdit >= 0 {
+		a.keyPortfolio(k)
+		return
+	}
 	if a.sectorSearch {
 		a.keySectorSearch(k)
 		return
 	}
-	t := a.scripTile()
-	searching := *t.text != ""
 	switch k.Kind {
 	case KEsc:
 		if a.sectorOpen {
 			a.sectorOpen = false
-		} else if searching || *t.sym != "" {
-			a.clearSearch()
+		} else if a.sectorQuery != "" {
+			a.sectorQuery = ""
+			a.lvSector.top()
+			a.lvSectorStk.top()
 		} else {
 			a.setScreen(scrHome)
 		}
@@ -1592,43 +1613,23 @@ func (a *App) keyScanner(k Key) {
 			a.scanCursor++
 		}
 	case KUp:
-		switch {
-		case searching:
-			if *t.cursor > 0 {
-				*t.cursor--
-			}
-		case a.sectorOpen:
+		if a.sectorOpen {
 			a.scanFocus = 0
 			a.lvSectorStk.scroll(-1)
-		default:
+		} else {
 			a.scanFocus = 0
 			a.moveSectorChoice(-1)
 		}
 	case KDown:
-		switch {
-		case searching:
-			if *t.cursor < len(a.matches())-1 {
-				*t.cursor++
-			}
-		case a.sectorOpen:
+		if a.sectorOpen {
 			a.scanFocus = 0
 			a.lvSectorStk.scroll(1)
-		default:
+		} else {
 			a.scanFocus = 0
 			a.moveSectorChoice(1)
 		}
-	case KPgUp:
-		a.lvScan.page(-1)
-	case KPgDn:
-		a.lvScan.page(1)
-	case KHome:
-		a.lvScan.top()
-	case KEnd:
-		a.lvScan.bottom()
 	case KEnter:
 		switch {
-		case searching:
-			a.pickMatch()
 		case a.scanFocus == 1 && len(scanChoices) > 0:
 			a.pickScan(min(a.scanCursor, len(scanChoices)-1) + 1)
 		// Owner order 2026-11-20 (latest): ENTER opens the sector the arrows
@@ -1644,10 +1645,6 @@ func (a *App) keyScanner(k Key) {
 			// every sector back, without leaving the SCANNER.
 			a.sectorOpen = false
 			a.lvSectorStk.top()
-		} else if r := []rune(*t.text); len(r) > 0 {
-			*t.text = string(r[:len(r)-1])
-			*t.cursor = 0
-			*t.sym, *t.st, *t.info = "", "", nil
 		} else {
 			a.pickScan(0)
 		}
@@ -1658,43 +1655,33 @@ func (a *App) keyScanner(k Key) {
 		if r >= 'a' && r <= 'z' {
 			r -= 'a' - 'A'
 		}
-		// With an empty box a digit still jumps to that tab, as on every screen.
-		if !searching && r >= '1' && r <= '6' {
+		// A digit still jumps to that tab, as on every screen.
+		if r >= '1' && r <= '6' {
 			a.setScreen(screenID(r - '1'))
 			return
 		}
-		// Owner order 2026-11-12 (latest): the slash is the page's own search
-		// key, so on SCANNER it leaves the keys on the SEARCH box and never
-		// types itself. The SECTORS box takes the keys from a click on its
-		// field, which is the way in that order leaves it.
+		// Owner order 2026-12-14: with the SEARCH tile gone, the slash and any
+		// letter or digit typed on the page go straight into the SECTORS box,
+		// which is the page's only search now.
 		if r == '/' {
-			a.sectorSearch = false
+			a.sectorSearch = true
 			return
 		}
 		// Owner order 2026-11-14: C opens the POSITION CALCULATOR on the
 		// SCANNER page, and F6 no longer does. Owner order 2026-11-17: D
 		// opens the PRICE DIFFERENCE tile beside it.
-		if r == 'C' {
+		if r == 'C' && a.sectorQuery == "" {
 			a.openCalc()
 			return
 		}
-		if r == 'D' {
+		if r == 'D' && a.sectorQuery == "" {
 			a.openPct()
 			return
 		}
 		if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '.' || r == '-' || r == '_' {
-			if runeLen(*t.text) < 12 {
-				*t.text += string(r)
-			}
-			*t.cursor = 0
-			*t.sym, *t.st, *t.info = "", "", nil
-		}
-		if (r == '[' || r == ']') && !searching {
-			if r == '[' {
-				a.stepCell(-1, false)
-			} else {
-				a.stepCell(1, false)
-			}
+			a.sectorSearch = true
+			a.keySectorSearch(k)
+			return
 		}
 	}
 }
