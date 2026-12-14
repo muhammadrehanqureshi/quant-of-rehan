@@ -514,7 +514,7 @@ class RelayWorkerContractTest(unittest.TestCase):
                       "a forced dispatch is still blocked by the band claim")
 
         scheduled = self.source[self.source.index("async scheduled(controller, env, ctx)"):]
-        self.assertIn("ensureFeedAlive(env, now)", scheduled[:1200],
+        self.assertIn("ensureFeedAlive(env, now)", scheduled[:2600],
                       "the cron never arms the feed watchdog")
         signals = self.source[self.source.index('path === "/signals"'):]
         self.assertIn("ensureFeedAlive(env, now)", signals[:2600],
@@ -1085,6 +1085,30 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("last_dispatch: lastDispatch,", self.source)
         self.assertIn('const raw = await kvGet(env, "SCAN:DISPATCH:LAST");',
                       self.source)
+
+    def test_the_cron_wake_reaches_the_post_close_window_without_a_client(self):
+        """Owner order 2026-12-14: "make sure post market gets scanned properly
+        from 15:35-15:50 today". The post-close window sits after the last
+        band, so bandsFor names no band inside it and async scheduled used to
+        return before dispatchBandScan. The window then existed only while a
+        client polled, and a desk with no HUD open banked no post-market tape.
+        The wake now asks the dispatcher, whose bandOpenAt already knows the
+        post window and its grace, so no client has to be open.
+        """
+        scheduled = self.source[
+            self.source.index("async scheduled(controller, env, ctx)"):]
+        head = scheduled[:2600]
+        self.assertIn("if (!bandsFor(k).length) {", head)
+        self.assertIn("ctx.waitUntil(dispatchBandScan(env, now));", head,
+                      "a wake after the last band never reaches the post window")
+        # The guard keeps its own early exit, so the post window is the only
+        # thing this branch adds: no transition or watchdog work runs here.
+        self.assertLess(head.index("ctx.waitUntil(dispatchBandScan(env, now));"),
+                        head.index("ctx.waitUntil(ensureFeedAlive(env, now)"),
+                        "the post-close wake climbed above the watchdog")
+        self.assertLess(head.index("ctx.waitUntil(dispatchBandScan(env, now));"),
+                        head.index("      return;"),
+                        "the post-close wake never leaves the empty-band branch")
 
     def test_the_quote_gate_accepts_the_one_feed_the_recorder_publishes(self):
         # Owner order 2026-12-11: eClear is the only feed, so the JS Global
