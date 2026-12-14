@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 248
+# Quant of Rehan for Windows (console edition), build 249
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 249
+
+* **Build 249 (version 4.9.1).** The owner's orders of 2026-12-14: "show above/below mid and tick up/down as well on ALERTS LOG" and "I am still getting those random buy/sell tunes from the windows build. Make those fucking stop." The ALERTS LOG book column now carries all six words the relay uses, in the relay's own order: `AT ASK` and `AT BID` for a print that crossed the spread, `ABOVE MID` and `BELOW MID` for a print that stood inside the spread on its own side of the mid, and `TICK UP` and `TICK DOWN` when no book can place it and only its own tick can. A dash is left for a print no book placed and whose price did not move. A print rings once: a poll that moved the volume while the relay's measured pair stood still no longer rings the print it already rang. The tone starts off, and a stored settings file that still carried it is turned off once, so the random buy and sell tunes stop. The pop-up banner and the Windows notification are unchanged, and `SOUND` stays a switch on SETTINGS for when the owner wants the tone back. The exe's file version reads `4.9.1`.
 
 ## What is new in build 248
 

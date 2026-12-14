@@ -57,24 +57,38 @@ type flowEvt struct {
 	netKnown bool
 }
 
-// The two words the ALERTS LOG writes in its book column. Owner order
+// The six words the ALERTS LOG writes in its book column. Owner order
 // 2026-12-14: the page names the side that crossed the spread, so a bought
 // print that paid the offer reads AT ASK and a sold print that took the bid
-// reads AT BID. Any other print carries a dash, because the book did not show
-// which side crossed. Neither word names an order type: the feed carries none,
-// and a market order and a limit order priced through the offer print alike.
+// reads AT BID. Owner order 2026-12-14 (later), the same day: "show above/below
+// mid and tick up/down as well on ALERTS LOG", so a print that stood inside
+// the spread on the buying side of its mid reads ABOVE MID and one on the
+// selling side reads BELOW MID, and a print no book can place falls back on its
+// own tick, TICK UP or TICK DOWN. The words keep the relay's own order in
+// cloud/worker.js (at_ask, at_bid, above_mid, below_mid, tick_up, tick_down),
+// so the page and the measured pair never name a print differently. A print
+// that the book cannot place and whose price did not move carries a dash.
+// None of the words names an order type: the feed carries none, and a market
+// order and a limit order priced through the offer print alike.
 const (
-	ruleAtAsk = "AT ASK"
-	ruleAtBid = "AT BID"
-	ruleNone  = "-"
+	ruleAtAsk    = "AT ASK"
+	ruleAtBid    = "AT BID"
+	ruleAboveMid = "ABOVE MID"
+	ruleBelowMid = "BELOW MID"
+	ruleTickUp   = "TICK UP"
+	ruleTickDown = "TICK DOWN"
+	ruleNone     = "-"
 )
 
 // aggressorRule names the book a print stood on, when that book backs the side
 // the print is already on. The book that stood before the poll is read first,
 // then the frame's own book, exactly as the relay does: after a seller hits the
-// bid, the frame's ask can already have stepped down onto that old bid. A print
-// that agrees with neither book earns no word.
-func aggressorRule(side int8, px, prevBid, prevAsk, bid, ask float64) string {
+// bid, the frame's ask can already have stepped down onto that old bid. Inside
+// one book the words keep the relay's order too: the offer a buyer paid, the
+// bid a seller hit, the side of the mid, and then, when no book can say, the
+// tick itself. A print no book can place and whose price did not move earns no
+// word, and the page writes a dash.
+func aggressorRule(side int8, px, prevPx, prevBid, prevAsk, bid, ask float64) string {
 	if px <= 0 || side == 0 {
 		return ""
 	}
@@ -83,11 +97,24 @@ func aggressorRule(side int8, px, prevBid, prevAsk, bid, ask float64) string {
 		if b <= 0 || a <= b {
 			continue
 		}
-		if side > 0 && px >= a {
+		mid := (b + a) / 2
+		switch {
+		case side > 0 && px >= a:
 			return ruleAtAsk
-		}
-		if side < 0 && px <= b {
+		case side < 0 && px <= b:
 			return ruleAtBid
+		case side > 0 && px > mid:
+			return ruleAboveMid
+		case side < 0 && px < mid:
+			return ruleBelowMid
+		}
+	}
+	if prevPx > 0 {
+		switch {
+		case side > 0 && px > prevPx:
+			return ruleTickUp
+		case side < 0 && px < prevPx:
+			return ruleTickDown
 		}
 	}
 	return ""
@@ -142,8 +169,10 @@ type Flag struct {
 	Share     float64 // the flagged side's share of the classified volume
 	Price     float64
 	ChangePct *float64
-	// Rule is the book this print stood on, ruleAtAsk or ruleAtBid, or empty
-	// when the book cannot say. The ALERTS LOG writes it as its own column.
+	// Rule is the book this print stood on: ruleAtAsk, ruleAtBid, ruleAboveMid,
+	// ruleBelowMid, ruleTickUp or ruleTickDown, or empty when no book placed the
+	// print and its price did not move. The ALERTS LOG writes it as its own
+	// column, and a dash stands for the empty one.
 	Rule string
 	// Owner order 2026-12-10: the ALERTS LOG writes the day's NET DELTA as it
 	// stood when this transaction printed, so the figure is copied onto the
@@ -303,8 +332,8 @@ func (f *Flow) Observe(now time.Time, q *Quotes, trading bool) []Flag {
 		sf.bid, sf.ask = lq.Bid, lq.Ask
 		// Owner order 2026-12-14: every print carries the book it stood on, so
 		// the ALERTS LOG can name the side that crossed the spread.
-		buyRule := aggressorRule(1, lq.Price, prevBid, prevAsk, lq.Bid, lq.Ask)
-		sellRule := aggressorRule(-1, lq.Price, prevBid, prevAsk, lq.Bid, lq.Ask)
+		buyRule := aggressorRule(1, lq.Price, prevPx, prevBid, prevAsk, lq.Bid, lq.Ask)
+		sellRule := aggressorRule(-1, lq.Price, prevPx, prevBid, prevAsk, lq.Bid, lq.Ask)
 		if b, sl, ok := relayPair(lq); ok {
 			if !sf.pair {
 				// The first measured frame is a baseline, never a whole day of
@@ -459,6 +488,13 @@ func (f *Flow) evaluate(now time.Time, sym string, sf *symFlow, q LiveQuote, sid
 		return nil
 	}
 	mem := &sf.alert[side]
+	if mem.at.Equal(last.t) && mem.val == float64(last.dv) {
+		// This very print already rang. A poll can move the day's volume while
+		// the relay's measured pair stands still (a print the rule cannot side),
+		// which leaves the same event newest for up to the two second window.
+		// The log and the tone keep one row per print, never one per poll.
+		return nil
+	}
 	mem.at, mem.val = now, float64(last.dv)
 	fl := &Flag{Time: now, Symbol: sym, Kind: "order", Side: word,
 		Value: float64(last.dv), Shares: last.dv, Share: 1,

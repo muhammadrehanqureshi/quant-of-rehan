@@ -329,7 +329,7 @@ func TestSettingsRoundTripAndClamp(t *testing.T) {
 	if got = loadSettings(p); got.PollMS != 60000 {
 		t.Errorf("clamp high: %+v", got)
 	}
-	if got = loadSettings(dir + "/missing.json"); got.PollMS != 1000 || !got.Notify || !got.BigBuy || !got.Sound || got.BigOrderQty != 100_000 {
+	if got = loadSettings(dir + "/missing.json"); got.PollMS != 1000 || !got.Notify || !got.BigBuy || got.Sound || got.BigOrderQty != 100_000 {
 		t.Errorf("defaults: %+v", got)
 	}
 }
@@ -344,7 +344,8 @@ func TestSettingsFromBuildOneAreMigrated(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := loadSettings(p)
-	if got.PollMS != 1000 || !got.BigBuy || !got.Sound || got.BigOrderQty != 100_000 || got.Ver != settingsVer {
+	// Version 5 turns the tone off, because that is the build's own default now.
+	if got.PollMS != 1000 || !got.BigBuy || got.Sound || got.BigOrderQty != 100_000 || got.Ver != settingsVer {
 		t.Errorf("not migrated: %+v", got)
 	}
 	if got.Theme != 2 || got.Notify || got.LastSignal != "x" {
@@ -371,6 +372,7 @@ func marketIn(phase string) *Market {
 
 func TestBeatMarketEventsDedupe(t *testing.T) {
 	a := newTestApp(t)
+	a.cfg.Sound = true
 	a.market = marketIn("CLOSED")
 	a.beat()
 	if a.cfg.LastMarketEvent != "offline" || a.bannerTitle != "" {
@@ -977,7 +979,9 @@ func TestFlagsDoNotLeakIntoTheSettingsFile(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/settings.json"
 	file := defaultSettings()
-	file.Theme, file.PollMS, file.Notify = 2, 3000, true
+	// Version 5 starts the tone off, so a file that carries it is the one to
+	// check: the press on the SOUND row turns it off and the file keeps that.
+	file.Theme, file.PollMS, file.Notify, file.Sound = 2, 3000, true, true
 	_ = saveSettings(path, file)
 
 	run := loadSettings(path)

@@ -1763,13 +1763,14 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 		}
 	}
 	// Owner order 2026-12-14: the ALERTS LOG names the book each print stood on,
-	// on the one column after the side. The word is six cells wide, the width of
-	// AT ASK, with a blank cell either side of it. It stands only on a page with
-	// the room to hold it: the widest row measured 100 cells of the tile's inner
-	// width before the column, so below 108 the column gives way and the row
-	// reads exactly as it did before instead of cutting the scrip.
-	const aggW = 6
-	showRule := liw >= 108
+	// on the one column after the side: AT ASK, AT BID, ABOVE MID, BELOW MID,
+	// TICK UP or TICK DOWN. The word is nine cells wide, the width of ABOVE MID
+	// and TICK DOWN, with a blank cell either side of it. It stands only on a
+	// page with the room to hold it: the widest row measured 100 cells of the
+	// tile's inner width before the column, so below 111 the column gives way and
+	// the row reads exactly as it did before instead of cutting the scrip.
+	const aggW = 9
+	showRule := liw >= 111
 	for _, f := range log {
 		if f.Kind == "order" && f.Shares > 0 && f.Symbol != "" {
 			qtyW = max(qtyW, runeLen(compactNum(float64(f.Shares))))
