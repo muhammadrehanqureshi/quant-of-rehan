@@ -114,7 +114,7 @@ func TestLatestSignalDisplay(t *testing.T) {
 	if got := latestSignalDisplay(trade, "2026-10-30"); !strings.Contains(got, "Entry Price: 42.10") || !strings.HasPrefix(got, "ALFA\n") {
 		t.Errorf("same day: %q", got)
 	}
-	// The phone treats a card from another day as no signal.
+	// The HUD treats a card from another day as no signal.
 	if got := latestSignalDisplay(trade, "2026-10-31"); got != signalNone {
 		t.Errorf("other day: %q", got)
 	}

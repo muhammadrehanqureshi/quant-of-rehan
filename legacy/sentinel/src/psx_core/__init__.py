@@ -62,7 +62,7 @@ __all__ = [
 # scripts; sector map and company names regenerated from ScripServlet.
 # v4.0.2 (2026-09-27): WhatsApp (CallMeBot) joins as the second backup
 # delivery channel - every BUY/EXIT, session card and ops alert also
-# texts the owner's WhatsApp when CALLMEBOT_PHONE and CALLMEBOT_APIKEY
+# texts the owner's WhatsApp when CALLMEBOT_NUMBER and CALLMEBOT_APIKEY
 # exist. Silent no-op without the secrets, never fatal, same dedup
 # ledger as Telegram.
 # v4.1.0 (2026-09-30): the 8-feature ranking layer (src/ranking.py)
@@ -84,7 +84,7 @@ __all__ = [
 # CLOSED card at the bell on flat books too.
 # v4.4.0 (2026-10-02): the Rule 27 tripwire - the daily self-audit now
 # proves from the bot's own decisions log that every entry respects
-# the penny floor, so a mystery "KEL call" on the owner's phone is
+# the penny floor, so a mystery "KEL call" on the owner's feed is
 # machine-proven in or out of the bot within one audit cycle.
 VERSION = "4.4.3"  # v4.4.3: heartbeat stamps on every run_decide return path (live_py) + stale-last-exit card marker (worker + APK) so a 28-day-old Rule-6 close is not headlined as a current exit.
 # v4.4.3 (this round):
@@ -98,10 +98,10 @@ VERSION = "4.4.3"  # v4.4.3: heartbeat stamps on every run_decide return path (l
 #     recordLastClosed() now flag a closed trade as stale when its
 #     exit_date is older than the last completed session, and expose
 #     last_close_date so the card can say 'book flat since <date>'.
-#   * android/ MainActivity.java: the 'Last exit' card line renders the
-#     exit_date and a '(stale)' marker for old closes, and mutes the
-#     headline when the most recent close is stale - so DCL -1.36% net
-#     (Rule 6, closed 2026-09-05) is shown as a stale historical exit,
+#   * the card's 'Last exit' line renders the exit_date and a '(stale)'
+#     marker for old closes, and mutes the headline when the most recent
+#     close is stale - so DCL -1.36% net (Rule 6, closed 2026-09-05) is
+#     shown as a stale historical exit,
 #     not a current one. The 'Recent exits' list also marks stale rows.
 #   * ORB (z_orb 0.05) and ATR (z_atr 0.03, Wilder's ATR) were already
 #     wired into the master blend before this round; this round adds no

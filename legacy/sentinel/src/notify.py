@@ -2,7 +2,7 @@
 Signal DELIVERY (v0.15.6) - the answer to "how do I GET the calls?"
 
 The cloud passes were writing signals into repo files, but files are
-not delivery: the owner does not watch a repo like a phone. This module
+not delivery: the owner does not watch a repo. This module
 turns every BUY and every EXIT into an EMAIL by posting it as a comment
 on a GitHub issue. The owner watches the issue once; GitHub's own
 notification system then emails every comment - no bot mail server, no
@@ -122,13 +122,13 @@ def send_event_telegram(event: dict) -> bool:
 # backup channel, riding the same dedup ledger and delivery moments as
 # Telegram. The API is one GET: a free, personal-use relay that texts
 # the owner's own WhatsApp from the number he already activated.
-#   * phone-optional: no CALLMEBOT_PHONE + CALLMEBOT_APIKEY -> silently
+#   * number-optional: no CALLMEBOT_NUMBER + CALLMEBOT_APIKEY -> silently
 #     disabled, like Telegram;
 #   * never fatal: any failure is logged and swallowed;
 #   * plain text only: the free relay renders no HTML, so cards go out
 #     as clean text (asterisks still bold in WhatsApp).
 # Secrets (owner sets via repo Settings -> Secrets -> Actions):
-#   CALLMEBOT_PHONE   - the owner's number with country code, e.g. +923xx
+#   CALLMEBOT_NUMBER  - the owner's number with country code, e.g. +923xx
 #   CALLMEBOT_APIKEY  - the key the bot texted back at activation
 # Rate ceiling: CallMeBot's free relay is for personal use, and the
 # bot emits at most ~8 cards a day, far below any sane cap.
@@ -136,11 +136,11 @@ def send_event_telegram(event: dict) -> bool:
 
 
 def _whatsapp_config() -> tuple[str, str] | None:
-    """(phone, apikey) when both secrets exist, else None."""
-    phone = os.environ.get("CALLMEBOT_PHONE", "").strip()
+    """(number, apikey) when both secrets exist, else None."""
+    number = os.environ.get("CALLMEBOT_NUMBER", "").strip()
     apikey = os.environ.get("CALLMEBOT_APIKEY", "").strip()
-    if phone and apikey:
-        return phone, apikey
+    if number and apikey:
+        return number, apikey
     return None
 
 
@@ -156,10 +156,10 @@ def send_whatsapp(message: str) -> bool:
     cfg = _whatsapp_config()
     if cfg is None:
         return False
-    phone, apikey = cfg
+    number, apikey = cfg
     url = (
         "https://api.callmebot.com/whatsapp.php?phone="
-        + urllib.parse.quote(phone)
+        + urllib.parse.quote(number)
         + "&text="
         + urllib.parse.quote(message, safe="")
         + "&apikey="
@@ -337,7 +337,7 @@ def collect_events(
                 # A BUY card without a price and a target is garbage by
                 # construction (the Sep-21 zombie: target 0.0, conviction
                 # 0.000, quantity 0). Such a row must never reach the
-                # owner's phone - skip it here, at the source.
+                # owner - skip it here, at the source.
                 try:
                     ok_price = float(row.get("price") or 0) > 0
                     ok_tgt = float(row.get("profit_target_price") or 0) > 0
@@ -350,7 +350,7 @@ def collect_events(
                 # at this entry price. Every real call opens a book row
                 # in the same pass; a row without one is a relic of a
                 # crashed/rolled-back write and must never reach the
-                # owner's phone.
+                # owner.
                 try:
                     entry_key = (
                         str(row.get("symbol")),
@@ -820,7 +820,7 @@ def ensure_issue(repo: str, token: str) -> int | None:
 # Signals older than this are never delivered. A failed delivery must
 # NOT queue a card for days: the Sep-15 KEL BUY (dedup key lost in a
 # same-minute book reset) sat 'forever pending' for 6 days and burst
-# onto the owner's phone Sep 21 as a stale zombie card. Signals live in
+# onto the owner's screen Sep 21 as a stale zombie card. Signals live in
 # the minute they fire; after SIGNAL_MAX_AGE_MINUTES they are dead and
 # the position state (data/portfolio.json) remains the only truth.
 SIGNAL_MAX_AGE_MINUTES = 20
@@ -987,7 +987,7 @@ if __name__ == "__main__":
             _print("telegram: test", "sent" if ok else "FAILED")
         if _whatsapp_config() is None:
             _print(
-                "whatsapp: NOT configured - set CALLMEBOT_PHONE and "
+                "whatsapp: NOT configured - set CALLMEBOT_NUMBER and "
                 "CALLMEBOT_APIKEY repo secrets"
             )
         else:

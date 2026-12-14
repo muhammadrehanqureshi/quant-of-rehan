@@ -458,8 +458,8 @@ func (a *App) online() bool {
 // count reaches it no call leaves this process until the counter rolls over at
 // 00:00 UTC (05:00 PKT). The free Cloudflare tier allows 100,000 requests a day
 // and then stops answering, so the console stops itself below that line and
-// keeps the last answer on screen. The 10,000 above the cap belong to the phone
-// app and the relay's own work, which share the same allowance. Owner order
+// keeps the last answer on screen. The 10,000 above the cap belong to the
+// relay's own work, which shares the same allowance. Owner order
 // 2026-11-09: the day's allowance is never exhausted.
 const reqHardCap = 90000
 
@@ -612,7 +612,7 @@ func (a *App) effectiveLeaders() []Leader {
 			}
 			// Owner order 2026-11-11: a fresh tick moves the price and the
 			// change only. The volume and its measured pair stay exactly as the
-			// relay and the Android app carry them, so the two builds agree on
+			// relay carries them, so every surface agrees on
 			// every scrip. Unclassified volume is never folded into a side.
 		}
 	}
@@ -1086,7 +1086,7 @@ func (a *App) onMsg(m any) {
 		a.done("prices", ok)
 		if ok {
 			if len(v.p) == 0 && len(a.prices) > 0 {
-				break // keep the last table, like the phone app
+				break // keep the last table
 			}
 			a.prices = bandPrices(v.p)
 			a.rebuildSymbols()

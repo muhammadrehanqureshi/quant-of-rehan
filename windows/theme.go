@@ -48,10 +48,10 @@ func scale(c RGB, k float64) RGB {
 }
 
 // Theme is one palette. Index 0 is the JARVIS look this port ships with; the
-// other two are the themes from the Android app, keeping their names. Owner
+// other two are the themes the palette keeps, under their own names. Owner
 // order 2026-11-11: GREEN & YELLOW and ORANGE & WHITE are deleted. Owner order
 // 2026-11-21: NAVY BLUE & WHITE is deleted too, so the Windows palette is the
-// same three the phone already shows.
+// same three the HUD already shows.
 // inkWhite is the page's plain white. Owner order 2026-11-27: on SETTINGS the
 // right hand side reads white on every theme, so the colour is named once here
 // rather than borrowed from a theme that tints its own Text ink.

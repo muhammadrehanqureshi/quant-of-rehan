@@ -20,7 +20,7 @@ import telegram_notify
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
-    monkeypatch.delenv("CALLMEBOT_PHONE", raising=False)
+    monkeypatch.delenv("CALLMEBOT_NUMBER", raising=False)
     monkeypatch.delenv("CALLMEBOT_APIKEY", raising=False)
 
 
@@ -30,13 +30,13 @@ def test_whatsapp_silent_noop_without_secrets():
 
 
 def test_whatsapp_config_from_environment(monkeypatch):
-    monkeypatch.setenv("CALLMEBOT_PHONE", "+923001234567")
+    monkeypatch.setenv("CALLMEBOT_NUMBER", "+923001234567")
     monkeypatch.setenv("CALLMEBOT_APIKEY", "123456")
     assert telegram_notify._whatsapp_config() == ("+923001234567", "123456")
 
 
 def test_whatsapp_needs_both_secrets(monkeypatch):
-    monkeypatch.setenv("CALLMEBOT_PHONE", "+923001234567")
+    monkeypatch.setenv("CALLMEBOT_NUMBER", "+923001234567")
     monkeypatch.delenv("CALLMEBOT_APIKEY", raising=False)
     assert telegram_notify._whatsapp_config() is None
 
@@ -47,7 +47,7 @@ def test_plain_strips_html_tags():
 
 
 def test_successful_send_also_fires_whatsapp(monkeypatch):
-    monkeypatch.setenv("CALLMEBOT_PHONE", "+923001234567")
+    monkeypatch.setenv("CALLMEBOT_NUMBER", "+923001234567")
     monkeypatch.setenv("CALLMEBOT_APIKEY", "123456")
     fired = {"whatsapp": 0, "message": ""}
 
@@ -73,7 +73,7 @@ def test_successful_send_also_fires_whatsapp(monkeypatch):
 
 
 def test_failed_send_does_not_fire_whatsapp(monkeypatch):
-    monkeypatch.setenv("CALLMEBOT_PHONE", "+923001234567")
+    monkeypatch.setenv("CALLMEBOT_NUMBER", "+923001234567")
     monkeypatch.setenv("CALLMEBOT_APIKEY", "123456")
     fired = {"whatsapp": 0}
 

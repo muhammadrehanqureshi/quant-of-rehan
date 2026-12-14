@@ -65,7 +65,7 @@ func TestBuild242TheScanRowNamesTheDayAndWearsItsInk(t *testing.T) {
 	}
 }
 
-// The build ships as 4.8.4.
+// Build 242 shipped as 4.8.4.
 func TestBuild242TheHudShipsAs484(t *testing.T) {
 	assertHudVersion(t)
 }

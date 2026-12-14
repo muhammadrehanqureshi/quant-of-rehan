@@ -71,7 +71,7 @@ func changeText(pct float64) string {
 	return arrow(pct) + " " + strconv.FormatFloat(math.Abs(pct), 'f', 2, 64) + "%"
 }
 
-// indexLine renders the KSE100 line exactly like the Android card.
+// indexLine renders the KSE100 line the way the card always reads.
 func indexLine(value, change, pct float64) string {
 	return "KSE100  " + commaFloat(value, 2) + " " + arrow(change) + " " +
 		commaFloat(math.Abs(change), 2) + " (" + strconv.FormatFloat(math.Abs(pct), 'f', 2, 64) + "%)"

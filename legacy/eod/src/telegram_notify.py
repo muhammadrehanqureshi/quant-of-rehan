@@ -65,22 +65,22 @@ def send(message: str) -> bool:
 # picks, outcomes and ops alerts land on the owner's WhatsApp too.
 # The API is one GET to the free personal-use relay:
 #   https://api.callmebot.com/whatsapp.php?phone=..&text=..&apikey=..
-#   * phone-optional: no CALLMEBOT_PHONE + CALLMEBOT_APIKEY -> silently
+#   * number-optional: no CALLMEBOT_NUMBER + CALLMEBOT_APIKEY -> silently
 #     disabled, like Telegram;
 #   * never fatal, never blocks the picks;
 #   * plain text only (the free relay renders no HTML): tags stripped,
 #     asterisks kept for WhatsApp bold.
 # Secrets (owner sets via repo Settings -> Secrets -> Actions):
-#   CALLMEBOT_PHONE   - the owner's number with country code, e.g. +923xx
+#   CALLMEBOT_NUMBER  - the owner's number with country code, e.g. +923xx
 #   CALLMEBOT_APIKEY  - the key the bot texted back at activation
 # ---------------------------------------------------------------------------
 
 
 def _whatsapp_config() -> tuple[str, str] | None:
-    phone = (os.environ.get("CALLMEBOT_PHONE") or "").strip()
+    number = (os.environ.get("CALLMEBOT_NUMBER") or "").strip()
     apikey = (os.environ.get("CALLMEBOT_APIKEY") or "").strip()
-    if phone and apikey:
-        return phone, apikey
+    if number and apikey:
+        return number, apikey
     return None
 
 
@@ -105,12 +105,12 @@ def _send_whatsapp(message: str) -> bool:
     cfg = _whatsapp_config()
     if cfg is None:
         return False
-    phone, apikey = cfg
+    number, apikey = cfg
     for attempt in range(3):
         try:
             resp = requests.get(
                 "https://api.callmebot.com/whatsapp.php",
-                params={"phone": phone, "text": message, "apikey": apikey},
+                params={"phone": number, "text": message, "apikey": apikey},
                 timeout=15,
             )
             if resp.ok:

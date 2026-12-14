@@ -13,7 +13,7 @@ type Sector struct {
 }
 
 // Sectors is the parsed /sectors answer. The relay builds it from the same
-// KMIALL membership list the Android app uses, and it is read only.
+// KMIALL membership list the desk uses, and it is read only.
 type Sectors struct {
 	OK        bool
 	Source    string

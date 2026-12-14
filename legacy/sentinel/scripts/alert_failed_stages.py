@@ -1,6 +1,6 @@
 """Scream on Telegram when named pipeline stages failed (v4.2.2).
 
-Generic sibling of scripts/apk_alert.py: any workflow can map its
+Any workflow can map its
 steps' outcomes into STAGES ("Label=ENV_NAME" comma-separated) and
 call this as a final always() step. The job still ends green - no
 failure email (owner's law) - but a failure SCREAMS where the owner

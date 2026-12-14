@@ -314,7 +314,7 @@ def run_decide(logger, gate: EntryGate | None = None) -> dict | None:
 
     # v4.4.3: stamp a local live_py heartbeat on EVERY completed decide
     # cycle (success or stand-aside), not only on the success path after
-    # run_decide returns in run_live. The APK phone feed and the keeper
+    # run_decide returns in run_live. The card feed and the keeper
     # watchdog read this during session hours; without it the freshness
     # clock drifts back to the last cloud_bot pass (the 109-min lie at
     # 12:41 PKT on 2026-10-02). Stamped as the LAST thing before each
