@@ -232,10 +232,16 @@ type App struct {
 	pctFirst  string
 	pctSecond string
 
-	// mouse
+		// mouse
 	hits           []hit
 	hoverX, hoverY int
 	bannerKind     string
+	// keyAt is the last time a key moved on the page, so a tile lights its own
+	// cursor while the owner walks it and goes quiet once he stops. Owner order
+	// 2026-12-14: "The PORTFOLIO and SECTORS tile members are getting
+	// highlighted when I even am not scrolling through either keyboard/mouse.
+	// Only highlight that when I hover through keyboard/mouse."
+	keyAt time.Time
 
 	// request accounting (Cloudflare counts per UTC day)
 	reqBase   int64
@@ -1376,10 +1382,13 @@ func (a *App) setScreen(s screenID) {
 	if s == a.screen {
 		return
 	}
-	a.sectorSearch = false
+		a.sectorSearch = false
 	a.priceEdit, a.priceMsg = -1, ""
 	a.calcOpen = false
 	a.pctOpen = false
+	// A page opens with no cursor lit: the tiles light one only once the keys or
+	// the pointer move on them.
+	a.keyAt = time.Time{}
 	a.screen = s
 	switch s {
 	case scrScanner:
@@ -1399,6 +1408,8 @@ func (a *App) cycle(d int) {
 }
 
 func (a *App) onKey(k Key) {
+	// A key on the page arms the tiles' cursors for a moment (build 246).
+	a.keyAt = a.now
 	if a.locked {
 		a.keyLogin(k)
 		return
@@ -1602,14 +1613,17 @@ func (a *App) keyScanner(k Key) {
 		} else {
 			a.setScreen(scrHome)
 		}
-	case KLeft:
+		case KLeft:
 		// Owner order 2026-12-14: LEFT and RIGHT walk the PORTFOLIO tile's five
-		// slots, and ENTER then opens the slot the arrows reached.
+		// slots, and ENTER then opens the slot the arrows reached. Owner order of
+		// the same day, third pass: LEFT on the first slot lands on the last and
+		// RIGHT on the last lands on the first, so the arrows never trap at an
+		// edge.
 		a.scanFocus = 1
-		a.portfolioCursor = max(0, a.portfolioCursor-1)
+		a.portfolioStep(-1)
 	case KRight:
 		a.scanFocus = 1
-		a.portfolioCursor = min(portfolioSpots-1, a.portfolioCursor+1)
+		a.portfolioStep(1)
 	case KUp:
 		if a.sectorOpen {
 			a.scanFocus = 0

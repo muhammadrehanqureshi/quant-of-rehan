@@ -26,9 +26,15 @@ import (
 // the PORTFOLIO tile. Also let me navigate the PORTFOLIO tile with the left and
 // right arrow keys... Also, have the different shades color on the portfolio
 // tiles scrip just like you have for the PRICE ALERTS tile on ALERTS page. Also
-// change BOUGHT to 'BOUGHT AT' box." The tile now takes every row down to the
-// calculator pair, the sentence stands on its last row, so at least three blank
-// rows follow the fifth scrip, and it is left out while no scrip is set.
+// change BOUGHT to 'BOUGHT AT' box." Those rows are the tile's content: its
+// title, five slots, three blank rows and the sentence, and it is left out while
+// no scrip is set.
+//
+// Owner order of the same day, third pass: "you extended the portfolio tile too
+// much. You need to have the tile spacing just like there is spacing between
+// SECTORS tile and PORTFOLIO tile." The tile stops at that content and one
+// blank row stands between each pair of tiles on the page, so it no longer
+// stretches down to the calculators.
 
 // portfolioSpots is how many scrips the PORTFOLIO tile holds.
 const portfolioSpots = 5
@@ -37,8 +43,18 @@ const portfolioSpots = 5
 // sentence the owner asked for.
 const portfolioGap = 3
 
+// portfolioTileH is the tile's own height: its title row, the five slots, the
+// three blank rows, the sentence's row and the bottom frame. Owner order
+// 2026-12-14 (third pass): "you extended the portfolio tile too much. You need
+// to have the tile spacing just like there is spacing between SECTORS tile and
+// PORTFOLIO tile." The tile now stops at its own content and one blank row
+// stands between every pair of tiles on the page.
+const portfolioTileH = 1 + portfolioSpots + portfolioGap + 1 + 1
+
 // portfolioHint is the line the tile writes while it is waiting for ENTER.
-const portfolioHint = `Press "LEFT & RIGHT ARROW KEYS" to move and "ENTER" to add a scrip`
+// Owner order 2026-12-14 (third pass): "on the PORTFOLIO tile, between move and
+// ENTER, have ',' instead of 'and'."
+const portfolioHint = `Press "LEFT & RIGHT ARROW KEYS" to move, "ENTER" to add a scrip`
 
 // portfolioKeyHint is the line the tile writes while it holds the keys, the
 // same words the two calculator tiles use.
@@ -51,6 +67,16 @@ const (
 	portfolioSymW = 10
 	portfolioBuyW = 12
 )
+
+// portfolioStep moves the tile's mark by d slots and wraps it, so LEFT on the
+// first slot lands on the last and RIGHT on the last lands on the first. Owner
+// order 2026-12-14 (third pass): "when I am at the number 1 scrip place and I
+// press left arrow key then I should get to the number 5, and same thing will
+// happen when I will press right arrow key at number 5 then I should get back to
+// number 1."
+func (a *App) portfolioStep(d int) {
+	a.portfolioCursor = ((a.portfolioCursor+d)%portfolioSpots + portfolioSpots) % portfolioSpots
+}
 
 // portfolioSlotAt is the slot the keys act on.
 func (a *App) portfolioSlotAt(i int) *PortfolioSlot {
@@ -172,10 +198,10 @@ func (a *App) keyPortfolio(k Key) {
 	case KTab:
 		a.portfolioField = 1 - a.portfolioField
 	case KLeft, KUp:
-		a.portfolioCursor = max(0, a.portfolioCursor-1)
+		a.portfolioStep(-1)
 		a.portfolioEdit = a.portfolioCursor
 	case KRight, KDown:
-		a.portfolioCursor = min(portfolioSpots-1, a.portfolioCursor+1)
+		a.portfolioStep(1)
 		a.portfolioEdit = a.portfolioCursor
 	case KBackspace:
 		if b := a.portfolioBuf(); b != nil {
@@ -235,7 +261,10 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	for i := 0; i < rows; i++ {
 		slot := a.portfolio[i]
 		ry := iy + i
-		cur := i == a.portfolioCursor
+		// Owner order 2026-12-14 (third pass): the cursor row lights only while
+		// the tile holds the keys or he walks it, and the mouse lights the row
+		// it is over on its own; an idle tile lights nothing.
+		cur := i == a.portfolioCursor && a.portfolioRowLit()
 		// Owner order 2026-12-14: the slots wear the PRICE ALERTS tile's own
 		// alternating shades, with the cursor row lifting over them.
 		a.zebraBand(c, ix, ry, iw, 1, i)
