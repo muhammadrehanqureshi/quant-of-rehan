@@ -623,7 +623,28 @@ const appVersion = "4.0.21"
 // poll that moved the volume while the relay's pair stood still no longer rings
 // the print it already rang. The tone starts off, the stored file's tone is
 // turned off once, and SOUND stays a switch on SETTINGS.
-const hudBuild = "4.9.1"
+// Build 250 is 4.9.2, the owner's orders of 2026-12-15: "On the footer of
+// ORDER FLOW page, when there are no prints at the start of the day or when i
+// just opened the windows build, write '0 prints of QTY 20k and above.' On the
+// Telemetry tile, make the value of market opening/closing bold and also make
+// the value of Requests bold as well. I want you to stretch the tile of
+// portfolio and have one line space between portfolio and the two little tiles
+// at the bottom. On the 5th entry of the portfolio tile and the average change
+// line, have 2 lines spaces instead of 3. On the portfolio tile, have one line
+// space then have SCRIP then QTY then BOUGHT AT headings and then have another
+// line spacing then start the entries. Also right now the box for the quantity
+// was so short that i couldn't even write 100,000 properly, i was seeing ...
+// you have a lot of space on that tile so make sure nothing gets cut. Match the
+// alignment of PKR and change on portfolio tile same as the alignment on
+// sectors tile. Let the portfolio tile stretch and let the bottom two little
+// tiles sit at the bottom of Scanner page." The ORDER FLOW foot always counts
+// its prints, zero included. TELEMETRY's two market hours and its REQUESTS
+// figure carry the thick cut. SCANNER's PORTFOLIO tile stretches down to the
+// calculator pair on the page's bottom edge, writes its three headings one
+// blank row under the title, takes nine digits in the QTY box, keeps two blank
+// rows under the fifth slot and takes the SECTORS tile's PKR and change
+// columns.
+const hudBuild = "4.9.2"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

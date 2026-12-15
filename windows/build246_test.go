@@ -35,7 +35,10 @@ func TestBuild246ThePortfolioArrowsWrap(t *testing.T) {
 
 // Owner order 2026-12-14, third pass: "you extended the portfolio tile too much.
 // You need to have the tile spacing just like there is spacing between SECTORS
-// tile and PORTFOLIO tile."
+// tile and PORTFOLIO tile." Owner order 2026-12-15: "Let the portfolio tile
+// stretch and let the bottom two little tiles sit at the bottom of Scanner
+// page." The tile now stretches down to the calculator pair, which stands on
+// the page's bottom edge, with one blank row between the two.
 func TestBuild246ThePortfolioKeepsTheTileSpacing(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
@@ -47,17 +50,31 @@ func TestBuild246ThePortfolioKeepsTheTileSpacing(t *testing.T) {
 	if strings.TrimSpace(rows[portY-1]) != "" {
 		t.Fatalf("row %d stands between SECTORS and PORTFOLIO, want a blank row: %q", portY-1, rows[portY-1])
 	}
-	// The tile is its own content tall: title, five slots, three blank rows, the
-	// sentence and the bottom frame.
-	frame := portY + portfolioTileH - 1
+	calc := -1
+	for i, row := range rows {
+		if strings.Contains(row, "POSITION CALCULATOR") {
+			calc = i
+			break
+		}
+	}
+	if calc < 0 {
+		t.Fatalf("the calculator pair is missing:\n%s", strings.Join(rows, "\n"))
+	}
+	// The calculators sit on the page's bottom edge: their last row is the last
+	// content row of the page, one row above the tab bar.
+	if calc+3 != a.h-2 {
+		t.Fatalf("the calculator pair ends on row %d, want the page's last content row %d: %q", calc+3, a.h-2, rows[calc+3])
+	}
+	// One blank row stands between the stretched tile and the pair.
+	frame := calc - 2
 	if !strings.Contains(rows[frame], "┗") || !strings.Contains(rows[frame], "┛") {
-		t.Fatalf("row %d is not the tile's bottom frame: %q", frame, rows[frame])
+		t.Fatalf("row %d is not the PORTFOLIO bottom frame: %q", frame, rows[frame])
 	}
-	if strings.TrimSpace(rows[frame+1]) != "" {
-		t.Fatalf("row %d between PORTFOLIO and the calculators is not blank: %q", frame+1, rows[frame+1])
+	if strings.TrimSpace(rows[calc-1]) != "" {
+		t.Fatalf("row %d between PORTFOLIO and the calculators is not blank: %q", calc-1, rows[calc-1])
 	}
-	if !strings.Contains(rows[frame+2], "POSITION CALCULATOR") {
-		t.Fatalf("the calculator pair does not follow the tile's one blank row: %q", rows[frame+2])
+	if frame-portY+1 <= portfolioTileH {
+		t.Fatalf("the PORTFOLIO tile is %d rows tall, want more than its content height %d", frame-portY+1, portfolioTileH)
 	}
 }
 
@@ -75,8 +92,10 @@ func TestBuild246ThePortfolioLightsOnlyWhileWalked(t *testing.T) {
 	idle := a.render()
 	title := a.sectorY + a.sectorH + 1
 	bg := func(c *Canvas, y int) RGB { return c.Cells[y*c.W+8].BG }
-	// Slots 1 and 3 share the band while nothing walks the tile.
-	if bg(idle, title+1) != bg(idle, title+3) {
+	// Owner order 2026-12-15: the heading row and its two blank rows stand
+	// above the slots, so slots 1, 3 and 5 are rows title+4, title+6 and
+	// title+8.
+	if bg(idle, title+4) != bg(idle, title+6) {
 		t.Fatalf("the idle tile lights its first slot over slot 3")
 	}
 	a.onKey(Key{Kind: KLeft}) // wraps to slot 5 and walks the tile
@@ -84,7 +103,7 @@ func TestBuild246ThePortfolioLightsOnlyWhileWalked(t *testing.T) {
 		t.Fatal("the arrows do not light the tile they walk")
 	}
 	walked := a.render()
-	if bg(walked, title+5) == bg(walked, title+3) {
+	if bg(walked, title+8) == bg(walked, title+6) {
 		t.Fatalf("slot 5 is not lit while the arrows are on it")
 	}
 	// The keys stop and the slot dims again once the moment has passed.

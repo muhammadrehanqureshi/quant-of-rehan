@@ -16,7 +16,9 @@ func TestBuild247TheSlotOrdersScripQtyAndBoughtAt(t *testing.T) {
 	// One box holds the keys at a time and writes its own label there.
 	col := func(field int, label string) int {
 		a.openPortfolio(0, field)
-		row := rowsOf(a)[title+1]
+		// Owner order 2026-12-15: the headings and their two blank rows stand
+		// above the slots, so the first slot is the fourth row under the title.
+		row := rowsOf(a)[title+4]
 		at := strings.Index(row, label)
 		if at < 0 {
 			t.Fatalf("box %d does not write %q on its row: %q", field, label, row)

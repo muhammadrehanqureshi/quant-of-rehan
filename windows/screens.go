@@ -665,10 +665,12 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	hm := func(m int) string { return fmt.Sprintf("%02d:%02d", m/60, m%60) }
 	// Owner order 2026-12-13: on the weekend both market hours read a single
 	// dash in the page's own white and bold, so a shut week never writes a time.
+	// Owner order 2026-12-15: "On the Telemetry tile, make the value of market
+	// opening/closing bold". Both hours carry the thick cut on every day now.
 	open, close := "N/A", "N/A"
-	hourInk, hourBold := th.Text, false
+	hourInk, hourBold := th.Text, true
 	if isWeekend(a.karachiNow()) {
-		open, close, hourInk, hourBold = "-", "-", inkWhite, true
+		open, close, hourInk = "-", "-", inkWhite
 	} else {
 		openMin := preWindow.to
 		if isFriday(a.karachiNow()) {
@@ -783,7 +785,8 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	}
 	// Owner order 2026-12-10: the row reads REQUESTS in full, so it takes the
 	// long heading form the tile already uses for KMIALL'S NET DELTA.
-	fullRow(reqRow, "REQUESTS", []Span{{commaInt(rq), rc, false}, {note, th.Soft, false}})
+	// Owner order 2026-12-15: "also make the value of Requests bold as well."
+	fullRow(reqRow, "REQUESTS", []Span{{commaInt(rq), rc, true}, {note, th.Soft, false}})
 }
 
 // perSecondText writes a flow rate: compact above a thousand shares a second,

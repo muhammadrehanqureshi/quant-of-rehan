@@ -66,7 +66,9 @@ func TestBuild245ThePortfolioStandsUnderTheSectorTile(t *testing.T) {
 }
 
 // Owner order 2026-12-14: "have 3 lines space after 5th portfolio scrip and the
-// average change."
+// average change." Owner order 2026-12-15: "have 2 lines spaces instead of 3."
+// Two blank rows stand under the fifth slot and the sentence is on the third
+// row from it.
 func TestBuild245ThreeBlankRowsFollowTheFifthScrip(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
@@ -86,8 +88,8 @@ func TestBuild245ThreeBlankRowsFollowTheFifthScrip(t *testing.T) {
 	if fifth < 0 || avg < 0 {
 		t.Fatalf("the fifth slot %d or the sentence %d is missing:\n%s", fifth, avg, strings.Join(rows, "\n"))
 	}
-	if avg-fifth != 4 {
-		t.Fatalf("the sentence stands %d rows under the fifth scrip, want three blank rows and the sentence on the fourth: %d",
+	if avg-fifth != 3 {
+		t.Fatalf("the sentence stands %d rows under the fifth scrip, want two blank rows and the sentence on the third: %d",
 			avg-fifth, avg-fifth)
 	}
 }
@@ -163,12 +165,13 @@ func TestBuild245ThePortfolioWearsTheAlertShades(t *testing.T) {
 	c := NewCanvas(120, 24, a.th.Panel)
 	a.drawPortfolio(c, 0, 0, 90, 13)
 	bg := func(y int) RGB { return c.Cells[y*c.W+20].BG }
-	// Rows 2, 3 and 4 are slots 2, 3 and 4; the cursor stands on the first, so
-	// these three read the alternating band alone.
-	if bg(2) == bg(3) {
-		t.Fatalf("slots 2 and 3 wear one shade: %v", bg(2))
+	// Owner order 2026-12-15: the heading row and its two blank rows stand
+	// above the slots, so slots 2, 3 and 4 are rows 5, 6 and 7; the cursor
+	// stands on the first, so these three read the alternating band alone.
+	if bg(5) == bg(6) {
+		t.Fatalf("slots 2 and 3 wear one shade: %v", bg(5))
 	}
-	if bg(2) != bg(4) {
-		t.Fatalf("slots 2 and 4 wear %v and %v, want the same shade", bg(2), bg(4))
+	if bg(5) != bg(7) {
+		t.Fatalf("slots 2 and 4 wear %v and %v, want the same shade", bg(5), bg(7))
 	}
 }

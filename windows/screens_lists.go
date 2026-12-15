@@ -237,23 +237,23 @@ func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 			a.drawSectorTile(c, x, sy, w, sectorH)
 		}
 	}
-	// Owner order 2026-12-14 (third pass): "you extended the portfolio tile too
-	// much. You need to have the tile spacing just like there is spacing
-	// between SECTORS tile and PORTFOLIO tile." PORTFOLIO keeps the height of its
-	// own content, and one blank row stands between each pair of tiles, so the
-	// calculator pair follows the middle tile instead of the page's bottom edge.
+	// Owner order 2026-12-15: "I want you to stretch the tile of portfolio and
+	// have one line space between portfolio and the two little tiles at the
+	// bottom ... Let the portfolio tile stretch and let the bottom two little
+	// tiles sit at the bottom of Scanner page." The calculator pair is pinned to
+	// the page's bottom edge with one blank row above it, and PORTFOLIO takes
+	// every row between SECTORS and that row. A window too short for both keeps
+	// the pair right under the tile's own content, so nothing is overlapped.
 	const calcH = 4
 	portY := sy + sectorH + 1
-	portH := portfolioTileH
-	if room := y + h - calcH - 1 - portY; portH > room {
-		portH = room
+	calcY := y + h - calcH
+	portH := calcY - 1 - portY
+	if portH < portfolioTileH {
+		portH = max(0, y+h-calcH-1-portY)
+		calcY = portY + portH + 1
 	}
 	if portH >= 4 {
 		a.drawPortfolio(c, x, portY, w, portH)
-	}
-	calcY := portY + max(portH, 0) + 1
-	if calcY+calcH > y+h {
-		calcY = y + h - calcH
 	}
 	if calcY >= y && calcY+calcH <= y+h {
 		a.drawCalcPair(c, x, calcY, w, calcH)
