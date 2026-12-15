@@ -5711,14 +5711,21 @@ export class QuoteHub {
 
   noteRequest() {
     const day = new Date().toISOString().slice(0, 10);
+    // Owner report 2026-12-15: the morning /health answered the brake as
+    // unknown with yesterday's request meter, because the day's row was
+    // written only on every sixtieth request. On a new UTC day the first
+    // request now publishes the day's row at once, so the brake reads normal
+    // from the day's first request and never a stale day's count.
+    let rollover = false;
     if (this.requestDay !== day) {
       this.requestDay = day;
       this.requestCount = 0;
       this.requestSinceWrite = 0;
+      rollover = true;
     }
     this.requestCount += 1;
     this.requestSinceWrite = (this.requestSinceWrite || 0) + 1;
-    if (this.requestSinceWrite < 60) return;
+    if (!rollover && this.requestSinceWrite < 60) return;
     this.requestSinceWrite = 0;
     try {
       this.statePut("REQ:STATS", JSON.stringify({
