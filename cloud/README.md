@@ -98,6 +98,21 @@ desk's card (`/market`) and search (`/prices`) polls are pillows beside the
 HUD's signal poll. A window is still claimed once, under the same key a cron
 writes, so no path can start it twice.
 
+## The sweep that ran on every cold start (2026-12-15)
+
+Owner report: "I hit my Cloudflare Durable Objects 90% limit about at 14:22".
+The limit was the 5,000,000 rows-read day. The expired-key sweep added on
+2026-11-28 kept its sweep day only in the Durable Object's memory. The state
+hub hibernates between the HUD's ten second polls, so each wake was a cold
+start that ran the sweep again, and the sweep's `expires_at` lookup has no
+index, so it scanned the whole `relay_state` table each time. The scans grew
+with the table and spent the day by mid afternoon: the edge warned at 14:22,
+then SQL reads were refused around 15:00 while the in-memory quote snapshot
+kept `/quotes` and `/flow` answering and `/market` and the `/health`
+diagnostics went empty. The sweep day is stored in the object itself now
+(`STATE:SWEEP:DAY`), so the scan runs at most once per UTC day and any other
+cold start pays one indexed row read for the marker.
+
 ## The day after the intraday retirement (2026-12-05)
 
 Owner request: "yesterday I hit the daily limit of Durable Objects even before
