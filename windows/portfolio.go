@@ -35,21 +35,35 @@ import (
 // SECTORS tile and PORTFOLIO tile." The tile stops at that content and one
 // blank row stands between each pair of tiles on the page, so it no longer
 // stretches down to the calculators.
+//
+// Owner order 2026-12-15: "I want you to stretch the tile of portfolio and have
+// one line space between portfolio and the two little tiles at the bottom ... On
+// the 5th entry of the portfolio tile and the average change line, have 2 lines
+// spaces instead of 3. On the portfolio tile, have one line space then have
+// SCRIP then QTY then BOUGHT AT headings and then have another line spacing then
+// start the entries. Also right now the box for the quantity was so short that
+// i couldn't even write 100,000 properly ... Match the alignment of PKR and
+// change on portfolio tile same as the alignment on sectors tile. Let the
+// portfolio tile stretch and let the bottom two little tiles sit at the bottom
+// of Scanner page." The third pass is taken back: the tile stretches down to
+// the calculator pair, which now sits on the page's bottom edge. The headings
+// stand on the tile's own row above the five slots, two blank rows follow the
+// fifth slot, the three boxes are wider than 100,000 and the quote group takes
+// the SECTORS tile's columns.
 
 // portfolioSpots is how many scrips the PORTFOLIO tile holds.
 const portfolioSpots = 5
 
 // portfolioGap is the blank rows between the fifth slot and the average
-// sentence the owner asked for.
-const portfolioGap = 3
+// sentence the owner asked for. Owner order 2026-12-15: "have 2 lines spaces
+// instead of 3."
+const portfolioGap = 2
 
-// portfolioTileH is the tile's own height: its title row, the five slots, the
-// three blank rows, the sentence's row and the bottom frame. Owner order
-// 2026-12-14 (third pass): "you extended the portfolio tile too much. You need
-// to have the tile spacing just like there is spacing between SECTORS tile and
-// PORTFOLIO tile." The tile now stops at its own content and one blank row
-// stands between every pair of tiles on the page.
-const portfolioTileH = 1 + portfolioSpots + portfolioGap + 1 + 1
+// portfolioTileH is the tile's own content height: its title row, one blank
+// row, the heading row, one blank row, the five slots, two blank rows, the
+// sentence's row and the bottom frame. The tile stretches past it down to the
+// calculator pair when the page has the room.
+const portfolioTileH = 1 + 1 + 1 + 1 + portfolioSpots + portfolioGap + 1 + 1
 
 // portfolioHint is the line the tile writes while it is waiting for ENTER.
 // Owner order 2026-12-14 (third pass): "on the PORTFOLIO tile, between move and
@@ -63,12 +77,30 @@ const portfolioKeyHint = `Press "tab" for next box and "esc" to leave`
 // portfolioSymW, portfolioQtyW and portfolioBuyW are the three boxes' widths, so
 // every row keeps the same columns: the scrip, then the quantity, then the price
 // he bought it at. The price box carries the label BOUGHT AT, so it is wide
-// enough for those words.
+// enough for those words. Owner order 2026-12-15: "right now the box for the
+// quantity was so short that i couldn't even write 100,000 properly, i was
+// seeing ... you have a lot of space on that tile so make sure nothing gets
+// cut." A box writes its text one cell inside each edge, so the digits a box
+// takes are its width less two, and the QTY box holds up to nine digits.
 const (
-	portfolioSymW = 10
-	portfolioQtyW = 6
-	portfolioBuyW = 12
+	portfolioSymW = 12
+	portfolioQtyW = 11
+	portfolioBuyW = 14
 )
+
+// The most runes each box takes: its width less the one cell of padding on
+// each side, so a typed figure always fits the box it is written in.
+const (
+	portfolioSymMax = portfolioSymW - 2
+	portfolioQtyMax = portfolioQtyW - 2
+	portfolioBuyMax = portfolioBuyW - 2
+)
+
+// portfolioPxW is the price field of a slot's quote group, the same eight cells
+// the SECTORS tile measures a scrip's price with. Owner order 2026-12-15:
+// "Match the alignment of PKR and change on portfolio tile same as the
+// alignment on sectors tile."
+const portfolioPxW = 8
 
 // portfolioFields is how many boxes one slot has: SCRIP, QTY and BOUGHT AT.
 const portfolioFields = 3
@@ -231,28 +263,29 @@ func (a *App) keyPortfolio(k Key) {
 			if r >= 'a' && r <= 'z' {
 				r -= 'a' - 'A'
 			}
-			if ((r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')) && runeLen(*b) < portfolioSymW {
+			if ((r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')) && runeLen(*b) < portfolioSymMax {
 				*b += string(r)
 			}
 			return
 		}
 		// A quantity is whole shares, so the QTY box takes digits only.
 		if a.portfolioField == 1 {
-			if r >= '0' && r <= '9' && runeLen(*b) < portfolioQtyW {
+			if r >= '0' && r <= '9' && runeLen(*b) < portfolioQtyMax {
 				*b += string(r)
 			}
 			return
 		}
-		if ((r >= '0' && r <= '9') || r == '.') && runeLen(*b) < portfolioBuyW {
+		if ((r >= '0' && r <= '9') || r == '.') && runeLen(*b) < portfolioBuyMax {
 			*b += string(r)
 		}
 	}
 }
 
-// drawPortfolio is the middle tile of the SCANNER page: five slots, each one
-// with its scrip, the quantity he holds, the price the owner bought it at, the
-// live price and the change, and the sentence of their average change on the
-// tile's last row, at least three blank rows under the fifth slot.
+// drawPortfolio is the middle tile of the SCANNER page: the headings, five
+// slots, each one with its scrip, the quantity he holds, the price the owner
+// bought it at, the live price and the change, and the sentence of their
+// average change, with two blank rows under the fifth slot. The tile stretches
+// down to the calculator pair, so the rows past the sentence stay empty.
 func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	th := a.th
 	if h < 4 || w < 40 {
@@ -269,14 +302,32 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	if a.portfolioCursor < 0 || a.portfolioCursor >= portfolioSpots {
 		a.portfolioCursor = 0
 	}
-	rows := min(portfolioSpots, ih-1)
-	// The quote group stands on the frame's right, as every quote group does.
-	priceX := ix + iw - quoteWidth(8)
-	qtyX := ix + 4 + portfolioSymW + 2
+	// The quote group stands on the frame's right, on the SECTORS tile's own
+	// columns. Owner order 2026-12-15: "Match the alignment of PKR and change
+	// on portfolio tile same as the alignment on sectors tile." The arrow and
+	// the percentage take sectorPctX's cells, and PKR and its field step back
+	// from them by the same rule the opened sector uses.
+	priceX := sectorPctX(ix, iw) - (quoteLabelW + portfolioPxW + quoteGap)
+	// The three boxes' columns, the same on the heading row and every slot.
+	bx := ix + 4
+	qtyX := bx + portfolioSymW + 2
 	buyX := qtyX + portfolioQtyW + 2
+	// Owner order 2026-12-15: "have one line space then have SCRIP then QTY
+	// then BOUGHT AT headings and then have another line spacing then start
+	// the entries." Inner row iy is the blank line, iy+1 the headings, iy+2 the
+	// second blank line, and iy+3 the first slot.
+	headingY := iy + 1
+	c.Text(bx+1, headingY, portfolioSymW-2, "SCRIP", th.Soft, false)
+	c.Text(qtyX+1, headingY, portfolioQtyW-2, "QTY", th.Soft, false)
+	c.Text(buyX+1, headingY, portfolioBuyW-2, "BOUGHT AT", th.Soft, false)
+	listY := iy + 3
+	rows := min(portfolioSpots, ih-3)
+	if rows < 0 {
+		rows = 0
+	}
 	for i := 0; i < rows; i++ {
 		slot := a.portfolio[i]
-		ry := iy + i
+		ry := listY + i
 		// Owner order 2026-12-14 (third pass): the cursor row lights only while
 		// the tile holds the keys or he walks it, and the mouse lights the row
 		// it is over on its own; an idle tile lights nothing.
@@ -291,25 +342,25 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 		}
 		c.Text(ix, ry, 3, fmt.Sprintf("%d.", i+1), numInk, false)
 		// The scrip box.
-		bx := ix + 4
 		if a.portfolioEdit == i && a.portfolioField == 0 {
 			a.drawInputBox(c, bx, ry, portfolioSymW, slot.Symbol, "SCRIP", true)
 		} else if slot.Symbol != "" {
-			c.Text(bx, ry, portfolioSymW, fit(slot.Symbol, portfolioSymW), inkWhite, true)
+			c.Text(bx+1, ry, portfolioSymMax, fit(slot.Symbol, portfolioSymMax), inkWhite, true)
 		}
 		// The quantity he holds, between the scrip and the price. Owner order
 		// 2026-12-14: "add QTY box in PORTFOLIO tile, so it will be SCRIP then
-		// QTY then BOUGHT AT."
+		// QTY then BOUGHT AT." Owner order 2026-12-15: the box holds 100,000
+		// and every figure up to nine digits without cutting the end.
 		if a.portfolioEdit == i && a.portfolioField == 1 {
 			a.drawInputBox(c, qtyX, ry, portfolioQtyW, slot.Qty, "QTY", true)
 		} else if slot.Qty != "" {
-			c.Text(qtyX, ry, portfolioQtyW, fit(slot.Qty, portfolioQtyW), th.Soft, false)
+			c.Text(qtyX+1, ry, portfolioQtyMax, fit(slot.Qty, portfolioQtyMax), th.Soft, false)
 		}
 		// The price he bought at, in the box the owner named BOUGHT AT.
 		if a.portfolioEdit == i && a.portfolioField == 2 {
 			a.drawInputBox(c, buyX, ry, portfolioBuyW, slot.Price, "BOUGHT AT", true)
 		} else if slot.Price != "" {
-			c.Text(buyX, ry, portfolioBuyW, fit(slot.Price, portfolioBuyW), th.Soft, false)
+			c.Text(buyX+1, ry, portfolioBuyMax, fit(slot.Price, portfolioBuyMax), th.Soft, false)
 		}
 		if q, ok := a.portfolioQuote(slot); ok {
 			pct, hasPct := a.portfolioChange(slot)
@@ -319,16 +370,17 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 			}
 			px := commaFloat(q.Price, 2)
 			if priceX > buyX+portfolioBuyW+2 {
-				a.drawQuoteLeft(c, priceX, ry, 8, px, pp, "px:"+slot.Symbol)
+				a.drawQuoteLeft(c, priceX, ry, portfolioPxW, px, pp, "px:"+slot.Symbol)
 			}
 		} else if slot.Symbol != "" {
-			c.Text(buyX+portfolioBuyW+2, ry, max(1, priceX-(buyX+portfolioBuyW+2)), "No frame from the feed yet.", th.Soft, false)
+			noteX := buyX + portfolioBuyW + 2
+			c.Text(noteX, ry, max(1, priceX-noteX), "No frame from the feed yet.", th.Soft, false)
 		}
 	}
-	// Owner order 2026-12-14: three blank rows follow the fifth scrip and the
+	// Owner order 2026-12-15: two blank rows follow the fifth scrip and the
 	// sentence stands under them, and no sentence is written while the portfolio
 	// holds no scrip.
-	avgY := iy + rows + portfolioGap
+	avgY := listY + rows + portfolioGap
 	if avgY > iy+ih-1 {
 		avgY = iy + ih - 1
 	}

@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 249
+# Quant of Rehan for Windows (console edition), build 250
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 250
+
+* **Build 250 (version 4.9.2).** The owner's orders of 2026-12-15. The ORDER FLOW foot now always writes its print count, so the first frame of the day reads `0 prints of QTY 20k and above.` TELEMETRY's MARKET OPENING and MARKET CLOSING values are bold, and so is the REQUESTS value. On SCANNER the PORTFOLIO tile stretches down to the calculator pair, which now sits on the page's bottom edge with one blank row above it. The tile writes one blank row, then the `SCRIP`, `QTY` and `BOUGHT AT` headings, then one blank row, then the five slots. Two blank rows stand between the fifth slot and the average change line instead of three. The QTY box holds nine digits, so `100000` and larger figures never cut, the scrip box holds ten characters and the price box twelve. PKR and the change on the PORTFOLIO tile take the SECTORS tile's own columns. The exe's file version reads `4.9.2`.
 
 ## What is new in build 249
 

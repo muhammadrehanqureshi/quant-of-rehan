@@ -217,7 +217,7 @@ func TestBuild249TheToneStartsOff(t *testing.T) {
 // The pin moves with the build.
 func TestBuild249TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.9.1" {
-		t.Fatalf("hudBuild is %q, want 4.9.1", hudBuild)
+	if hudBuild != "4.9.2" {
+		t.Fatalf("hudBuild is %q, want 4.9.2", hudBuild)
 	}
 }

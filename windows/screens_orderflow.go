@@ -600,22 +600,26 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-11-13: the heading above the column is UNCLEAR, so the
 		// foot says UNCLEAR too and names the feed and both totals in full.
 		line := "U = UNCLEAR: The volume that the feed could not capture, U is never added to either B or S."
-		if n := a.flow.PrintsAt(largePrintShares); n > 0 {
-			// Owner order 2026-11-28 (build 190): the centred dot before the count
-			// is withdrawn and one space follows the full stop, so the foot reads
-			// "... either B or S. 12 prints of QTY 20k and above."
-			// Owner order 2026-11-28 (build 191): the word "large" is withdrawn
-			// from the foot, so it names the board's prints and their quantity.
-			// Owner order 2026-12-14: one print is a print, not prints, so the
-			// foot reads "1 print of QTY 20k and above."
-			noun := "prints"
-			if n == 1 {
-				noun = "print"
-			}
-			more := fmt.Sprintf(" %d %s of QTY %s and above.", n, noun, compactNum(float64(largePrintShares)))
-			if runeLen(line)+runeLen(more) <= iw {
-				line += more
-			}
+		// Owner order 2026-12-15: "On the footer of ORDER FLOW page, when there
+		// are no prints at the start of the day or when i just opened the
+		// windows build, write '0 prints of QTY 20k and above.'" The count is
+		// always written now, zero included, so the foot says what the board
+		// holds on the first frame of the day instead of ending at B or S.
+		// Owner order 2026-11-28 (build 190): the centred dot before the count
+		// is withdrawn and one space follows the full stop, so the foot reads
+		// "... either B or S. 12 prints of QTY 20k and above."
+		// Owner order 2026-11-28 (build 191): the word "large" is withdrawn
+		// from the foot, so it names the board's prints and their quantity.
+		// Owner order 2026-12-14: one print is a print, not prints, so the
+		// foot reads "1 print of QTY 20k and above."
+		n := a.flow.PrintsAt(largePrintShares)
+		noun := "prints"
+		if n == 1 {
+			noun = "print"
+		}
+		more := fmt.Sprintf(" %d %s of QTY %s and above.", n, noun, compactNum(float64(largePrintShares)))
+		if runeLen(line)+runeLen(more) <= iw {
+			line += more
 		}
 		c.Text(ix, fy, iw, fit(line, iw), th.Soft, false)
 	}
