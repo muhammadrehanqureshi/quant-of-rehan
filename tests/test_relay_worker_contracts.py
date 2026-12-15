@@ -877,6 +877,25 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("await this.loadRequestStats();", self.source)
         self.assertIn("this.noteRequest();", self.source)
 
+    def test_a_new_day_publishes_the_request_meter_on_the_first_request(self):
+        """Owner report 2026-12-15: the morning /health answered the brake as
+        unknown and carried yesterday's request meter, because a day's row was
+        written only on every sixtieth request. On a new UTC day the first
+        request now publishes the day's row at once, so the brake reads normal
+        from the day's first request. The sixty-request write stays for the
+        rest of the day, so the row is still written about 1,600 times a day.
+        """
+        start = self.source.index("noteRequest() {")
+        body = self.source[start:start + 1500]
+        self.assertIn("let rollover = false;", body)
+        self.assertIn("rollover = true;", body)
+        self.assertIn("if (!rollover && this.requestSinceWrite < 60) return;",
+                      body,
+                      "the first request of a new day must write the day's row")
+        self.assertLess(body.index("rollover = true;"),
+                        body.index("if (!rollover && this.requestSinceWrite < 60) return;"),
+                        "the rollover flag must stand before the threshold test")
+
     def test_the_meter_polices_rows_read_not_only_requests(self):
         """Owner report 2026-12-04 ("at 10:53 I reached my 100% limit of
         Durable Objects"): the cap that was crossed is rows_read, 5,000,000 a
