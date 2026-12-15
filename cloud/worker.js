@@ -1613,6 +1613,9 @@ const ACK_WRITE_MIN_MS = 5 * 60 * 1000;
 // snapshot is one row per coalesced push, so 25,000 here keeps the whole
 // relay inside the free plan's 100,000 rows written a day.
 const ACK_ROWS_PER_DAY = 25000;
+// The sweep day stored in the object itself, so a cold start in the same
+// UTC day can prove the expired-key scan already ran. See sweepExpiredState.
+const STATE_SWEEP_DAY_KEY = "STATE:SWEEP:DAY";
 
 const ACK_SYMBOL_RE = /^[A-Z0-9]{1,12}$/;
 
@@ -5579,15 +5582,35 @@ export class QuoteHub {
   // scan pays for it. One bounded sweep a day deletes at most 500 expired
   // keys, so the free plan's rows-written ceiling is safe (a day of ACK
   // keys is about 600) and the table cannot grow without bound again.
-  sweepExpiredState() {
+  //
+  // Owner report 2026-12-15 ("I hit my Cloudflare Durable Objects 90% limit
+  // about at 14:22"): the sweep day lived only in instance memory, which
+  // every hibernation discards. The state hub wakes between the HUD polls
+  // as a fresh instance, so the sweep ran on nearly every wake, and its
+  // unindexed expires_at scan read the whole relay_state table each time.
+  // That spent the 5,000,000 rows-read day: the 14:22 warning, then SQL
+  // reads refused around 15:00 while the in-memory quote snapshot kept
+  // answering and /market and the /health diagnostics went empty. The day
+  // is now stored in the object itself before the sweep runs, so the scan
+  // happens at most once per UTC day per object, not once per cold start.
+  async sweepExpiredState() {
     const day = new Date().toISOString().slice(0, 10);
     if (this.sweptStateDay === day) return;
     this.sweptStateDay = day;
     try {
+      const marker = this.ctx.storage.sql.exec(
+        "SELECT value FROM relay_state WHERE key = ?", STATE_SWEEP_DAY_KEY,
+      ).toArray()[0];
+      if (marker && String(marker.value) === day) return;
       this.ctx.storage.sql.exec(
         "DELETE FROM relay_state WHERE key IN (SELECT key FROM relay_state "
         + "WHERE expires_at > 0 AND expires_at <= ? LIMIT 500)",
         Date.now(),
+      );
+      this.ctx.storage.sql.exec(
+        "INSERT INTO relay_state (key, value, expires_at) VALUES (?, ?, 0) "
+        + "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        STATE_SWEEP_DAY_KEY, day,
       );
     } catch (_) { /* a refused sweep is retried tomorrow */ }
   }
@@ -5606,7 +5629,7 @@ export class QuoteHub {
   // expired rows are swept once a day.
   async stateList(prefix, limit) {
     await this.ready;
-    this.sweepExpiredState();
+    await this.sweepExpiredState();
     const from = String(prefix);
     const rows = this.ctx.storage.sql.exec(
       "SELECT key, value FROM relay_state WHERE key >= ? AND key < ? "

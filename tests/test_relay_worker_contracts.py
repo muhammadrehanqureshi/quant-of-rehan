@@ -1401,13 +1401,40 @@ class RelayWorkerContractTest(unittest.TestCase):
             '"SELECT key, value FROM relay_state WHERE key >= ? AND key < ? "',
             self.source)
         self.assertNotIn("substr(key, 1, ?)", self.source)
-        self.assertIn("this.sweepExpiredState();", self.source)
-        self.assertIn("sweepExpiredState() {", self.source)
+        self.assertIn("await this.sweepExpiredState();", self.source)
+        self.assertIn("async sweepExpiredState() {", self.source)
         self.assertIn(
             '"DELETE FROM relay_state WHERE key IN (SELECT key FROM relay_state "',
             self.source)
         # The sweep is bounded, because the free plan counts rows written.
         self.assertIn("WHERE expires_at > 0 AND expires_at <= ? LIMIT 500)", self.source)
+
+    def test_the_expired_key_sweep_runs_once_a_day_not_once_a_cold_start(self):
+        """Owner report 2026-12-15: "I hit my Cloudflare Durable Objects 90%
+        limit about at 14:22".
+
+        The sweep day was kept only in instance memory, and the state hub
+        hibernates between the HUD's ten second polls, so nearly every wake
+        was a cold start that ran the unindexed expires_at scan over the
+        whole relay_state table again. By the afternoon the scans had spent
+        the 5,000,000 rows-read day: the 14:22 warning, then SQL reads were
+        refused while the in-memory snapshot kept answering. The sweep day
+        is stored in the object now, so the scan runs at most once per UTC
+        day and every other cold start costs one indexed marker read.
+        """
+        self.assertIn('const STATE_SWEEP_DAY_KEY = "STATE:SWEEP:DAY";',
+                      self.source)
+        self.assertIn(
+            '"SELECT value FROM relay_state WHERE key = ?", STATE_SWEEP_DAY_KEY,',
+            self.source)
+        self.assertIn("if (marker && String(marker.value) === day) return;",
+                      self.source)
+        self.assertIn(
+            '"INSERT INTO relay_state (key, value, expires_at) VALUES (?, ?, 0) "',
+            self.source)
+        self.assertIn("ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                      self.source)
+        self.assertIn("STATE_SWEEP_DAY_KEY, day,", self.source)
 
     def test_the_bar_coverage_answer_is_remembered(self):
         """The coverage answer is a GROUP BY over every stored minute bar, so a
