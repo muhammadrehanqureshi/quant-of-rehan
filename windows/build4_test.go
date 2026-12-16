@@ -73,22 +73,24 @@ func TestHomeWordingAndLayoutAt122x30(t *testing.T) {
 			t.Errorf("%q must be gone", gone)
 		}
 	}
-	// The greeting and status tiles are separated by one blank row, and so are
-	// the status and candidate tiles. A thirty row window shows the first two
-	// leaders; the third arrives when the window is tall enough.
-	var greet, status, signal int
+	// Owner order 2026-12-16 (build 252): TODAY'S CANDIDATE is gone and the
+	// KSE100 tile starts where it stood, one blank row under QUANT STATUS.
+	if strings.Contains(s, "TODAY'S CANDIDATE") {
+		t.Errorf("HOME still carries TODAY'S CANDIDATE")
+	}
+	var greet, status, market int
 	for y, r := range rows {
 		switch {
 		case strings.Contains(r, "GREETING"):
 			greet = y
 		case strings.Contains(r, "QUANT STATUS"):
 			status = y
-		case strings.Contains(r, "TODAY'S CANDIDATE"):
-			signal = y
+		case strings.Contains(r, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA"):
+			market = y
 		}
 	}
-	if status-greet != 4 || signal-(status+3) != 2 {
-		t.Errorf("greeting %d, status %d, signal %d: want one blank row between the three tiles", greet, status, signal)
+	if status-greet != 4 || market-(status+3) != 2 {
+		t.Errorf("greeting %d, status %d, market %d: want one blank row between the tiles", greet, status, market)
 	}
 	for _, n := range []string{"1. ", "2. "} {
 		if !strings.Contains(s, n) {

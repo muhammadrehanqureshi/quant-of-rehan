@@ -663,7 +663,28 @@ const appVersion = "4.0.21"
 // elsewhere on the page, and a mouse move no longer arms it. The tile ends with
 // the DEL sentence one row above its bottom frame, and DEL removes the scrip in
 // the slot the arrows are on.
-const hudBuild = "4.9.3"
+// Build 252 is 4.9.4, the owner's orders of 2026-12-16: "These are the changes
+// for the windows build, on the SETTINGS page, I want you to make all the
+// written words in bold, on the words that are written on the right hand side.
+// Make the footer line of WATCH LIST page bold. Also, make the footer line of
+// ORDER FLOW page bold as well. Make the footer line of PORTFOLIO tile bold as
+// well. on the SECTORS tile, the sectors are starting after few spaces, so you
+// need to start all the sectors with their numbering immediately when their
+// respective sector starts. Also, I can't even see the boxes on PORTFOLIO, I
+// want the boxes to be looking like on the tile of POSITION CALCULATOR. Also,
+// on PRICE ALERTS tile, move the numberings/EMPTY one space to the left so it
+// can start also immediately from where the box is starting. Remove Today's
+// candidate tile from the build and all the things that do the calculation for
+// that tile, and extend the KSE100 tile from that tile's place so KSE100 tile
+// will extend from today's candidate tile space to all the way down." The right
+// hand side of SETTINGS and BUILD VERSION & RELAY is bold. The WATCH LIST,
+// ORDER FLOW and PORTFOLIO footers are bold. SECTORS rows start with their
+// numbers at the first inner cell. PORTFOLIO draws all three boxes on every
+// slot the way the calculator pair draws its fields. PRICE ALERTS numbers and
+// EMPTY stand one cell left. TODAY'S CANDIDATE and its calculation are gone,
+// and the KSE100 tile fills the whole space from its old place down to the
+// page's bottom edge.
+const hudBuild = "4.9.4"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

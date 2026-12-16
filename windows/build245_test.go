@@ -164,7 +164,9 @@ func TestBuild245ThePortfolioWearsTheAlertShades(t *testing.T) {
 	a.portfolioCursor = 0
 	c := NewCanvas(120, 24, a.th.Panel)
 	a.drawPortfolio(c, 0, 0, 90, 13)
-	bg := func(y int) RGB { return c.Cells[y*c.W+20].BG }
+	// Column 18 stands in the gap between the scrip and QTY boxes, so the
+	// alternating band shows there over the filled boxes.
+	bg := func(y int) RGB { return c.Cells[y*c.W+18].BG }
 	// Owner order 2026-12-15: the heading row and its two blank rows stand
 	// above the slots, so slots 2, 3 and 4 are rows 5, 6 and 7; the cursor
 	// stands on the first, so these three read the alternating band alone.

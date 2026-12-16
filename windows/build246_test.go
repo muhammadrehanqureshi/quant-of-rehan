@@ -91,7 +91,9 @@ func TestBuild246ThePortfolioLightsOnlyWhileWalked(t *testing.T) {
 	}
 	idle := a.render()
 	title := a.sectorY + a.sectorH + 1
-	bg := func(c *Canvas, y int) RGB { return c.Cells[y*c.W+8].BG }
+	// Column 20 is the gap between the scrip and QTY boxes, so the row's
+	// highlight is visible there on the filled PORTFOLIO boxes.
+	bg := func(c *Canvas, y int) RGB { return c.Cells[y*c.W+20].BG }
 	// Owner order 2026-12-15: the heading row and its two blank rows stand
 	// above the slots, so slots 1, 3 and 5 are rows title+4, title+6 and
 	// title+8.

@@ -41,9 +41,8 @@ Five things, and nothing on a timer that scans a strategy:
 3. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
    exe: six screens (HOME, ALERTS, ORDER FLOW, SCANNER, WATCH LIST, SETTINGS),
    built by [windows-desktop.yml](.github/workflows/windows-desktop.yml). HOME
-   carries **TODAY'S CANDIDATE**, the one KMIALL scrip taking a fresh chunk of
-   1,000 shares or more on each of its last three distinct readings while it is
-   bought harder than sold; the price is not part of the tell. ALERTS lists the
+   carries the KSE100 tile with the four scrips with positive net delta, filled
+   from under QUANT STATUS down to the page's bottom edge. ALERTS lists the
    BUYING and SELLING transactions from 20k to 50k shares, and the ALERTS LOG
    records every print from 50,001 up.
 4. **The research archive.** [intraday-history.yml](.github/workflows/intraday-history.yml)
@@ -123,10 +122,9 @@ rather than inventing a fresher number.
   one Go binary with no runtime dependency. Six screens (HOME, ALERTS, ORDER
   FLOW, SCANNER, WATCH LIST, SETTINGS), the KSE100 tile with the three volume
   leaders, the Orb mark, and a buying-versus-selling bar of ten boxes on every
-  page that carries a split. HOME carries **TODAY'S CANDIDATE**, the one
-  KMIALL scrip taking a fresh chunk of 1,000 shares or more on each of its last
-  three distinct readings while it is bought harder than sold; the price is not
-  part of the tell. ALERTS lists the BUYING and SELLING transactions from 20k
+  page that carries a split. HOME carries the KSE100 tile with the four scrips
+  with positive net delta, filled from under QUANT STATUS down to the page's
+  bottom edge. ALERTS lists the BUYING and SELLING transactions from 20k
   to 50k shares, the ALERTS LOG records every print from 50,001 up, and no
   scrip under 17 PKR a share is kept anywhere. It shows LINK, the FEED's age,
   PHASE and NEXT, and it never draws a number it was not given. The
@@ -319,9 +317,10 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   its scan loop, `/signals`, paper gate and session workflows went with it.
   The quote recorder, the relay, the console and the archive are the whole of
   what runs.
-- **The console**: build 232, version 4.7.0. Six screens, TODAY'S CANDIDATE on
-  HOME, the one ALERTS LOG FOR BUYING & SELLING from 20k up, the KSE100 tile's
-  four scrips with positive net delta, and the 17 PKR floor everywhere.
+- **The console**: build 252, version 4.9.4. Six screens, the KSE100 tile
+  filling HOME down to the page's bottom edge, the one ALERTS LOG FOR BUYING &
+  SELLING from 20k up, the KSE100 tile's four scrips with positive net delta,
+  and the 17 PKR floor everywhere.
 - **Suite green**: every pull request runs `governance-guard` (the governance
   check, the whole unit suite, the worker's JavaScript) and, for a change under
   `windows/`, the HUD's own `build` job, and it merges only when all of them

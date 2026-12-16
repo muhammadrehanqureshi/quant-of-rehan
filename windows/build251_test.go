@@ -21,8 +21,8 @@ import (
 // The pin moves with the build.
 func TestBuild251TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.9.3" {
-		t.Fatalf("hudBuild is %q, want 4.9.3", hudBuild)
+	if hudBuild != "4.9.4" {
+		t.Fatalf("hudBuild is %q, want 4.9.4", hudBuild)
 	}
 }
 
@@ -207,15 +207,15 @@ func TestBuild251PortfolioHighlightClears(t *testing.T) {
 	if !strings.Contains(idle.PlainRows()[slotRow], "1.") {
 		t.Fatalf("row %d is not the first PORTFOLIO slot: %q", slotRow, idle.PlainRows()[slotRow])
 	}
-	base := idle.BGAt(10, slotRow)
+	base := idle.BGAt(20, slotRow)
 
 	// A hover on the slot lights it, and moving the pointer off drops the light.
 	a.onKey(Key{Kind: KMouse, Btn: MouseMove, X: 10, Y: slotRow})
-	if got := a.render().BGAt(10, slotRow); got == base {
+	if got := a.render().BGAt(20, slotRow); got == base {
 		t.Fatalf("the hovered slot did not light: %+v", got)
 	}
 	a.onKey(Key{Kind: KMouse, Btn: MouseMove, X: 2, Y: 1})
-	if got := a.render().BGAt(10, slotRow); got != base {
+	if got := a.render().BGAt(20, slotRow); got != base {
 		t.Fatalf("the slot stayed lit after the pointer moved off: %+v, want %+v", got, base)
 	}
 
@@ -228,12 +228,12 @@ func TestBuild251PortfolioHighlightClears(t *testing.T) {
 	if cursorRow == slotRow+a.portfolioCursor && a.portfolioCursor == 0 {
 		t.Fatalf("RIGHT did not move the PORTFOLIO cursor")
 	}
-	idleCursor := idle.BGAt(10, cursorRow)
-	if got := a.render().BGAt(10, cursorRow); got == idleCursor {
+	idleCursor := idle.BGAt(20, cursorRow)
+	if got := a.render().BGAt(20, cursorRow); got == idleCursor {
 		t.Fatalf("the arrow cursor row %d did not light", cursorRow)
 	}
 	a.onKey(Key{Kind: KMouse, Btn: MouseMove, X: 2, Y: 1})
-	if got := a.render().BGAt(10, cursorRow); got != idleCursor {
+	if got := a.render().BGAt(20, cursorRow); got != idleCursor {
 		t.Fatalf("the arrow cursor stayed lit after the pointer moved off: %+v, want %+v", got, idleCursor)
 	}
 
@@ -244,7 +244,7 @@ func TestBuild251PortfolioHighlightClears(t *testing.T) {
 	if a.scanFocus != 0 {
 		t.Fatalf("a click elsewhere left scanFocus at %d", a.scanFocus)
 	}
-	if got := a.render().BGAt(10, slotRow); got != base {
+	if got := a.render().BGAt(20, slotRow); got != base {
 		t.Fatalf("a click elsewhere left the PORTFOLIO slot lit: %+v, want %+v", got, base)
 	}
 
@@ -254,14 +254,14 @@ func TestBuild251PortfolioHighlightClears(t *testing.T) {
 	if a.portfolioEdit != 0 {
 		t.Fatalf("the click on slot 1 opened edit %d, want 0", a.portfolioEdit)
 	}
-	if got := a.render().BGAt(10, slotRow); got == base {
+	if got := a.render().BGAt(20, slotRow); got == base {
 		t.Fatalf("the open PORTFOLIO box did not light its slot")
 	}
 	a.onKey(Key{Kind: KMouse, Btn: MouseLeft, X: 2, Y: title})
 	if a.portfolioEdit != -1 {
 		t.Fatalf("a click elsewhere left the PORTFOLIO box open on %d", a.portfolioEdit)
 	}
-	if got := a.render().BGAt(10, slotRow); got != base {
+	if got := a.render().BGAt(20, slotRow); got != base {
 		t.Fatalf("a click elsewhere left the open PORTFOLIO slot lit: %+v, want %+v", got, base)
 	}
 }

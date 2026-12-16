@@ -25,15 +25,16 @@ func TestKSE100VolumesKeepNineDigits(t *testing.T) {
 			// tile's rows can share a screen row with the telemetry panel's own
 			// FLOW line, which carries its own B=, S= and U=. The tile's rows are
 			// read from its own left edge, never from the whole screen row.
-			left = strings.Index(row, "KSE100 INDEX &") - len("┏─◆─")
+			left = runeAt(row, "KSE100 INDEX &") - 4
 			continue
 		case strings.Contains(row, "BUYING NOW"):
 			inside = false
 		}
-		if !inside || left < 0 || left >= len(row) {
+		rr := []rune(row)
+		if !inside || left < 0 || left >= len(rr) {
 			continue
 		}
-		row = row[left:]
+		row = string(rr[left:])
 		if !strings.Contains(row, "B=") || !strings.Contains(row, "&  T=") {
 			continue
 		}

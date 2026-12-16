@@ -251,8 +251,9 @@ func (a *App) drawWatchFoot(c *Canvas, ix, y, iw, found int) {
 		}
 	}
 	// The whole sentence is one ink, the word del included, so nothing in it
-	// stands out in colour.
-	c.Text(ix, y, iw, fit(line, iw), th.Soft, false)
+	// stands out in colour. Owner order 2026-12-16 (build 252): the footer line
+	// is bold.
+	c.Text(ix, y, iw, fit(line, iw), th.Soft, true)
 }
 
 // drawWatch is the WATCH LIST page: the box that adds a scrip, its own drop

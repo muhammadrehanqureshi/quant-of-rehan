@@ -843,21 +843,11 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	a.drawStatus(c, x, sy, w, statusH)
 	gy := sy + statusH + gap
 
-	// Owner order 2026-12-04: the LATEST SIGNAL tile is gone with the intraday
-	// strategy, and TODAY'S CANDIDATE stands where it did. It lists SCRIP, BUYING
-	// VOLUME, SELLING VOLUME, LARGE ORDER and PRICE, one under the other, and says NO SCRIP RIGHT NOW,
-	// SIR! when the day has no scrip to name. The market tile keeps its own
-	// height: a window without the room gives the candidate the six rows the
-	// old tile fell back to, so no leader is lost.
-	candH := 10
-	const marketFull = 15 // two rows of index, a spacer, four leaders, a gap and the note
-	if mh := y + h - (gy + candH + gap); mh < marketFull && w >= 60 {
-		candH = 6
-	}
-	a.drawCandidate(c, x, gy, w, candH)
-	my := gy + candH + gap
-	if mh := y + h - my; mh >= 6 {
-		a.drawMarket(c, x, my, w, mh)
+	// Owner order 2026-12-16 (build 252): TODAY'S CANDIDATE and its calculation
+	// are gone from the build, so the KSE100 tile takes that place and runs all
+	// the way down to the page's bottom edge.
+	if mh := y + h - gy; mh >= 6 {
+		a.drawMarket(c, x, gy, w, mh)
 	}
 }
 
@@ -1560,7 +1550,6 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 	// Owner order 2026-11-20: one layout on every width. The name and its bar on
 	// the first row, the volumes and the whole quote group on the second, so a
 	// leader is two rows tall and nothing wraps to a third.
-	need := 2
 	barStart := pkrX
 	barW := min(shareBarSpan, edge-barStart+1)
 	for i, l := range leaders {
@@ -1625,13 +1614,6 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 			}
 		}
 		row++
-		// Spare rows are shared out as a blank line between leaders, but only
-		// when there is a spare to give: owner order 2026-12-10, "there is
-		// only line space between no. 3 & 4 on KSE100 tile. Remove that line
-		// space." One leftover row never becomes a gap on its own.
-		if left := len(leaders) - i - 1; limit-row-need*left > left+1 {
-			row++
-		}
 	}
 	// Owner order 2026-12-16 (build 251): the broker feed line at the bottom of
 	// the KSE100 tile is bold.

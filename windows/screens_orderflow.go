@@ -621,7 +621,8 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 		if runeLen(line)+runeLen(more) <= iw {
 			line += more
 		}
-		c.Text(ix, fy, iw, fit(line, iw), th.Soft, false)
+		// Owner order 2026-12-16 (build 252): the footer line is bold.
+		c.Text(ix, fy, iw, fit(line, iw), th.Soft, true)
 	}
 }
 
