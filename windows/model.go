@@ -706,7 +706,11 @@ const appVersion = "4.0.21"
 // its concurrency by window, so the 12:30 window starts while the 08:55 one
 // is still publishing, and the post-market scan follows the exchange's own
 // Post-Close Session, 15:35 to 15:50 (16:35 to 16:50 on Friday).
-const hudBuild = "4.9.7"
+// Build 256 is 4.9.8, the owner's order of 2026-12-16: "don't give signals or
+// just leave all the scrips that are below 17 and over 1200 PKR for the
+// intraday scan completely". The intraday scan now calls no scrip whose entry
+// price is below 17.00 or above 1200.00 PKR; both ends are inside the band.
+const hudBuild = "4.9.8"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

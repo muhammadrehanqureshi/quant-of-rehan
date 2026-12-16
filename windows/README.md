@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 255
+# Quant of Rehan for Windows (console edition), build 256
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 256
+
+* **Build 256 (version 4.9.8).** The owner's order of 2026-12-16: "don't give signals or just leave all the scrips that are below 17 and over 1200 PKR for the intraday scan completely". The intraday scan now calls no scrip whose entry price is below 17.00 or above 1200.00 PKR; 17.00 and 1200.00 themselves are inside the band. The exe's file version reads `4.9.8`.
 
 ## What is new in build 255
 

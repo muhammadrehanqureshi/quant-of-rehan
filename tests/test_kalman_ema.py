@@ -309,15 +309,67 @@ class LiquidityTest(unittest.TestCase):
         self.assertEqual([s["symbol"] for s in found], ["OGDC"])
 
     def test_a_quarter_million_shares_clears_the_floor(self):
-        # 250,000 shares at about PKR 4 is about PKR 1,000,000, under the
-        # PKR 5,000,000 value floor the owner called too high. The share count
+        # 250,000 shares at about PKR 17.43 is about PKR 4,360,000, under the
+        # old PKR 5,000,000 value floor the owner called too high, and inside
+        # the owner's 17 to 1200 PKR price band (2026-12-16). The share count
         # is the test now, so the scan calls the scrip.
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         for step, price in enumerate(self.TAPE):
-            scanner.add_price("OGDC", self.at(9, 15 + step), price * 0.04,
+            scanner.add_price("OGDC", self.at(9, 15 + step), price * 0.17,
                               volume=250_000)
         found = scanner.scan(self.at(9, 50))
         self.assertEqual([s["symbol"] for s in found], ["OGDC"])
+
+
+class PriceBandTest(unittest.TestCase):
+    """Owner order 2026-12-16: no intraday call below 17 or over 1200 PKR.
+
+    The price tested is the entry of the verdict, the newest closed 1m bar's
+    close. Both ends, 17.00 and 1200.00, are inside the band.
+    """
+
+    DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
+    TAPE = PreOpenFrameTest.TAPE
+
+    def at(self, hour, minute):
+        return self.DAY.replace(hour=hour, minute=minute)
+
+    def feed(self, scanner, factor):
+        for step, price in enumerate(self.TAPE):
+            scanner.add_price("OGDC", self.at(9, 15 + step), price * factor,
+                              volume=250_000)
+
+    def test_the_band_constants_are_pinned(self):
+        self.assertEqual(live_scan.MIN_SCAN_PRICE, 17.0)
+        self.assertEqual(live_scan.MAX_SCAN_PRICE, 1200.0)
+
+    def test_both_band_edges_are_inside(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        self.assertTrue(scanner.in_price_band("OGDC", 17.0))
+        self.assertTrue(scanner.in_price_band("OGDC", 1200.0))
+        self.assertFalse(scanner.in_price_band("OGDC", 16.99))
+        self.assertFalse(scanner.in_price_band("OGDC", 1200.01))
+
+    def test_a_scrip_below_17_is_not_called(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        self.feed(scanner, 0.16)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            found = scanner.scan(self.at(9, 50))
+        self.assertEqual(found, [])
+        self.assertIn("outside the 17.00 to 1200.00 PKR band", out.getvalue())
+
+    def test_a_scrip_over_1200_is_not_called(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        self.feed(scanner, 12.0)
+        self.assertEqual(scanner.scan(self.at(9, 50)), [])
+
+    def test_a_scrip_inside_the_band_is_called(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        self.feed(scanner, 0.17)
+        found = scanner.scan(self.at(9, 50))
+        self.assertEqual([s["symbol"] for s in found], ["OGDC"])
+        self.assertGreaterEqual(found[0]["entry"], 17.0)
 
 
 class CapTest(unittest.TestCase):
