@@ -693,7 +693,14 @@ const appVersion = "4.0.21"
 // ALERTS LOG book column names the print's place in the bid/ask book without
 // requiring it to back the order side, and an exact mid uses the order side:
 // ABOVE MID for a buy and BELOW MID for a sell.
-const hudBuild = "4.9.5"
+// Build 254 is 4.9.6, the owner's orders of 2026-12-16: "look at these boxes on
+// the PORTFOLIO tile, they all look like a big long box, they have to look
+// separate boxes. Maybe change the shade for different lines. Drop the latest
+// build on my desktop. Also, for the intraday strategy, remove the 15m time
+// frame from the strategy, only keep, 1m, 3m, and 5m time frames from now on."
+// PORTFOLIO's adjacent lines alternate their box shade so each slot reads as
+// its own line, and the intraday scan now judges 1m, 3m and 5m bars only.
+const hudBuild = "4.9.6"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

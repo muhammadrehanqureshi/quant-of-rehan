@@ -186,8 +186,8 @@ grid search, no full test suite, and no local validation of a pull request.
   the one second loop.
 - Owner order 2026-12-09 brings back one reader of those same frames, inside
   the same job: the intraday scan (`src/signals/live_scan.py`, law in
-  `src/signals/kalman_ema.py`). It builds its own 1m, 3m, 5m and 15m bars in
-  memory, calls a long only when all four show an EMA 9 / EMA 21 up-cross with
+  `src/signals/kalman_ema.py`). It builds its own 1m, 3m and 5m bars in
+  memory, calls a long only when all three show an EMA 9 / EMA 21 up-cross with
   the Kalman trend up, and sends the owner one email per signal (TP +1.6%,
   SL -0.8%, at most two signals a scrip a day). It reads nothing back from the
   relay, so the Durable Object budget is untouched, and it is off unless the

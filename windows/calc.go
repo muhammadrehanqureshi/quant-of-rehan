@@ -240,8 +240,15 @@ func absPercent(pct float64) string {
 // drawInputBox draws one filled field without its own label, so the compact
 // calculator pair can keep two boxes on one row.
 func (a *App) drawInputBox(c *Canvas, bx, y, bw int, text, placeholder string, active bool) {
+	a.drawInputBoxShade(c, bx, y, bw, text, placeholder, active,
+		mix(a.th.Panel, a.th.Accent, 0.14))
+}
+
+// drawInputBoxShade draws one filled field on a caller chosen ground. Owner
+// order 2026-12-16 (build 254): the PORTFOLIO lines use it so each line's boxes
+// carry their own shade instead of merging into one tall block.
+func (a *App) drawInputBoxShade(c *Canvas, bx, y, bw int, text, placeholder string, active bool, field RGB) {
 	th := a.th
-	field := mix(th.Panel, th.Accent, 0.14)
 	if active {
 		field = mix(th.Panel, th.Accent, 0.3)
 	}

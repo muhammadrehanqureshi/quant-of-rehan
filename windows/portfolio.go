@@ -111,6 +111,18 @@ const portfolioPxW = 8
 // portfolioFields is how many boxes one slot has: SCRIP, QTY and BOUGHT AT.
 const portfolioFields = 3
 
+// portfolioBoxShade is the ground of one line's three boxes. Owner order
+// 2026-12-16 (build 254): "they all look like a big long box, they have to look
+// separate boxes. Maybe change the shade for different lines." Odd and even
+// lines alternate between two accent mixes so the five slots read as five
+// separate lines instead of three tall boxes.
+func portfolioBoxShade(th *Theme, slot int) RGB {
+	if slot%2 == 0 {
+		return mix(th.Panel, th.Accent, 0.10)
+	}
+	return mix(th.Panel, th.Accent, 0.22)
+}
+
 // portfolioStep moves the tile's mark by d slots and wraps it, so LEFT on the
 // first slot lands on the last and RIGHT on the last lands on the first. Owner
 // order 2026-12-14 (third pass): "when I am at the number 1 scrip place and I
@@ -364,18 +376,20 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 		// PORTFOLIO, I want the boxes to be looking like on the tile of POSITION
 		// CALCULATOR." Every slot draws its three filled boxes all the time, the
 		// way the calculator pair draws its fields, and the box holding the keys
-		// lights a little brighter.
-		a.drawInputBox(c, bx, ry, portfolioSymW, slot.Symbol, "SCRIP",
-			a.portfolioEdit == i && a.portfolioField == 0)
+		// lights a little brighter. Owner order 2026-12-16 (build 254): each line
+		// takes its own alternating shade so the boxes stand apart line by line.
+		shade := portfolioBoxShade(th, i)
+		a.drawInputBoxShade(c, bx, ry, portfolioSymW, slot.Symbol, "SCRIP",
+			a.portfolioEdit == i && a.portfolioField == 0, shade)
 		// The quantity he holds, between the scrip and the price. Owner order
 		// 2026-12-14: "add QTY box in PORTFOLIO tile, so it will be SCRIP then
 		// QTY then BOUGHT AT." Owner order 2026-12-15: the box holds 100,000
 		// and every figure up to nine digits without cutting the end.
-		a.drawInputBox(c, qtyX, ry, portfolioQtyW, slot.Qty, "QTY",
-			a.portfolioEdit == i && a.portfolioField == 1)
+		a.drawInputBoxShade(c, qtyX, ry, portfolioQtyW, slot.Qty, "QTY",
+			a.portfolioEdit == i && a.portfolioField == 1, shade)
 		// The price he bought at, in the box the owner named BOUGHT AT.
-		a.drawInputBox(c, buyX, ry, portfolioBuyW, slot.Price, "BOUGHT AT",
-			a.portfolioEdit == i && a.portfolioField == 2)
+		a.drawInputBoxShade(c, buyX, ry, portfolioBuyW, slot.Price, "BOUGHT AT",
+			a.portfolioEdit == i && a.portfolioField == 2, shade)
 		if q, ok := a.portfolioQuote(slot); ok {
 			pct, hasPct := a.portfolioChange(slot)
 			var pp *float64

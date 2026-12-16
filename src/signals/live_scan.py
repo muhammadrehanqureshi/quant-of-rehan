@@ -1,12 +1,13 @@
-"""The live scan the recorder runs: 1m bars in memory, four frames, owner email.
+"""The live scan the recorder runs: 1m bars in memory, three frames, owner email.
 
 Owner order 2026-12-09: the bot watches every KMIALLSHR scrip from the open
-and calls a long when the 1m, 3m, 5m and 15m bars all agree by
-src/signals/kalman_ema.py. It runs inside the recorder job, on the frames the
-recorder already receives, and it reads nothing from the relay: no Durable
-Object request is added by this scan, which is the owner's standing limit
-order. The only network calls are the owner-email comment on GitHub, which
-carries one message per signal.
+and calls a long when the 1m, 3m and 5m bars all agree by
+src/signals/kalman_ema.py. Owner order 2026-12-16: the 15m frame is removed
+from the strategy, so only 1m, 3m and 5m remain. It runs inside the recorder
+job, on the frames the recorder already receives, and it reads nothing from
+the relay: no Durable Object request is added by this scan, which is the
+owner's standing limit order. The only network calls are the owner-email
+comment on GitHub, which carries one message per signal.
 
 The scan never places an order and never talks to a broker.
 
@@ -24,7 +25,7 @@ venue says have changed hands today, before it may call. Owner order 2026-12-11 
         250,000 shares, not 1,000,000. The counter is the venue's day total,
 so the highest reading of the day is the number it tests. A scrip with no
 volume reading has not proved that it trades, so it is not called either.
-The check runs on the verdict the four frames give, so the log names only a
+The check runs on the verdict the three frames give, so the log names only a
 scrip the scan would have called and did not.
 """
 
@@ -69,14 +70,13 @@ def frame_open(day) -> datetime:
     """The instant the session's frames begin: the exchange's first pre-open.
 
     Owner order 2026-12-10: "if the market opens at 09:32, then i should get the
-    signal around 09:47 or 09:48" because by then all four timeframes cover the
-    move. A 15m frame that began at the 09:32 open has only one closed bar at
-    09:47, and one bar cannot show an EMA 9 / 21 cross. The pre-open prints
-    from 09:15 (09:00 on Friday) are real prices of the same trading day, so the
-    frames begin there: at 09:46 the 15m frame holds two closed bars, the 5m
-    frame six and the 3m frame ten, and the 1m frame's own cross is what
-    completes the set. Owner order 2026-12-12: the newest a signal may arrive is
-    09:50, so this 09:46 first read is inside the owner's deadline.
+    signal around 09:47 or 09:48" because by then the timeframes cover the
+    move. Owner order 2026-12-16: the 15m frame is gone, so the strategy reads
+    only 1m, 3m and 5m bars. The pre-open prints from 09:15 (09:00 on Friday)
+    are real prices of the same trading day, so the frames begin there and the
+    higher frames hold closed bars early in the day. Owner order 2026-12-12:
+    the newest a signal may arrive is 09:50, so this first read is inside the
+    owner's deadline.
     """
     windows = pre_market_windows(day)
     if windows:
@@ -97,7 +97,7 @@ def _parse_ts(text: str) -> datetime | None:
 
 
 class LiveScanner:
-    """Build 1m bars from the live tape and call the four-frame long.
+    """Build 1m bars from the live tape and call the three-frame long.
 
     A signal is queued and sent on a worker thread, so a slow GitHub call can
     never delay the recorder's socket loop.

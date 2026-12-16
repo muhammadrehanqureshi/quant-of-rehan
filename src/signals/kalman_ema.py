@@ -1,21 +1,22 @@
-"""The owner's intraday law: Kalman trend and EMA 9/21 on four timeframes.
+"""The owner's intraday law: Kalman trend and EMA 9/21 on three timeframes.
 
-Owner order 2026-12-09 (Karachi): the intraday bot looks at 1m, 3m, 5m and
-15m bars of every KMIALLSHR scrip, long only, and calls a scrip only when all
-four timeframes show bullish momentum by an EMA 9 / EMA 21 up-cross with the
-Kalman trend up. The take profit is +1.6% from entry and the stop loss is
--0.8%. The bot gives a signal and nothing else: no order is placed by this
-repository, by the recorder or by any workflow.
+Owner order 2026-12-09 (Karachi): the intraday bot looks at 1m, 3m and 5m bars
+of every KMIALLSHR scrip, long only, and calls a scrip only when all three
+timeframes show bullish momentum by an EMA 9 / EMA 21 up-cross with the Kalman
+trend up. Owner order 2026-12-16: the 15m frame is removed from the strategy,
+so only 1m, 3m and 5m remain. The take profit is +1.6% from entry and the stop
+loss is -0.8%. The bot gives a signal and nothing else: no order is placed by
+this repository, by the recorder or by any workflow.
 
 The law in one line, evaluated at each closed 1m bar:
 
-    for each of 1m, 3m, 5m, 15m:
+    for each of 1m, 3m, 5m:
         the newest closed bar's EMA 9 is above its EMA 21  AND
         an up-cross happened within the timeframe's own window  AND
         the Kalman slope state is +1 (up, with hysteresis)
 
 The windows are one bar on 1m (a fresh cross is the trigger) and two bars on
-3m, 5m and 15m, so the higher frames may cross first and the 1m cross is what
+3m and 5m, so the higher frames may cross first and the 1m cross is what
 completes the set. A timeframe with too few bars is never a vote: the answer
 is no signal, never a guessed one (SO-3).
 
@@ -31,8 +32,8 @@ from src import config
 from src.signals.bars import Frame, completed
 from src.signals.kalman_trend import filter_series
 
-#: The four frames the owner named. Order matters only for the message.
-TIMEFRAMES = (1, 3, 5, 15)
+#: The three frames the owner named. Order matters only for the message.
+TIMEFRAMES = (1, 3, 5)
 EMA_FAST = 9
 EMA_SLOW = 21
 
@@ -42,18 +43,15 @@ SL_PCT = 0.008
 
 #: How old an up-cross may be, in the timeframe's own bars, and still count.
 #: 1m must cross on the bar being evaluated; the higher frames may have
-#: crossed on their previous bar, which is what lets a 15m cross stand while
+#: crossed on their previous bar, which is what lets a 5m cross stand while
 #: the 1m cross comes in behind it.
-CROSS_WINDOW_BARS = {1: 1, 3: 2, 5: 2, 15: 2}
+CROSS_WINDOW_BARS = {1: 1, 3: 2, 5: 2}
 
 #: A cross needs the bar before it, so two closed bars are the floor for a
 #: vote and a filter needs history. The clock here is Asia/Karachi, UTC+5.
-#: Owner order 2026-12-10: the owner wants the
-#: four frames to agree about sixteen minutes after the trading band opens, and
-#: a 15m frame that begins at the open of the day has its first closed bar at
-#: 09:45 and its second at 10:00. The frames begin at the exchange's pre-open
-#: (src.signals.live_scan.frame_open) so the 15m frame holds two closed bars at
-#: 09:45, and two bars are what an EMA 9 / 21 cross needs.
+#: Owner order 2026-12-10: the frames begin at the exchange's pre-open
+#: (src.signals.live_scan.frame_open) so the 3m and 5m frames hold two closed
+#: bars early in the day, and two bars are what an EMA 9 / 21 cross needs.
 MIN_BARS_PER_FRAME = 2
 
 #: The owner's cap: at most two signals per scrip per session (owner answer
@@ -138,9 +136,9 @@ def timeframe_verdict(minutes: int, closes: list[float]) -> dict | None:
 
 def evaluate_frames(frames: dict[int, list[float]],
                     bar_time: datetime | None = None) -> dict | None:
-    """The four-frame verdict from closes alone. A dict, or None.
+    """The three-frame verdict from closes alone. A dict, or None.
 
-    Every one of the four frames must vote long. One missing, thin or bearish
+    Every one of the three frames must vote long. One missing, thin or bearish
     frame is no signal.
     """
     votes = {}
@@ -186,7 +184,7 @@ def evaluate(minute_bars: list[Frame], session_open: datetime,
 
 
 def signal_text(signal: dict, symbol: str, day: str) -> str:
-    """The owner's message. Plain words, the four frames named, no jargon."""
+    """The owner's message. Plain words, the three frames named, no jargon."""
     votes = signal["votes"]
     lines = [
         f"QUANT OF REHAN - INTRADAY LONG SIGNAL {day}",
@@ -197,7 +195,7 @@ def signal_text(signal: dict, symbol: str, day: str) -> str:
         f"Take profit (+1.6%): {signal['take_profit']:.2f}",
         f"Stop loss (-0.8%): {signal['stop_loss']:.2f}",
         "",
-        "All four timeframes agree (EMA 9 above EMA 21, fresh up-cross, "
+        "All three timeframes agree (EMA 9 above EMA 21, fresh up-cross, "
         "Kalman trend up):",
     ]
     for minutes in TIMEFRAMES:
