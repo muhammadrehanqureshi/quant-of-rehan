@@ -1060,9 +1060,15 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("/dispatches", self.source)
         # Owner report 2026-11-27: the dispatch also names the window's kind,
         # so the post-close job knows it must bank the day after its loop.
-        self.assertIn('inputs: { seconds: String(seconds), purpose }',
-                      self.source)
-        self.assertIn('? "post" : "band";', self.source)
+        # Owner order 2026-12-16: it also names the window's cron, which is the
+        # recorder's concurrency group, so the 12:30 window starts while the
+        # 08:55 window is still publishing and 12:31 is never a gap.
+        self.assertIn(
+            "inputs: { seconds: String(seconds), purpose,",
+            self.source)
+        self.assertIn("window: windowCronFor(k, band) } },", self.source)
+        self.assertIn("function windowCronFor(k, band) {", self.source)
+        self.assertIn("? \"post\" : \"band\";", self.source)
         self.assertIn("const key = `SCAN:DISPATCH:", self.source)
         # A failed dispatch must not claim the band: only a confirmed dispatch
         # records the key. A 200 carries the run id the watchdog can cancel.
@@ -1083,8 +1089,8 @@ class RelayWorkerContractTest(unittest.TestCase):
         # Owner order 2026-10-21: the table opens at 08:55 as a recorder
         # warm-up (the exchange's pre-open window is later). Owner order
         # 2026-11-13: that 08:55 start is every trading day's, Monday to
-        # Thursday included, and the table carries the owner's 15:32 to 15:49
-        # scanning window as its third entry.
+        # Thursday included, and the table carries the owner's 15:35 to 15:50
+        # scanning window as its third entry (owner order 2026-12-16).
         # Owner order 2026-11-21: the post-close window opens after the last
         # band, so a wake anywhere inside it, not only in its first three
         # minutes, may still start the loop and bank the last prints. Measured
@@ -1097,7 +1103,7 @@ class RelayWorkerContractTest(unittest.TestCase):
                       self.source)
         self.assertIn("const FRIDAY_WINDOWS = [[[8, 55], [12, 30]],",
                       self.source)
-        self.assertIn("[[15, 32], [15, 49]]", self.source)
+        self.assertIn("[[15, 35], [15, 50]]", self.source)
         self.assertIn("function dispatchWindowsFor(k) {", self.source)
         self.assertIn("for (const band of dispatchWindowsFor(k))", self.source)
         # The consumer that would have silently frozen the afternoon must be
@@ -1161,16 +1167,16 @@ class RelayWorkerContractTest(unittest.TestCase):
                         "the post-close wake never leaves the empty-band branch")
 
     def test_the_relay_wakes_at_the_post_close_open(self):
-        """The post-close window opens at 15:32. The grid's first wake after
-        the close is 15:35, so without a 15:32 fire the first three minutes
-        have no recorder unless GitHub's own schedule is on time.
+        """The post-close window opens at 15:35. A wake at that minute starts
+        the loop, so the window's first prints are banked even when GitHub's
+        own schedule is late.
         """
         config = (ROOT / "cloud" / "wrangler.toml").read_text(encoding="utf-8")
         pair = (ROOT / "cloud" / "pair.py").read_text(encoding="utf-8")
-        self.assertIn('"32 4,10 * * 1-4"', config)
-        self.assertIn('"32 4,10 * * 1-4"', pair)
-        self.assertNotIn('"32 4 * * 1-4"', config)
-        self.assertNotIn('"32 4 * * 1-4"', pair)
+        self.assertIn('"35 10 * * 1-4"', config)
+        self.assertIn('"35 10 * * 1-4"', pair)
+        self.assertIn('"32 4 * * 1-4"', config)
+        self.assertIn('"32 4 * * 1-4"', pair)
 
     def test_the_quote_gate_accepts_the_one_feed_the_recorder_publishes(self):
         # Owner order 2026-12-11: eClear is the only feed, so the JS Global

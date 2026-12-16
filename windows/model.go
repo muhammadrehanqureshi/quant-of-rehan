@@ -700,7 +700,13 @@ const appVersion = "4.0.21"
 // frame from the strategy, only keep, 1m, 3m, and 5m time frames from now on."
 // PORTFOLIO's adjacent lines alternate their box shade so each slot reads as
 // its own line, and the intraday scan now judges 1m, 3m and 5m bars only.
-const hudBuild = "4.9.6"
+// Build 255 is 4.9.7, the owner's orders of 2026-12-16: "make sure at 12:31
+// the recorder works fine and also the post market get scanned from
+// 15:35-15:50 and update my windows build accordingly." The recorder groups
+// its concurrency by window, so the 12:30 window starts while the 08:55 one
+// is still publishing, and the post-market scan follows the exchange's own
+// Post-Close Session, 15:35 to 15:50 (16:35 to 16:50 on Friday).
+const hudBuild = "4.9.7"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

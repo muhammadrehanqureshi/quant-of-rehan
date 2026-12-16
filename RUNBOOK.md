@@ -52,8 +52,8 @@ gh run watch <the run id> --exit-status
 `seconds` is how long the recorder holds the broker socket. Give it the time
 left in the window: `12960` covers the whole Mon-Thu morning, `10860` the
 Mon-Thu afternoon, `8400` the Friday afternoon, `1020` a post-close window, and
-`3600` is enough for a spot check. Give `purpose` as `post` for the 15:32 and
-16:32 post-close windows and `band` for everything else.
+`3600` is enough for a spot check. Give `purpose` as `post` for the 15:35 and
+16:35 post-close windows and `band` for everything else.
 
 From the browser: Actions, **KMIALL quote capture**, **Run workflow**, set
 `seconds`, choose `purpose`, Run.
@@ -130,7 +130,7 @@ the part that survives the runner.
 |---|---|---|
 | Pre-open readiness | 08:45 and 09:20 PKT, trading days | Checks the relay, the clock and the store, and emails only a failure |
 | Window dispatch in the relay | at each window's own open edge | Starts `quote-capture.yml` for that window, once per window per day, so a late GitHub cron cannot leave the tape dead; the workflow's own crons stay as the fallback |
-| Recorder windows | 08:55, 12:30 and 15:32 PKT Mon-Thu; 08:55, 14:10 and 16:32 PKT Friday | Holds the broker socket open to the end of the window and pushes every frame; this is the only writer of `/quotes` |
+| Recorder windows | 08:55, 12:30 and 15:35 PKT Mon-Thu; 08:55, 14:10 and 16:35 PKT Friday | Holds the broker socket open to the end of the window and pushes every frame; this is the only writer of `/quotes` |
 | Feed watchdog in the relay | every cron wake, every 5 minutes | If the newest stored frame is older than two minutes inside an open window, it starts one recorder window again, with a five minute cooldown armed only by a dispatch GitHub accepted |
 | Session readiness report | 08:52, 15:52 and 16:52 PKT, weekdays | Prints the relay's answer, the store's freshness and every run started today to the job log, and mails nothing |
 | Refusal flag | within a minute of a refused push | One email a day with the relay's own words, cleared by the first accepted push |

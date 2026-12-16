@@ -44,17 +44,17 @@ still read:
                  09:30; Friday 09:00 to 09:15 and 14:15 to 14:30
     MARKET       inside a band: Mon-Thu 09:32 to 15:30; Friday 09:17 to
                  12:00 and 14:32 to 16:30
-    POST_MARKET  Mon-Thu 15:32 to 15:49; Friday 16:32 to 16:49
+    POST_MARKET  Mon-Thu 15:35 to 15:50; Friday 16:35 to 16:50
     CLOSED       everything else, including the order-matching breaks at
                  09:30-09:32 and 14:30-14:32, the post-close gaps at
-                 15:30-15:32 and 16:30-16:32, and the Friday midday break
+                 15:30-15:35 and 16:30-16:35, and the Friday midday break
 
 08:55 is a capture warm-up, not a pre-market session: the KMIALL recorder
 starts early so it sees every print from the first trade, but the exchange
 has published no pre-open window at that time and the scanner waits.
 
 Every window is half-open, [start, end), so 15:30:00 itself is no longer the
-market and 15:32:00 is already post-market: an instant that sits exactly on
+market and 15:35:00 is already post-market: an instant that sits exactly on
 a boundary belongs to the window that starts there, never to the one that
 ends there. `is_scan_window` is the one answer to "may the scanner run now":
 true in MARKET always, and in PRE_MARKET and POST_MARKET when the owner's
@@ -118,14 +118,16 @@ Band = tuple[tuple[int, int], tuple[int, int]]
 # still shut. 08:55 is a recorder warm-up and is deliberately not one of these
 # windows. PSX publishes a Post-Close Session five minutes after the regular
 # close: 15:35 to 15:50 Monday to Thursday, 16:35 to 16:50 Friday. Owner order
-# 2026-11-12: the quant's post-market window is 15:32 to 15:49 Monday to
-# Thursday and 16:32 to 16:49 on Friday. The feed's last post-close print is at
-# 15:49 (16:49); the extra minutes to 16:00 and 17:00 were scanning a feed that
-# had already stopped, and the relay guard was still checking a closed market.
+# 2026-12-16: the quant's post-market scan is the exchange's own Post-Close
+# Session, 15:35 to 15:50 Monday to Thursday and 16:35 to 16:50 on Friday.
+# It replaced 15:32 to 15:49, which started in the post-close gap and stopped
+# one minute before the exchange's session ended. The extra minutes to 16:00
+# and 17:00 were scanning a feed that had already stopped, and the relay guard
+# was still checking a closed market.
 # Owner order 2026-11-16, hardcoded: Monday to Thursday the pre-market scan
 # is STRICTLY 09:15-09:30, then the live market scans 09:32-15:30 and the
-# complete post-market scan runs 15:32-15:49. The 09:30-09:32 order-matching
-# break and the 15:30-15:32 post-close gap are CLOSED, never scanned. Friday
+# complete post-market scan runs 15:35-15:50. The 09:30-09:32 order-matching
+# break and the 15:30-15:35 post-close gap are CLOSED, never scanned. Friday
 # keeps its own four windows above and is never given these weekday times.
 WEEKDAY_PRE_MARKET_OPEN = (9, 15)
 WEEKDAY_PRE_MARKET_CLOSE = (9, 30)
@@ -134,10 +136,10 @@ FRIDAY_PRE_MARKET_CLOSE = (9, 15)
 FRIDAY_SECOND_PRE_MARKET_OPEN = (14, 15)
 FRIDAY_SECOND_PRE_MARKET_CLOSE = (14, 30)
 
-POST_MARKET_OPEN = (15, 32)
-POST_MARKET_CLOSE = (15, 49)
-FRIDAY_POST_MARKET_OPEN = (16, 32)
-FRIDAY_POST_MARKET_CLOSE = (16, 49)
+POST_MARKET_OPEN = (15, 35)
+POST_MARKET_CLOSE = (15, 50)
+FRIDAY_POST_MARKET_OPEN = (16, 35)
+FRIDAY_POST_MARKET_CLOSE = (16, 50)
 
 WEEKDAY_BANDS: tuple[Band, ...] = ((WEEKDAY_OPEN, WEEKDAY_CLOSE),)
 FRIDAY_BANDS: tuple[Band, ...] = (
@@ -202,9 +204,9 @@ class MarketState(str, Enum):
 
     Windows are half-open, [start, end). PRE_MARKET is the exchange's own
     pre-open window: 09:15 to 09:30 Monday to Thursday, 09:00 to 09:15 and
-    14:15 to 14:30 on Friday. MARKET is every band, POST_MARKET is 15:32 to
-    15:49 Monday to Thursday and 16:32 to 16:49 on Friday (owner order
-    2026-11-12: the scanning window runs to those ends). Every other instant,
+    14:15 to 14:30 on Friday. MARKET is every band, POST_MARKET is 15:35 to
+    15:50 Monday to Thursday and 16:35 to 16:50 on Friday (owner order
+    2026-12-16: the scan is the exchange's own Post-Close Session). Every other instant,
     including the order-matching
     breaks and the two-minute gaps after each close, is CLOSED.
 
@@ -399,9 +401,9 @@ def pre_market_window(d: date) -> tuple[tuple[int, int], tuple[int, int]] | None
 def post_market_window(d: date) -> tuple[tuple[int, int], tuple[int, int]] | None:
     """The post-market window for a Karachi date, or None when closed.
 
-    Friday's window follows its own last close (16:32 to 16:49); every
-    other trading day's follows the 15:30 close (15:32 to 15:49). Owner
-    order 2026-11-12: the window ends with the feed's last print.
+    Friday's window is the exchange's Post-Close Session (16:35 to 16:50);
+    every other trading day's is 15:35 to 15:50. Owner order 2026-12-16:
+    the scan follows the exchange's own post-close window.
     """
     if not is_trading_day(d):
         return None
@@ -427,9 +429,9 @@ def market_state_at(moment: datetime | None = None) -> MarketState:
     to the window starting there and never to the one ending there: on
     Monday to Thursday 09:15:00 starts the pre-open window, 09:30:00 closes
     it until the band opens at 09:32, and 15:30:00 is CLOSED until
-    post-market starts at 15:32:00. Friday's second pre-open window starts
+    post-market starts at 15:35:00. Friday's second pre-open window starts
     at 14:15:00 and closes at 14:30:00, two minutes before the band, and its
-    post-market starts at 16:32:00.
+    post-market starts at 16:35:00.
     """
     if moment is None:
         moment = now_karachi()

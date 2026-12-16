@@ -136,9 +136,11 @@ rather than inventing a fresher number.
   and [cloud/worker.js](cloud/worker.js) clamps the acknowledged frame the
   same way and refuses a smaller total, so none of the four numbers can walk
   backwards on any surface (owner order 2026-11-16). The recorder's Monday to
-  Thursday windows open at 08:55, 12:30 and 15:32 PKT, and Friday's at 08:55,
-  14:10 and 16:32; each window reaches the next window's start, so no gap is
-  left for the relay to serve stale frames through.
+  Thursday windows open at 08:55, 12:30 and 15:35 PKT, and Friday's at 08:55,
+  14:10 and 16:35; each window reaches the next window's start, and each runs
+  in its own concurrency group, so a window can start while the previous one
+  is still publishing and no gap is left for the relay to serve stale frames
+  through.
 
 ## The five year intraday archive
 
@@ -317,7 +319,7 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   its scan loop, `/signals`, paper gate and session workflows went with it.
   The quote recorder, the relay, the console and the archive are the whole of
   what runs.
-- **The console**: build 254, version 4.9.6. Six screens, the KSE100 tile
+- **The console**: build 255, version 4.9.7. Six screens, the KSE100 tile
   filling HOME down to the page's bottom edge, the one ALERTS LOG FOR BUYING &
   SELLING from 20k up, the KSE100 tile's four scrips with positive net delta,
   the 17 PKR floor everywhere, no REFRESH key, ALERTS LOG book words from the

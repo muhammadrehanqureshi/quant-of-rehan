@@ -68,8 +68,13 @@ exchange's own, from psx.com.pk/psx/exchange/general/trading-hours.
 | `POST_MARKET` | 15:35 to 15:50 | 16:35 to 16:50 | **yes, every second in the cloud (owner order 2026-10-21); finalize also runs here** |
 | `CLOSED` | everything else, including 09:30 to 09:32 and 15:30 to 15:35 | everything else, including 09:15 to 09:17, 14:30 to 14:32 and 16:30 to 16:35 | no |
 
-The 2-minute gaps after each close are `CLOSED` on purpose: 15:30:00 itself is
-no longer the market, and post-market does not begin until 15:35:00.
+The gaps after each close are `CLOSED` on purpose: 15:30:00 itself is no
+longer the market, and post-market does not begin until 15:35:00.
+
+The recorder's own windows (08:55, 12:30 and 15:35 on Monday to Thursday,
+08:55, 14:10 and 16:35 on Friday) each hold a concurrency group of their own
+(owner order 2026-12-16), so the 12:30 window starts while the 08:55 window
+is still publishing its last minute and 12:31 is never a gap.
 
 The cloud's scan cadence is `config.SCAN_INTERVAL_SECONDS = 1` (owner order
 2026-10-19, amending SO-13): `intraday-session.yml` runs
