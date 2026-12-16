@@ -59,11 +59,17 @@ const portfolioSpots = 5
 // instead of 3."
 const portfolioGap = 2
 
+// portfolioFooter is the line the owner asked for on the tile's last inner row.
+// Owner order 2026-12-16 (build 251): "just one line space before the tile of
+// portfolio ends, write 'Select a scrip and press \"del\" to remove that.'."
+const portfolioFooter = `Select a scrip and press "del" to remove that.`
+
 // portfolioTileH is the tile's own content height: its title row, one blank
 // row, the heading row, one blank row, the five slots, two blank rows, the
-// sentence's row and the bottom frame. The tile stretches past it down to the
-// calculator pair when the page has the room.
-const portfolioTileH = 1 + 1 + 1 + 1 + portfolioSpots + portfolioGap + 1 + 1
+// sentence's row, the DEL sentence's row and the bottom frame. Owner order
+// 2026-12-16 (build 251): the DEL sentence takes the last inner row. The tile
+// stretches past it down to the calculator pair when the page has the room.
+const portfolioTileH = 1 + 1 + 1 + 1 + portfolioSpots + portfolioGap + 1 + 1 + 1
 
 // portfolioHint is the line the tile writes while it is waiting for ENTER.
 // Owner order 2026-12-14 (third pass): "on the PORTFOLIO tile, between move and
@@ -211,6 +217,16 @@ func (a *App) savePortfolio() {
 	a.dirty = true
 }
 
+// removePortfolioSlot clears the scrip in slot i and saves the five slots.
+// Owner order 2026-12-16 (build 251): "Select a scrip and press \"del\" to
+// remove that."
+func (a *App) removePortfolioSlot(i int) {
+	if slot := a.portfolioSlotAt(i); slot != nil {
+		*slot = PortfolioSlot{}
+		a.savePortfolio()
+	}
+}
+
 // keyPortfolio handles the PORTFOLIO tile while one of its boxes has the keys.
 // ENTER steps from the scrip to the QTY and then to the price, and then closes
 // the slot and moves down, TAB steps through the three boxes, the arrows move
@@ -325,6 +341,9 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	if rows < 0 {
 		rows = 0
 	}
+	if rows > 0 {
+		a.portfolioRowsX, a.portfolioRowsY, a.portfolioRowsW, a.portfolioRowsH = ix, listY, iw, rows
+	}
 	for i := 0; i < rows; i++ {
 		slot := a.portfolio[i]
 		ry := listY + i
@@ -377,15 +396,27 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 			c.Text(noteX, ry, max(1, priceX-noteX), "No frame from the feed yet.", th.Soft, false)
 		}
 	}
+	// Owner order 2026-12-16 (build 251): the DEL sentence stands on the last
+	// inner row, one row above the tile's bottom frame.
+	footY := iy + ih - 1
+	footer := footY > listY+rows-1
 	// Owner order 2026-12-15: two blank rows follow the fifth scrip and the
 	// sentence stands under them, and no sentence is written while the portfolio
-	// holds no scrip.
+	// holds no scrip. Owner order 2026-12-16: the footer keeps its own last row,
+	// so the average moves up one cell when the tile is still its own height.
 	avgY := listY + rows + portfolioGap
-	if avgY > iy+ih-1 {
+	if footer {
+		if avgY > footY-1 {
+			avgY = footY - 1
+		}
+	} else if avgY > iy+ih-1 {
 		avgY = iy + ih - 1
 	}
-	if a.portfolioHolds() {
+	if avgY >= listY+rows && a.portfolioHolds() {
 		a.drawPortfolioAverage(c, ix, avgY, iw)
+	}
+	if footer {
+		c.Text(ix, footY, iw, fit(portfolioFooter, iw), th.Soft, false)
 	}
 }
 

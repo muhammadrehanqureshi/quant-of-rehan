@@ -258,6 +258,28 @@ func (a *App) portfolioRowLit() bool {
 	return a.portfolioEdit >= 0 || (a.scanFocus == 1 && a.tileArmed())
 }
 
+// overPortfolioRows reports whether point x,y stands on one of the PORTFOLIO
+// slot rows as the last frame drew them.
+func (a *App) overPortfolioRows(x, y int) bool {
+	return a.screen == scrScanner && a.portfolioRowsH > 0 &&
+		x >= a.portfolioRowsX && x < a.portfolioRowsX+a.portfolioRowsW &&
+		y >= a.portfolioRowsY && y < a.portfolioRowsY+a.portfolioRowsH
+}
+
+// leavePortfolio closes the PORTFOLIO box and drops its cursor light.
+// Owner order 2026-12-16 (build 251): "When I click on anywhere else on the
+// page then it should not be highlighted."
+func (a *App) leavePortfolio() {
+	if a.portfolioEdit >= 0 {
+		a.portfolioEdit = -1
+		a.savePortfolio()
+	}
+	if a.scanFocus == 1 {
+		a.scanFocus = 0
+	}
+	a.keyAt = time.Time{}
+}
+
 // click runs the action of the top most region under the pointer.
 func (a *App) click(x, y int) bool {
 	for i := len(a.hits) - 1; i >= 0; i-- {
@@ -275,7 +297,19 @@ func (a *App) click(x, y int) bool {
 func (a *App) onMouse(k Key) {
 	a.hoverX, a.hoverY = k.X, k.Y
 	switch k.Btn {
+	case MouseMove:
+		// Owner order 2026-12-16 (build 251): moving the pointer off the
+		// PORTFOLIO slots drops the cursor light the arrows left on them.
+		if a.screen == scrScanner && a.scanFocus == 1 && !a.overPortfolioRows(k.X, k.Y) {
+			a.scanFocus = 0
+			a.keyAt = time.Time{}
+		}
 	case MouseLeft:
+		// Owner order 2026-12-16 (build 251): a click anywhere else on the page
+		// closes the PORTFOLIO box and drops its highlight.
+		if !a.overPortfolioRows(k.X, k.Y) {
+			a.leavePortfolio()
+		}
 		a.click(k.X, k.Y)
 	case MouseRight:
 		if a.now.Before(a.bannerUntil) {

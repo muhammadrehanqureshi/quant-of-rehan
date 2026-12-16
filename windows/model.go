@@ -644,7 +644,26 @@ const appVersion = "4.0.21"
 // blank row under the title, takes nine digits in the QTY box, keeps two blank
 // rows under the fifth slot and takes the SECTORS tile's PKR and change
 // columns.
-const hudBuild = "4.9.2"
+// Build 251 is 4.9.3, the owner's orders of 2026-12-16: "On the telemetry tile,
+// make all the values of REQUESTS bold and also make \"of\" bold. Also, make
+// the line \"Data from the broker's...\" on the KSE100 tile, bold. On the ALERTS
+// tile, have only one space between Sell order and at ask/bid, right now there
+// are two. Also move the change and net delta one space to the left. Don't
+// change the space between the change and the net delta on alerts tile. When I
+// got my arrow key or the mouse on any of the line of portfolio, it gets
+// highlighted but even when I remove the mouse, that still gets highlighted.
+// Remove that crap. When I click on anywhere else on the page then it should
+// not be highlighted. Also, just one line space before the tile of portfolio
+// ends, write \"Select a scrip and press \"del\" to remove that.\". Drop the
+// latest build on my desktop." TELEMETRY's REQUESTS note is bold through the
+// figure, of and 100,000, and the broker feed note under the KSE100 tile is
+// bold. A sold ALERTS LOG row keeps one space before its book word, and the
+// change and NET DELTA stand one cell left with the same gap between them.
+// PORTFOLIO's cursor light goes out when the pointer leaves it or a click lands
+// elsewhere on the page, and a mouse move no longer arms it. The tile ends with
+// the DEL sentence one row above its bottom frame, and DEL removes the scrip in
+// the slot the arrows are on.
+const hudBuild = "4.9.3"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
