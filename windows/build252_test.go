@@ -30,8 +30,8 @@ func requireBoldPhrase(t *testing.T, c *Canvas, phrase string) {
 
 func TestBuild252TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.9.5" {
-		t.Fatalf("hudBuild is %q, want 4.9.5", hudBuild)
+	if hudBuild != "4.9.6" {
+		t.Fatalf("hudBuild is %q, want 4.9.6", hudBuild)
 	}
 }
 
@@ -153,14 +153,14 @@ func TestBuild252PortfolioShowsItsBoxes(t *testing.T) {
 	bx := ix + 4
 	qtyX := bx + portfolioSymW + 2
 	buyX := qtyX + portfolioQtyW + 2
-	field := mix(a.th.Panel, a.th.Accent, 0.14)
 	first := iy + 3
 	for i := 0; i < portfolioSpots; i++ {
 		y := first + i
+		want := portfolioBoxShade(a.th, i)
 		for _, x := range []int{bx, qtyX, buyX} {
-			if got := c.Cells[y*c.W+x].BG; got != field {
-				t.Fatalf("slot %d box at col %d has bg %v, want the calculator field %v: %+v",
-					i+1, x, got, field, c.Cells[y*c.W+x])
+			if got := c.Cells[y*c.W+x].BG; got != want {
+				t.Fatalf("slot %d box at col %d has bg %v, want the line shade %v: %+v",
+					i+1, x, got, want, c.Cells[y*c.W+x])
 			}
 		}
 	}

@@ -1,12 +1,13 @@
-"""The owner's intraday law: four frames, one verdict, two signals a scrip.
+"""The owner's intraday law: three frames, one verdict, two signals a scrip.
 
-Owner order 2026-12-09: the bot watches 1m, 3m, 5m and 15m bars of every
-KMIALLSHR scrip and calls a long only when all four show an EMA 9 / EMA 21
-up-cross with the Kalman trend up. TP +1.6%, SL -0.8%, at most two signals a
-scrip a day, and no signal at all when a frame is missing.
+Owner order 2026-12-09: the bot watches 1m, 3m and 5m bars of every KMIALLSHR
+scrip and calls a long only when all three show an EMA 9 / EMA 21 up-cross with
+the Kalman trend up. Owner order 2026-12-16: the 15m frame is removed from the
+strategy. TP +1.6%, SL -0.8%, at most two signals a scrip a day, and no signal
+at all when a frame is missing.
 
 These tests are offline: no socket, no relay, no GitHub call. They pin the
-maths (the EMA and the cross), the four-frame agreement, the per-scrip cap
+maths (the EMA and the cross), the three-frame agreement, the per-scrip cap
 and the opt-in switch the recorder reads.
 """
 
@@ -69,53 +70,68 @@ class KalmanTest(unittest.TestCase):
         self.assertEqual(kalman_ema.kalman_state([50.0] * 30), 0)
 
 
-class FourFrameTest(unittest.TestCase):
+class ThreeFrameTest(unittest.TestCase):
     """The agreement rule itself: every frame must vote, or there is no call.
 
     The per-frame maths is pinned above; these tests pin the gate that makes
-    four frames one verdict, with a fixed vote so a filter transient can never
+    three frames one verdict, with a fixed vote so a filter transient can never
     make the agreement test flaky.
     """
 
     VOTE = {"minutes": 1, "bars": 10, "close": 12.0, "ema_fast": 12.1,
             "ema_slow": 11.9, "cross_bars_ago": 0, "kalman": 1}
 
-    def test_all_four_frames_crossing_gives_the_signal_and_its_levels(self):
+    def test_all_three_frames_crossing_gives_the_signal_and_its_levels(self):
         with mock.patch.object(kalman_ema, "timeframe_verdict",
                                return_value=dict(self.VOTE)):
             verdict = kalman_ema.evaluate_frames({
-                1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP, 15: JUMP_UP,
+                1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP,
             })
         self.assertIsNotNone(verdict)
         self.assertEqual(verdict["entry"], 12.0)
         self.assertEqual(verdict["take_profit"], 12.19)   # +1.6%
         self.assertEqual(verdict["stop_loss"], 11.9)      # -0.8%
-        self.assertEqual(sorted(verdict["votes"]), [1, 3, 5, 15])
+        self.assertEqual(sorted(verdict["votes"]), [1, 3, 5])
+
+    def test_the_15m_frame_is_gone_from_the_strategy(self):
+        self.assertEqual(kalman_ema.TIMEFRAMES, (1, 3, 5))
+        self.assertEqual(sorted(kalman_ema.CROSS_WINDOW_BARS), [1, 3, 5])
+        when = datetime(2026, 12, 16, 10, 0, tzinfo=KARACHI)
+        with mock.patch.object(kalman_ema, "timeframe_verdict",
+                               return_value=dict(self.VOTE)) as verdict:
+            got = kalman_ema.evaluate_frames({
+                1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP, 15: JUMP_DOWN,
+            }, when)
+        self.assertIsNotNone(got)
+        self.assertEqual([call.args[0] for call in verdict.call_args_list],
+                         [1, 3, 5])
+        text = kalman_ema.signal_text(got, "OGDC", "2026-12-16")
+        self.assertIn("All three timeframes agree", text)
+        self.assertNotIn("15m", text)
 
     def test_one_bearish_frame_is_no_signal(self):
         def vote(minutes, closes):
-            return None if minutes == 15 else dict(self.VOTE)
+            return None if minutes == 5 else dict(self.VOTE)
 
         with mock.patch.object(kalman_ema, "timeframe_verdict", side_effect=vote):
             self.assertIsNone(kalman_ema.evaluate_frames({
-                1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP, 15: JUMP_DOWN,
+                1: JUMP_UP, 3: JUMP_UP, 5: JUMP_DOWN,
             }))
 
     def test_a_missing_or_thin_frame_is_no_signal(self):
         # Real maths here on purpose: a frame with no bars, or with one bar,
-        # cannot vote however the other three read. Owner order 2026-12-10:
-        # two closed bars are the floor, because a cross needs the bar before
-        # it and the 15m frame holds two of them by 09:45.
+        # cannot vote however the other two read. Owner order 2026-12-10:
+        # two closed bars are the floor, because a cross needs the bar before it.
         self.assertIsNone(kalman_ema.evaluate_frames({
-            1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP,
+            1: JUMP_UP, 3: JUMP_UP,
         }))
         self.assertIsNone(kalman_ema.evaluate_frames({
-            1: JUMP_UP, 3: JUMP_UP, 5: JUMP_UP, 15: [11.0],
+            1: JUMP_UP, 3: JUMP_UP, 5: [11.0],
         }))
 
     def test_a_thin_frame_never_votes_long_on_real_maths(self):
-        self.assertIsNone(kalman_ema.timeframe_verdict(15, [11.0]))
-        self.assertIsNone(kalman_ema.timeframe_verdict(15, []))
+        self.assertIsNone(kalman_ema.timeframe_verdict(5, [11.0]))
+        self.assertIsNone(kalman_ema.timeframe_verdict(5, []))
 
     def test_the_owner_tp_and_sl_law_is_pinned(self):
         self.assertEqual(kalman_ema.TP_PCT, 0.016)
@@ -190,13 +206,11 @@ class HeartbeatTest(unittest.TestCase):
 
 
 class PreOpenFrameTest(unittest.TestCase):
-    """Owner order 2026-12-10: the four frames begin at the exchange's pre-open.
+    """Owner order 2026-12-10: the frames begin at the exchange's pre-open.
 
-    "if the market opens at 09:32, then i should get the signal around 09:47 or
-    09:48" because the 1m, 3m, 5m and 15m frames cover the move by then. A 15m
-    frame that began at 09:32 has one closed bar at 09:47 and cannot show a
-    cross, which is why no signal came on 2026-12-09. With the frames beginning
-    at the 09:15 pre-open the 15m frame holds two closed bars at 09:45.
+    The 1m, 3m and 5m frames cover the move early in the day. Owner order
+    2026-12-16 removed the 15m frame, so the strategy reads those three frames
+    only and still begins at the 09:15 pre-open on a normal day.
     """
 
     DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
@@ -206,7 +220,7 @@ class PreOpenFrameTest(unittest.TestCase):
 
     #: One close a minute from 09:15 (the pre-open) to 09:50, the tape of an
     #: ordinary nervous open. It carries its own pullbacks and its own rises, so
-    #: the four frames agree at 09:50, eighteen minutes after the band opens.
+    #: the three frames agree at 09:50, eighteen minutes after the band opens.
     TAPE = [
         100.5, 102.5, 100.5, 99.5, 100.0, 99.0, 99.5, 101.0, 99.0, 97.0,
         99.0, 100.0, 102.0, 100.0, 99.0, 100.5, 101.0, 103.0, 103.0, 101.0,
@@ -228,25 +242,23 @@ class PreOpenFrameTest(unittest.TestCase):
     def test_the_frames_begin_at_the_pre_open(self):
         self.assertEqual(live_scan.frame_open(self.DAY.date()), self.at(9, 15))
 
-    def test_all_four_frames_cover_the_move_before_ten(self):
+    def test_all_three_frames_cover_the_move_before_ten(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner)
         scan_at = self.at(9, 50)
         bars = sorted(scanner._closed_bars(scan_at)["OGDC"],
                       key=lambda b: b.timestamp)
         open_at = live_scan.frame_open(self.DAY.date())
-        # Owner order 2026-12-10: the four frames agree in the first twenty
-        # minutes, so the signal arrives when he asked for it instead of after
-        # a warm-up of hours.
+        # Owner order 2026-12-10: the frames agree in the first twenty minutes,
+        # so the signal arrives when he asked for it instead of after a warm-up
+        # of hours. Owner order 2026-12-16 removed the 15m frame.
         self.assertIsNotNone(kalman_ema.evaluate(bars, open_at, scan_at))
-        # The same tape read from the 09:32 open has one closed 15m bar, so it
-        # cannot call anything: that is the 2026-12-09 failure.
-        self.assertIsNone(kalman_ema.evaluate(bars, self.at(9, 32), scan_at))
 
     def test_the_scan_calls_it_and_not_before(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner)
-        self.assertEqual(scanner.scan(self.at(9, 44)), [])
+        # At 09:20 the 3m and 5m frames do not hold two closed bars yet.
+        self.assertEqual(scanner.scan(self.at(9, 20)), [])
         found = scanner.scan(self.at(9, 50))
         self.assertEqual([s["symbol"] for s in found], ["OGDC"])
         self.assertAlmostEqual(found[0]["entry"], 102.5)
