@@ -5,7 +5,7 @@ name: Session readiness report
 # working. You didn't scan the post market yesterday."
 #
 # The 2026-11-19 report: the relay deployed and answered, but between 13:11 and
-# 17:07 PKT no scan run was created at all, so the 15:32 to 15:49 post-market
+# 17:07 PKT no scan run was created at all, so the 15:35 to 15:50 post-market
 # window and its 15:47 finalize both left no run and the day's last prices were
 # never refreshed. This job makes that visible on the day it happens: it prints
 # the relay's own answer, the store's freshness, and every scan run started
@@ -18,7 +18,7 @@ name: Session readiness report
 # post-market that had just closed. A report that cannot answer the question
 # it exists for is the defect this file now fixes: the audit names the last day
 # whose post-market has closed, and an edge counts as covered by a run that was
-# still in flight across it (the 15:32 band loop carries the 15:47 finalize).
+# still in flight across it (the 15:35 post loop carries the 15:47 finalize).
 #
 # It prints to stdout, not only to the job summary, so `gh run view --log` shows
 # the whole answer. It never mails the owner and never touches the store.
@@ -87,7 +87,8 @@ jobs:
 
           from src.data.relay_http import read_json
           from src.data.sessions import (band_bounds, close_time, is_trading_day,
-                                         open_time, session_bands)
+                                         open_time, post_market_window,
+                                         session_bands)
 
           BASE = "https://quant-of-rehan-relay.mrmrehanqureshi.workers.dev"
           PKT = ZoneInfo("Asia/Karachi")
@@ -197,8 +198,14 @@ jobs:
               start, _end = band_bounds(audit_day, band)
               edges.append((f"band open {start:%H:%M}", start))
           last_close = band_bounds(audit_day, bands[-1])[1]
-          edges.append((f"post-market {last_close:%H:%M}+2",
-                        last_close + timedelta(minutes=2)))
+          # Owner order 2026-12-16: the post-market scan is the exchange's own
+          # Post-Close Session, so the tape edge is that window's open (15:35
+          # Monday to Thursday, 16:35 on Friday), not two minutes after the
+          # close, which is still inside the gap and captures nothing.
+          post_window = post_market_window(audit_day)
+          post_opens = (band_bounds(audit_day, post_window)[0] if post_window
+                        else last_close + timedelta(minutes=2))
+          edges.append((f"post-market {post_opens:%H:%M}", post_opens))
           edges.append((f"finalize {last_close:%H:%M}+17",
                         last_close + timedelta(minutes=17)))
           for label, when in edges:
@@ -206,8 +213,8 @@ jobs:
                   print(f"PENDING       {label}: not due yet")
                   continue
               # A run covers an edge when it started near it, or when it was
-              # still running across it: the 15:32 band loop finalizes the day
-              # at 15:49, so the 15:47 finalize edge is covered with no run of
+              # still running across it: the 15:35 post loop finalizes the day
+              # at 15:50, so the 15:47 finalize edge is covered with no run of
               # its own. Owner order 2026-11-24.
               # A cancelled run scanned nothing, so it is never coverage: the
               # first audit credited the 08:55 warm-up of 2026-11-23 to a
@@ -243,7 +250,7 @@ jobs:
           else:
               rows = [row for row in (history.get("days") or [])
                       if str(row.get("day")) == audit_day.isoformat()]
-              opens = (last_close + timedelta(minutes=2)).strftime("%H:%M")
+              opens = post_opens.strftime("%H:%M")
               if not rows:
                   print(f"TAPE          no minute-bar row for {audit_day}, so "
                         "the session left nothing to audit")

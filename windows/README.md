@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 254
+# Quant of Rehan for Windows (console edition), build 255
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 255
+
+* **Build 255 (version 4.9.7).** The owner's orders of 2026-12-16. The recorder's concurrency group is the window, not the whole workflow, so the 12:30 window starts while the 08:55 window is still publishing and the 12:31 minute is never a gap. The post-market scan is the exchange's own Post-Close Session, 15:35 to 15:50 Monday to Thursday and 16:35 to 16:50 on Friday, and the readiness audit measures the tape from 15:35. The exe's file version reads `4.9.7`.
 
 ## What is new in build 254
 

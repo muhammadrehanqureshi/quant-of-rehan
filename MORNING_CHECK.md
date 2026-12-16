@@ -35,7 +35,7 @@ Two looks matter; the rest are optional.
 | 08:50 to 09:10 | Optional: section 3 | All five lines OK; phase `PRE_OPEN`; the day counts as a trading day |
 | **09:20** | **Section 3, every morning** | **All five lines OK, and the scanner run is `in_progress`** |
 | 09:35 | Section 3 again | Phase `OPEN`; quotes under 60 seconds old; `counted` climbing |
-| 12:35 | Optional: section 3 | A session run `in_progress`; quotes fresh again after the 12:30 handover |
+| 12:35 | Optional: section 3 | The 12:30 run `in_progress`; quotes fresh through the handover |
 | 15:35 | Optional: section 3 | Phase `CLOSED`; a 17 minute post-close run finishes the day |
 | 15:55 | Nothing | The day's report lands when GitHub gets to it. Late is normal. Do not wait. |
 | 18:50 | Nothing | The evening signal, same story: it may arrive late. |
@@ -194,7 +194,7 @@ The relay answers, its alarm fired, quotes are seconds old, flow is counting, an
 
 Run section 3 again; nothing else changes.
 
-At **12:35** the morning runner has just ended and the afternoon one is starting. A minute or two of `pending`, or quotes up to 90 seconds old around 12:31, is the handover rather than a fault. If nothing is `in_progress` by 13:00 and quotes are stale, do 4C step 1.
+At **12:35** the morning runner has just ended and the afternoon one has been publishing since 12:30, because the recorder holds one concurrency group per window (owner order 2026-12-16). The two runs overlap for the morning's last minute, so 12:31 is covered and a quote up to 90 seconds old there is a fault, not the handover: check the two runs and then do 4C step 1.
 
 At **15:35** the phase reads `CLOSED` and a 17 minute post-close run is banking the day. Closing the report a few minutes late is normal.
 

@@ -92,8 +92,8 @@ Do not sit and watch the clock. Arm the coverage, then report.
   be armed by 14:15. Start it before the break if the scheduled fire has been
   late on this repository before.
 - Post-close: the recorder must run to 15:50, or 16:50 on Friday. The window
-  is covered by the post-close fire (15:32 Monday to Thursday, 16:32 Friday)
-  with `seconds=1080`. If that fire is late, start it by hand at once.
+  is covered by the post-close fire (15:35 Monday to Thursday, 16:35 Friday)
+  with `seconds=900`. If that fire is late, start it by hand at once.
 - If frames stop for more than 2 minutes inside a window, start a recorder by
   hand at once and say so.
 

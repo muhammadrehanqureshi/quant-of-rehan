@@ -57,9 +57,9 @@ TICK_SCRIPT = ROOT / "scripts" / "kmiall_tick.py"
 XML_FILE = ROOT / "data" / "task-kmiall-tick.xml"
 
 #: The finalize fires three minutes before its post-market window closes, and
-#: under the owner's order of 2026-11-12 that window closes at 15:49 Monday to
-#: Thursday and at 16:49 on Friday, so the task finalizes at 15:46 and 16:46
-#: PKT. The GitHub Actions finalize crons (15:47 and 16:47 PKT) fire just after
+#: under the owner's order of 2026-12-16 that window closes at 15:50 Monday to
+#: Thursday and at 16:50 on Friday, so the task finalizes at 15:47 and 16:47
+#: PKT. The GitHub Actions finalize crons (15:47 and 16:47 PKT) fire with it
 #: and remain the cloud's own backstop.
 FINALIZE_MARGIN_MINUTES = 3
 

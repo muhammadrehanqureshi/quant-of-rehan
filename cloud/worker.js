@@ -570,15 +570,14 @@ function bandsFor(k) {
 // capture, not a pre-market trade, while the scanner itself waits for the
 // exchange's published pre-open window (Mon-Thu 09:15 to 09:30, Friday 09:00
 // to 09:15 and 14:15 to 14:30). The third window is the quant's scanning
-// window: it opens at 15:32 (16:32 on Friday) and runs to the feed's last
-// post-close print, 15:49 Monday to Thursday and 16:49 on Friday (owner order
-// 2026-11-12). The pre and post market volume is captured to the last minute
-// of that window.
+// window: it opens at 15:35 (16:35 on Friday) and runs to 15:50 Monday to
+// Thursday and 16:50 on Friday (owner order 2026-12-16). The pre and post
+// market volume is captured to the last minute of that window.
 const WEEKDAY_WINDOWS = [[[8, 55], [12, 30]], [[12, 30], [15, 30]],
-                         [[15, 32], [15, 49]]];
+                         [[15, 35], [15, 50]]];
 
 const FRIDAY_WINDOWS = [[[8, 55], [12, 30]], [[14, 10], [16, 30]],
-                        [[16, 32], [16, 49]]];
+                        [[16, 35], [16, 50]]];
 
 function dispatchWindowsFor(k) {
   if (!isTradingDay(k)) return [];
@@ -642,8 +641,8 @@ function bandOpenAt(k) {
   for (const band of dispatchWindowsFor(k)) {
     const open = band[0][0] * 60 + band[0][1];
     const close = band[1][0] * 60 + band[1][1];
-    // Owner order 2026-11-21: the post-close window (15:32 to 15:49 Monday
-    // to Thursday, 16:32 to 16:49 on Friday) starts after the last band has
+    // Owner order 2026-11-21: the post-close window (15:35 to 15:50 Monday
+    // to Thursday, 16:35 to 16:50 on Friday) starts after the last band has
     // closed. Its own wakes land at :33, :40 and :45 and can arrive late, so
     // any wake inside the window may start the loop and bank the window's
     // last prints; a regular band keeps its three minute edge.
@@ -702,7 +701,7 @@ async function ensureBandStart(env, now) {
   }
   // Owner order 2026-11-05 ("always update the signal at the end of the
   // day whether it's winning or losing"): the post-close finalize windows
-  // (Mon-Thu 15:32 to 15:49, Friday 16:32 to 16:49) sit OUTSIDE bandsFor,
+  // (Mon-Thu 15:35 to 15:50, Friday 16:35 to 16:50) sit OUTSIDE bandsFor,
   // so the pillow above could never start one - the day's paper trade
   // waited on GitHub's cron, and when GitHub drops schedules the day's W
   // or L never lands (GLAXO 2026-11-04 is that defect). These windows get
@@ -824,6 +823,22 @@ function dispatchRetryable(note) {
   return note.status === 0 || note.status === 429 || note.status >= 500;
 }
 
+// Owner order 2026-12-16: "make sure at 12:31 the recorder works fine". The
+// morning window ends at 12:31 and the afternoon window opens at 12:30, so
+// under one workflow-wide concurrency group the afternoon run queued behind
+// the morning one and the 12:31 print fell in the gap while GitHub started
+// the next runner. The group is the window instead, named here by the same
+// cron string the workflow's own schedule uses, so a run of one window still
+// serialises with a dispatch of that same window while the next window's run
+// starts at its own open. A second capture cannot double count volume.
+function windowCronFor(k, band) {
+  const open = hmText(band[0]);
+  const table = k.getUTCDay() === 5
+    ? { "08:55": "55 3 * * 5", "14:10": "10 9 * * 5", "16:35": "35 11 * * 5" }
+    : { "08:55": "55 3 * * 1-4", "12:30": "30 7 * * 1-4", "15:35": "35 10 * * 1-4" };
+  return table[open] || `manual-${open.replace(":", "")}`;
+}
+
 async function dispatchBandScan(env, now, band = null, source = "cron", options = {}) {
   const k = karachiView(now.getTime());
   band = band || bandOpenAt(k);
@@ -865,7 +880,8 @@ async function dispatchBandScan(env, now, band = null, source = "cron", options 
     note.attempts = attempt;
     await postBandDispatch(repo, token,
       { ref: "master", return_run_details: true,
-        inputs: { seconds: String(seconds), purpose } }, note);
+        inputs: { seconds: String(seconds), purpose, window: windowCronFor(k, band) } },
+      note);
     if (note.ok || !dispatchRetryable(note)) break;
     if (attempt < SCAN_DISPATCH_ATTEMPTS) {
       await new Promise((resolve) => setTimeout(resolve, SCAN_DISPATCH_RETRY_MS));
@@ -1597,7 +1613,7 @@ function regularBandIndexOf(quote) {
 // after the post-close window is still refused.
 // Owner order 2026-11-16, hardcoded and mirrored from src/data/sessions.py:
 // Monday to Thursday the pre-market is STRICTLY 09:15-09:30, the live market
-// is 09:32-15:30, and the complete post-market scan is 15:32-15:49. The two
+// is 09:32-15:30, and the complete post-market scan is 15:35-15:50. The two
 // two-minute gaps are closed, and Friday's windows below are separate.
 const PRE_OPEN_WINDOWS = {
   1: [[9 * 60 + 15, 9 * 60 + 30]],
@@ -1606,15 +1622,16 @@ const PRE_OPEN_WINDOWS = {
   4: [[9 * 60 + 15, 9 * 60 + 30]],
   5: [[9 * 60, 9 * 60 + 15], [14 * 60 + 15, 14 * 60 + 30]],
 };
-// Owner order 2026-11-12: the quant scans the post-market from 15:32 to 15:49
-// Monday to Thursday and 16:32 to 16:49 on Friday, so the frames it captures
+// Owner order 2026-12-16: the quant scans the post-market from 15:35 to 15:50
+// Monday to Thursday and 16:35 to 16:50 on Friday, the exchange's own
+// Post-Close Session, so the frames it captures
 // in that window are accepted and a tail after it is still refused.
 const POST_CLOSE_WINDOWS = {
-  1: [[15 * 60 + 32, 15 * 60 + 49]],
-  2: [[15 * 60 + 32, 15 * 60 + 49]],
-  3: [[15 * 60 + 32, 15 * 60 + 49]],
-  4: [[15 * 60 + 32, 15 * 60 + 49]],
-  5: [[16 * 60 + 32, 16 * 60 + 49]],
+  1: [[15 * 60 + 35, 15 * 60 + 50]],
+  2: [[15 * 60 + 35, 15 * 60 + 50]],
+  3: [[15 * 60 + 35, 15 * 60 + 50]],
+  4: [[15 * 60 + 35, 15 * 60 + 50]],
+  5: [[16 * 60 + 35, 16 * 60 + 50]],
 };
 function frameSessionClock(quote) {
   const at = Date.parse(quote && quote.observed_at ? quote.observed_at : "");
@@ -4549,8 +4566,8 @@ export default {
     const k = karachiView(now.getTime());
     if (!bandsFor(k).length) {
       // Owner order 2026-12-14: "make sure post market gets scanned properly
-      // from 15:35-15:50 today". The post-close window (15:32 to 15:49
-      // Monday to Thursday, 16:32 to 16:49 on Friday) sits AFTER the last band
+      // from 15:35-15:50 today". The post-close window (15:35 to 15:50
+      // Monday to Thursday, 16:35 to 16:50 on Friday) sits AFTER the last band
       // has closed, so bandsFor names no band inside it and this wake used to
       // answer here, before any dispatch. Only a client poll could start the
       // window, and a desk with no HUD open got no post-market tape at all.

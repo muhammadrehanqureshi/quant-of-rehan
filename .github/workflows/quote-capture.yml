@@ -29,11 +29,11 @@ name: KMIALL quote capture
 #   03:55 UTC = 08:55 PKT  Mon-Thu recorder warm-up, twenty minutes before the
 #                          exchange's 09:15 pre-open
 #   07:30 UTC = 12:30 PKT  Mon-Thu afternoon window (12:30 to 15:31)
-#   10:32 UTC = 15:32 PKT  Mon-Thu post-market (15:32 to 15:49)
+#   10:35 UTC = 15:35 PKT  Mon-Thu post-market (15:35 to 15:50)
 #   03:55 UTC = 08:55 PKT  Friday recorder warm-up, five minutes before the
 #                          09:00 pre-open
 #   09:10 UTC = 14:10 PKT  Friday warm-up for the afternoon session
-#   11:32 UTC = 16:32 PKT  Friday post-market (16:32 to 16:49)
+#   11:35 UTC = 16:35 PKT  Friday post-market (16:35 to 16:50)
 #
 # A window's length reaches the next window's start, never short of it: the
 # owner reported a stale card on 2026-11-12 because band 1 stopped at 11:56
@@ -43,17 +43,17 @@ on:
   schedule:
     - cron: "55 3 * * 1-4"     # 08:55 PKT, Mon-Thu recorder warm-up
     - cron: "30 7 * * 1-4"     # 12:30 PKT, Mon-Thu afternoon
-    - cron: "32 10 * * 1-4"    # 15:32 PKT, Mon-Thu post-close
+    - cron: "35 10 * * 1-4"    # 15:35 PKT, Mon-Thu post-close
     - cron: "55 3 * * 5"       # 08:55 PKT, Friday recorder warm-up
     - cron: "10 9 * * 5"       # 14:10 PKT, Friday afternoon warm-up
-    - cron: "32 11 * * 5"      # 16:32 PKT, Friday post-close
+    - cron: "35 11 * * 5"      # 16:35 PKT, Friday post-close
   workflow_dispatch:
     inputs:
       seconds:
         description: "how long to keep the recorder open, in seconds (default 3600)"
         default: "3600"
-      # The relay names the window when it dispatches one (post for the 15:32
-      # and 16:32 windows, band otherwise). GitHub refuses a dispatch whose
+      # The relay names the window when it dispatches one (post for the 15:35
+      # and 16:35 windows, band otherwise). GitHub refuses a dispatch whose
       # body names an input the workflow does not declare, so the name is kept
       # even though a recorder reads nothing from it; both windows are held
       # open for the length the relay sends.
@@ -64,6 +64,13 @@ on:
           - "band"
           - "post"
         default: "band"
+      # Owner order 2026-12-16: the concurrency group is the window, so the
+      # 12:30 window starts while the 08:55 one is still publishing and the
+      # 12:31 print is never lost. A dispatch carries the same cron string its
+      # own schedule uses, so two runs of one window still serialise.
+      window:
+        description: "this window's schedule cron string, for the concurrency group"
+        default: ""
       # Owner order 2026-12-13 (latest): eClear is the only feed and the only
       # source this workflow can name. No other broker's socket is named by the
       # recorder, so there is no source choice to offer.
@@ -80,9 +87,12 @@ permissions:
   issues: write
 
 concurrency:
-  # One recorder at a time: a second run would publish the same tape to the
-  # relay twice, so GitHub queues it behind the open window.
-  group: quote-capture
+  # Owner order 2026-12-16: one recorder per window, not one per workflow. The
+  # 12:30 window opens two minutes before the 08:55 window ends, so a shared
+  # group queued the afternoon run and the tape had a gap at 12:31. Runs of the
+  # same window (its cron and a relay dispatch of it) still share a group and
+  # still serialise; a second capture cannot double count volume.
+  group: quote-capture-${{ github.event.schedule || github.event.inputs.window || 'manual' }}
   cancel-in-progress: false
 
 jobs:
@@ -150,10 +160,10 @@ jobs:
           case "${{ github.event.schedule }}" in
             "55 3 * * 1-4") seconds=12960 ;;   # 216 min, ends 12:31
             "30 7 * * 1-4") seconds=10860 ;;   # 181 min, ends 15:31
-            "32 10 * * 1-4") seconds=1080 ;;   # 18 min, post-market to 15:50
+            "35 10 * * 1-4") seconds=900 ;;   # 15 min, post-market to 15:50
             "55 3 * * 5")   seconds=12960 ;;   # 216 min, ends 12:31
             "10 9 * * 5")   seconds=8400  ;;   # 140 min, ends 16:30
-            "32 11 * * 5")  seconds=1080  ;;   # 18 min, post-market to 16:50
+            "35 11 * * 5")  seconds=900  ;;   # 15 min, post-market to 16:50
             *)              seconds="${{ inputs.seconds }}" ;;
           esac
           echo "seconds=${seconds}" >> "$GITHUB_OUTPUT"
