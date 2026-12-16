@@ -1160,6 +1160,18 @@ class RelayWorkerContractTest(unittest.TestCase):
                         head.index("      return;"),
                         "the post-close wake never leaves the empty-band branch")
 
+    def test_the_relay_wakes_at_the_post_close_open(self):
+        """The post-close window opens at 15:32. The grid's first wake after
+        the close is 15:35, so without a 15:32 fire the first three minutes
+        have no recorder unless GitHub's own schedule is on time.
+        """
+        config = (ROOT / "cloud" / "wrangler.toml").read_text(encoding="utf-8")
+        pair = (ROOT / "cloud" / "pair.py").read_text(encoding="utf-8")
+        self.assertIn('"32 4,10 * * 1-4"', config)
+        self.assertIn('"32 4,10 * * 1-4"', pair)
+        self.assertNotIn('"32 4 * * 1-4"', config)
+        self.assertNotIn('"32 4 * * 1-4"', pair)
+
     def test_the_quote_gate_accepts_the_one_feed_the_recorder_publishes(self):
         # Owner order 2026-12-11: eClear is the only feed, so the JS Global
         # label is refused with every other unknown source. The gate stays a
