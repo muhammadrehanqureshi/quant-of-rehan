@@ -55,6 +55,21 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertEqual(self.source.count("async function healthPayload(env)"), 1,
                          "the two names must come from one function, not two")
 
+    def test_health_reports_the_live_feed_not_only_the_card_cache(self):
+        """The recorder writes its market status to the quote hub, not to the
+        market card cache. /health must read the live snapshot first, or it
+        says UNKNOWN while /quotes and /market are fresh.
+        """
+        self.assertIn("const HEALTH_FEED_MEMO_MS = 10000;", self.source)
+        self.assertIn("async function liveMarketFeed(env, now)", self.source)
+        self.assertIn("const snapshot = await readQuoteSnapshot(env);",
+                      self.source)
+        self.assertIn("let marketFeed = await liveMarketFeed(env, now);",
+                      self.source)
+        self.assertIn("if (!marketFeed || !marketFeed.as_of) {", self.source)
+        self.assertIn('const cachedMarket = await kvGet(env, "MARKET");',
+                      self.source)
+
     def test_health_carries_no_retired_delivery_ledger(self):
         """The chat link is gone, so no delivery ledger may be served."""
         self.assertNotIn("DELIVERY:LAST", self.source,
