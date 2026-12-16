@@ -793,7 +793,12 @@ async function postBandDispatch(repo, token, body, note) {
       },
     );
     note.status = response.status;
-    note.ok = response.status === 204;
+    note.ok = response.status === 204 || response.status === 200;
+    if (note.ok && response.status === 200) {
+      const answer = await response.json().catch(() => null);
+      const runId = Number(answer && answer.workflow_run_id);
+      if (Number.isFinite(runId) && runId > 0) note.run_id = runId;
+    }
     if (!note.ok) {
       note.detail = (await response.text().catch(() => "")).slice(0, 300);
     }
@@ -855,7 +860,8 @@ async function dispatchBandScan(env, now, band = null, source = "cron", options 
   for (let attempt = 1; attempt <= SCAN_DISPATCH_ATTEMPTS; attempt += 1) {
     note.attempts = attempt;
     await postBandDispatch(repo, token,
-      { ref: "master", inputs: { seconds: String(seconds), purpose } }, note);
+      { ref: "master", return_run_details: true,
+        inputs: { seconds: String(seconds), purpose } }, note);
     if (note.ok || !dispatchRetryable(note)) break;
     if (attempt < SCAN_DISPATCH_ATTEMPTS) {
       await new Promise((resolve) => setTimeout(resolve, SCAN_DISPATCH_RETRY_MS));
@@ -866,6 +872,12 @@ async function dispatchBandScan(env, now, band = null, source = "cron", options 
     // Only a confirmed dispatch claims the band, so a failed attempt leaves
     // the key free for the fallback paths and for an operator retry.
     await kvPut(env, key, note.at, { expirationTtl: 2 * 86400 });
+    // Keep the run id beside the claim. The watchdog can then cancel the
+    // exact run even when the token cannot list the workflow's runs.
+    if (note.run_id) {
+      await kvPut(env, `SCAN:RUN:${dayStamp(k)}:${hmText(band[0])}`,
+        String(note.run_id), { expirationTtl: 2 * 86400 });
+    }
   }
   await recordDispatch(env, note);
   return { dispatched: note.ok, reason: note.ok ? "dispatched" : note.detail,
@@ -987,6 +999,35 @@ async function bandRunsInFlight(env) {
   }
 }
 
+async function bandRunStatus(env, runId) {
+  const token = String(env.GH_DISPATCH_TOKEN || "").trim();
+  if (!token) return null;
+  const repo = String(env.GH_REPO || SCAN_REPO_DEFAULT).trim();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SCAN_DISPATCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${repo}/actions/runs/${runId}`,
+      {
+        signal: controller.signal,
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: "application/vnd.github+json",
+          "x-github-api-version": "2022-11-28",
+          "user-agent": "quant-of-rehan-relay",
+        },
+      },
+    );
+    if (!response.ok) return null;
+    const answer = await response.json();
+    return String((answer && answer.status) || "");
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function cancelBandRun(env, runId) {
   const token = String(env.GH_DISPATCH_TOKEN || "").trim();
   if (!token) return false;
@@ -1096,11 +1137,25 @@ async function ensureFeedAlive(env, now) {
     return { dispatched: false, reason: "dispatch is fresh" };
   }
   let rescued = 0;
+  // The dispatch that started this window recorded its run id. Cancel that
+  // exact run first: a token that can dispatch but cannot list runs would
+  // otherwise skip the cancel and queue the replacement behind the corpse.
+  const recordedRun = Number(await readOrNull(
+    env, `SCAN:RUN:${dayStamp(k)}:${hmText(window[0])}`));
+  if (Number.isFinite(recordedRun) && recordedRun > 0) {
+    // A queued run has not started. Cancelling it would replace the run that
+    // is about to start, which is the retry storm the in-progress rule stops.
+    const status = await bandRunStatus(env, recordedRun);
+    if (status === "in_progress") {
+      if (await cancelBandRun(env, recordedRun)) rescued += 1;
+    }
+  }
   if (await bandRunInFlight(env)) {
     // The in-flight band is not publishing (the feed above it is stale), so
     // it is the corpse of the session, not the rescue. Cancel it before
     // dispatching, exactly as scripts/session_failsafe.py does.
     for (const runId of await bandRunsInFlight(env)) {
+      if (runId === recordedRun) continue;
       if (await cancelBandRun(env, runId)) rescued += 1;
     }
     if (!rescued) {
@@ -3551,6 +3606,7 @@ async function healthPayload(env) {
         source: note.source || "cron",
         ok: Boolean(note.ok),
         status: note.status || 0,
+        run_id: Number(note.run_id) || null,
         detail: String(note.detail || "").slice(0, 200),
       };
     }

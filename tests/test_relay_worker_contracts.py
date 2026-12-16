@@ -440,6 +440,12 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("async function bandRunInFlight(env)", self.source)
         self.assertIn("runs?status=${status}&per_page=1", self.source)
         self.assertIn('reason: "a band run is already queued"', self.source)
+        # The dispatch records the run id, so the watchdog can cancel the
+        # exact run even when the token cannot list the workflow's runs.
+        self.assertIn("SCAN:RUN:", self.source)
+        self.assertIn("const recordedRun = Number(await readOrNull(", self.source)
+        self.assertIn("async function bandRunStatus(env, runId)", self.source)
+        self.assertIn('status === "in_progress"', self.source)
         # The cancel earns the dispatch: the forced dispatch may only happen
         # after the corpse holding the concurrency group is gone.
         self.assertLess(
@@ -1002,8 +1008,13 @@ class RelayWorkerContractTest(unittest.TestCase):
         # ten seconds instead of inheriting a spent one.
         self.assertIn("const timer = setTimeout(() => controller.abort(), "
                       "SCAN_DISPATCH_TIMEOUT_MS);", self.source)
-        # A failed pair still claims nothing: only a 204 writes the band key.
-        self.assertIn("note.ok = response.status === 204;", self.source)
+        # A failed pair still claims nothing: only a confirmed dispatch writes
+        # the band key. A 200 carries the run id the watchdog can cancel.
+        self.assertIn(
+            "note.ok = response.status === 204 || response.status === 200;",
+            self.source)
+        self.assertIn("return_run_details: true", self.source)
+        self.assertIn("answer.workflow_run_id", self.source)
         self.assertIn("if (note.ok) {", self.source)
 
     def test_a_band_open_dispatches_the_scan_workflow_punctually(self):
@@ -1038,8 +1049,13 @@ class RelayWorkerContractTest(unittest.TestCase):
                       self.source)
         self.assertIn('? "post" : "band";', self.source)
         self.assertIn("const key = `SCAN:DISPATCH:", self.source)
-        # A failed dispatch must not claim the band: only a 204 records the key.
-        self.assertIn("note.ok = response.status === 204;", self.source)
+        # A failed dispatch must not claim the band: only a confirmed dispatch
+        # records the key. A 200 carries the run id the watchdog can cancel.
+        self.assertIn(
+            "note.ok = response.status === 204 || response.status === 200;",
+            self.source)
+        self.assertIn("return_run_details: true", self.source)
+        self.assertIn("answer.workflow_run_id", self.source)
         self.assertIn("if (note.ok) {", self.source)
         # The token is a Worker secret, never a value in this file (SO-5).
         self.assertNotIn("ghp_", self.source)
