@@ -40,6 +40,8 @@ compatibility_date = "2026-10-01"
 #   09:25 Mon-Thu, 08:55/09:05/09:10 and 14:10/14:20/14:25 Friday, and 15:40/
 #   15:45 (Mon-Thu) and 16:40/16:45 (Friday) post-close retries.
 # 04:32 UTC = 09:32 PKT (Mon-Thu band open notification edge)
+# 10:32 UTC = 15:32 PKT (Mon-Thu post-close open edge: the 15:32 to 15:49
+#   window starts here, so the recorder is running from its first minute)
 # 04:17/09:32 UTC = 09:17/14:32 PKT (Friday session opens)
 # 07:30 UTC = 12:30 PKT (Mon-Thu and Friday AFTERNOON dispatch edge: the loop
 #   started at the 08:55 warm-up ends at 12:30, so without this wake the
@@ -51,7 +53,7 @@ compatibility_date = "2026-10-01"
 [triggers]
 crons = [
   "5,10,15,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
-  "32 4 * * 1-4",
+  "32 4,10 * * 1-4",
   "17,32 4,9 * * 5",
   "30 7,10 * * 1-4",
   "0,30 7,11 * * 5",

@@ -356,8 +356,9 @@ Bars are kept for 45 days and pruned once a day. Storing began on
 | Event | Mon-Thu | Friday | Trigger (UTC) |
 |---|---|---|---|
 | Failsafe clock | 08:05-15:55 PKT, every ten minutes | 08:05-16:55 PKT, every ten minutes | `5,10,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5` |
-| Open | 09:32 PKT (08:55 pre-open capture, before the 09:15 pre-open) | 09:17 PKT (08:55 pre-open capture, before the 09:00 pre-open) | `32 4 * * 1-4` / `17,32 4,9 * * 5` |
+| Open | 09:32 PKT (08:55 pre-open capture, before the 09:15 pre-open) | 09:17 PKT (08:55 pre-open capture, before the 09:00 pre-open) | `32 4,10 * * 1-4` / `17,32 4,9 * * 5` |
 | Close | 15:30 PKT | 12:00 PKT (session 1) | `30 7,10 * * 1-4` / `0,30 7,11 * * 5` |
+| Post-close open | 15:32 PKT | - | `32 4,10 * * 1-4` |
 | Open | - | 14:32 PKT (band; the 14:10 warm-up is on the clock) | `17,32 4,9 * * 5` |
 | Close | - | 16:30 PKT (session 2) | `0,30 7,11 * * 5` |
 
