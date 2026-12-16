@@ -91,19 +91,23 @@ func TestKSE100LeadersLineUpAndCarryTheirBar(t *testing.T) {
 	a := busyApp(t, 158, 41, 3)
 	rows := rowsOf(a)
 	inside := false
+	left := -1
 	pkrAt := -1
 	priceRows, barRows := 0, 0
 	for i, r := range rows {
 		switch {
 		case strings.Contains(r, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA"):
 			inside = true
+			left = runeAt(r, "KSE100 INDEX &") - 4
 			continue
 		case strings.Contains(r, "BUYING NOW"):
 			inside = false
 		}
-		if !inside {
+		rr := []rune(r)
+		if !inside || left < 0 || left >= len(rr) {
 			continue
 		}
+		r = string(rr[left:])
 		pkrByte := strings.Index(r, "PKR ")
 		if pkrByte < 0 {
 			continue
@@ -132,13 +136,19 @@ func TestKSE100LeadersLineUpAndCarryTheirBar(t *testing.T) {
 			t.Errorf("the first leader price line has no name line above it: %q", r)
 			continue
 		}
-		barAt := col(rows[i-1], string(barBlock))
+		above := rows[i-1]
+		ar := []rune(above)
+		if left >= len(ar) {
+			continue
+		}
+		above = string(ar[left:])
+		barAt := col(above, string(barBlock))
 		if barAt < 0 {
-			t.Errorf("the line above the price carries no bar: %q", rows[i-1])
+			t.Errorf("the line above the price carries no bar: %q", above)
 			continue
 		}
 		if barAt != at {
-			t.Errorf("the bar starts on cell %d, the current price on %d: %q", barAt, at, rows[i-1])
+			t.Errorf("the bar starts on cell %d, the current price on %d: %q", barAt, at, above)
 		}
 		barRows++
 	}

@@ -36,7 +36,9 @@ func (a *App) whiteInk(sp []Span) []Span {
 		if s.FG == a.th.Good || s.FG == a.th.Bad {
 			ink = s.FG
 		}
-		out[i] = Span{s.S, ink, s.Bold}
+		// Owner order 2026-12-16 (build 252): every word on the right hand side
+		// of SETTINGS is bold.
+		out[i] = Span{s.S, ink, true}
 	}
 	return out
 }
@@ -159,7 +161,9 @@ func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 		// VERSION, RELAY, REQUESTS TODAY, SCANNING and SETTINGS FILE wear the
 		// colour they wore before the white pass and every value stays white.
 		c.Text(bx+3, brow, 22, k, th.Soft, false)
-		c.Text(bx+26, brow, max(1, bw-26), fit(v, max(1, bw-26)), inkWhite, false)
+		// Owner order 2026-12-16 (build 252): the right hand side of every tile
+		// on the SETTINGS page is bold.
+		c.Text(bx+26, brow, max(1, bw-26), fit(v, max(1, bw-26)), inkWhite, true)
 		brow++
 	}
 	// Owner order 2026-11-12: VERSION stands before RELAY in the facts tile.

@@ -77,7 +77,7 @@ func TestBuild244TheKSE100PriceTakesOneSpaceAfterPKR(t *testing.T) {
 		if !strings.Contains(row, "PKR ") || !strings.Contains(row, "%") {
 			continue
 		}
-		ends[strings.Index(row, "%")] = true
+		ends[runeAt(row, "%")] = true
 	}
 	if len(ends) > 2 {
 		t.Fatalf("the percentage column moved: %v", ends)

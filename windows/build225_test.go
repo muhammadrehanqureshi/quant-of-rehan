@@ -18,7 +18,6 @@ package main
 import (
 	"strings"
 	"testing"
-	"time"
 )
 
 // The SEARCH tile follows the broker feed on its own, with no second ENTER.
@@ -147,37 +146,6 @@ func TestBuild225TheLogCarriesNetDeltaAfterThePercentage(t *testing.T) {
 	netAt, pctAt := col(row, "NET DELTA="), col(row, "%")
 	if netAt < 0 || pctAt < 0 || netAt <= pctAt {
 		t.Fatalf("NET DELTA does not stand after the percentage: %q", row)
-	}
-}
-
-// The moment TODAY'S CANDIDATE names a stock, the owner is notified once.
-func TestBuild225TodaysCandidateRingsOnce(t *testing.T) {
-	a := flatApp(t)
-	// The demo feed never rings the owner's desktop, so the real feed is what
-	// this test plays.
-	a.demo = false
-	a.quotes = &Quotes{Items: map[string]LiveQuote{"MEBL": row(245, 3600, 200)}}
-	a.buyRuns = map[string][]buyRead{"MEBL": reads(0, 1200, 2400, 3600)}
-	a.flow.addFlag(largeBuy("MEBL", 60_000))
-	a.flow.addFlag(largeBuy("MEBL", 55_000))
-	a.now = time.Date(2026, 11, 2, 10, 5, 0, 0, pkt)
-	a.cfg.Notify, a.cfg.LastCand = false, ""
-	a.notifyCandidate()
-	// Owner order 2026-12-10: the flash reads TODAY'S CANDIDATE IS MEBL. and
-	// leaves after four seconds.
-	if a.bannerTitle != "TODAY'S CANDIDATE IS MEBL." || a.bannerBody != "" {
-		t.Fatalf("no candidate notification: %q / %q", a.bannerTitle, a.bannerBody)
-	}
-	if got := a.bannerUntil.Sub(a.now); got != 4*time.Second {
-		t.Fatalf("the candidate flash stays %v, want four seconds", got)
-	}
-	if !strings.Contains(a.cfg.LastCand, "MEBL") {
-		t.Fatalf("the day's mark reads %q", a.cfg.LastCand)
-	}
-	a.bannerTitle, a.bannerBody = "", ""
-	a.notifyCandidate()
-	if a.bannerTitle != "" {
-		t.Fatalf("the same scrip rang twice: %q / %q", a.bannerTitle, a.bannerBody)
 	}
 }
 

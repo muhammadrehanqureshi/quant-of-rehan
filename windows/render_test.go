@@ -79,7 +79,7 @@ func TestScreensShowTheAppsText(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	home := plain(a)
 	for _, want := range []string{
-		"GREETING", "Good morning, Mr. Rehan!", "QUANT STATUS", "ONLINE", "TODAY'S CANDIDATE",
+		"GREETING", "Good morning, Mr. Rehan!", "QUANT STATUS", "ONLINE",
 		"KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA", "KSE100  166,4", "B=", "S=", "T=",
 		"QUANT CORE", "TELEMETRY", "DEMO DATA", "FRI 30 OCT 2026 11:42:18 UTC+5",
 		"1 HOME", "2 ALERTS", "3 ORDER FLOW", "4 SCANNER", "5 WATCH LIST", "6 SETTINGS",
@@ -134,7 +134,7 @@ func TestClosedAndFaultWording(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	snapshotState(a, "closed")
 	s := plain(a)
-	for _, want := range []string{"OFFLINE", "NO SCRIP RIGHT NOW, SIR!", "NO SCRIPS TO SHOW, SIR!", "Market is closed and the quant is sleeping now."} {
+	for _, want := range []string{"OFFLINE", "NO SCRIPS TO SHOW, SIR!", "Market is closed and the quant is sleeping now."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("closed is missing %q", want)
 		}

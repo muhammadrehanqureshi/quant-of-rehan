@@ -1,5 +1,14 @@
 package main
 
+// minTradePrice is the owner's floor (2026-12-04): no scrip under 17 PKR may
+// appear anywhere in this build. maxTradePrice is the owner's ceiling
+// (2026-12-12): no scrip above 1200 PKR may appear either. Both are applied on
+// the way in, so no tile, list, alert or saved session can carry one.
+const (
+	minTradePrice = 17.0
+	maxTradePrice = 1200.0
+)
+
 // Owner order 2026-12-04: no scrip under 17 PKR may appear anywhere in this
 // build. CNERGY was showing on TELEMETRY, so the floor is applied to every
 // answer on the way in rather than at each tile: the quotes, the scanner's

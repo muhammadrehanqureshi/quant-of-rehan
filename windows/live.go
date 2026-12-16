@@ -44,11 +44,9 @@ func (a *App) flashAmount(key string) (k float64, dir int) {
 // extends the charts, feeds the big buying detector and notes the answer's
 // time for the updates per second figure.
 func (a *App) ingestQuotes(q *Quotes) {
-	// Owner order 2026-12-04: nothing under 17 PKR is kept, and TODAY'S
-	// CANDIDATE reads the same answer every tile does. Owner order 2026-12-12:
-	// nothing above 1200 PKR is kept either.
+	// Owner order 2026-12-04: nothing under 17 PKR is kept. Owner order
+	// 2026-12-12: nothing above 1200 PKR is kept either.
 	dropOffBandQuotes(q)
-	a.noteBuyRuns(q)
 	old := a.quotes
 	a.quotes = q
 	a.quoteCount++

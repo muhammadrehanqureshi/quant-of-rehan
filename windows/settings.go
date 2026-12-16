@@ -19,9 +19,6 @@ type Settings struct {
 	PollMS          int    `json:"poll_ms"`
 	LastMarketEvent string `json:"last_market_event"`
 	LastSignal      string `json:"last_signal"`
-	// Owner order 2026-12-10: the day's candidate the notification has already
-	// named, written as "day:SYMBOL", so a restart never rings it twice.
-	LastCand string `json:"last_candidate"`
 	ReqDay          string `json:"req_day"`
 	ReqCount        int64  `json:"req_count"`
 	BigBuy          bool   `json:"big_buy"`      // flag large buying on the broker feed

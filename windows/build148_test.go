@@ -88,9 +88,9 @@ func TestBuild148PriceAlertsLineUpWithTheBoards(t *testing.T) {
 			continue
 		}
 		slot++
-		// The board writes fmt.Sprintf("%2d.", n) on the tile's first cell, then
-		// the two cell mark, then the symbol on the sixth: " 1.   SYMBOL".
-		want := fmt.Sprintf(" %d.   EMPTY", slot)
+		// Owner order 2026-12-16 (build 252): the number starts on the tile's
+		// first inner cell and EMPTY starts one cell earlier than before.
+		want := fmt.Sprintf("%d.   EMPTY", slot)
 		if !strings.Contains(row, want) {
 			t.Errorf("slot %d does not stand on the board's cells, want %q in: %q", slot, want, row)
 		}

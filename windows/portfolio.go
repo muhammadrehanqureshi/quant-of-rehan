@@ -360,27 +360,22 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 			numInk = th.Hot
 		}
 		c.Text(ix, ry, 3, fmt.Sprintf("%d.", i+1), numInk, false)
-		// The scrip box.
-		if a.portfolioEdit == i && a.portfolioField == 0 {
-			a.drawInputBox(c, bx, ry, portfolioSymW, slot.Symbol, "SCRIP", true)
-		} else if slot.Symbol != "" {
-			c.Text(bx+1, ry, portfolioSymMax, fit(slot.Symbol, portfolioSymMax), inkWhite, true)
-		}
+		// Owner order 2026-12-16 (build 252): "I can't even see the boxes on
+		// PORTFOLIO, I want the boxes to be looking like on the tile of POSITION
+		// CALCULATOR." Every slot draws its three filled boxes all the time, the
+		// way the calculator pair draws its fields, and the box holding the keys
+		// lights a little brighter.
+		a.drawInputBox(c, bx, ry, portfolioSymW, slot.Symbol, "SCRIP",
+			a.portfolioEdit == i && a.portfolioField == 0)
 		// The quantity he holds, between the scrip and the price. Owner order
 		// 2026-12-14: "add QTY box in PORTFOLIO tile, so it will be SCRIP then
 		// QTY then BOUGHT AT." Owner order 2026-12-15: the box holds 100,000
 		// and every figure up to nine digits without cutting the end.
-		if a.portfolioEdit == i && a.portfolioField == 1 {
-			a.drawInputBox(c, qtyX, ry, portfolioQtyW, slot.Qty, "QTY", true)
-		} else if slot.Qty != "" {
-			c.Text(qtyX+1, ry, portfolioQtyMax, fit(slot.Qty, portfolioQtyMax), th.Soft, false)
-		}
+		a.drawInputBox(c, qtyX, ry, portfolioQtyW, slot.Qty, "QTY",
+			a.portfolioEdit == i && a.portfolioField == 1)
 		// The price he bought at, in the box the owner named BOUGHT AT.
-		if a.portfolioEdit == i && a.portfolioField == 2 {
-			a.drawInputBox(c, buyX, ry, portfolioBuyW, slot.Price, "BOUGHT AT", true)
-		} else if slot.Price != "" {
-			c.Text(buyX+1, ry, portfolioBuyMax, fit(slot.Price, portfolioBuyMax), th.Soft, false)
-		}
+		a.drawInputBox(c, buyX, ry, portfolioBuyW, slot.Price, "BOUGHT AT",
+			a.portfolioEdit == i && a.portfolioField == 2)
 		if q, ok := a.portfolioQuote(slot); ok {
 			pct, hasPct := a.portfolioChange(slot)
 			var pp *float64
@@ -416,7 +411,8 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 		a.drawPortfolioAverage(c, ix, avgY, iw)
 	}
 	if footer {
-		c.Text(ix, footY, iw, fit(portfolioFooter, iw), th.Soft, false)
+		// Owner order 2026-12-16 (build 252): the tile's footer line is bold.
+		c.Text(ix, footY, iw, fit(portfolioFooter, iw), th.Soft, true)
 	}
 }
 

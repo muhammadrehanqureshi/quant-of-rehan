@@ -785,13 +785,12 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 		// groups wear the lists' alternating band, and the chosen row is lifted
 		// over it only while he walks the tile.
 		a.zebraBand(c, ix, ry, cw, 1, i)
-		bg := a.selectRow(c, ix, ry, cw, idx == a.sectorChoice && a.sectorRowLit(), func() { a.openSector(idx) })
+		a.selectRow(c, ix, ry, cw, idx == a.sectorChoice && a.sectorRowLit(), func() { a.openSector(idx) })
 		// Owner order 2026-11-29 (build 195): "remove the blue diamond that
 		// appears on the left of the SECTORS and CUSTOM SCRIPS OF VOLUME tiles
 		// submenus. scrolling through keyboard and mouse should be enough." The
 		// chosen group keeps the row's own lit plate and its bold name, and the
 		// corner cell the mark stood on is blank on every row.
-		c.Set(ix+1, ry, ' ', th.Accent, bg, true)
 		// Owner order 2026-11-13: every group carries its overall percentage at
 		// the far right of the tile, in the colour of its side, and the rows
 		// above it are the groups that percentage ranks higher.
@@ -819,15 +818,18 @@ func (a *App) drawSectorTile(c *Canvas, x, y, w, h int) {
 		if idx == a.sectorChoice && a.sectorRowLit() {
 			numInk = th.Hot
 		}
-		c.Text(ix+3, ry, 3, fmt.Sprintf("%2d.", i+1), numInk, numBold)
+		// Owner order 2026-12-16 (build 252): the sector rows started a few cells
+		// in, so every group now starts with its own number at the tile's first
+		// inner cell, the way ORDER FLOW and PORTFOLIO number their rows.
+		c.Text(ix, ry, 4, fmt.Sprintf("%d.", i+1), numInk, numBold)
 		// Owner order 2026-11-20 (latest): with the groups alone on the tile,
 		// the overall percentage moves one cell right, and never into the frame
 		// when the list is short enough to need no scrollbar. Owner order
 		// 2026-12-10: the cell is measured from the tile, so the scrips the
 		// group reveals stand their own percentage under it.
 		pctX := sectorPctX(ix, iw)
-		nameW := max(1, pctX-(ix+7)-2)
-		c.Text(ix+7, ry, nameW, fit(g.Name, nameW), th.Text, false)
+		nameW := max(1, pctX-(ix+5)-2)
+		c.Text(ix+5, ry, nameW, fit(g.Name, nameW), th.Text, false)
 		c.Text(pctX, ry, 1, pctArrow, pctInk, cnt > 0)
 		c.Text(pctX+2, ry, quotePctW, pctText, pctInk, cnt > 0)
 

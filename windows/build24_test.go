@@ -11,23 +11,32 @@ func TestKSE100BarSitsAboveTheCurrentPrice(t *testing.T) {
 	a := busyApp(t, 158, 41, 3)
 	rows := rowsOf(a)
 	inside := false
+	left := -1
 	found := 0
 	for i, row := range rows {
 		switch {
 		case strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA"):
 			inside = true
+			left = runeAt(row, "KSE100 INDEX &") - 4
 			continue
 		case strings.Contains(row, "BUYING NOW"):
 			inside = false
 		}
-		if !inside {
+		rr := []rune(row)
+		if !inside || left < 0 || left >= len(rr) {
 			continue
 		}
+		row = string(rr[left:])
 		pkr := strings.Index(row, "PKR ")
 		if pkr < 0 || !strings.Contains(row[pkr:], "%") || i == 0 {
 			continue
 		}
 		nameRow := rows[i-1]
+		nr := []rune(nameRow)
+		if left >= len(nr) {
+			continue
+		}
+		nameRow = string(nr[left:])
 		at := col(row, "PKR ")
 		barAt := col(nameRow, string(barBlock))
 		if barAt != at {

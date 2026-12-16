@@ -99,16 +99,7 @@ type App struct {
 	signalsOK    bool
 	quotes       *Quotes
 	prices       map[string]Quote
-	// buyRuns is TODAY'S CANDIDATE's history: the last distinct readings per
-	// scrip, a chunk being the difference between two of them (owner orders
-	// 2026-12-04 and 2026-12-05).
-	buyRuns map[string][]buyRead
-	// candDay and cand are the one name TODAY'S CANDIDATE gives the trading
-	// day (owner order 2026-12-08): once a scrip opens every gate the tile
-	// keeps it until the next session instead of shopping all day.
-	candDay string
-	cand    *candidate
-	symbols []string
+	symbols      []string
 	// known is every ticker the relay or the live table has carried, kept
 	// across the 08:55 clear and across a restart (owner order 2026-11-30,
 	// build 196), so ORDER FLOW can list the scrips while the day is empty.
@@ -1098,9 +1089,6 @@ func (a *App) onMsg(m any) {
 				break
 			}
 			a.ingestQuotes(v.q)
-			// Owner order 2026-12-10: the moment TODAY'S CANDIDATE names a
-			// stock, the owner is told on screen and on the desktop.
-			a.notifyCandidate()
 			if len(v.q.Items) > 0 {
 				a.sessionDirty = true
 			}
@@ -1270,7 +1258,6 @@ func (a *App) save() {
 	if !a.ephemeral {
 		// Request counts and notification memory belong to the real relay.
 		out.LastMarketEvent, out.LastSignal = a.cfg.LastMarketEvent, a.cfg.LastSignal
-		out.LastCand = a.cfg.LastCand
 		out.ReqDay, out.ReqCount = a.cfg.ReqDay, a.cfg.ReqCount
 	}
 	if a.themeTouched {

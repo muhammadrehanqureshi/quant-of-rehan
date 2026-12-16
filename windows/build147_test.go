@@ -12,16 +12,23 @@ func TestBuild147KSE100QuoteSharesTheTLine(t *testing.T) {
 	a := busyApp(t, 122, 36, 3)
 	rows := rowsOf(a)
 	inside := false
+	left := -1
 	priced, barred := 0, 0
 	for i, row := range rows {
 		switch {
 		case strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA"):
 			inside = true
+			left = runeAt(row, "KSE100 INDEX &") - 4
 			continue
 		case strings.Contains(row, "BUYING NOW"):
 			inside = false
 		}
-		if !inside || !strings.Contains(row, "T=") {
+		rr := []rune(row)
+		if !inside || left < 0 || left >= len(rr) {
+			continue
+		}
+		row = string(rr[left:])
+		if !strings.Contains(row, "T=") {
 			continue
 		}
 		if !strings.Contains(row, "PKR ") {
@@ -39,6 +46,11 @@ func TestBuild147KSE100QuoteSharesTheTLine(t *testing.T) {
 			continue
 		}
 		above := rows[i-1]
+		ar := []rune(above)
+		if left >= len(ar) {
+			continue
+		}
+		above = string(ar[left:])
 		at := col(row, "PKR ")
 		barAt := col(above, string(barBlock))
 		if barAt < 0 || barAt != at {
