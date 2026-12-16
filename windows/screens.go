@@ -471,19 +471,18 @@ func (a *App) drawNav(c *Canvas, y int) {
 		x += w + 1
 	}
 
-	// Owner order 2026-11-24: the footer carries the three keys that move the
-	// whole build and nothing else. TAB to the next tab, R to refresh, Q to
-	// quit, the same three on every page.
+	// Owner order 2026-11-24: the footer carries only the keys that move the
+	// whole build on every page. Owner order 2026-12-16 (build 253): "remove the
+	// REFRESH button/feature from the bottom of the screen of windows build
+	// completely", so the footer carries TAB NEXT and Q QUIT alone.
 	right := c.W - 1
-	// Owner order 2026-11-24 (later): the tab bar carries the three keys on every
-	// page again; the WATCH LIST's own instruction stands inside its panel.
-	hint := "TAB NEXT  R REFRESH  Q QUIT"
+	hint := "TAB NEXT  Q QUIT"
 	if right-runeLen(hint) >= x+1 {
 		rightAlign(c, 0, y, right+1, hintSpans(hint, th))
 	}
 }
 
-// hintSpans colours the key tokens in the footer: D, P, R and TAB green, ESC
+// hintSpans colours the key tokens in the footer: D, P and TAB green, ESC
 // yellow, Q and CTRL+C red. Every coloured key is bold. The rest of the hint
 // stays in the soft ink, and the spacing is preserved exactly.
 func hintSpans(s string, th *Theme) []Span {
@@ -494,7 +493,7 @@ func hintSpans(s string, th *Theme) []Span {
 			out = append(out, Span{" ", th.Soft, false})
 		}
 		switch f {
-		case "A", "D", "P", "R", "TAB":
+		case "A", "D", "P", "TAB":
 			out = append(out, Span{f, th.Good, true})
 		case "ESC":
 			out = append(out, Span{f, th.Warn, true})

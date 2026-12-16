@@ -21,8 +21,8 @@ import (
 // The pin moves with the build.
 func TestBuild251TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.9.4" {
-		t.Fatalf("hudBuild is %q, want 4.9.4", hudBuild)
+	if hudBuild != "4.9.5" {
+		t.Fatalf("hudBuild is %q, want 4.9.5", hudBuild)
 	}
 }
 

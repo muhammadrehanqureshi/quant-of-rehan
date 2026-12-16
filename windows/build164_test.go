@@ -21,7 +21,8 @@ func TestBuild164TheWatchBoxAsksForAKMIALLScrip(t *testing.T) {
 		}
 	}
 	// Owner order 2026-11-24 (later): the sentence stands inside the page, and
-	// the tab bar carries TAB, R and Q again.
+	// the tab bar carries TAB and Q. Owner order 2026-12-16 (build 253): the
+	// REFRESH key leaves the tab bar.
 	rows := rowsOf(a)
 	page := false
 	for _, row := range rows[:len(rows)-1] {
@@ -36,10 +37,13 @@ func TestBuild164TheWatchBoxAsksForAKMIALLScrip(t *testing.T) {
 	if strings.Contains(foot, watchFooter) {
 		t.Fatalf("the sentence still stands in the tab bar: %q", foot)
 	}
-	for _, want := range []string{"TAB NEXT", "R REFRESH", "Q QUIT"} {
+	for _, want := range []string{"TAB NEXT", "Q QUIT"} {
 		if !strings.Contains(foot, want) {
 			t.Errorf("the tab bar lost %q on the WATCH LIST: %q", want, foot)
 		}
+	}
+	if strings.Contains(foot, "R REFRESH") {
+		t.Errorf("the tab bar still carries R REFRESH on the WATCH LIST: %q", foot)
 	}
 }
 

@@ -908,11 +908,6 @@ func (a *App) interval(name string) time.Duration {
 	return d
 }
 
-func (a *App) refreshNow() {
-	a.next = map[string]time.Time{}
-	a.fails = map[string]int{}
-}
-
 func (a *App) fetch(name string) {
 	// The free allowance is a ceiling, not a suggestion: a request that would
 	// pass it never leaves, so the day can never be exhausted. The last answer
@@ -1555,8 +1550,6 @@ func (a *App) onKey(k Key) {
 			}
 		case 'q', 'Q':
 			a.quit = true
-		case 'r', 'R':
-			a.refreshNow()
 		case 'o', 'O':
 			if a.screen == scrOrderFlow {
 				a.stepFlowSort(1)

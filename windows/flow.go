@@ -80,14 +80,17 @@ const (
 	ruleNone     = "-"
 )
 
-// aggressorRule names the book a print stood on, when that book backs the side
-// the print is already on. The book that stood before the poll is read first,
-// then the frame's own book, exactly as the relay does: after a seller hits the
-// bid, the frame's ask can already have stepped down onto that old bid. Inside
-// one book the words keep the relay's order too: the offer a buyer paid, the
-// bid a seller hit, the side of the mid, and then, when no book can say, the
-// tick itself. A print no book can place and whose price did not move earns no
-// word, and the page writes a dash.
+// aggressorRule names the book a print stood on. Owner order 2026-12-16
+// (build 253): "have bid/ask/above/below mid instead of the dash." A valid
+// book now names the print's place even when that place disagrees with the
+// measured order side, so a bought print below the mid reads BELOW MID and a
+// sold print above it reads ABOVE MID. At the exact midpoint the order side
+// picks the word: a buy reads ABOVE MID and a sell reads BELOW MID. The book
+// that stood before the poll is read first, then the frame's own book, exactly
+// as the relay does: after a seller hits the bid, the frame's ask can already
+// have stepped down onto that old bid. When no valid book is present, the tick
+// itself stays the fallback, and only a print with no book and no tick in its
+// side's direction earns no word and writes a dash.
 func aggressorRule(side int8, px, prevPx, prevBid, prevAsk, bid, ask float64) string {
 	if px <= 0 || side == 0 {
 		return ""
@@ -99,13 +102,17 @@ func aggressorRule(side int8, px, prevPx, prevBid, prevAsk, bid, ask float64) st
 		}
 		mid := (b + a) / 2
 		switch {
-		case side > 0 && px >= a:
+		case px >= a:
 			return ruleAtAsk
-		case side < 0 && px <= b:
+		case px <= b:
 			return ruleAtBid
-		case side > 0 && px > mid:
+		case px > mid:
 			return ruleAboveMid
-		case side < 0 && px < mid:
+		case px < mid:
+			return ruleBelowMid
+		case side > 0:
+			return ruleAboveMid
+		default:
 			return ruleBelowMid
 		}
 	}

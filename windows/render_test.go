@@ -334,7 +334,7 @@ func TestFooterKeysAreColoured(t *testing.T) {
 	}
 	check(c, "1 HOME", a.th.Good, false)
 	check(c, "TAB", a.th.Good, false)
-	for _, gone := range []string{"ESC", "CTRL+C", "A PRICE ALERT", "D DETAILS", "D RAW"} {
+	for _, gone := range []string{"ESC", "CTRL+C", "A PRICE ALERT", "D DETAILS", "D RAW", "R REFRESH"} {
 		if row := c.PlainRows()[c.H-1]; strings.Contains(row, gone) {
 			t.Errorf("the footer still carries %q: %q", gone, row)
 		}
@@ -346,11 +346,9 @@ func TestFooterKeysAreColoured(t *testing.T) {
 	if strings.Contains(strings.Join(c.PlainRows(), "\n"), "D DETAILS") {
 		t.Fatal("the home footer still carries D DETAILS")
 	}
-	check(c, "R REFRESH", a.th.Good, false)
 	check(c, "Q QUIT", a.th.Bad, false)
 	a.screen = scrAlerts
 	c = a.render()
-	check(c, "R REFRESH", a.th.Good, false)
 	check(c, "Q QUIT", a.th.Bad, false)
 }
 
