@@ -155,7 +155,7 @@ type App struct {
 	sectors      *Sectors   // the latest /sectors answer
 	sectorsErr   string     // why the last sector read failed, for the screen
 	sectorChoice int        // which sector group the scanner tile shows
-	scanFocus    int        // 0 the SECTORS tile, 1 the CUSTOM SCRIPS tile
+	scanFocus    int        // 0 the SECTORS tile, 1 the PORTFOLIO tile
 	sectorQuery  string     // the SECTORS tile's own search text, upper case
 	sectorSearch bool       // the SECTORS search box has the keys
 	lvSector     listView   // the scanner's sector drop down
@@ -225,6 +225,12 @@ type App struct {
 	portfolioCursor int
 	portfolioEdit   int
 	portfolioField  int // 0 the scrip, 1 the QTY, 2 the price he bought at
+	// the PORTFOLIO slot rows as the last frame drew them, so a click or a
+	// pointer move knows when it is on a slot and when it is elsewhere.
+	portfolioRowsX int
+	portfolioRowsY int
+	portfolioRowsW int
+	portfolioRowsH int
 
 	// the PRICE DIFFERENCE tile beside it, D: two prices and the
 	// percentage move from the first to the second.
@@ -1409,8 +1415,12 @@ func (a *App) cycle(d int) {
 }
 
 func (a *App) onKey(k Key) {
-	// A key on the page arms the tiles' cursors for a moment (build 246).
-	a.keyAt = a.now
+	// A key on the page arms the tiles' cursors for a moment (build 246). Owner
+	// order 2026-12-16 (build 251): a mouse move is not a key, so it never arms
+	// the cursor light the arrows use.
+	if k.Kind != KMouse {
+		a.keyAt = a.now
+	}
 	if a.locked {
 		a.keyLogin(k)
 		return
@@ -1431,6 +1441,13 @@ func (a *App) onKey(k Key) {
 	}
 	if a.calcOpen {
 		a.keyCalc(k)
+		return
+	}
+	// Owner order 2026-12-16 (build 251): the mouse is never owned by the
+	// PORTFOLIO box, so a click elsewhere closes it and moving the pointer away
+	// drops its light.
+	if k.Kind == KMouse {
+		a.onMouse(k)
 		return
 	}
 	if a.portfolioEdit >= 0 {
@@ -1465,9 +1482,6 @@ func (a *App) onKey(k Key) {
 		} else {
 			a.setScreen(scrSettings)
 		}
-		return
-	case KMouse:
-		a.onMouse(k)
 		return
 	case KTab:
 		if k.Shift {
@@ -1664,7 +1678,13 @@ func (a *App) keyScanner(k Key) {
 			a.pickScan(0)
 		}
 	case KDel:
-		a.pickScan(0)
+		// Owner order 2026-12-16 (build 251): DEL removes the scrip in the
+		// PORTFOLIO slot the arrows are on.
+		if a.scanFocus == 1 {
+			a.removePortfolioSlot(a.portfolioCursor)
+		} else {
+			a.pickScan(0)
+		}
 	case KRune:
 		r := k.R
 		if r >= 'a' && r <= 'z' {

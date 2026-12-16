@@ -150,12 +150,13 @@ func TestBuild249TheRowWritesTheWordAndADash(t *testing.T) {
 	if midRow == "" || tickRow == "" || dashRow == "" {
 		t.Fatalf("the log drew no bought and sold rows:\n%s", strings.Join(rows, "\n"))
 	}
-	// The side field is eleven cells wide and one blank cell stands before the
-	// word, so the word starts three cells after the end of BUY ORDER.
+	// Owner order 2026-12-16 (build 251): the side field keeps its eleven cells
+	// and the rule field starts on the word, so SELL ORDER carries one blank
+	// cell before the word and every row starts it on the same cell.
 	checkWord := func(row, anchor, word string) {
 		t.Helper()
 		cells := []rune(row)
-		at := col(row, anchor) + 11 + 1
+		at := col(row, anchor) + 11
 		if at+len(word) > len(cells) || string(cells[at:at+len(word)]) != word {
 			t.Fatalf("cell %d of the row %q does not hold %q: %q", at, anchor, word, row)
 		}
@@ -164,9 +165,9 @@ func TestBuild249TheRowWritesTheWordAndADash(t *testing.T) {
 	checkWord(tickRow, "SELL ORDER", ruleTickDown)
 	// The dash stands on the same cell the words start on, so every row still
 	// lines up its sentence.
-	if cells := []rune(dashRow); string(cells[col(dashRow, "SELL ORDER")+11+1]) != ruleNone {
+	if cells := []rune(dashRow); string(cells[col(dashRow, "SELL ORDER")+11]) != ruleNone {
 		t.Fatalf("the print with no book carries %q, want %q: %q",
-			string(cells[col(dashRow, "SELL ORDER")+11+1]), ruleNone, dashRow)
+			string(cells[col(dashRow, "SELL ORDER")+11]), ruleNone, dashRow)
 	}
 }
 
@@ -217,7 +218,7 @@ func TestBuild249TheToneStartsOff(t *testing.T) {
 // The pin moves with the build.
 func TestBuild249TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.9.2" {
-		t.Fatalf("hudBuild is %q, want 4.9.2", hudBuild)
+	if hudBuild != "4.9.3" {
+		t.Fatalf("hudBuild is %q, want 4.9.3", hudBuild)
 	}
 }

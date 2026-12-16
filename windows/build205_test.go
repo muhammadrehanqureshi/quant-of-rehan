@@ -98,10 +98,11 @@ func TestBuild205AlertLogPullsTheGroupUpToAt(t *testing.T) {
 		if arrowAt < 0 {
 			t.Fatalf("the row carries no percentage arrow: %q", row)
 		}
-		// The log's price field is eight cells wide, as it always was.
-		if want := pkr + quoteLabelW + 8 + quoteGap; arrowAt != want {
-			t.Fatalf("the percentage stands on cell %d, want %d, so its distance to PKR's value did not move: %q",
-				arrowAt, want, row)
+		// The log's price field is eight cells wide, as it always was. Owner order
+		// 2026-12-16 (build 251) moved the percentage and NET DELTA one cell to
+		// the left, so the arrow stands one cell nearer PKR's value.
+		if want := pkr + quoteLabelW + 8 + quoteGap - 1; arrowAt != want {
+			t.Fatalf("the percentage stands on cell %d, want %d: %q", arrowAt, want, row)
 		}
 	}
 	if found == 0 {

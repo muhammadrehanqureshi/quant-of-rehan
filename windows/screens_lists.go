@@ -214,6 +214,7 @@ func (a *App) scanTable() map[string]Quote {
 // row between each pair.
 func (a *App) drawScanner(c *Canvas, x, y, w, h int) {
 	a.sectorY, a.sectorH = 0, 0
+	a.portfolioRowsX, a.portfolioRowsY, a.portfolioRowsW, a.portfolioRowsH = 0, 0, 0, 0
 	// The sector tile grows to show every group it can and scrolls when there
 	// are more groups than rows. Owner order 2026-11-13: the tile shows six
 	// groups at most; the rest scroll. Owner order 2026-12-03 (second pass): an
@@ -1765,10 +1766,13 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 	// Owner order 2026-12-14: the ALERTS LOG names the book each print stood on,
 	// on the one column after the side: AT ASK, AT BID, ABOVE MID, BELOW MID,
 	// TICK UP or TICK DOWN. The word is nine cells wide, the width of ABOVE MID
-	// and TICK DOWN, with a blank cell either side of it. It stands only on a
-	// page with the room to hold it: the widest row measured 100 cells of the
-	// tile's inner width before the column, so below 111 the column gives way and
-	// the row reads exactly as it did before instead of cutting the scrip.
+	// and TICK DOWN, with a blank cell after it. Owner order 2026-12-16 (build
+	// 251): only one space stands between SELL ORDER and the word, so the side
+	// field keeps its eleven cells and the rule field starts on the word. It
+	// stands only on a page with the room to hold it: the widest row measured
+	// 100 cells of the tile's inner width before the column, so below 111 the
+	// column gives way and the row reads exactly as it did before instead of
+	// cutting the scrip.
 	const aggW = 9
 	showRule := liw >= 111
 	for _, f := range log {
@@ -1873,7 +1877,7 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 					word = ruleNone
 				}
 			}
-			lead = append(lead, Span{" " + padRight(word, aggW) + " ", th.Soft, false})
+			lead = append(lead, Span{padRight(word, aggW) + " ", th.Soft, false})
 		}
 		if f.Kind == "order" && f.Shares > 0 && f.Symbol != "" {
 			verb := "were bought"
@@ -1922,6 +1926,10 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 		}
 		c.Spans(lx, row, leadW, lead)
 		if showGroup {
+			// Owner order 2026-12-16 (build 251): the change and NET DELTA stand
+			// one cell to the left of their old cells, with the same one cell gap
+			// between them.
+			changeX := groupX + quoteLabelW + priceW + quoteGap - 1
 			if f.Price > 0 {
 				// Owner order 2026-11-20: the log's figures are written once, so
 				// they carry no live flash key. Owner order 2026-11-28 (build 188):
@@ -1934,14 +1942,14 @@ func (a *App) drawAlertLog(c *Canvas, x, y, w, h int) {
 					// cell and the figure starts on the cell after it, on every
 					// row, so a two digit move starts on the cell a one digit move
 					// starts on instead of standing one cell to its left.
-					c.Text(groupX+quoteLabelW+priceW+quoteGap, row, quotePctW+2,
+					c.Text(changeX, row, quotePctW+2,
 						changeText(*pct), a.dirColor(*pct), true)
 				}
 			} else if pct != nil {
-				a.drawQuotePct(c, groupX+quoteLabelW+priceW+quoteGap, row, *pct)
+				a.drawQuotePct(c, changeX, row, *pct)
 			}
 			if netW > 0 && f.Kind == "order" && f.NetKnown {
-				nx := groupX + quoteWidth(priceW) + quoteGap
+				nx := groupX + quoteWidth(priceW) + quoteGap - 1
 				// Owner order 2026-12-10: the figure starts on the cell after its
 				// own equals sign with no blank in front of it, so a small net
 				// reads NET DELTA=90k on the same cell a big one starts on. What

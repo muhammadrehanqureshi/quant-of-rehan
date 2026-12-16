@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 250
+# Quant of Rehan for Windows (console edition), build 251
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 251
+
+* **Build 251 (version 4.9.3).** The owner's orders of 2026-12-16. TELEMETRY's REQUESTS row is bold through its whole note, so the figure, `of` and `100,000` all carry the thick cut. The broker feed line at the bottom of the KSE100 tile is bold. A sold order on the ALERTS LOG reads one space before its book word (`SELL ORDER AT BID`), and the change and NET DELTA stand one cell to the left with the same gap between them. PORTFOLIO's cursor and hover highlight clears when the pointer leaves its slots and when a click lands anywhere else on the page, and a mouse move no longer arms the three second cursor light. PORTFOLIO ends with the line `Select a scrip and press "del" to remove that.` one row above its bottom frame, and DEL removes the scrip in the slot the arrows are on. The exe's file version reads `4.9.3`.
 
 ## What is new in build 250
 

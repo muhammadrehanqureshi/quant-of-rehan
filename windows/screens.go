@@ -786,7 +786,9 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	// Owner order 2026-12-10: the row reads REQUESTS in full, so it takes the
 	// long heading form the tile already uses for KMIALL'S NET DELTA.
 	// Owner order 2026-12-15: "also make the value of Requests bold as well."
-	fullRow(reqRow, "REQUESTS", []Span{{commaInt(rq), rc, true}, {note, th.Soft, false}})
+	// Owner order 2026-12-16 (build 251): the whole note is bold too, so the
+	// figure, the word of and 100,000 all carry the thick cut.
+	fullRow(reqRow, "REQUESTS", []Span{{commaInt(rq), rc, true}, {note, th.Soft, true}})
 }
 
 // perSecondText writes a flow rate: compact above a thousand shares a second,
@@ -1631,7 +1633,9 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 			row++
 		}
 	}
+	// Owner order 2026-12-16 (build 251): the broker feed line at the bottom of
+	// the KSE100 tile is bold.
 	for i, ln := range notes {
-		c.Text(ix, end-len(notes)+i, iw, ln, mix(th.Panel, th.Soft, 0.8), false)
+		c.Text(ix, end-len(notes)+i, iw, ln, mix(th.Panel, th.Soft, 0.8), true)
 	}
 }
