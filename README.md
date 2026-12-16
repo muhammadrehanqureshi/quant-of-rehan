@@ -317,10 +317,11 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   its scan loop, `/signals`, paper gate and session workflows went with it.
   The quote recorder, the relay, the console and the archive are the whole of
   what runs.
-- **The console**: build 252, version 4.9.4. Six screens, the KSE100 tile
+- **The console**: build 253, version 4.9.5. Six screens, the KSE100 tile
   filling HOME down to the page's bottom edge, the one ALERTS LOG FOR BUYING &
   SELLING from 20k up, the KSE100 tile's four scrips with positive net delta,
-  and the 17 PKR floor everywhere.
+  the 17 PKR floor everywhere, no REFRESH key, and ALERTS LOG book words from
+  the bid/ask book in place of the old dash.
 - **Suite green**: every pull request runs `governance-guard` (the governance
   check, the whole unit suite, the worker's JavaScript) and, for a change under
   `windows/`, the HUD's own `build` job, and it merges only when all of them

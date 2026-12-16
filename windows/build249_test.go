@@ -89,11 +89,11 @@ func TestBuild249TheLogNamesTheBookThePrintHit(t *testing.T) {
 		bookQuotes(9.98, 0, 0, 140_000)); got != ruleTickDown {
 		t.Fatalf("a sold print with no book reads %q, want %q", got, ruleTickDown)
 	}
-	// A bought print at the very mid, with the price where it stood: no book
-	// placed it and no tick moved, so the row writes a dash.
+	// A bought print at the very mid uses its own side, so it reads ABOVE MID.
+	// Owner order 2026-12-16 (build 253): the dash gives way to the book word.
 	if got := ruleAfter(t, pairBookQuotes(10.00, 9.99, 10.01, 100_000, 100_000, 100_000),
-		pairBookQuotes(10.00, 9.99, 10.01, 140_000, 140_000, 100_000)); got != "" {
-		t.Fatalf("a bought print at the mid with no tick reads %q, want no word", got)
+		pairBookQuotes(10.00, 9.99, 10.01, 140_000, 140_000, 100_000)); got != ruleAboveMid {
+		t.Fatalf("a bought print at the mid reads %q, want %q", got, ruleAboveMid)
 	}
 }
 
@@ -218,7 +218,7 @@ func TestBuild249TheToneStartsOff(t *testing.T) {
 // The pin moves with the build.
 func TestBuild249TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.9.4" {
-		t.Fatalf("hudBuild is %q, want 4.9.4", hudBuild)
+	if hudBuild != "4.9.5" {
+		t.Fatalf("hudBuild is %q, want 4.9.5", hudBuild)
 	}
 }

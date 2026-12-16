@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 252
+# Quant of Rehan for Windows (console edition), build 253
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 253
+
+* **Build 253 (version 4.9.5).** The owner's orders of 2026-12-16. The REFRESH hint is gone from the bottom of every page, and the R key no longer clears the fetch schedule. On the ALERTS LOG, a print whose price sits in a valid bid/ask book now names its place as `AT ASK`, `AT BID`, `ABOVE MID` or `BELOW MID` without requiring the book to match the order side. At the exact midpoint a buy reads `ABOVE MID` and a sell reads `BELOW MID`. `TICK UP` and `TICK DOWN` remain the fallback when no valid book is present. The exe's file version reads `4.9.5`.
 
 ## What is new in build 252
 
@@ -579,7 +583,7 @@ One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of 
 | 5 WATCH LIST | 5, F5 | The owner's own scrips, with the page's ORDER BY chips, the average change of the list, one dash in a column with no value, and the scrolled scrip's number in the hot ink. UP and DOWN walk the list and wrap at its ends |
 | 6 SETTINGS | 6, F6 | Relay status, notifications, big buying flag, big selling flag, sound, big order size, test buying alert, test selling alert, three themes, version, request counter |
 
-Other keys: 1 to 6 and F1 to F6 open a screen, TAB and SHIFT+TAB switch screens, R refresh now, `[` and `]` mark roundness, ESC clears the search or goes Home, Q quits, CTRL+C quits anywhere. The sound and alert flags are changed only on SETTINGS. On the Scanner letters and digits go into the search box; with the box empty a digit still jumps to that tab, and CTRL+C always quits. On ALERTS, ENTER plays a test. DEL clears only the price-alert slot in hand.
+Other keys: 1 to 6 and F1 to F6 open a screen, TAB and SHIFT+TAB switch screens, `[` and `]` mark roundness, ESC clears the search or goes Home, Q quits, CTRL+C quits anywhere. The sound and alert flags are changed only on SETTINGS. On the Scanner letters and digits go into the search box; with the box empty a digit still jumps to that tab, and CTRL+C always quits. On ALERTS, ENTER plays a test. DEL clears only the price-alert slot in hand.
 
 ## ORDER FLOW, and why every number can be trusted
 

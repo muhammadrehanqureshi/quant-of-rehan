@@ -684,7 +684,16 @@ const appVersion = "4.0.21"
 // EMPTY stand one cell left. TODAY'S CANDIDATE and its calculation are gone,
 // and the KSE100 tile fills the whole space from its old place down to the
 // page's bottom edge.
-const hudBuild = "4.9.4"
+// Build 253 is 4.9.5, the owner's orders of 2026-12-16: "remove the REFRESH
+// button/feature from the bottom of the screen of windows build completely.
+// Also, on the ALERTS tile, I was seeing some transactions with only - after
+// buy/sell order, why is that? explain that to me without finalizing, and have
+// bid/ask/above/below mid instead of the dash." The footer carries only TAB
+// NEXT and Q QUIT, and the R key no longer clears the fetch schedule. The
+// ALERTS LOG book column names the print's place in the bid/ask book without
+// requiring it to back the order side, and an exact mid uses the order side:
+// ABOVE MID for a buy and BELOW MID for a sell.
+const hudBuild = "4.9.5"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

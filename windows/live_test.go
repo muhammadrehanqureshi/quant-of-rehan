@@ -39,10 +39,13 @@ func TestTitleIsTheTopLine(t *testing.T) {
 func TestFooterActionsAreUppercase(t *testing.T) {
 	a := demoApp(t, 122, 30)
 	s := plain(a)
-	for _, want := range []string{"TAB NEXT", "R REFRESH", "Q QUIT"} {
+	for _, want := range []string{"TAB NEXT", "Q QUIT"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("the footer is missing %q:\n%s", want, s)
 		}
+	}
+	if strings.Contains(s, "R REFRESH") {
+		t.Errorf("the footer still carries R REFRESH:\n%s", s)
 	}
 	// Owner order 2026-11-12 (latest): the D DETAILS hint is off the footer.
 	if strings.Contains(s, "D DETAILS") {
