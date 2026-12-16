@@ -27,6 +27,12 @@ so the highest reading of the day is the number it tests. A scrip with no
 volume reading has not proved that it trades, so it is not called either.
 The check runs on the verdict the three frames give, so the log names only a
 scrip the scan would have called and did not.
+
+Owner order 2026-12-16 (second): "don't give signals or just leave all the
+scrips that are below 17 and over 1200 PKR for the intraday scan completely".
+A verdict is called only when its entry price sits inside the owner's band,
+17.00 to 1200.00 PKR inclusive. A scrip priced below 17.00 or above 1200.00
+at the signal's own entry is not called, and the log names it once.
 """
 
 from __future__ import annotations
@@ -57,6 +63,14 @@ MAX_SIGNALS_PER_DAY = 40
 #: replaces the 1,000,000 share floor of 2026-12-11 and the PKR 5,000,000 value
 #: floor the owner called too high.
 MIN_SESSION_SHARES = 250_000
+
+#: The intraday scan's price band in PKR, inclusive. Owner order 2026-12-16:
+#: "don't give signals or just leave all the scrips that are below 17 and over
+#: 1200 PKR for the intraday scan completely". The price tested is the entry
+#: of the verdict, the newest closed 1m bar's close, so a scrip below 17.00 or
+#: above 1200.00 is not called, while 17.00 and 1200.00 themselves are inside.
+MIN_SCAN_PRICE = 17.0
+MAX_SCAN_PRICE = 1200.0
 
 #: How often the scan writes one line saying how many scrips it follows.
 #: Owner order 2026-12-14: "I can add one line to the scan that prints every 30
@@ -117,6 +131,9 @@ class LiveScanner:
         #: The scrips already named in the log as too thin to call today, so the
         #: line is written once per scrip per day.
         self._thin_noted: set[str] = set()
+        #: The scrips already named in the log as outside the PKR price band
+        #: today, so the line is written once per scrip per day.
+        self._band_noted: set[str] = set()
         self._day = (now or now_karachi()).date()
         self._counted: dict[str, int] = {}
         self._last_signal_at: dict[str, datetime] = {}
@@ -217,6 +234,29 @@ class LiveScanner:
             return False
         return True
 
+    def in_price_band(self, symbol: str, price: float) -> bool:
+        """True when the entry price sits inside the owner's PKR band.
+
+        Owner order 2026-12-16: the intraday scan calls no scrip below 17.00
+        or above 1200.00 PKR. Both ends are inside the band. An outside scrip
+        is named once in the log and never called.
+        """
+        price = float(price)
+        if MIN_SCAN_PRICE <= price <= MAX_SCAN_PRICE:
+            return True
+        self._note_out_of_band(symbol, price)
+        return False
+
+    def _note_out_of_band(self, symbol: str, price: float) -> None:
+        """Write the skip once per scrip per day, then stay quiet."""
+        symbol = str(symbol).upper()
+        if symbol in self._band_noted:
+            return
+        self._band_noted.add(symbol)
+        print("intraday scan does not call {}: entry price {:.2f} is outside "
+              "the {:.2f} to {:.2f} PKR band".format(
+                  symbol, price, MIN_SCAN_PRICE, MAX_SCAN_PRICE), flush=True)
+
     def _heartbeat(self, now: datetime) -> None:
         """Say every 30 minutes how many scrips the scan is following.
 
@@ -270,6 +310,10 @@ class LiveScanner:
             verdict = kalman_ema.evaluate(bars[symbol], session_open, minute)
             if verdict is None:
                 continue
+            # Owner order 2026-12-16: no signal for a scrip whose entry is
+            # below 17.00 or over 1200.00 PKR, whatever its frames say.
+            if not self.in_price_band(symbol, verdict["entry"]):
+                continue
             # Owner order 2026-12-11: a scrip that did not trade today is not
             # called, however well its frames line up.
             if not self.liquid(symbol):
@@ -319,6 +363,7 @@ class LiveScanner:
             self._forming.clear()
             self._volume.clear()
         self._thin_noted.clear()
+        self._band_noted.clear()
         self._day = now.date()
         self._counted.clear()
         self._last_signal_at.clear()
