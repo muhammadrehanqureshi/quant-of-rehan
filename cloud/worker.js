@@ -88,6 +88,10 @@ let winLossMemo = { at: 0, value: null };
 // They now share one thirty second memory, which takes about 16,000 requests
 // off a session day at the desktop's pace.
 const HEALTH_STATS_MEMO_MS = 30000;
+// The live feed status changes every few seconds. Ten seconds keeps /health
+// honest without spending a Durable Object request on every poll.
+const HEALTH_FEED_MEMO_MS = 10000;
+let healthFeedMemo = { at: 0, value: null };
 // The same report: the day's spend is now a MEASURED number. The quote hub
 // counts every request it answers and publishes it as REQ:STATS, /health
 // carries it, and the relay brakes itself instead of discovering the cap when
@@ -3574,19 +3578,42 @@ async function healthDiagnostics(env) {
   return value;
 }
 
+// /health used to read the market card cache, which only a portal refresh or
+// a local card push writes. The recorder's live feed status lives in the quote
+// snapshot, so read that first and keep the card cache as the fallback.
+async function liveMarketFeed(env, now) {
+  const stamp = Date.now();
+  if (healthFeedMemo.value && stamp - healthFeedMemo.at < HEALTH_FEED_MEMO_MS) {
+    return refreshMarketFeed(
+      { market_feed: { ...healthFeedMemo.value } }, now).market_feed;
+  }
+  let feed = null;
+  try {
+    const snapshot = await readQuoteSnapshot(env);
+    if (snapshot && snapshot.market_feed) feed = snapshot.market_feed;
+  } catch (_) {
+    feed = null;
+  }
+  if (feed) healthFeedMemo = { at: stamp, value: { ...feed } };
+  return refreshMarketFeed(
+    { market_feed: feed ? { ...feed } : null }, now).market_feed;
+}
+
 async function healthPayload(env) {
   const now = new Date();
   const k = karachiView(now.getTime());
   const next = nextEvent(now);
-  let marketFeed = null;
-  try {
-    const cachedMarket = await kvGet(env, "MARKET");
-    if (cachedMarket) {
-      const parsed = JSON.parse(cachedMarket);
-      marketFeed = parsed.market_feed || null;
+  let marketFeed = await liveMarketFeed(env, now);
+  if (!marketFeed || !marketFeed.as_of) {
+    try {
+      const cachedMarket = await kvGet(env, "MARKET");
+      if (cachedMarket) {
+        const parsed = JSON.parse(cachedMarket);
+        marketFeed = parsed.market_feed || null;
+      }
+    } catch (_) {
+      marketFeed = null;
     }
-  } catch (_) {
-    marketFeed = null;
   }
   // The punctual band dispatch is a backup path that fails SILENTLY by
   // design: a bad or read-only token answers 401/403 inside a cron and no
