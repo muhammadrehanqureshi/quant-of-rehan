@@ -21,8 +21,8 @@ import (
 // The pin moves with the build.
 func TestBuild251TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.9.8" {
-		t.Fatalf("hudBuild is %q, want 4.9.8", hudBuild)
+	if hudBuild != "4.9.9" {
+		t.Fatalf("hudBuild is %q, want 4.9.9", hudBuild)
 	}
 }
 
@@ -203,7 +203,7 @@ func TestBuild251PortfolioHighlightClears(t *testing.T) {
 	a.prices["TREET"] = Quote{Price: 27.5, ChangePct: &pct}
 	idle := a.render()
 	title := a.sectorY + a.sectorH + 1
-	slotRow := title + 4
+	slotRow := title + 1
 	if !strings.Contains(idle.PlainRows()[slotRow], "1.") {
 		t.Fatalf("row %d is not the first PORTFOLIO slot: %q", slotRow, idle.PlainRows()[slotRow])
 	}

@@ -13,11 +13,11 @@ import (
 // Then I would also see at the bottom of that tile, 'The average change of the
 // above scrips is drop down/up icon (percentage)'."
 //
-// Five slots stand on the tile, each one with the scrip and the price he paid.
-// A slot's change is his own change from the price he typed, and the scrip's
-// day change while the price box is still empty, so the tile says something
-// useful from the first letter he types. The sentence under the slots is the
-// average of the changes the slots carry.
+// Five slots stand on the tile, each one with the scrip, the quantity and the
+// price he paid. A slot's change is his own change from the price he typed, and
+// the scrip's day change while the price is still empty, so the tile says
+// something useful from the first letter he types. The sentence under the slots
+// is the average of the changes the slots carry.
 //
 // Owner order of the same day, second pass: "extend the portfolio tile because
 // you have left the empty space between PORTFOLIO and bottom two tiles. Also
@@ -26,30 +26,26 @@ import (
 // the PORTFOLIO tile. Also let me navigate the PORTFOLIO tile with the left and
 // right arrow keys... Also, have the different shades color on the portfolio
 // tiles scrip just like you have for the PRICE ALERTS tile on ALERTS page. Also
-// change BOUGHT to 'BOUGHT AT' box." Those rows are the tile's content: its
-// title, five slots, three blank rows and the sentence, and it is left out while
-// no scrip is set.
-//
-// Owner order of the same day, third pass: "you extended the portfolio tile too
-// much. You need to have the tile spacing just like there is spacing between
-// SECTORS tile and PORTFOLIO tile." The tile stops at that content and one
-// blank row stands between each pair of tiles on the page, so it no longer
-// stretches down to the calculators.
+// change BOUGHT to 'BOUGHT AT' box."
 //
 // Owner order 2026-12-15: "I want you to stretch the tile of portfolio and have
 // one line space between portfolio and the two little tiles at the bottom ... On
 // the 5th entry of the portfolio tile and the average change line, have 2 lines
-// spaces instead of 3. On the portfolio tile, have one line space then have
-// SCRIP then QTY then BOUGHT AT headings and then have another line spacing then
-// start the entries. Also right now the box for the quantity was so short that
-// i couldn't even write 100,000 properly ... Match the alignment of PKR and
-// change on portfolio tile same as the alignment on sectors tile. Let the
-// portfolio tile stretch and let the bottom two little tiles sit at the bottom
-// of Scanner page." The third pass is taken back: the tile stretches down to
-// the calculator pair, which now sits on the page's bottom edge. The headings
-// stand on the tile's own row above the five slots, two blank rows follow the
-// fifth slot, the three boxes are wider than 100,000 and the quote group takes
-// the SECTORS tile's columns.
+// spaces instead of 3 ... Match the alignment of PKR and change on portfolio
+// tile same as the alignment on sectors tile. Let the portfolio tile stretch and
+// let the bottom two little tiles sit at the bottom of Scanner page."
+//
+// Owner order 2026-12-17 (build 257): "change the boxes/lines for the portfolio
+// tile. You need to have this tile like price alerts tile from Alerts page. Each
+// line will show me EMPTY just like the price alerts tile, and when I select an
+// EMPTY line then a new box would open up and it would ask me to enter three
+// things. SCRIP, one line below that QTY and one line below that BOUGHT AT. The
+// boxes would ask me 'Enter scrip' and so on." The inline boxes and their
+// heading row are gone. The five lines now read like the PRICE ALERTS tile, an
+// unset line says EMPTY, and selecting a line opens a centered form with the
+// three fields stacked vertically. The earlier inline box orders are taken
+// back; the five slots, their shades, the cursor, the quote group, the average
+// sentence and the footer stay.
 
 // portfolioSpots is how many scrips the PORTFOLIO tile holds.
 const portfolioSpots = 5
@@ -64,12 +60,11 @@ const portfolioGap = 2
 // portfolio ends, write 'Select a scrip and press \"del\" to remove that.'."
 const portfolioFooter = `Select a scrip and press "del" to remove that.`
 
-// portfolioTileH is the tile's own content height: its title row, one blank
-// row, the heading row, one blank row, the five slots, two blank rows, the
-// sentence's row, the DEL sentence's row and the bottom frame. Owner order
-// 2026-12-16 (build 251): the DEL sentence takes the last inner row. The tile
-// stretches past it down to the calculator pair when the page has the room.
-const portfolioTileH = 1 + 1 + 1 + 1 + portfolioSpots + portfolioGap + 1 + 1 + 1
+// portfolioTileH is the tile's own content height: its title row, the five
+// slots, two blank rows, the average sentence's row, the DEL sentence's row and
+// the bottom frame. The tile stretches past it down to the calculator pair when
+// the page has the room.
+const portfolioTileH = 1 + portfolioSpots + portfolioGap + 1 + 1 + 1
 
 // portfolioHint is the line the tile writes while it is waiting for ENTER.
 // Owner order 2026-12-14 (third pass): "on the PORTFOLIO tile, between move and
@@ -80,22 +75,17 @@ const portfolioHint = `Press "LEFT & RIGHT ARROW KEYS" to move, "ENTER" to add a
 // same words the two calculator tiles use.
 const portfolioKeyHint = `Press "tab" for next box and "esc" to leave`
 
-// portfolioSymW, portfolioQtyW and portfolioBuyW are the three boxes' widths, so
-// every row keeps the same columns: the scrip, then the quantity, then the price
-// he bought it at. The price box carries the label BOUGHT AT, so it is wide
-// enough for those words. Owner order 2026-12-15: "right now the box for the
-// quantity was so short that i couldn't even write 100,000 properly, i was
-// seeing ... you have a lot of space on that tile so make sure nothing gets
-// cut." A box writes its text one cell inside each edge, so the digits a box
-// takes are its width less two, and the QTY box holds up to nine digits.
+// portfolioSymW, portfolioQtyW and portfolioBuyW keep the typing limits the
+// owner asked for: the scrip, nine digits of quantity and the bought price.
+// Owner order 2026-12-15: the QTY field holds 100,000 and every figure up to
+// nine digits without cutting the end.
 const (
 	portfolioSymW = 12
 	portfolioQtyW = 11
 	portfolioBuyW = 14
 )
 
-// The most runes each box takes: its width less the one cell of padding on
-// each side, so a typed figure always fits the box it is written in.
+// The most runes each field takes.
 const (
 	portfolioSymMax = portfolioSymW - 2
 	portfolioQtyMax = portfolioQtyW - 2
@@ -108,20 +98,15 @@ const (
 // alignment on sectors tile."
 const portfolioPxW = 8
 
-// portfolioFields is how many boxes one slot has: SCRIP, QTY and BOUGHT AT.
+// portfolioFields is how many fields one slot has: SCRIP, QTY and BOUGHT AT.
 const portfolioFields = 3
 
-// portfolioBoxShade is the ground of one line's three boxes. Owner order
-// 2026-12-16 (build 254): "they all look like a big long box, they have to look
-// separate boxes. Maybe change the shade for different lines." Odd and even
-// lines alternate between two accent mixes so the five slots read as five
-// separate lines instead of three tall boxes.
-func portfolioBoxShade(th *Theme, slot int) RGB {
-	if slot%2 == 0 {
-		return mix(th.Panel, th.Accent, 0.10)
-	}
-	return mix(th.Panel, th.Accent, 0.22)
-}
+// The three labels and hints of the slot form, in the owner's order: SCRIP,
+// one line below that QTY, and one line below that BOUGHT AT.
+var (
+	portfolioFieldNames = [portfolioFields]string{"SCRIP", "QTY", "BOUGHT AT"}
+	portfolioFieldHints = [portfolioFields]string{"Enter scrip", "Enter qty", "Enter bought at"}
+)
 
 // portfolioStep moves the tile's mark by d slots and wraps it, so LEFT on the
 // first slot lands on the last and RIGHT on the last lands on the first. Owner
@@ -141,8 +126,8 @@ func (a *App) portfolioSlotAt(i int) *PortfolioSlot {
 	return &a.portfolio[i]
 }
 
-// openPortfolio gives the keys to one of a slot's three boxes, and takes them
-// from the two calculator tiles, which share this page.
+// openPortfolio opens the slot's form with the keys on the named field, and
+// takes them from the two calculator tiles, which share this page.
 func (a *App) openPortfolio(i, field int) {
 	if a.portfolioSlotAt(i) == nil {
 		return
@@ -152,7 +137,7 @@ func (a *App) openPortfolio(i, field int) {
 	a.priceEdit, a.priceMsg = -1, ""
 }
 
-// portfolioBuf is the box the keys are in.
+// portfolioBuf is the field the keys are in.
 func (a *App) portfolioBuf() *string {
 	slot := a.portfolioSlotAt(a.portfolioEdit)
 	if slot == nil {
@@ -180,8 +165,8 @@ func (a *App) portfolioQuote(slot PortfolioSlot) (Quote, bool) {
 }
 
 // portfolioChange is the change the tile names for one slot: his own change
-// from the price he bought at, and the scrip's day change while the price box
-// is empty.
+// from the price he bought at, and the scrip's day change while the price is
+// empty.
 func (a *App) portfolioChange(slot PortfolioSlot) (float64, bool) {
 	q, ok := a.portfolioQuote(slot)
 	if !ok {
@@ -239,10 +224,10 @@ func (a *App) removePortfolioSlot(i int) {
 	}
 }
 
-// keyPortfolio handles the PORTFOLIO tile while one of its boxes has the keys.
-// ENTER steps from the scrip to the QTY and then to the price, and then closes
-// the slot and moves down, TAB steps through the three boxes, the arrows move
-// the row, and ESC leaves the tile.
+// keyPortfolio handles the slot form while it has the keys. ENTER steps from
+// SCRIP to QTY and then to BOUGHT AT, and then saves and closes the form, TAB
+// steps through the three fields, the arrows move the slot, and ESC saves and
+// leaves.
 func (a *App) keyPortfolio(k Key) {
 	slot := a.portfolioSlotAt(a.portfolioEdit)
 	if slot == nil {
@@ -296,7 +281,7 @@ func (a *App) keyPortfolio(k Key) {
 			}
 			return
 		}
-		// A quantity is whole shares, so the QTY box takes digits only.
+		// A quantity is whole shares, so the QTY field takes digits only.
 		if a.portfolioField == 1 {
 			if r >= '0' && r <= '9' && runeLen(*b) < portfolioQtyMax {
 				*b += string(r)
@@ -309,11 +294,11 @@ func (a *App) keyPortfolio(k Key) {
 	}
 }
 
-// drawPortfolio is the middle tile of the SCANNER page: the headings, five
-// slots, each one with its scrip, the quantity he holds, the price the owner
-// bought it at, the live price and the change, and the sentence of their
-// average change, with two blank rows under the fifth slot. The tile stretches
-// down to the calculator pair, so the rows past the sentence stay empty.
+// drawPortfolio is the middle tile of the SCANNER page: five lines like the
+// PRICE ALERTS tile, each an EMPTY line or the slot's scrip, QTY, BOUGHT AT,
+// live price and change, then the sentence of their average change with two
+// blank rows under the fifth slot. The tile stretches down to the calculator
+// pair, so rows past the footer stay empty.
 func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	th := a.th
 	if h < 4 || w < 40 {
@@ -336,26 +321,22 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	// the percentage take sectorPctX's cells, and PKR and its field step back
 	// from them by the same rule the opened sector uses.
 	priceX := sectorPctX(ix, iw) - (quoteLabelW + portfolioPxW + quoteGap)
-	// The three boxes' columns, the same on the heading row and every slot.
-	bx := ix + 4
-	qtyX := bx + portfolioSymW + 2
-	buyX := qtyX + portfolioQtyW + 2
-	// Owner order 2026-12-15: "have one line space then have SCRIP then QTY
-	// then BOUGHT AT headings and then have another line spacing then start
-	// the entries." Inner row iy is the blank line, iy+1 the headings, iy+2 the
-	// second blank line, and iy+3 the first slot.
-	headingY := iy + 1
-	c.Text(bx+1, headingY, portfolioSymW-2, "SCRIP", th.Soft, false)
-	c.Text(qtyX+1, headingY, portfolioQtyW-2, "QTY", th.Soft, false)
-	c.Text(buyX+1, headingY, portfolioBuyW-2, "BOUGHT AT", th.Soft, false)
-	listY := iy + 3
-	rows := min(portfolioSpots, ih-3)
+	// The lines start directly under the title, as the PRICE ALERTS lines do.
+	listY := iy
+	rows := min(portfolioSpots, ih-4)
 	if rows < 0 {
 		rows = 0
 	}
 	if rows > 0 {
 		a.portfolioRowsX, a.portfolioRowsY, a.portfolioRowsW, a.portfolioRowsH = ix, listY, iw, rows
 	}
+	// The columns of a filled line: the scrip, then QTY and its figure, then
+	// BOUGHT AT and its figure. The left text stops before the quote group.
+	bx := ix + 5
+	qtyLabelX := bx + portfolioSymMax + 2
+	qtyValX := qtyLabelX + 4
+	buyLabelX := qtyValX + portfolioQtyMax + 1
+	buyValX := buyLabelX + len("BOUGHT AT") + 1
 	for i := 0; i < rows; i++ {
 		slot := a.portfolio[i]
 		ry := listY + i
@@ -366,30 +347,42 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-12-14: the slots wear the PRICE ALERTS tile's own
 		// alternating shades, with the cursor row lifting over them.
 		a.zebraBand(c, ix, ry, iw, 1, i)
-		a.selectRow(c, ix, ry, iw, cur, func() { a.openPortfolio(i, 0) })
+		bg := a.selectRow(c, ix, ry, iw, cur, func() { a.openPortfolio(i, 0) })
 		numInk := th.Soft
 		if cur {
 			numInk = th.Hot
 		}
-		c.Text(ix, ry, 3, fmt.Sprintf("%d.", i+1), numInk, false)
-		// Owner order 2026-12-16 (build 252): "I can't even see the boxes on
-		// PORTFOLIO, I want the boxes to be looking like on the tile of POSITION
-		// CALCULATOR." Every slot draws its three filled boxes all the time, the
-		// way the calculator pair draws its fields, and the box holding the keys
-		// lights a little brighter. Owner order 2026-12-16 (build 254): each line
-		// takes its own alternating shade so the boxes stand apart line by line.
-		shade := portfolioBoxShade(th, i)
-		a.drawInputBoxShade(c, bx, ry, portfolioSymW, slot.Symbol, "SCRIP",
-			a.portfolioEdit == i && a.portfolioField == 0, shade)
-		// The quantity he holds, between the scrip and the price. Owner order
-		// 2026-12-14: "add QTY box in PORTFOLIO tile, so it will be SCRIP then
-		// QTY then BOUGHT AT." Owner order 2026-12-15: the box holds 100,000
-		// and every figure up to nine digits without cutting the end.
-		a.drawInputBoxShade(c, qtyX, ry, portfolioQtyW, slot.Qty, "QTY",
-			a.portfolioEdit == i && a.portfolioField == 1, shade)
-		// The price he bought at, in the box the owner named BOUGHT AT.
-		a.drawInputBoxShade(c, buyX, ry, portfolioBuyW, slot.Price, "BOUGHT AT",
-			a.portfolioEdit == i && a.portfolioField == 2, shade)
+		c.Text(ix, ry, 4, fmt.Sprintf("%d.", i+1), numInk, false)
+		c.Set(ix+3, ry, ' ', th.Accent, bg, true)
+		// Owner order 2026-12-17 (build 257): an unset line reads EMPTY, the
+		// same cells the PRICE ALERTS tile gives its own EMPTY word.
+		if slot.Symbol == "" {
+			c.Text(ix+5, ry, max(1, iw-5), fit("EMPTY", max(1, iw-5)), th.Soft, false)
+			continue
+		}
+		left := func(at int, text string, ink RGB, bold bool) {
+			if at >= priceX {
+				return
+			}
+			width := min(runeLen(text), priceX-at)
+			if width < 1 {
+				return
+			}
+			c.Text(at, ry, width, fit(text, width), ink, bold)
+		}
+		left(bx, slot.Symbol, inkWhite, true)
+		left(qtyLabelX, "QTY", th.Soft, false)
+		qty, qtyInk, qtyBold := slot.Qty, th.Text, true
+		if qty == "" {
+			qty, qtyInk, qtyBold = "-", th.Soft, false
+		}
+		left(qtyValX, qty, qtyInk, qtyBold)
+		left(buyLabelX, "BOUGHT AT", th.Soft, false)
+		bought, buyInk, buyBold := slot.Price, th.Text, true
+		if bought == "" {
+			bought, buyInk, buyBold = "-", th.Soft, false
+		}
+		left(buyValX, bought, buyInk, buyBold)
 		if q, ok := a.portfolioQuote(slot); ok {
 			pct, hasPct := a.portfolioChange(slot)
 			var pp *float64
@@ -397,12 +390,14 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 				pp = &pct
 			}
 			px := commaFloat(q.Price, 2)
-			if priceX > buyX+portfolioBuyW+2 {
+			if priceX > buyValX+portfolioBuyMax+1 {
 				a.drawQuoteLeft(c, priceX, ry, portfolioPxW, px, pp, "px:"+slot.Symbol)
 			}
-		} else if slot.Symbol != "" {
-			noteX := buyX + portfolioBuyW + 2
-			c.Text(noteX, ry, max(1, priceX-noteX), "No frame from the feed yet.", th.Soft, false)
+		} else {
+			noteX := buyValX + portfolioBuyMax + 1
+			if width := priceX - noteX; width >= 8 {
+				c.Text(noteX, ry, width, fit("No frame from the feed yet.", width), th.Soft, false)
+			}
 		}
 	}
 	// Owner order 2026-12-16 (build 251): the DEL sentence stands on the last
@@ -427,6 +422,33 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	if footer {
 		// Owner order 2026-12-16 (build 252): the tile's footer line is bold.
 		c.Text(ix, footY, iw, fit(portfolioFooter, iw), th.Soft, true)
+	}
+}
+
+// drawPortfolioEditor is the three field form that sets one slot. The fields
+// stand one under the other in the owner's order: SCRIP, QTY and BOUGHT AT, and
+// each empty field asks what to type. It floats over the page so it fits every
+// window size the build draws.
+func (a *App) drawPortfolioEditor(c *Canvas) {
+	if a.portfolioEdit < 0 || a.portfolioEdit >= portfolioSpots {
+		return
+	}
+	w := min(54, a.w-4)
+	h := portfolioFields + 2
+	if w < 24 || h > a.h-2 {
+		return
+	}
+	x, y := (a.w-w)/2, (a.h-h)/2
+	title := fmt.Sprintf("PORTFOLIO %d OF %d", a.portfolioEdit+1, portfolioSpots)
+	ix, iy, iw, ih := a.panel(c, x, y, w, h, title, "")
+	if ih < portfolioFields {
+		return
+	}
+	slot := &a.portfolio[a.portfolioEdit]
+	values := [portfolioFields]string{slot.Symbol, slot.Qty, slot.Price}
+	for i := 0; i < portfolioFields; i++ {
+		a.inputRow(c, ix, iy+i, iw, portfolioFieldNames[i], values[i],
+			portfolioFieldHints[i], a.portfolioField == i, false)
 	}
 }
 

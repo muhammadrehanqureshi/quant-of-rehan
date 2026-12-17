@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 256
+# Quant of Rehan for Windows (console edition), build 257
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 257
+
+* **Build 257 (version 4.9.9).** The owner's order of 2026-12-17: "change the boxes/lines for the portfolio tile. You need to have this tile like price alerts tile from Alerts page. Each line will show me EMPTY just like the price alerts tile, and when I select an EMPTY line then a new box would open up and it would ask me to enter three things. SCRIP, one line below that QTY and one line below that BOUGHT AT. The boxes would ask me 'Enter scrip' and so on." PORTFOLIO's five lines now read like PRICE ALERTS, with `EMPTY` on every unset line, and selecting a line opens a centered form with `SCRIP`, `QTY` and `BOUGHT AT` stacked vertically above the hints `Enter scrip`, `Enter qty` and `Enter bought at`. The exe's file version reads `4.9.9`.
 
 ## What is new in build 256
 

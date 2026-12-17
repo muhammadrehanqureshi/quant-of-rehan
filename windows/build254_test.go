@@ -14,35 +14,30 @@ import (
 
 func TestBuild254TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.9.8" {
-		t.Fatalf("hudBuild is %q, want 4.9.8", hudBuild)
+	if hudBuild != "4.9.9" {
+		t.Fatalf("hudBuild is %q, want 4.9.9", hudBuild)
 	}
 }
 
-func TestBuild254ThePortfolioLinesHaveTheirOwnBoxShade(t *testing.T) {
+func TestBuild254ThePortfolioLinesWearAlternatingShades(t *testing.T) {
+	// Build 257 replaced the boxes with PRICE ALERTS style lines; the lines keep
+	// the tile's alternating shades.
 	a := demoApp(t, 140, 40)
 	a.portfolio = [portfolioSpots]PortfolioSlot{}
 	a.portfolioEdit = -1
 	a.hoverX, a.hoverY = -1, -1
 	c := NewCanvas(140, 20, a.th.Panel)
 	a.drawPortfolio(c, 0, 0, 140, 20)
-	// Panel at x=0 gives ix=2, the first slot row iy+3.
-	ix, iy := 2, 1
-	bx := ix + 4
-	qtyX := bx + portfolioSymW + 2
-	buyX := qtyX + portfolioQtyW + 2
-	first := iy + 3
-	for i := 0; i < portfolioSpots; i++ {
-		y := first + i
-		want := portfolioBoxShade(a.th, i)
-		if i > 0 && want == portfolioBoxShade(a.th, i-1) {
-			t.Fatalf("lines %d and %d wear the same box shade %v", i, i+1, want)
+	first := 1
+	bg := func(i int) RGB { return c.Cells[(first+i)*c.W+20].BG }
+	for i := 1; i < portfolioSpots; i++ {
+		if bg(i) == bg(i-1) {
+			t.Fatalf("lines %d and %d wear the same shade %v", i, i+1, bg(i))
 		}
-		for _, x := range []int{bx, qtyX, buyX} {
-			if got := c.Cells[y*c.W+x].BG; got != want {
-				t.Fatalf("slot %d box at col %d has bg %v, want the line shade %v: %+v",
-					i+1, x, got, want, c.Cells[y*c.W+x])
-			}
+	}
+	for i := 0; i+2 < portfolioSpots; i++ {
+		if bg(i) != bg(i+2) {
+			t.Fatalf("lines %d and %d wear %v and %v, want the same shade", i+1, i+3, bg(i), bg(i+2))
 		}
 	}
 }

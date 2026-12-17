@@ -91,13 +91,12 @@ func TestBuild246ThePortfolioLightsOnlyWhileWalked(t *testing.T) {
 	}
 	idle := a.render()
 	title := a.sectorY + a.sectorH + 1
-	// Column 20 is the gap between the scrip and QTY boxes, so the row's
-	// highlight is visible there on the filled PORTFOLIO boxes.
+	// Column 20 stands inside every line, so the row's highlight is visible
+	// there on the PORTFOLIO lines.
 	bg := func(c *Canvas, y int) RGB { return c.Cells[y*c.W+20].BG }
-	// Owner order 2026-12-15: the heading row and its two blank rows stand
-	// above the slots, so slots 1, 3 and 5 are rows title+4, title+6 and
-	// title+8.
-	if bg(idle, title+4) != bg(idle, title+6) {
+	// Build 257: the lines start directly under the title, so slots 1, 3 and 5
+	// are rows title+1, title+3 and title+5.
+	if bg(idle, title+1) != bg(idle, title+3) {
 		t.Fatalf("the idle tile lights its first slot over slot 3")
 	}
 	a.onKey(Key{Kind: KLeft}) // wraps to slot 5 and walks the tile
@@ -105,7 +104,7 @@ func TestBuild246ThePortfolioLightsOnlyWhileWalked(t *testing.T) {
 		t.Fatal("the arrows do not light the tile they walk")
 	}
 	walked := a.render()
-	if bg(walked, title+8) == bg(walked, title+6) {
+	if bg(walked, title+5) == bg(walked, title+3) {
 		t.Fatalf("slot 5 is not lit while the arrows are on it")
 	}
 	// The keys stop and the slot dims again once the moment has passed.

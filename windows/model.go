@@ -710,7 +710,10 @@ const appVersion = "4.0.21"
 // just leave all the scrips that are below 17 and over 1200 PKR for the
 // intraday scan completely". The intraday scan now calls no scrip whose entry
 // price is below 17.00 or above 1200.00 PKR; both ends are inside the band.
-const hudBuild = "4.9.8"
+// Build 257 is 4.9.9, the owner's order of 2026-12-17: the PORTFOLIO tile reads
+// like the PRICE ALERTS tile with EMPTY lines, and selecting a line opens a
+// floating form with SCRIP, QTY and BOUGHT AT one under the other.
+const hudBuild = "4.9.9"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
