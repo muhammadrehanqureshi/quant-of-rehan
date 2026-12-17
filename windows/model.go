@@ -733,7 +733,10 @@ const appVersion = "4.0.21"
 // Build 263 is 5.0.5, the owner's order of 2026-12-17: on TELEMETRY's FLOW/S row
 // the B, S and U values no longer clip at the narrowest tile width, so U keeps
 // its k or M suffix.
-const hudBuild = "5.0.5"
+// Build 264 is 5.0.6, the owner's order of 2026-12-17: the FLOW/S row still cut
+// a figure at the tile edge, so the row now picks the widest form that fits
+// and writes every figure in full with its suffix.
+const hudBuild = "5.0.6"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
