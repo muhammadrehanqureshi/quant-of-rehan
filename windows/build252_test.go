@@ -30,8 +30,8 @@ func requireBoldPhrase(t *testing.T, c *Canvas, phrase string) {
 
 func TestBuild252TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.2" {
-		t.Fatalf("hudBuild is %q, want 5.0.2", hudBuild)
+	if hudBuild != "5.0.3" {
+		t.Fatalf("hudBuild is %q, want 5.0.3", hudBuild)
 	}
 }
 

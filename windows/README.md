@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 260
+# Quant of Rehan for Windows (console edition), build 261
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 261
+
+* **Build 261 (version 5.0.3).** The owner's order of 2026-12-17: "Only have PKR and it's value should be in red/green on the PORTFOLIO tile, and the change/average change/price/profit/loss would be moving in real time as the price changes on the portfolio tile." A filled PORTFOLIO line now writes only `PKR` and its value, in green for a gain and red for a loss; the arrow and percentage on the line are gone. The quote comes from the fresh live feed first, so the price, change, average change and profit or loss move with each live tick. The exe's file version reads `5.0.3`.
 
 ## What is new in build 260
 
