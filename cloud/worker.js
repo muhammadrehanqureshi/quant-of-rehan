@@ -927,23 +927,41 @@ const FEED_WATCHDOG_OPEN_GUARD_MINUTES = 3;
 // until this grace has passed.
 const FEED_WATCHDOG_DISPATCH_GRACE_MS = 10 * 60 * 1000;
 
+// The newest PRICED stock quote the hub holds. A zero-volume baseline is not
+// a live quote; it only seeds the day's flow. Once a band is trading, only a
+// priced stock row proves the stock feed is still arriving.
+function newestQuoteAt(snapshot) {
+  let newest = 0;
+  for (const row of newestQuoteRows(snapshot && snapshot.quotes).values()) {
+    if (!row || !(Number(row.price) > 0)) continue;
+    const at = Date.parse(String(row.observed_at || ""));
+    if (Number.isFinite(at) && at > newest) newest = at;
+  }
+  return newest;
+}
+
+function newestQuoteAgeMs(snapshot, now) {
+  const newest = newestQuoteAt(snapshot);
+  if (!newest) return null;
+  return Math.max(0, now.getTime() - newest);
+}
+
 // Milliseconds since the newest frame the hub holds was observed, or null when
 // the hub holds no stamped frame at all (which counts as stale). The market
 // wide status and index are frames too: before the open the broker sends stock
 // rows with zero volume and no price, the recorder withholds those rows, and
 // reading only quote rows made the 09:20 watchdog cancel the healthy 08:55
-// recorder on 2026-12-16 and 2026-12-17.
+// recorder on 2026-12-16 and 2026-12-17. snapshot.updated_at advances on every
+// accepted capture batch, including the withheld pre-open rows.
 function newestFrameAgeMs(snapshot, now) {
-  let newest = 0;
+  let newest = newestQuoteAt(snapshot);
   const newer = (stamp) => {
     const at = Date.parse(String(stamp || ""));
     if (Number.isFinite(at) && at > newest) newest = at;
   };
-  for (const quote of newestQuoteRows(snapshot && snapshot.quotes).values()) {
-    newer(quote && quote.observed_at);
-  }
   newer(snapshot && snapshot.index && snapshot.index.as_of);
   newer(snapshot && snapshot.market_feed && snapshot.market_feed.as_of);
+  newer(snapshot && snapshot.updated_at);
   if (!newest) return null;
   return Math.max(0, now.getTime() - newest);
 }
@@ -1150,10 +1168,19 @@ async function ensureFeedAlive(env, now) {
   } catch (_) {
     snapshot = null;
   }
-  const age = newestFrameAgeMs(snapshot, now);
+  // Owner report 2026-12-17: the 09:21 replacement sent fresh index, movers
+  // and market status frames for twenty minutes but no MKT-FEED stock rows.
+  // Counting any fresh frame as alive let that dead stock feed pass the
+  // watchdog. Inside a live band the watch requires a fresh priced quote;
+  // before the open, and after the close, index, status and updated_at prove
+  // the recorder is alive while stock rows are withheld or quiet.
+  const frameAge = newestFrameAgeMs(snapshot, now);
+  const quoteAge = newestQuoteAgeMs(snapshot, now);
+  const age = live ? quoteAge : frameAge;
   if (age !== null && age < FEED_WATCHDOG_STALE_MS) {
     return { dispatched: false, reason: "feed is live",
-      age_seconds: Math.round(age / 1000) };
+      age_seconds: Math.round(age / 1000),
+      quote_age_seconds: quoteAge === null ? null : Math.round(quoteAge / 1000) };
   }
   // A dispatch that is ten minutes old has had time to start its recorder.
   // Do not queue a second loop on top of it; an old dispatch with a stale
