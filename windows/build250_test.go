@@ -88,23 +88,24 @@ func TestBuild250TelemetryBoldsTheHoursAndRequests(t *testing.T) {
 	}
 }
 
-// PORTFOLIO opens its five PRICE ALERTS style lines directly under the title.
-// Build 257 took back the heading row and its two blank rows.
-func TestBuild250PortfolioSlotsStartDirectlyUnderTheTitle(t *testing.T) {
+// PORTFOLIO opens its five PRICE ALERTS style lines directly under the heading
+// row. Build 259 put the SCRIP, QTY and BOUGHT AT headings back, one row above
+// slot 1.
+func TestBuild250PortfolioSlotsStartBelowTheHeadings(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
 	rows := rowsOf(a)
 	title := a.sectorY + a.sectorH + 1
-	for i := 0; i < portfolioSpots; i++ {
-		row := rows[title+1+i]
-		if !strings.Contains(row, string(rune('1'+i))+".   EMPTY") {
-			t.Fatalf("row %d is not slot %d's EMPTY line: %q", title+1+i, i+1, row)
+	head := rows[title+1]
+	for _, label := range []string{"SCRIP", "QTY", "BOUGHT AT"} {
+		if !strings.Contains(head, label) {
+			t.Fatalf("row %d is not the PORTFOLIO heading row, missing %q: %q", title+1, label, head)
 		}
 	}
-	head := strings.Join(rows[title+1:title+1+portfolioSpots], "\n")
-	for _, gone := range []string{"SCRIP", "QTY", "BOUGHT AT"} {
-		if strings.Contains(head, gone) {
-			t.Fatalf("the closed PORTFOLIO tile still carries the old heading %q:\n%s", gone, head)
+	for i := 0; i < portfolioSpots; i++ {
+		row := rows[title+2+i]
+		if !strings.Contains(row, string(rune('1'+i))+".   EMPTY") {
+			t.Fatalf("row %d is not slot %d's EMPTY line: %q", title+2+i, i+1, row)
 		}
 	}
 }

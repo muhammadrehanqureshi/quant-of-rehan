@@ -717,7 +717,10 @@ const appVersion = "4.0.21"
 // leaves one blank line between SCRIP and PRICE, the PORTFOLIO form leaves one
 // blank line between each pair of fields, and its BOUGHT AT box asks "Enter
 // the price you bought at".
-const hudBuild = "5.0.0"
+// Build 259 is 5.0.1, the owner's order of 2026-12-17: the PORTFOLIO tile no
+// longer writes the average change sentence while it holds only one scrip, and
+// a SCRIP, QTY and BOUGHT AT heading row stands one row above slot 1.
+const hudBuild = "5.0.1"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

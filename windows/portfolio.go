@@ -52,6 +52,13 @@ import (
 // SCRIP/QTY/BOUGHT AT, also, for the box of BOUGHT AT, write 'Enter the price
 // you bought at'." One blank row now stands between each pair of fields, and
 // the BOUGHT AT box carries the full sentence.
+//
+// Owner order 2026-12-17 (build 259): "When there is only one scrip on the
+// portfolio tile, it still shows \"The average change...\", average change
+// won't be needed when there is only one scrip involved in the portfolio.
+// Also you need to have SCRIP QTY BOUGHT AT headings one space before the
+// number 1 scrip starts." The average sentence is written only while two or
+// more slots carry a scrip, and a heading row stands one row above slot 1.
 
 // portfolioSpots is how many scrips the PORTFOLIO tile holds.
 const portfolioSpots = 5
@@ -66,11 +73,11 @@ const portfolioGap = 2
 // portfolio ends, write 'Select a scrip and press \"del\" to remove that.'."
 const portfolioFooter = `Select a scrip and press "del" to remove that.`
 
-// portfolioTileH is the tile's own content height: its title row, the five
-// slots, two blank rows, the average sentence's row, the DEL sentence's row and
-// the bottom frame. The tile stretches past it down to the calculator pair when
-// the page has the room.
-const portfolioTileH = 1 + portfolioSpots + portfolioGap + 1 + 1 + 1
+// portfolioTileH is the tile's own content height: its title row, the heading
+// row, the five slots, two blank rows, the average sentence's row, the DEL
+// sentence's row and the bottom frame. The tile stretches past it down to the
+// calculator pair when the page has the room.
+const portfolioTileH = 1 + 1 + portfolioSpots + portfolioGap + 1 + 1 + 1
 
 // portfolioHint is the line the tile writes while it is waiting for ENTER.
 // Owner order 2026-12-14 (third pass): "on the PORTFOLIO tile, between move and
@@ -190,15 +197,18 @@ func (a *App) portfolioChange(slot PortfolioSlot) (float64, bool) {
 	return 0, false
 }
 
-// portfolioHolds reports whether any slot carries a scrip. The average
-// sentence is written only while one does.
-func (a *App) portfolioHolds() bool {
+// portfolioScrips counts the slots that carry a scrip. Owner order 2026-12-17
+// (build 259): "average change won't be needed when there is only one scrip
+// involved in the portfolio." The average sentence is written only while two
+// or more slots carry a scrip.
+func (a *App) portfolioScrips() int {
+	n := 0
 	for _, slot := range a.portfolio {
 		if strings.TrimSpace(slot.Symbol) != "" {
-			return true
+			n++
 		}
 	}
-	return false
+	return n
 }
 
 // portfolioAverage is the average change of the slots that carry one.
@@ -303,11 +313,12 @@ func (a *App) keyPortfolio(k Key) {
 	}
 }
 
-// drawPortfolio is the middle tile of the SCANNER page: five lines like the
-// PRICE ALERTS tile, each an EMPTY line or the slot's scrip, QTY, BOUGHT AT,
-// live price and change, then the sentence of their average change with two
-// blank rows under the fifth slot. The tile stretches down to the calculator
-// pair, so rows past the footer stay empty.
+// drawPortfolio is the middle tile of the SCANNER page: a heading row of
+// SCRIP, QTY and BOUGHT AT, then five lines like the PRICE ALERTS tile, each
+// an EMPTY line or the slot's scrip, QTY, BOUGHT AT, live price and change,
+// then the sentence of their average change with two blank rows under the
+// fifth slot. The tile stretches down to the calculator pair, so rows past the
+// footer stay empty.
 func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	th := a.th
 	if h < 4 || w < 40 {
@@ -330,15 +341,6 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	// the percentage take sectorPctX's cells, and PKR and its field step back
 	// from them by the same rule the opened sector uses.
 	priceX := sectorPctX(ix, iw) - (quoteLabelW + portfolioPxW + quoteGap)
-	// The lines start directly under the title, as the PRICE ALERTS lines do.
-	listY := iy
-	rows := min(portfolioSpots, ih-4)
-	if rows < 0 {
-		rows = 0
-	}
-	if rows > 0 {
-		a.portfolioRowsX, a.portfolioRowsY, a.portfolioRowsW, a.portfolioRowsH = ix, listY, iw, rows
-	}
 	// The columns of a filled line: the scrip, then QTY and its figure, then
 	// BOUGHT AT and its figure. The left text stops before the quote group.
 	bx := ix + 5
@@ -346,6 +348,22 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	qtyValX := qtyLabelX + 4
 	buyLabelX := qtyValX + portfolioQtyMax + 1
 	buyValX := buyLabelX + len("BOUGHT AT") + 1
+	// Owner order 2026-12-17 (build 259): "you need to have SCRIP QTY BOUGHT AT
+	// headings one space before the number 1 scrip starts." The heading row
+	// stands one row directly above slot 1, on the columns the slot line uses.
+	headY := iy
+	c.Text(bx, headY, portfolioSymMax, "SCRIP", th.Soft, false)
+	c.Text(qtyLabelX, headY, 3, "QTY", th.Soft, false)
+	c.Text(buyLabelX, headY, len("BOUGHT AT"), "BOUGHT AT", th.Soft, false)
+	// The five lines start directly under the heading row.
+	listY := iy + 1
+	rows := min(portfolioSpots, ih-5)
+	if rows < 0 {
+		rows = 0
+	}
+	if rows > 0 {
+		a.portfolioRowsX, a.portfolioRowsY, a.portfolioRowsW, a.portfolioRowsH = ix, listY, iw, rows
+	}
 	for i := 0; i < rows; i++ {
 		slot := a.portfolio[i]
 		ry := listY + i
@@ -425,7 +443,7 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	} else if avgY > iy+ih-1 {
 		avgY = iy + ih - 1
 	}
-	if avgY >= listY+rows && a.portfolioHolds() {
+	if avgY >= listY+rows && a.portfolioScrips() > 1 {
 		a.drawPortfolioAverage(c, ix, avgY, iw)
 	}
 	if footer {

@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 258
+# Quant of Rehan for Windows (console edition), build 259
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 259
+
+* **Build 259 (version 5.0.1).** The owner's order of 2026-12-17: "When there is only one scrip on the portfolio tile, it still shows \"The average change...\", average change won't be needed when there is only one scrip involved in the portfolio. Also you need to have SCRIP QTY BOUGHT AT headings one space before the number 1 scrip starts." The PORTFOLIO tile writes the average change sentence only while two or more slots carry a scrip. A heading row of `SCRIP`, `QTY` and `BOUGHT AT` stands one row above slot 1, on the columns the filled lines use. The exe's file version reads `5.0.1`.
 
 ## What is new in build 258
 

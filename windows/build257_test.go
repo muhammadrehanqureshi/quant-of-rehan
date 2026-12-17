@@ -14,8 +14,8 @@ import (
 
 func TestBuild257TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.0" {
-		t.Fatalf("hudBuild is %q, want 5.0.0", hudBuild)
+	if hudBuild != "5.0.1" {
+		t.Fatalf("hudBuild is %q, want 5.0.1", hudBuild)
 	}
 }
 
@@ -27,19 +27,20 @@ func TestBuild257ThePortfolioTileShowsEmptyLinesLikePriceAlerts(t *testing.T) {
 	c := NewCanvas(140, 20, a.th.Panel)
 	a.drawPortfolio(c, 0, 0, 140, 20)
 	rows := c.PlainRows()
+	// Build 259 put the SCRIP, QTY and BOUGHT AT headings back, one row above
+	// slot 1.
+	for _, label := range []string{"SCRIP", "QTY", "BOUGHT AT"} {
+		if !strings.Contains(rows[1], label) {
+			t.Fatalf("the PORTFOLIO heading row is missing %q: %q", label, rows[1])
+		}
+	}
 	for i := 0; i < portfolioSpots; i++ {
-		row := rows[1+i]
+		row := rows[2+i]
 		if got := runeAt(row, string(rune('1'+i))+"."); got != 2 {
 			t.Fatalf("slot %d does not start its number at col 2: %q", i+1, row)
 		}
 		if got := runeAt(row, "EMPTY"); got != 7 {
 			t.Fatalf("slot %d does not show EMPTY at col 7 like PRICE ALERTS: %q", i+1, row)
-		}
-	}
-	all := strings.Join(rows, "\n")
-	for _, gone := range []string{"SCRIP", "QTY", "BOUGHT AT"} {
-		if strings.Contains(all, gone) {
-			t.Fatalf("the closed PORTFOLIO tile still carries the old inline heading %q:\n%s", gone, all)
 		}
 	}
 }
@@ -118,13 +119,13 @@ func TestBuild257TheFormSavesScripQtyAndBoughtAt(t *testing.T) {
 	c := NewCanvas(140, 20, a.th.Panel)
 	a.drawPortfolio(c, 0, 0, 140, 20)
 	rows := c.PlainRows()
-	row := rows[1]
+	row := rows[2] // build 259: the heading row stands above slot 1
 	for _, part := range []string{"TREET", "QTY", "1500", "BOUGHT AT", "25.5"} {
 		if !strings.Contains(row, part) {
 			t.Fatalf("the saved slot line does not show %q: %q", part, row)
 		}
 	}
-	if !strings.Contains(rows[5], "EMPTY") {
-		t.Fatalf("the fifth slot is not still EMPTY: %q", rows[5])
+	if !strings.Contains(rows[6], "EMPTY") {
+		t.Fatalf("the fifth slot is not still EMPTY: %q", rows[6])
 	}
 }

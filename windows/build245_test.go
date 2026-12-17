@@ -75,6 +75,10 @@ func TestBuild245ThreeBlankRowsFollowTheFifthScrip(t *testing.T) {
 	a.portfolio[0] = PortfolioSlot{Symbol: "TREET", Price: "25"}
 	price, pct := 27.5, 10.0
 	a.prices["TREET"] = Quote{Price: price, ChangePct: &pct}
+	// Build 259: the average sentence is written only while two or more slots
+	// carry a scrip.
+	a.portfolio[1] = PortfolioSlot{Symbol: "OGDC", Price: "10"}
+	a.prices["OGDC"] = Quote{Price: 11, ChangePct: &pct}
 	rows := rowsOf(a)
 	fifth, avg := -1, -1
 	for i, row := range rows {
@@ -167,13 +171,13 @@ func TestBuild245ThePortfolioWearsTheAlertShades(t *testing.T) {
 	// Column 18 stands inside every line, so the alternating band shows there
 	// over the PRICE ALERTS style lines.
 	bg := func(y int) RGB { return c.Cells[y*c.W+18].BG }
-	// Build 257: the five lines start directly under the title, so slots 2, 3
-	// and 4 are rows 2, 3 and 4; the cursor stands on the first, so these three
-	// read the alternating band alone.
-	if bg(2) == bg(3) {
-		t.Fatalf("slots 2 and 3 wear one shade: %v", bg(2))
+	// Build 259 put the heading row directly under the title, so slots 2, 3 and
+	// 4 are rows 3, 4 and 5; the cursor stands on the first, so these three read
+	// the alternating band alone.
+	if bg(3) == bg(4) {
+		t.Fatalf("slots 2 and 3 wear one shade: %v", bg(3))
 	}
-	if bg(2) != bg(4) {
-		t.Fatalf("slots 2 and 4 wear %v and %v, want the same shade", bg(2), bg(4))
+	if bg(3) != bg(5) {
+		t.Fatalf("slots 2 and 4 wear %v and %v, want the same shade", bg(3), bg(5))
 	}
 }
