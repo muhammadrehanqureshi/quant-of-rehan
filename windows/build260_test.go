@@ -15,8 +15,8 @@ import (
 
 func TestBuild260TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.3" {
-		t.Fatalf("hudBuild is %q, want 5.0.3", hudBuild)
+	if hudBuild != "5.0.4" {
+		t.Fatalf("hudBuild is %q, want 5.0.4", hudBuild)
 	}
 }
 
@@ -54,7 +54,7 @@ func TestBuild260OneBlankRowBetweenHeadingsAndSlotOne(t *testing.T) {
 	}
 }
 
-func TestBuild260ProfitStandsOneBlankRowUnderTheAverageInGreenBold(t *testing.T) {
+func TestBuild260ProfitStandsOneBlankRowUnderTheAverage(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.portfolio = [portfolioSpots]PortfolioSlot{}
 	a.portfolio[0] = PortfolioSlot{Symbol: "TREET", Qty: "100", Price: "20"}
@@ -80,13 +80,37 @@ func TestBuild260ProfitStandsOneBlankRowUnderTheAverageInGreenBold(t *testing.T)
 	if x < 0 {
 		t.Fatalf("col 1 is not the start of the profit line: %q", rows[12])
 	}
-	cell := c.Cells[12*c.W+x]
-	if !cell.Bold || cell.FG != a.th.Good {
-		t.Fatalf("profit line is bold=%v ink=%v, want bold ink %v", cell.Bold, cell.FG, a.th.Good)
+	lead := c.Cells[12*c.W+x]
+	if lead.Bold || lead.FG != a.th.Soft {
+		t.Fatalf("profit sentence lead is bold=%v ink=%v, want soft ink %v", lead.Bold, lead.FG, a.th.Soft)
+	}
+	kx := runeAt(rows[12], "PKR")
+	if kx < 0 {
+		t.Fatalf("profit line has no PKR label: %q", rows[12])
+	}
+	key := c.Cells[12*c.W+kx]
+	if !key.Bold || key.FG != a.th.Good {
+		t.Fatalf("profit PKR label is bold=%v ink=%v, want bold ink %v", key.Bold, key.FG, a.th.Good)
+	}
+	vx := runeAt(rows[12], "500.00")
+	if vx < 0 {
+		t.Fatalf("profit line has no 500.00 value: %q", rows[12])
+	}
+	val := c.Cells[12*c.W+vx]
+	if !val.Bold || val.FG != a.th.Good {
+		t.Fatalf("profit value is bold=%v ink=%v, want bold ink %v", val.Bold, val.FG, a.th.Good)
+	}
+	tx := runeAt(rows[12], ", Mr. Rehan.")
+	if tx < 0 {
+		t.Fatalf("profit line has no closing words: %q", rows[12])
+	}
+	tail := c.Cells[12*c.W+tx]
+	if tail.Bold || tail.FG != a.th.Soft {
+		t.Fatalf("profit sentence tail is bold=%v ink=%v, want soft ink %v", tail.Bold, tail.FG, a.th.Soft)
 	}
 }
 
-func TestBuild260LossStandsOneBlankRowUnderTheAverageInRedBold(t *testing.T) {
+func TestBuild260LossStandsOneBlankRowUnderTheAverage(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.portfolio = [portfolioSpots]PortfolioSlot{}
 	a.portfolio[0] = PortfolioSlot{Symbol: "TREET", Qty: "1500", Price: "25.5"}
@@ -108,8 +132,32 @@ func TestBuild260LossStandsOneBlankRowUnderTheAverageInRedBold(t *testing.T) {
 	if x < 0 {
 		t.Fatalf("col 1 is not the start of the loss line: %q", rows[12])
 	}
-	cell := c.Cells[12*c.W+x]
-	if !cell.Bold || cell.FG != a.th.Bad {
-		t.Fatalf("loss line is bold=%v ink=%v, want bold ink %v", cell.Bold, cell.FG, a.th.Bad)
+	lead := c.Cells[12*c.W+x]
+	if lead.Bold || lead.FG != a.th.Soft {
+		t.Fatalf("loss sentence lead is bold=%v ink=%v, want soft ink %v", lead.Bold, lead.FG, a.th.Soft)
+	}
+	kx := runeAt(rows[12], "PKR")
+	if kx < 0 {
+		t.Fatalf("loss line has no PKR label: %q", rows[12])
+	}
+	key := c.Cells[12*c.W+kx]
+	if !key.Bold || key.FG != a.th.Bad {
+		t.Fatalf("loss PKR label is bold=%v ink=%v, want bold ink %v", key.Bold, key.FG, a.th.Bad)
+	}
+	vx := runeAt(rows[12], "8,250.00")
+	if vx < 0 {
+		t.Fatalf("loss line has no 8,250.00 value: %q", rows[12])
+	}
+	val := c.Cells[12*c.W+vx]
+	if !val.Bold || val.FG != a.th.Bad {
+		t.Fatalf("loss value is bold=%v ink=%v, want bold ink %v", val.Bold, val.FG, a.th.Bad)
+	}
+	tx := runeAt(rows[12], ", Mr. Rehan.")
+	if tx < 0 {
+		t.Fatalf("loss line has no closing words: %q", rows[12])
+	}
+	tail := c.Cells[12*c.W+tx]
+	if tail.Bold || tail.FG != a.th.Soft {
+		t.Fatalf("loss sentence tail is bold=%v ink=%v, want soft ink %v", tail.Bold, tail.FG, a.th.Soft)
 	}
 }
