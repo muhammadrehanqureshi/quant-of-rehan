@@ -156,6 +156,10 @@ func TestBuild244ThePortfolioHoldsFiveScripsAndTheirAverage(t *testing.T) {
 	}
 	price, pct := 27.5, 10.0
 	a.prices["TREET"] = Quote{Price: price, ChangePct: &pct}
+	// Build 259: the average sentence is written only while two or more slots
+	// carry a scrip.
+	a.portfolio[1] = PortfolioSlot{Symbol: "OGDC", Price: "100"}
+	a.prices["OGDC"] = Quote{Price: 110, ChangePct: &pct}
 	s := plain(a)
 	if !strings.Contains(s, "TREET") {
 		t.Fatalf("the tile does not carry the scrip:\n%s", s)

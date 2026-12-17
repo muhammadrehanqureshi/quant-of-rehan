@@ -30,8 +30,8 @@ func requireBoldPhrase(t *testing.T, c *Canvas, phrase string) {
 
 func TestBuild252TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.0" {
-		t.Fatalf("hudBuild is %q, want 5.0.0", hudBuild)
+	if hudBuild != "5.0.1" {
+		t.Fatalf("hudBuild is %q, want 5.0.1", hudBuild)
 	}
 }
 
@@ -144,15 +144,16 @@ func TestBuild252PriceAlertsMoveOneCellLeft(t *testing.T) {
 }
 
 func TestBuild252PortfolioEmptyLinesStartAtTheFirstInnerCell(t *testing.T) {
-	// Build 257 replaced the inline boxes and their headings with PRICE ALERTS
-	// style EMPTY lines, which keep the same first inner cell and col 7 EMPTY.
+	// Build 257 replaced the inline boxes with PRICE ALERTS style EMPTY lines,
+	// which keep the same first inner cell and col 7 EMPTY. Build 259 put the
+	// heading row back above slot 1.
 	a := demoApp(t, 140, 40)
 	a.portfolio = [portfolioSpots]PortfolioSlot{}
 	c := NewCanvas(140, 20, a.th.Panel)
 	a.drawPortfolio(c, 0, 0, 140, 20)
 	rows := c.PlainRows()
 	for i := 0; i < portfolioSpots; i++ {
-		row := rows[1+i]
+		row := rows[2+i]
 		if got := runeAt(row, string(rune('1'+i))+"."); got != 2 {
 			t.Fatalf("PORTFOLIO number starts at col %d, want col 2: %q", got, row)
 		}

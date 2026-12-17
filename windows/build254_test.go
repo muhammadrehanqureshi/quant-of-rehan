@@ -14,21 +14,21 @@ import (
 
 func TestBuild254TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.0" {
-		t.Fatalf("hudBuild is %q, want 5.0.0", hudBuild)
+	if hudBuild != "5.0.1" {
+		t.Fatalf("hudBuild is %q, want 5.0.1", hudBuild)
 	}
 }
 
 func TestBuild254ThePortfolioLinesWearAlternatingShades(t *testing.T) {
 	// Build 257 replaced the boxes with PRICE ALERTS style lines; the lines keep
-	// the tile's alternating shades.
+	// the tile's alternating shades. Build 259 put the heading row above slot 1.
 	a := demoApp(t, 140, 40)
 	a.portfolio = [portfolioSpots]PortfolioSlot{}
 	a.portfolioEdit = -1
 	a.hoverX, a.hoverY = -1, -1
 	c := NewCanvas(140, 20, a.th.Panel)
 	a.drawPortfolio(c, 0, 0, 140, 20)
-	first := 1
+	first := 2
 	bg := func(i int) RGB { return c.Cells[(first+i)*c.W+20].BG }
 	for i := 1; i < portfolioSpots; i++ {
 		if bg(i) == bg(i-1) {
