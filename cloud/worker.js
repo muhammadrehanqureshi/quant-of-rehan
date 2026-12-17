@@ -928,13 +928,22 @@ const FEED_WATCHDOG_OPEN_GUARD_MINUTES = 3;
 const FEED_WATCHDOG_DISPATCH_GRACE_MS = 10 * 60 * 1000;
 
 // Milliseconds since the newest frame the hub holds was observed, or null when
-// the hub holds no stamped frame at all (which counts as stale).
+// the hub holds no stamped frame at all (which counts as stale). The market
+// wide status and index are frames too: before the open the broker sends stock
+// rows with zero volume and no price, the recorder withholds those rows, and
+// reading only quote rows made the 09:20 watchdog cancel the healthy 08:55
+// recorder on 2026-12-16 and 2026-12-17.
 function newestFrameAgeMs(snapshot, now) {
   let newest = 0;
-  for (const quote of newestQuoteRows(snapshot && snapshot.quotes).values()) {
-    const at = Date.parse(quote && quote.observed_at ? quote.observed_at : "");
+  const newer = (stamp) => {
+    const at = Date.parse(String(stamp || ""));
     if (Number.isFinite(at) && at > newest) newest = at;
+  };
+  for (const quote of newestQuoteRows(snapshot && snapshot.quotes).values()) {
+    newer(quote && quote.observed_at);
   }
+  newer(snapshot && snapshot.index && snapshot.index.as_of);
+  newer(snapshot && snapshot.market_feed && snapshot.market_feed.as_of);
   if (!newest) return null;
   return Math.max(0, now.getTime() - newest);
 }
