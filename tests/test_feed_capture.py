@@ -621,6 +621,38 @@ class StallWatchdogTest(unittest.TestCase):
         self.assertEqual(len(made), 1)
         self.assertGreater(session.counters["ticks"], 0)
 
+    def test_a_host_without_stock_frames_switches_to_the_next_host(self):
+        """The 2026-12-17 replacement got index and stats but no MKT-FEED.
+
+        It reconnected to nxg1 141 times and never received a stock row. A
+        connection that carries no MKT-FEED sweep must move the next attempt
+        to the next eClear host; once a host sends stock data it keeps it.
+        """
+        hosts: list[str] = []
+        empty_sweep = [
+            self.BANNER,
+            b"EXS-FEED*12/17/2026 9:25:00 AM^KSE100;1;0;0;0;0;0;0;0;0;0;0;|^$%",
+            b"MKT-STATS*REG;PRE-OPEN;0.00;0.00;0.00|%",
+        ]
+
+        def connect(address, timeout=10):
+            hosts.append(address[0])
+            frames = empty_sweep if len(hosts) == 1 else [self.BANNER, self.SWEEP]
+            return _FakeSocket(frames)
+
+        with mock.patch.object(feed_capture.socket, "create_connection",
+                               side_effect=connect), \
+                mock.patch.object(feed_capture, "stall_limit", lambda: 0.05):
+            session = feed_capture.CaptureSession(["SAZEW"], duration=0.25)
+            session.run()
+        self.assertGreaterEqual(len(hosts), 2, "the recorder never reconnected")
+        self.assertEqual(hosts[0], feed_capture.FEED_HOSTS[0])
+        self.assertEqual(hosts[1], feed_capture.FEED_HOSTS[1],
+                         "a host that sent no stock frames was not swapped out")
+        self.assertTrue(all(host == feed_capture.FEED_HOSTS[1]
+                            for host in hosts[1:]),
+                        "a working host must not be rotated away")
+
 
 class MissingUniverseTest(unittest.TestCase):
     def test_a_missing_universe_is_refused_not_invented(self):

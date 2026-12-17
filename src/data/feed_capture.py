@@ -1143,6 +1143,7 @@ class CaptureSession:
         self.source = source
         self.hosts = list(FEED_SOURCES[source]["hosts"])
         self.port = int(FEED_SOURCES[source]["port"])
+        self._host_index = 0
         self.symbols = symbols
         self.market = market
         self.subscribe_frame = build_subscribe_frame(symbols, market)
@@ -1253,9 +1254,12 @@ class CaptureSession:
 
     def _connect(self) -> socket.socket:
         last_exc: Exception | None = None
-        for host in self.hosts:
+        for offset in range(len(self.hosts)):
+            index = (self._host_index + offset) % len(self.hosts)
+            host = self.hosts[index]
             try:
                 sock = socket.create_connection((host, self.port), timeout=10)
+                self._host_index = index
                 print(f"{now_karachi():%H:%M:%S} connected to {host}:{self.port}")
                 return sock
             except OSError as exc:
@@ -1271,6 +1275,7 @@ class CaptureSession:
             buf = b""
             sock = None
             quiet = False
+            saw_market_data = False
             try:
                 sock = self._connect()
                 sock.settimeout(2.0)
@@ -1299,6 +1304,7 @@ class CaptureSession:
                             self.bank(text)
                             if text.startswith("MKT-FEED"):
                                 last_tick = time.time()
+                                saw_market_data = True
                     # A push that stops is not a closed socket, so the
                     # heartbeat keeps the session looking alive while the tape
                     # ages out and every later scan blocks on stale leaders.
@@ -1346,6 +1352,13 @@ class CaptureSession:
                         sock.close()
                     except OSError:
                         pass
+                    # Owner report 2026-12-17: the 09:21 replacement stayed on
+                    # nxg1 for twenty minutes, got index and stats frames, and
+                    # received no MKT-FEED frames at all. Rotate to the next
+                    # host when a connection delivers no stock data. A healthy
+                    # rebuild always received its sweep, so it keeps its host.
+                    if not saw_market_data:
+                        self._host_index = (self._host_index + 1) % len(self.hosts)
             if self.deadline is not None and time.time() >= self.deadline:
                 break
             self.counters["reconnects"] += 1
