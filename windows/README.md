@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 257
+# Quant of Rehan for Windows (console edition), build 258
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 258
+
+* **Build 258 (version 5.0.0).** The owner's orders of 2026-12-17: "Have only one line space between the SCRIP and PRICE when the window appears for the PRICE ALERTS tile, also, when the window for PORTFOLIO opens for each EMPTY line, have one line space between each box which means between SCRIP/QTY/BOUGHT AT, also, for the box of BOUGHT AT, write 'Enter the price you bought at'." The PRICE ALERTS form now leaves one blank line between SCRIP and PRICE. The PORTFOLIO form leaves one blank line between SCRIP, QTY and BOUGHT AT, and the BOUGHT AT box reads `Enter the price you bought at`. The exe's file version reads `5.0.0`.
 
 ## What is new in build 257
 

@@ -10,7 +10,8 @@ import (
 // every slot row.
 func TestBuild247TheSlotOrdersScripQtyAndBoughtAt(t *testing.T) {
 	// Build 257 moved the three fields into the floating form, one line under
-	// the other, in the owner's order: SCRIP, QTY and BOUGHT AT.
+	// the other, in the owner's order: SCRIP, QTY and BOUGHT AT. Build 258 left
+	// one blank line between each pair of fields.
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
 	a.openPortfolio(0, 0)
@@ -32,8 +33,8 @@ func TestBuild247TheSlotOrdersScripQtyAndBoughtAt(t *testing.T) {
 	if !(scripY < qtyY && qtyY < buyY) {
 		t.Fatalf("the fields stand on rows %d, %d and %d, want SCRIP then QTY then BOUGHT AT one line under the other", scripY, qtyY, buyY)
 	}
-	if qtyY != scripY+1 || buyY != qtyY+1 {
-		t.Fatalf("the fields stand on rows %d, %d and %d, want each one line below the other", scripY, qtyY, buyY)
+	if qtyY != scripY+2 || buyY != qtyY+2 {
+		t.Fatalf("the fields stand on rows %d, %d and %d, want one blank line between each pair", scripY, qtyY, buyY)
 	}
 	if scripX != qtyX || qtyX != buyX {
 		t.Fatalf("the labels stand at columns %d, %d and %d, want one column", scripX, qtyX, buyX)

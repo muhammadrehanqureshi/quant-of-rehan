@@ -46,6 +46,12 @@ import (
 // three fields stacked vertically. The earlier inline box orders are taken
 // back; the five slots, their shades, the cursor, the quote group, the average
 // sentence and the footer stay.
+//
+// Owner order 2026-12-17 (build 258): "when the window for PORTFOLIO opens for
+// each EMPTY line, have one line space between each box which means between
+// SCRIP/QTY/BOUGHT AT, also, for the box of BOUGHT AT, write 'Enter the price
+// you bought at'." One blank row now stands between each pair of fields, and
+// the BOUGHT AT box carries the full sentence.
 
 // portfolioSpots is how many scrips the PORTFOLIO tile holds.
 const portfolioSpots = 5
@@ -101,11 +107,14 @@ const portfolioPxW = 8
 // portfolioFields is how many fields one slot has: SCRIP, QTY and BOUGHT AT.
 const portfolioFields = 3
 
+// portfolioFieldGap is the blank rows between each pair of fields.
+const portfolioFieldGap = 1
+
 // The three labels and hints of the slot form, in the owner's order: SCRIP,
-// one line below that QTY, and one line below that BOUGHT AT.
+// then QTY, then BOUGHT AT, with one blank line between each pair.
 var (
 	portfolioFieldNames = [portfolioFields]string{"SCRIP", "QTY", "BOUGHT AT"}
-	portfolioFieldHints = [portfolioFields]string{"Enter scrip", "Enter qty", "Enter bought at"}
+	portfolioFieldHints = [portfolioFields]string{"Enter scrip", "Enter qty", "Enter the price you bought at"}
 )
 
 // portfolioStep moves the tile's mark by d slots and wraps it, so LEFT on the
@@ -426,29 +435,32 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 }
 
 // drawPortfolioEditor is the three field form that sets one slot. The fields
-// stand one under the other in the owner's order: SCRIP, QTY and BOUGHT AT, and
-// each empty field asks what to type. It floats over the page so it fits every
-// window size the build draws.
+// stand in the owner's order with one blank row between each pair: SCRIP, QTY
+// and BOUGHT AT, and each empty field asks what to type. It floats over the page
+// so it fits every window size the build draws.
 func (a *App) drawPortfolioEditor(c *Canvas) {
 	if a.portfolioEdit < 0 || a.portfolioEdit >= portfolioSpots {
 		return
 	}
 	w := min(54, a.w-4)
-	h := portfolioFields + 2
+	fieldRows := portfolioFields + (portfolioFields-1)*portfolioFieldGap
+	h := fieldRows + 2
 	if w < 24 || h > a.h-2 {
 		return
 	}
 	x, y := (a.w-w)/2, (a.h-h)/2
 	title := fmt.Sprintf("PORTFOLIO %d OF %d", a.portfolioEdit+1, portfolioSpots)
 	ix, iy, iw, ih := a.panel(c, x, y, w, h, title, "")
-	if ih < portfolioFields {
+	if ih < fieldRows {
 		return
 	}
 	slot := &a.portfolio[a.portfolioEdit]
 	values := [portfolioFields]string{slot.Symbol, slot.Qty, slot.Price}
+	boxW := runeLen(portfolioFieldHints[portfolioFields-1]) + 2
 	for i := 0; i < portfolioFields; i++ {
-		a.inputRow(c, ix, iy+i, iw, portfolioFieldNames[i], values[i],
-			portfolioFieldHints[i], a.portfolioField == i, false)
+		row := iy + i*(1+portfolioFieldGap)
+		a.inputRowSized(c, ix, row, iw, portfolioFieldNames[i], values[i],
+			portfolioFieldHints[i], a.portfolioField == i, false, boxW)
 	}
 }
 

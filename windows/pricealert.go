@@ -340,7 +340,8 @@ func (a *App) priceMatches() []string {
 // drawPriceEditor is the two field form that sets one slot: the scrip, then the
 // price. It floats over the screen so it fits any window. Owner order
 // 2026-11-20: both boxes say what to type, and the scrip box lists the scrips
-// that carry the letters typed so far.
+// that carry the letters typed so far. Owner order 2026-12-17 (build 258):
+// only one blank line stands between SCRIP and PRICE when the window opens.
 func (a *App) drawPriceEditor(c *Canvas) {
 	if a.priceEdit < 0 {
 		return
@@ -350,8 +351,12 @@ func (a *App) drawPriceEditor(c *Canvas) {
 		matches = a.priceMatches()
 	}
 	shown := min(len(matches), 8)
+	extra := 0
+	if len(matches) > shown {
+		extra = 1
+	}
 	w := min(54, a.w-4)
-	h := 6 + shown
+	h := 5 + shown + extra
 	if w < 24 || h > a.h-2 {
 		return
 	}
@@ -376,7 +381,7 @@ func (a *App) drawPriceEditor(c *Canvas) {
 		c.Text(ix+3, row, max(1, iw-4), fit(matches[i], max(1, iw-4)), a.th.Text, i == 0)
 		row++
 	}
-	if more := len(matches) - shown; more > 0 && row < iy+ih-2 {
+	if more := len(matches) - shown; more > 0 && row < iy+ih-1 {
 		c.Text(ix+3, row, max(1, iw-4), fmt.Sprintf("and %d more", more), a.th.Soft, false)
 	}
 	a.inputRow(c, ix, iy+ih-1, iw, "PRICE", price, "Enter price", a.priceField == 1, false)
