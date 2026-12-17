@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 259
+# Quant of Rehan for Windows (console edition), build 260
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 260
+
+* **Build 260 (version 5.0.2).** The owner's order of 2026-12-17: "I want you to have one line space between the headings and the numbering for portfolio entries. Meaning, you have to have one line space after SCRIP/QTY/BOUGHT AT. Also, you have to now add another feature \"Your portfolio is having a loss/profit of PKR (amount), Mr. Rehan.\" Loss would be written in red bold and profit in green bold. Have the loss/profit line one line space after the average change line. Also, remove QTY/BOUGHT AT from the left side of the portfolio values/entries." The PORTFOLIO tile leaves one blank row between the heading row and slot 1. The QTY and BOUGHT AT words are gone from the filled lines, and the figures stand under their headings. A profit or loss sentence stands one blank row under the average change line, green bold for a profit and red bold for a loss. The exe's file version reads `5.0.2`.
 
 ## What is new in build 259
 

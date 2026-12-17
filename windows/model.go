@@ -720,7 +720,11 @@ const appVersion = "4.0.21"
 // Build 259 is 5.0.1, the owner's order of 2026-12-17: the PORTFOLIO tile no
 // longer writes the average change sentence while it holds only one scrip, and
 // a SCRIP, QTY and BOUGHT AT heading row stands one row above slot 1.
-const hudBuild = "5.0.1"
+// Build 260 is 5.0.2, the owner's order of 2026-12-17: a blank row stands
+// between the PORTFOLIO headings and slot 1, the QTY and BOUGHT AT words are
+// gone from the filled lines, and a profit or loss sentence stands one blank
+// row under the average change line.
+const hudBuild = "5.0.2"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

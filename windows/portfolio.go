@@ -73,11 +73,22 @@ const portfolioGap = 2
 // portfolio ends, write 'Select a scrip and press \"del\" to remove that.'."
 const portfolioFooter = `Select a scrip and press "del" to remove that.`
 
+// Owner order 2026-12-17 (build 260): "one line space between the headings and
+// the numbering for portfolio entries. Meaning, you have to have one line space
+// after SCRIP/QTY/BOUGHT AT. Also, add another feature 'Your portfolio is
+// having a loss/profit of PKR (amount), Mr. Rehan.' Loss would be written in
+// red bold and profit in green bold. Have the loss/profit line one line space
+// after the average change line. Also, remove QTY/BOUGHT AT from the left side
+// of the portfolio values/entries." A blank row now follows the heading row and
+// the average row, the QTY and BOUGHT AT words are gone from a filled line,
+// and the profit or loss sentence stands two rows under the average row.
+
 // portfolioTileH is the tile's own content height: its title row, the heading
-// row, the five slots, two blank rows, the average sentence's row, the DEL
-// sentence's row and the bottom frame. The tile stretches past it down to the
-// calculator pair when the page has the room.
-const portfolioTileH = 1 + 1 + portfolioSpots + portfolioGap + 1 + 1 + 1
+// row, a blank row, the five slots, two blank rows, the average sentence's row,
+// a blank row, the profit or loss sentence's row, the DEL sentence's row and
+// the bottom frame. The tile stretches past it down to the calculator pair when
+// the page has the room.
+const portfolioTileH = 1 + 1 + 1 + portfolioSpots + portfolioGap + 1 + 1 + 1 + 1 + 1
 
 // portfolioHint is the line the tile writes while it is waiting for ENTER.
 // Owner order 2026-12-14 (third pass): "on the PORTFOLIO tile, between move and
@@ -226,6 +237,32 @@ func (a *App) portfolioAverage() (float64, bool) {
 	return sum / float64(n), true
 }
 
+// portfolioProfitLoss is the total profit or loss in PKR of the slots that
+// carry a quantity, a bought price and a live quote.
+func (a *App) portfolioProfitLoss() (float64, bool) {
+	total, ok := 0.0, false
+	for _, slot := range a.portfolio {
+		if strings.TrimSpace(slot.Symbol) == "" {
+			continue
+		}
+		qty, err := strconv.Atoi(strings.TrimSpace(slot.Qty))
+		if err != nil || qty <= 0 {
+			continue
+		}
+		bought, err := strconv.ParseFloat(strings.TrimSpace(slot.Price), 64)
+		if err != nil || bought <= 0 {
+			continue
+		}
+		q, ok2 := a.portfolioQuote(slot)
+		if !ok2 {
+			continue
+		}
+		total += float64(qty) * (q.Price - bought)
+		ok = true
+	}
+	return total, ok
+}
+
 // savePortfolio writes the five slots into the settings file, so the owner's
 // scrips come back with the window.
 func (a *App) savePortfolio() {
@@ -341,23 +378,23 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	// the percentage take sectorPctX's cells, and PKR and its field step back
 	// from them by the same rule the opened sector uses.
 	priceX := sectorPctX(ix, iw) - (quoteLabelW + portfolioPxW + quoteGap)
-	// The columns of a filled line: the scrip, then QTY and its figure, then
-	// BOUGHT AT and its figure. The left text stops before the quote group.
+	// The columns of a filled line: the scrip, then the quantity, then the
+	// bought price, each under its heading column. The left text stops before
+	// the quote group.
 	bx := ix + 5
-	qtyLabelX := bx + portfolioSymMax + 2
-	qtyValX := qtyLabelX + 4
-	buyLabelX := qtyValX + portfolioQtyMax + 1
-	buyValX := buyLabelX + len("BOUGHT AT") + 1
+	qtyX := bx + portfolioSymMax + 2
+	buyX := qtyX + portfolioQtyMax + 2
 	// Owner order 2026-12-17 (build 259): "you need to have SCRIP QTY BOUGHT AT
-	// headings one space before the number 1 scrip starts." The heading row
-	// stands one row directly above slot 1, on the columns the slot line uses.
+	// headings one space before the number 1 scrip starts." Owner order
+	// 2026-12-17 (build 260): one blank row stands between the headings and
+	// slot 1, and the QTY and BOUGHT AT words are gone from a filled line.
 	headY := iy
 	c.Text(bx, headY, portfolioSymMax, "SCRIP", th.Soft, false)
-	c.Text(qtyLabelX, headY, 3, "QTY", th.Soft, false)
-	c.Text(buyLabelX, headY, len("BOUGHT AT"), "BOUGHT AT", th.Soft, false)
-	// The five lines start directly under the heading row.
-	listY := iy + 1
-	rows := min(portfolioSpots, ih-5)
+	c.Text(qtyX, headY, 3, "QTY", th.Soft, false)
+	c.Text(buyX, headY, len("BOUGHT AT"), "BOUGHT AT", th.Soft, false)
+	// The five lines start two rows under the heading row.
+	listY := iy + 2
+	rows := min(portfolioSpots, ih-8)
 	if rows < 0 {
 		rows = 0
 	}
@@ -398,18 +435,16 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 			c.Text(at, ry, width, fit(text, width), ink, bold)
 		}
 		left(bx, slot.Symbol, inkWhite, true)
-		left(qtyLabelX, "QTY", th.Soft, false)
 		qty, qtyInk, qtyBold := slot.Qty, th.Text, true
 		if qty == "" {
 			qty, qtyInk, qtyBold = "-", th.Soft, false
 		}
-		left(qtyValX, qty, qtyInk, qtyBold)
-		left(buyLabelX, "BOUGHT AT", th.Soft, false)
+		left(qtyX, qty, qtyInk, qtyBold)
 		bought, buyInk, buyBold := slot.Price, th.Text, true
 		if bought == "" {
 			bought, buyInk, buyBold = "-", th.Soft, false
 		}
-		left(buyValX, bought, buyInk, buyBold)
+		left(buyX, bought, buyInk, buyBold)
 		if q, ok := a.portfolioQuote(slot); ok {
 			pct, hasPct := a.portfolioChange(slot)
 			var pp *float64
@@ -417,11 +452,11 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 				pp = &pct
 			}
 			px := commaFloat(q.Price, 2)
-			if priceX > buyValX+portfolioBuyMax+1 {
+			if priceX > buyX+portfolioBuyMax+1 {
 				a.drawQuoteLeft(c, priceX, ry, portfolioPxW, px, pp, "px:"+slot.Symbol)
 			}
 		} else {
-			noteX := buyValX + portfolioBuyMax + 1
+			noteX := buyX + portfolioBuyMax + 1
 			if width := priceX - noteX; width >= 8 {
 				c.Text(noteX, ry, width, fit("No frame from the feed yet.", width), th.Soft, false)
 			}
@@ -435,16 +470,23 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	// sentence stands under them, and no sentence is written while the portfolio
 	// holds no scrip. Owner order 2026-12-16: the footer keeps its own last row,
 	// so the average moves up one cell when the tile is still its own height.
-	avgY := listY + rows + portfolioGap
+	// Owner order 2026-12-17 (build 260): the profit or loss sentence stands one
+	// blank row under the average sentence.
+	maxY := iy + ih - 1
 	if footer {
-		if avgY > footY-1 {
-			avgY = footY - 1
-		}
-	} else if avgY > iy+ih-1 {
-		avgY = iy + ih - 1
+		maxY = footY - 1
+	}
+	avgY := listY + rows + portfolioGap
+	pnlY := avgY + 2
+	if pnlY > maxY {
+		pnlY = maxY
+		avgY = pnlY - 2
 	}
 	if avgY >= listY+rows && a.portfolioScrips() > 1 {
 		a.drawPortfolioAverage(c, ix, avgY, iw)
+	}
+	if pnlY >= listY+rows && pnlY > avgY {
+		a.drawPortfolioProfit(c, ix, pnlY, iw)
 	}
 	if footer {
 		// Owner order 2026-12-16 (build 252): the tile's footer line is bold.
@@ -480,6 +522,26 @@ func (a *App) drawPortfolioEditor(c *Canvas) {
 		a.inputRowSized(c, ix, row, iw, portfolioFieldNames[i], values[i],
 			portfolioFieldHints[i], a.portfolioField == i, false, boxW)
 	}
+}
+
+// drawPortfolioProfit writes the profit or loss sentence: the sum of the
+// slots' quantity times the change from the bought price, in the direction's
+// own ink and bold. Owner order 2026-12-17 (build 260): "Loss would be written
+// in red bold and profit in green bold."
+func (a *App) drawPortfolioProfit(c *Canvas, x, y, w int) {
+	if w < 1 {
+		return
+	}
+	total, ok := a.portfolioProfitLoss()
+	if !ok {
+		return
+	}
+	ink, word := a.dirColor(total), "profit"
+	if total < 0 {
+		ink, word = a.th.Bad, "loss"
+	}
+	sentence := fmt.Sprintf("Your portfolio is having a %s of PKR %s, Mr. Rehan.", word, commaFloat(math.Abs(total), 2))
+	c.Text(x, y, w, fit(sentence, w), ink, true)
 }
 
 // drawPortfolioAverage writes the sentence under the slots: the average change
