@@ -724,7 +724,10 @@ const appVersion = "4.0.21"
 // between the PORTFOLIO headings and slot 1, the QTY and BOUGHT AT words are
 // gone from the filled lines, and a profit or loss sentence stands one blank
 // row under the average change line.
-const hudBuild = "5.0.2"
+// Build 261 is 5.0.3, the owner's order of 2026-12-17: a PORTFOLIO line shows
+// only PKR and its value in red or green, and the price, change, average change
+// and profit or loss move in real time with the live quote.
+const hudBuild = "5.0.3"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

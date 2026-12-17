@@ -140,7 +140,8 @@ func TestBuild250QtyBoxHoldsHundredThousand(t *testing.T) {
 	}
 }
 
-// PKR and the change on the PORTFOLIO tile stand on the SECTORS tile's columns.
+// PKR on the PORTFOLIO tile stands on the SECTORS tile's own column, and the
+// build 261 line keeps only PKR and its value.
 func TestBuild250PortfolioQuoteMatchesTheSectorsColumns(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
@@ -164,15 +165,18 @@ func TestBuild250PortfolioQuoteMatchesTheSectorsColumns(t *testing.T) {
 	ix, iw := 3, 134
 	wantX := sectorPctX(ix, iw)
 	row := []rune(rows[slotRow])
-	if len(row) <= wantX {
-		t.Fatalf("the slot row is too short for column %d: %q", wantX, rows[slotRow])
-	}
-	if row[wantX] != '▲' {
-		t.Fatalf("the portfolio arrow stands at %d, want the SECTORS column %d: %q", wantX, wantX, rows[slotRow])
-	}
 	pkrX := wantX - (quoteLabelW + portfolioPxW + quoteGap)
+	if len(row) <= pkrX+quoteLabelW+5 {
+		t.Fatalf("the slot row is too short for column %d: %q", pkrX+quoteLabelW+5, rows[slotRow])
+	}
 	if got := string(row[pkrX : pkrX+3]); got != "PKR" {
 		t.Fatalf("PKR stands at %q, want column %d: %q", got, pkrX, rows[slotRow])
+	}
+	if got := string(row[pkrX+quoteLabelW : pkrX+quoteLabelW+5]); got != "27.50" {
+		t.Fatalf("the value stands at %q, want 27.50 after PKR: %q", got, rows[slotRow])
+	}
+	if strings.ContainsAny(rows[slotRow], "▲▼%") {
+		t.Fatalf("the slot row still carries an arrow or percentage: %q", rows[slotRow])
 	}
 }
 

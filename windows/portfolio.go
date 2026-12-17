@@ -82,6 +82,14 @@ const portfolioFooter = `Select a scrip and press "del" to remove that.`
 // of the portfolio values/entries." A blank row now follows the heading row and
 // the average row, the QTY and BOUGHT AT words are gone from a filled line,
 // and the profit or loss sentence stands two rows under the average row.
+//
+// Owner order 2026-12-17 (build 261): "Only have PKR and it's value should be
+// in red/green on the PORTFOLIO tile, and the change/average change/price/
+// profit/loss would be moving in real time as the price changes on the
+// portfolio tile." A filled line now writes only PKR and its value, in red or
+// green with the slot's change; the arrow and percentage are gone. The quote
+// comes from the fresh live feed first, so the price, average change and
+// profit or loss all move with each live tick.
 
 // portfolioTileH is the tile's own content height: its title row, the heading
 // row, a blank row, the five slots, two blank rows, the average sentence's row,
@@ -180,9 +188,14 @@ func (a *App) portfolioBuf() *string {
 }
 
 // portfolioQuote is the live frame of the slot's scrip, when the feed has one.
+// The fresh /quotes frame comes first so every figure on the tile moves with
+// the live price, and the slower /prices table is the fallback.
 func (a *App) portfolioQuote(slot PortfolioSlot) (Quote, bool) {
 	if slot.Symbol == "" {
 		return Quote{}, false
+	}
+	if lq, ok := a.liveQuote(slot.Symbol); ok {
+		return Quote{Price: lq.Price, ChangePct: lq.ChangePct}, true
 	}
 	q, ok := a.prices[slot.Symbol]
 	if !ok || q.Price <= 0 {
@@ -374,9 +387,9 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	}
 	// The quote group stands on the frame's right, on the SECTORS tile's own
 	// columns. Owner order 2026-12-15: "Match the alignment of PKR and change
-	// on portfolio tile same as the alignment on sectors tile." The arrow and
-	// the percentage take sectorPctX's cells, and PKR and its field step back
-	// from them by the same rule the opened sector uses.
+	// on portfolio tile same as the alignment on sectors tile." Owner order
+	// 2026-12-17 (build 261): only PKR and its value stay on the line, so its
+	// column still steps back from sectorPctX by the SECTORS tile's own rule.
 	priceX := sectorPctX(ix, iw) - (quoteLabelW + portfolioPxW + quoteGap)
 	// The columns of a filled line: the scrip, then the quantity, then the
 	// bought price, each under its heading column. The left text stops before
@@ -446,14 +459,16 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 		}
 		left(buyX, bought, buyInk, buyBold)
 		if q, ok := a.portfolioQuote(slot); ok {
-			pct, hasPct := a.portfolioChange(slot)
-			var pp *float64
-			if hasPct {
-				pp = &pct
+			// Owner order 2026-12-17 (build 261): only PKR and its value stand
+			// on the line, and the value wears the change's own red or green.
+			ink := th.Text
+			if pct, hasPct := a.portfolioChange(slot); hasPct {
+				ink = a.dirColor(pct)
 			}
 			px := commaFloat(q.Price, 2)
 			if priceX > buyX+portfolioBuyMax+1 {
-				a.drawQuoteLeft(c, priceX, ry, portfolioPxW, px, pp, "px:"+slot.Symbol)
+				c.Text(priceX, ry, 3, "PKR", th.Soft, false)
+				a.flashText(c, priceX+quoteLabelW, ry, px, ink, true, "px:"+slot.Symbol)
 			}
 		} else {
 			noteX := buyX + portfolioBuyMax + 1
