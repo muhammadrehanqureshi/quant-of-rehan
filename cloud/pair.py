@@ -62,17 +62,16 @@ SUBDOMAIN = "mrmrehanqureshi"  # workers.dev subdomain of this account
 # within three of a runnable window's open, so a non-edge fire returns
 # without a message. Each edge is still covered by exactly one trigger, so
 # nothing is sent twice.
-# The 10:35 UTC fire is the post-close open, so the 15:35 to 15:50 window
-# starts with a recorder instead of waiting for the grid wake.
+# The grid's :35 minute is the post-close open for both 15:35 Mon-Thu and
+# 16:35 Friday, so the list stays at five expressions for the Workers Free
+# limit.
 CRONS = [
     # The failsafe clock. It also carries the window warm-ups and the retries:
     # 08:55 and 09:20/09:25 Mon-Thu, 08:55/09:05/09:10 and 14:10/14:20/14:25
-    # Friday, 15:40/15:45 and 16:40/16:45.
-    "5,10,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
+    # Friday, 15:40/15:45 and 16:40/16:45, plus the 15:35 and 16:35 opens.
+    "5,10,15,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
     "32 4 * * 1-4",     # Mon-Thu 09:32 open
-    "35 10 * * 1-4",    # Mon-Thu 15:35 post-close open
     "17,32 4,9 * * 5",  # Friday 09:17 and 14:32 PKT session opens
-    "35 11 * * 5",      # Friday 16:35 post-close open
     "30 7,10 * * 1-4",  # 12:30 PKT afternoon dispatch, 15:30 close edge
     "0,30 7,11 * * 5",  # Friday 12:00 close, 12:30 dispatch, 16:30 close
 ]
