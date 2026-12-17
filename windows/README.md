@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 262
+# Quant of Rehan for Windows (console edition), build 263
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 263
+
+* **Build 263 (version 5.0.5).** The owner's order of 2026-12-17: "why on TELEMETRY tile, in front of FLOW/S, I am seeing cut off value for U? B and S are in thousands which are represented by 'k', but U has no k, it can't just be a number without k or M." On TELEMETRY's FLOW/S row the B, S and U values now fit at the narrowest tile width, so U keeps its k or M suffix. The exe's file version reads `5.0.5`.
 
 ## What is new in build 262
 

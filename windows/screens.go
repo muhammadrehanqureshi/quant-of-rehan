@@ -747,8 +747,8 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		// Owner order 2026-11-28 (build 191): the three figures are bold too.
 		label(flowRow, "FLOW/S", []Span{
 			{"B=", th.Soft, true}, {rate(buy), th.Good, true},
-			{",", th.Soft, true}, {"  S=", th.Soft, true}, {rate(sell), th.Bad, true},
-			{",", th.Soft, true}, {"  & U=", th.Soft, true}, {rate(unclear), th.Warn, true},
+			{",", th.Soft, true}, {" S=", th.Soft, true}, {rate(sell), th.Bad, true},
+			{",", th.Soft, true}, {" & U=", th.Soft, true}, {rate(unclear), th.Warn, true},
 		})
 	}
 	// NET DELTA is the whole market's measured buying minus selling, in
