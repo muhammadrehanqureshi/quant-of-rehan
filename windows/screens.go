@@ -739,17 +739,17 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 		if secs < 1 {
 			secs = 1
 		}
-		rate := func(n int64) string { return perSecondText(float64(n) / float64(secs)) }
 		// Owner order 2026-11-27 (build 187): only the three values carry an ink
 		// of their own, green for B, red for S and yellow for U. The letters, both
 		// equals signs, the ampersand and the commas wear FLOW's own soft ink, so
 		// the row reads as one label with three coloured figures in front of it.
 		// Owner order 2026-11-28 (build 191): the three figures are bold too.
-		label(flowRow, "FLOW/S", []Span{
-			{"B=", th.Soft, true}, {rate(buy), th.Good, true},
-			{",", th.Soft, true}, {" S=", th.Soft, true}, {rate(sell), th.Bad, true},
-			{",", th.Soft, true}, {" & U=", th.Soft, true}, {rate(unclear), th.Warn, true},
-		})
+		// Owner order 2026-12-17 (build 264): no figure is ever cut at the tile's
+		// edge. The row picks the widest form that fits and keeps every suffix in
+		// full.
+		label(flowRow, "FLOW/S", flowSpans(
+			float64(buy)/float64(secs), float64(sell)/float64(secs), float64(unclear)/float64(secs),
+			tw-labelW, th))
 	}
 	// NET DELTA is the whole market's measured buying minus selling, in
 	// shares, from the relay's own day pair.
@@ -791,6 +791,72 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	// Owner order 2026-12-16 (build 251): the whole note is bold too, so the
 	// figure, the word of and 100,000 all carry the thick cut.
 	fullRow(reqRow, "REQUESTS", []Span{{commaInt(rq), rc, true}, {note, th.Soft, true}})
+}
+
+// flowRateText writes one FLOW/S figure at the precision asked for: digits
+// decimals on a k, M or B figure, and the plain form perSecondText uses under
+// a thousand. The suffix is always written.
+func flowRateText(v float64, digits int) string {
+	a := math.Abs(v)
+	if a < 1000 {
+		if digits <= 0 {
+			switch {
+			case v >= 100:
+				return strconv.FormatFloat(v, 'f', 0, 64)
+			case v >= 0.1:
+				return strconv.FormatFloat(v, 'f', 1, 64)
+			}
+			return "0"
+		}
+		return perSecondText(v)
+	}
+	switch {
+	case a >= 1e9:
+		return strconv.FormatFloat(v/1e9, 'f', digits, 64) + "B"
+	case a >= 1e6:
+		return strconv.FormatFloat(v/1e6, 'f', digits, 64) + "M"
+	}
+	return strconv.FormatFloat(v/1e3, 'f', digits, 64) + "k"
+}
+
+// flowSpans lays out the three FLOW/S figures in the widest form that fits
+// width cells. It starts with the full per-second figures and steps down the
+// decimals, and finally the separators, so no figure is cut and every suffix
+// stays complete.
+func flowSpans(buy, sell, unclear float64, width int, th *Theme) []Span {
+	tiers := []struct {
+		digits     int
+		sepS, sepU string
+	}{
+		{-1, " S=", " & U="},
+		{1, " S=", " & U="},
+		{0, " S=", " & U="},
+		{1, "S=", "U="},
+		{0, "S=", "U="},
+	}
+	var out []Span
+	for _, t := range tiers {
+		f := func(v float64) string {
+			if t.digits < 0 {
+				return perSecondText(v)
+			}
+			return flowRateText(v, t.digits)
+		}
+		b, s, u := f(buy), f(sell), f(unclear)
+		out = []Span{
+			{"B=", th.Soft, true}, {b, th.Good, true},
+			{",", th.Soft, true}, {t.sepS, th.Soft, true}, {s, th.Bad, true},
+			{",", th.Soft, true}, {t.sepU, th.Soft, true}, {u, th.Warn, true},
+		}
+		n := 0
+		for _, sp := range out {
+			n += runeLen(sp.S)
+		}
+		if n <= width {
+			return out
+		}
+	}
+	return out
 }
 
 // perSecondText writes a flow rate: compact above a thousand shares a second,
