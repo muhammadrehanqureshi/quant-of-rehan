@@ -713,7 +713,11 @@ const appVersion = "4.0.21"
 // Build 257 is 4.9.9, the owner's order of 2026-12-17: the PORTFOLIO tile reads
 // like the PRICE ALERTS tile with EMPTY lines, and selecting a line opens a
 // floating form with SCRIP, QTY and BOUGHT AT one under the other.
-const hudBuild = "4.9.9"
+// Build 258 is 5.0.0, the owner's order of 2026-12-17: the PRICE ALERTS form
+// leaves one blank line between SCRIP and PRICE, the PORTFOLIO form leaves one
+// blank line between each pair of fields, and its BOUGHT AT box asks "Enter
+// the price you bought at".
+const hudBuild = "5.0.0"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

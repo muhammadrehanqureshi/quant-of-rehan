@@ -14,8 +14,8 @@ import (
 
 func TestBuild257TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.9.9" {
-		t.Fatalf("hudBuild is %q, want 4.9.9", hudBuild)
+	if hudBuild != "5.0.0" {
+		t.Fatalf("hudBuild is %q, want 5.0.0", hudBuild)
 	}
 }
 
@@ -61,8 +61,10 @@ func TestBuild257SelectingAnEmptyLineOpensTheThreeFieldForm(t *testing.T) {
 	if !strings.Contains(all, "PORTFOLIO 2 OF 5") {
 		t.Fatalf("the form does not name the selected slot:\n%s", all)
 	}
+	// Build 258 added one blank line between each pair of fields and gave the
+	// BOUGHT AT box its full sentence.
 	labels := []string{"SCRIP", "QTY", "BOUGHT AT"}
-	hints := []string{"Enter scrip", "Enter qty", "Enter bought at"}
+	hints := []string{"Enter scrip", "Enter qty", "Enter the price you bought at"}
 	prevY := -1
 	for i, label := range labels {
 		y := -1
@@ -75,8 +77,8 @@ func TestBuild257SelectingAnEmptyLineOpensTheThreeFieldForm(t *testing.T) {
 		if y < 0 {
 			t.Fatalf("the form has no %q field with %q:\n%s", label, hints[i], all)
 		}
-		if i > 0 && y != prevY+1 {
-			t.Fatalf("field %q stands on row %d, want one line below row %d:\n%s", label, y, prevY, all)
+		if i > 0 && y != prevY+2 {
+			t.Fatalf("field %q stands on row %d, want one blank line below row %d:\n%s", label, y, prevY, all)
 		}
 		prevY = y
 	}
