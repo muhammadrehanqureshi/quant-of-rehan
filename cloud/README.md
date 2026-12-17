@@ -357,31 +357,24 @@ Bars are kept for 45 days and pruned once a day. Storing began on
 
 | Event | Mon-Thu | Friday | Trigger (UTC) |
 |---|---|---|---|
-| Failsafe clock | 08:05-15:55 PKT, every ten minutes | 08:05-16:55 PKT, every ten minutes | `5,10,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5` |
-| Open | 09:32 PKT (08:55 pre-open capture, before the 09:15 pre-open) | 09:17 PKT (08:55 pre-open capture, before the 09:00 pre-open) | `32 4 * * 1-4` / `17,32 4,9 * * 5` |
-| Close | 15:30 PKT | 12:00 PKT (session 1) | `30 7,10 * * 1-4` / `0,30 7,11 * * 5` |
-| Post-close open | 15:35 PKT | 16:35 PKT | grid `:35` (10:35 / 11:35 UTC) |
-| Open | - | 14:32 PKT (band; the 14:10 warm-up is on the clock) | `17,32 4,9 * * 5` |
-| Close | - | 16:30 PKT (session 2) | `0,30 7,11 * * 5` |
+| Failsafe clock | 08:00-16:55 PKT base grid, 09:00-16:57 PKT offset watch | same | `0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5` and `2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 1-5` |
+| Open | 09:32 PKT (08:55 pre-open capture, before the 09:15 pre-open) | 09:17 PKT (08:55 pre-open capture, before the 09:00 pre-open) | offset watch `:32` / `:17` (04:32 / 04:17 UTC) |
+| Close | 15:30 PKT | 12:00 PKT (session 1) | base grid `:30` / `:00` (10:30 / 07:00 UTC) |
+| Post-close open | 15:35 PKT | 16:35 PKT | base grid `:35` (10:35 / 11:35 UTC) |
+| Open | - | 14:32 PKT (band; the 14:10 warm-up is on the clock) | offset watch `:32` (09:32 UTC) |
+| Close | - | 16:30 PKT (session 2) | base grid `:30` (11:30 UTC) |
 
-The ten minute grid is the failsafe's own clock (owner order 2026-12-03).
-GitHub's `schedule` events arrive hours late in busy periods, so the
-every-ten-minute backstop that lived in `session-failsafe.yml` could not
-promise ten minutes; now every wake on that grid calls `ensureFeedAlive`, and
-the edge rescues a dead capture whatever GitHub is doing. The same grid also
-carries the window warm-ups and retries: 08:55 and 09:20/09:25 Mon-Thu,
-08:55/09:05/09:10 and 14:10/14:20/14:25 Friday, 15:40/15:45 Mon-Thu and
-16:40/16:45 Friday. A wake that is not a band edge sends no notification, so
-each edge is still delivered exactly once. What the retries do is let the feed
-watchdog start the capture inside the exchange's pre-open or post-market window
-when the punctual wake was lost; the 09:20 retry is the last one that can still
-seed the day at zero before the 09:30 pre-open ends. The list's four rules
-(each edge exactly once, no fire within two minutes of an edge it does not own,
-every window retry present, no gap longer than ten minutes) are enforced by
-`tests/test_rebuild_schedule.py`. Six separate expressions are rejected by
-Cloudflare with error 10072, and that rejection used to abort the deploy after
-the code upload, leaving the schedules stale while the new worker was already
-live.
+The two five minute grids are the failsafe's own clock (owner order
+2026-12-03, tightened 2026-12-17). Together they wake every two or three
+minutes through the watched hours, and every wake calls `ensureFeedAlive`, so
+the edge rescues a dead or blind capture while GitHub's schedule is late. The
+base grid also carries the window warm-ups and retries: 08:55 and 09:20/09:25
+Mon-Thu, 08:55/09:05/09:10 and 14:10/14:20/14:25 Friday, 15:40/15:45 Mon-Thu
+and 16:40/16:45 Friday. The offset watch carries the Mon-Thu 09:32 and Friday
+09:17 / 14:32 opens. Workers Free allows five cron triggers per account and
+this uses two. Cloudflare rejects a sixth with error 10072, and that rejection
+used to abort the deploy after the code upload, leaving the schedules stale
+while the new worker was already live.
 
 ### Punctual scan dispatch (owner audit, 2026-10-19)
 

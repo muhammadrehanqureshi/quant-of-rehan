@@ -10,54 +10,34 @@ compatibility_date = "2026-10-01"
 # internally and re-checks the schedule edge before firing, so a one-minute
 # cron drift still sends exactly one notification per event.
 #
-# Owner order 2026-12-03: the every-ten-minute failsafe must not depend on
-# GitHub's scheduler, whose `schedule` events arrive hours late in busy
-# periods. The edge is the clock now. The first expression is a ten minute
-# grid over the whole watched day (03:05 to 11:55 UTC, 08:05 to 16:55 PKT,
-# Mon-Fri); every one of those wakes calls ensureFeedAlive, which rescues a
-# dead capture inside the same ten minutes it dies, whatever GitHub is doing.
-# The other four expressions carry the edges themselves.
+# Owner order 2026-12-03: the failsafe must not depend on GitHub's scheduler,
+# whose `schedule` events arrive hours late in busy periods. The edge is the
+# clock now, and every wake calls ensureFeedAlive.
 #
-# Workers Free allows only 5 cron triggers per ACCOUNT, so the grid and the
-# edges share five expressions. Cloudflare rejects a sixth outright (error
-# 10072), and that rejection used to abort the deploy after the code upload,
-# leaving the schedules stale while the new worker was already live.
+# Owner order 2026-12-17: the feed must not stay blind for long. Two five
+# minute offsets together fire every two or three minutes through the watched
+# hours (03:00 to 11:55 UTC, 08:00 to 16:55 PKT, Mon-Fri). The base grid at
+# minutes 0,5,10,...55 carries the window warm-ups, retries, closes and both
+# post-close opens; the offset watch at minutes 2,7,12,...57 carries the
+# Mon-Thu 09:32 and Friday 09:17 / 14:32 opens and the watchdog checks.
 #
-# Rules this list must keep (tests/test_rebuild_schedule.py proves all four):
-#   * each band edge is covered by exactly one fire;
-#   * no fire sits within two minutes of an edge it does not own, or the
-#     worker would send the owner a second notification for that edge;
-#   * every retry inside a pre-open or post-close window is still present;
-#   * the grid leaves no gap longer than ten minutes across the watched day.
+# Workers Free allows 5 cron triggers per ACCOUNT. This uses two. Cloudflare
+# rejects a sixth outright (error 10072), and that rejection used to abort a
+# deploy after the code upload, leaving the schedules stale while the new
+# worker was already live.
 #
-# Owner order 2026-12-10: the grid carries :15 and :45 as well, because the
-# owner cannot take a stopped feed. A recorder pushes every eight seconds and
-# the watchdog rescues at two silent minutes, so the worst a stop now waits is
-# one five minute gap in the grid (25 to 35) plus the two minute gate.
-#
-# 03:05 to 11:55 UTC, every ten minutes = the failsafe clock (08:05 to 16:55
-#   PKT). It also carries the window warm-ups and retries: 08:55 and 09:20/
-#   09:25 Mon-Thu, 08:55/09:05/09:10 and 14:10/14:20/14:25 Friday, and 15:40/
-#   15:45 (Mon-Thu) and 16:40/16:45 (Friday) post-close retries.
-# 04:32 UTC = 09:32 PKT (Mon-Thu band open notification edge)
-# 10:35 and 11:35 UTC are already in the grid at minute 35, so they open the
-# 15:35 to 15:50 Mon-Thu and 16:35 to 16:50 Friday post-close windows without
-# a sixth and seventh expression; Workers Free allows five per account.
-# 04:17/09:32 UTC = 09:17/14:32 PKT (Friday session opens)
-# 07:30 UTC = 12:30 PKT (Mon-Thu and Friday AFTERNOON dispatch edge: the loop
-#   started at the 08:55 warm-up ends at 12:30, so without this wake the
-#   afternoon had no publisher and the HUD's numbers froze, measured
-#   2026-10-20. Not a notification edge; the dispatch's own dedupe key
-#   separates it from the morning loop)
-# 10:30 UTC = 15:30 PKT (Mon-Thu close edge)
-# 07:00/11:30 UTC = 12:00/16:30 PKT (Friday close edges)
+# Base grid, 03:00 to 11:55 UTC every five minutes (08:00 to 16:55 PKT):
+#   carries 08:55 warm-up, 09:20/09:25 Mon-Thu and Friday 09:05/09:10 and
+#   14:10/14:20/14:25 retries, 15:40/15:45 and 16:40/16:45 post-close retries,
+#   12:30 Mon-Thu / 14:10 Friday afternoon dispatch, 15:35 / 16:35 post-close
+#   opens, and the 07:00, 07:30, 10:30 and 11:30 UTC close edges.
+# Offset watch, 04:00 to 11:57 UTC every five minutes shifted by two minutes:
+#   carries 04:17/09:32 Friday opens, 04:32 Mon-Thu open, and watchdog checks
+#   every two or three minutes while the market and scan windows are open.
 [triggers]
 crons = [
-  "5,10,15,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
-  "32 4 * * 1-4",
-  "17,32 4,9 * * 5",
-  "30 7,10 * * 1-4",
-  "0,30 7,11 * * 5",
+  "0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
+  "2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 1-5",
 ]
 
 # No KV namespace, on purpose. Owner order 2026-10-20: no product that

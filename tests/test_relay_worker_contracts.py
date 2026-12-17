@@ -1191,23 +1191,25 @@ class RelayWorkerContractTest(unittest.TestCase):
 
     def test_the_relay_wakes_at_the_post_close_open(self):
         """The post-close windows open at 15:35 Mon-Thu and 16:35 Friday.
-        The grid already wakes at minute 35 in hours 10 and 11 UTC, so both
-        opens start a recorder without a sixth or seventh expression, which
-        Cloudflare Workers Free refuses on the account.
+        The base grid wakes at minute 35 in hours 10 and 11 UTC. The offset
+        watch covers the 09:32 and 09:17 / 14:32 opens and, with the base
+        grid, wakes every two or three minutes through the watched hours;
+        two expressions stay well inside the Workers Free limit.
         """
         config = (ROOT / "cloud" / "wrangler.toml").read_text(encoding="utf-8")
         pair = (ROOT / "cloud" / "pair.py").read_text(encoding="utf-8")
-        grid = "5,10,15,20,25,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5"
+        grid = "0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5"
+        watch = "2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 1-5"
         self.assertIn(f'"{grid}"', config)
         self.assertIn(f'"{grid}"', pair)
-        self.assertIn('"32 4 * * 1-4"', config)
-        self.assertIn('"32 4 * * 1-4"', pair)
+        self.assertIn(f'"{watch}"', config)
+        self.assertIn(f'"{watch}"', pair)
         block = config[config.index("crons = ["):]
         block = block[:block.index("]")]
         crons = [line.strip().strip(",").strip('"')
                  for line in block.splitlines()[1:] if line.strip()]
-        self.assertEqual(len(crons), 5,
-                         "Workers Free allows only five cron triggers per account")
+        self.assertEqual(len(crons), 2,
+                         "Workers Free allows at most five cron triggers")
 
     def test_the_quote_gate_accepts_the_one_feed_the_recorder_publishes(self):
         # Owner order 2026-12-11: eClear is the only feed, so the JS Global
