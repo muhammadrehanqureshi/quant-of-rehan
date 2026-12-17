@@ -9,25 +9,34 @@ import (
 // will be SCRIP then QTY then BOUGHT AT." The three boxes stand in that order on
 // every slot row.
 func TestBuild247TheSlotOrdersScripQtyAndBoughtAt(t *testing.T) {
+	// Build 257 moved the three fields into the floating form, one line under
+	// the other, in the owner's order: SCRIP, QTY and BOUGHT AT.
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
-	a.render()
-	title := a.sectorY + a.sectorH + 1
-	// One box holds the keys at a time and writes its own label there.
-	col := func(field int, label string) int {
-		a.openPortfolio(0, field)
-		// Owner order 2026-12-15: the headings and their two blank rows stand
-		// above the slots, so the first slot is the fourth row under the title.
-		row := rowsOf(a)[title+4]
-		at := strings.Index(row, label)
-		if at < 0 {
-			t.Fatalf("box %d does not write %q on its row: %q", field, label, row)
+	a.openPortfolio(0, 0)
+	c := NewCanvas(140, 40, a.th.Panel)
+	a.drawPortfolioEditor(c)
+	rows := c.PlainRows()
+	at := func(label string) (int, int) {
+		for y, row := range rows {
+			if x := strings.Index(row, label); x >= 0 {
+				return y, x
+			}
 		}
-		return at
+		t.Fatalf("the form does not write %q: %q", label, strings.Join(rows, "\n"))
+		return -1, -1
 	}
-	scrip, qty, buy := col(0, "SCRIP"), col(1, "QTY"), col(2, "BOUGHT AT")
-	if !(scrip < qty && qty < buy) {
-		t.Fatalf("the boxes stand at %d, %d and %d, want SCRIP then QTY then BOUGHT AT", scrip, qty, buy)
+	scripY, scripX := at("SCRIP")
+	qtyY, qtyX := at("QTY")
+	buyY, buyX := at("BOUGHT AT")
+	if !(scripY < qtyY && qtyY < buyY) {
+		t.Fatalf("the fields stand on rows %d, %d and %d, want SCRIP then QTY then BOUGHT AT one line under the other", scripY, qtyY, buyY)
+	}
+	if qtyY != scripY+1 || buyY != qtyY+1 {
+		t.Fatalf("the fields stand on rows %d, %d and %d, want each one line below the other", scripY, qtyY, buyY)
+	}
+	if scripX != qtyX || qtyX != buyX {
+		t.Fatalf("the labels stand at columns %d, %d and %d, want one column", scripX, qtyX, buyX)
 	}
 }
 

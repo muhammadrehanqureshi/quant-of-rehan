@@ -125,10 +125,13 @@ func (a *App) render() *Canvas {
 	case scrSettings:
 		a.drawSettings(c, rx, top, rw, rows)
 	}
-	// The two forms float over the page, so they fit every window size the
-	// build draws.
+	// The forms float over the page, so they fit every window size the build
+	// draws.
 	if a.priceEdit >= 0 {
 		a.drawPriceEditor(c)
+	}
+	if a.portfolioEdit >= 0 {
+		a.drawPortfolioEditor(c)
 	}
 	a.drawNav(c, a.h-1)
 	a.drawHeader(c) // last, so the banner sits on top and wins the click

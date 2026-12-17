@@ -88,30 +88,24 @@ func TestBuild250TelemetryBoldsTheHoursAndRequests(t *testing.T) {
 	}
 }
 
-// PORTFOLIO writes its headings one blank row under the title, one more blank
-// row, then the five slots.
-func TestBuild250PortfolioHeadingsSitAboveTheSlots(t *testing.T) {
+// PORTFOLIO opens its five PRICE ALERTS style lines directly under the title.
+// Build 257 took back the heading row and its two blank rows.
+func TestBuild250PortfolioSlotsStartDirectlyUnderTheTitle(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
 	rows := rowsOf(a)
 	title := a.sectorY + a.sectorH + 1
-	innerBlank := func(row string) bool { return strings.TrimSpace(strings.Trim(row, "│ ")) == "" }
-	if !innerBlank(rows[title+1]) {
-		t.Fatalf("row %d under the PORTFOLIO title is not the first blank line: %q", title+1, rows[title+1])
+	for i := 0; i < portfolioSpots; i++ {
+		row := rows[title+1+i]
+		if !strings.Contains(row, string(rune('1'+i))+".   EMPTY") {
+			t.Fatalf("row %d is not slot %d's EMPTY line: %q", title+1+i, i+1, row)
+		}
 	}
-	head := rows[title+2]
-	scrip, qty, buy := strings.Index(head, "SCRIP"), strings.Index(head, "QTY"), strings.Index(head, "BOUGHT AT")
-	if scrip < 0 || qty < 0 || buy < 0 || !(scrip < qty && qty < buy) {
-		t.Fatalf("the heading row reads %q, want SCRIP then QTY then BOUGHT AT", head)
-	}
-	if !innerBlank(rows[title+3]) {
-		t.Fatalf("row %d between the headings and the first slot is not blank: %q", title+3, rows[title+3])
-	}
-	if !strings.Contains(rows[title+4], "1.") {
-		t.Fatalf("row %d is not the first slot: %q", title+4, rows[title+4])
-	}
-	if !strings.Contains(rows[title+8], "5.") {
-		t.Fatalf("row %d is not the fifth slot: %q", title+8, rows[title+8])
+	head := strings.Join(rows[title+1:title+1+portfolioSpots], "\n")
+	for _, gone := range []string{"SCRIP", "QTY", "BOUGHT AT"} {
+		if strings.Contains(head, gone) {
+			t.Fatalf("the closed PORTFOLIO tile still carries the old heading %q:\n%s", gone, head)
+		}
 	}
 }
 

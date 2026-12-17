@@ -244,9 +244,7 @@ func (a *App) drawInputBox(c *Canvas, bx, y, bw int, text, placeholder string, a
 		mix(a.th.Panel, a.th.Accent, 0.14))
 }
 
-// drawInputBoxShade draws one filled field on a caller chosen ground. Owner
-// order 2026-12-16 (build 254): the PORTFOLIO lines use it so each line's boxes
-// carry their own shade instead of merging into one tall block.
+// drawInputBoxShade draws one filled field on a caller chosen ground.
 func (a *App) drawInputBoxShade(c *Canvas, bx, y, bw int, text, placeholder string, active bool, field RGB) {
 	th := a.th
 	if active {

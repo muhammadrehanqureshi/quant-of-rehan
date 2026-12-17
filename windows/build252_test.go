@@ -30,8 +30,8 @@ func requireBoldPhrase(t *testing.T, c *Canvas, phrase string) {
 
 func TestBuild252TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "4.9.8" {
-		t.Fatalf("hudBuild is %q, want 4.9.8", hudBuild)
+	if hudBuild != "4.9.9" {
+		t.Fatalf("hudBuild is %q, want 4.9.9", hudBuild)
 	}
 }
 
@@ -143,31 +143,21 @@ func TestBuild252PriceAlertsMoveOneCellLeft(t *testing.T) {
 	}
 }
 
-func TestBuild252PortfolioShowsItsBoxes(t *testing.T) {
+func TestBuild252PortfolioEmptyLinesStartAtTheFirstInnerCell(t *testing.T) {
+	// Build 257 replaced the inline boxes and their headings with PRICE ALERTS
+	// style EMPTY lines, which keep the same first inner cell and col 7 EMPTY.
 	a := demoApp(t, 140, 40)
 	a.portfolio = [portfolioSpots]PortfolioSlot{}
 	c := NewCanvas(140, 20, a.th.Panel)
 	a.drawPortfolio(c, 0, 0, 140, 20)
-	// Panel at x=0 gives ix=2, the heading row iy+1 and the first slot iy+3.
-	ix, iy := 2, 1
-	bx := ix + 4
-	qtyX := bx + portfolioSymW + 2
-	buyX := qtyX + portfolioQtyW + 2
-	first := iy + 3
+	rows := c.PlainRows()
 	for i := 0; i < portfolioSpots; i++ {
-		y := first + i
-		want := portfolioBoxShade(a.th, i)
-		for _, x := range []int{bx, qtyX, buyX} {
-			if got := c.Cells[y*c.W+x].BG; got != want {
-				t.Fatalf("slot %d box at col %d has bg %v, want the line shade %v: %+v",
-					i+1, x, got, want, c.Cells[y*c.W+x])
-			}
+		row := rows[1+i]
+		if got := runeAt(row, string(rune('1'+i))+"."); got != 2 {
+			t.Fatalf("PORTFOLIO number starts at col %d, want col 2: %q", got, row)
 		}
-	}
-	row := c.PlainRows()[first]
-	for _, want := range []string{"SCRIP", "QTY", "BOUGHT AT"} {
-		if !strings.Contains(row, want) {
-			t.Fatalf("the first portfolio slot box does not show %q: %q", want, row)
+		if got := runeAt(row, "EMPTY"); got != 7 {
+			t.Fatalf("PORTFOLIO EMPTY starts at col %d, want col 7: %q", got, row)
 		}
 	}
 }
