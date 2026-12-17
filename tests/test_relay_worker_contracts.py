@@ -481,6 +481,16 @@ class RelayWorkerContractTest(unittest.TestCase):
                       "the watchdog must count the market status frame before the open")
         self.assertIn("as_of", frame,
                       "the watchdog must read the frame's own timestamp")
+        self.assertIn("snapshot.updated_at", frame,
+                      "the watchdog must count the capture batch timestamp")
+        self.assertIn("function newestQuoteAgeMs(snapshot, now)", self.source)
+        self.assertIn("function newestQuoteAt(snapshot)", self.source)
+        quote_start = self.source.index("function newestQuoteAt(snapshot)")
+        quote = self.source[quote_start:self.source.index("\n}", quote_start)]
+        self.assertIn("Number(row.price) > 0", quote,
+                      "a zero-volume baseline is not a live stock quote")
+        self.assertIn("const age = live ? quoteAge : frameAge;", self.source,
+                      "a live band must require fresh priced quotes")
         # Owner order 2026-12-03: a band that is running while its feed is
         # dead holds the session concurrency group, so every rescue dispatch
         # queues behind the corpse and GitHub's one-pending-run rule drops it.
@@ -503,7 +513,7 @@ class RelayWorkerContractTest(unittest.TestCase):
         # The slice must reach the end of the watchdog, including the forced
         # dispatch it ends with; the scan window guard of 2026-11-23 sits
         # inside it too.
-        body = self.source[start:start + 6000]
+        body = self.source[start:start + 7000]
         # Owner audit 2026-11-23: measured live, the watchdog forced a second
         # band dispatch at 09:15 PKT while the 08:55 loop was still running.
         # The pre-open recorder had printed nothing yet, so the newest frame
@@ -516,8 +526,8 @@ class RelayWorkerContractTest(unittest.TestCase):
             body.index("SCAN:WATCHDOG:"),
             "the scan window guard must run before the staleness check")
         for want in ("dispatchWindowsFor(k)", "newestFrameAgeMs(snapshot, now)",
-                     "FEED_WATCHDOG_STALE_MS", "FEED_WATCHDOG_COOLDOWN_MS",
-                     "force: true"):
+                     "newestQuoteAgeMs(snapshot, now)", "FEED_WATCHDOG_STALE_MS",
+                     "FEED_WATCHDOG_COOLDOWN_MS", "force: true"):
             self.assertIn(want, body,
                           f"the watchdog body does not carry {want!r}")
 

@@ -225,7 +225,9 @@ stops a band starting twice, but it cannot see a band whose capture has died.
 on every `/signals` poll while a dispatch window is open: when that frame is
 older than two minutes it dispatches the band scan again with `force`, under a
 five minute cooldown of its own, so a dead capture is restarted long before the
-close. A live feed costs one cooldown read and nothing else. Owner order
+close. Inside a live band it requires a fresh priced stock quote, not only a
+fresh index or market status frame; on 2026-12-17 a replacement stream carried
+index and status frames for twenty minutes with no stock rows at all. A live feed costs one cooldown read and nothing else. Owner order
 2026-12-10: the gate was five minutes and the cooldown ten, and the cooldown
 was armed before the attempt, so one failed dispatch muted the watchdog for
 its whole length. The gate is two minutes now and only a dispatch GitHub
