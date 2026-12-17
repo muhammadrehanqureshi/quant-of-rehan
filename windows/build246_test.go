@@ -94,9 +94,9 @@ func TestBuild246ThePortfolioLightsOnlyWhileWalked(t *testing.T) {
 	// Column 20 stands inside every line, so the row's highlight is visible
 	// there on the PORTFOLIO lines.
 	bg := func(c *Canvas, y int) RGB { return c.Cells[y*c.W+20].BG }
-	// Build 259 put the heading row directly under the title, so slots 1, 3 and
-	// 5 are rows title+2, title+4 and title+6.
-	if bg(idle, title+2) != bg(idle, title+4) {
+	// Build 260 left one blank row between the heading row and slot 1, so slots
+	// 1, 3 and 5 are rows title+3, title+5 and title+7.
+	if bg(idle, title+3) != bg(idle, title+5) {
 		t.Fatalf("the idle tile lights its first slot over slot 3")
 	}
 	a.onKey(Key{Kind: KLeft}) // wraps to slot 5 and walks the tile
@@ -104,7 +104,7 @@ func TestBuild246ThePortfolioLightsOnlyWhileWalked(t *testing.T) {
 		t.Fatal("the arrows do not light the tile they walk")
 	}
 	walked := a.render()
-	if bg(walked, title+6) == bg(walked, title+4) {
+	if bg(walked, title+7) == bg(walked, title+5) {
 		t.Fatalf("slot 5 is not lit while the arrows are on it")
 	}
 	// The keys stop and the slot dims again once the moment has passed.

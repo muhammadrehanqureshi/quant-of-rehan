@@ -88,9 +88,9 @@ func TestBuild250TelemetryBoldsTheHoursAndRequests(t *testing.T) {
 	}
 }
 
-// PORTFOLIO opens its five PRICE ALERTS style lines directly under the heading
-// row. Build 259 put the SCRIP, QTY and BOUGHT AT headings back, one row above
-// slot 1.
+// PORTFOLIO opens its five PRICE ALERTS style lines below the heading row.
+// Build 259 put the SCRIP, QTY and BOUGHT AT headings back, one row above slot
+// 1, and build 260 left one blank row between the headings and slot 1.
 func TestBuild250PortfolioSlotsStartBelowTheHeadings(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
@@ -103,9 +103,9 @@ func TestBuild250PortfolioSlotsStartBelowTheHeadings(t *testing.T) {
 		}
 	}
 	for i := 0; i < portfolioSpots; i++ {
-		row := rows[title+2+i]
+		row := rows[title+3+i]
 		if !strings.Contains(row, string(rune('1'+i))+".   EMPTY") {
-			t.Fatalf("row %d is not slot %d's EMPTY line: %q", title+2+i, i+1, row)
+			t.Fatalf("row %d is not slot %d's EMPTY line: %q", title+3+i, i+1, row)
 		}
 	}
 }

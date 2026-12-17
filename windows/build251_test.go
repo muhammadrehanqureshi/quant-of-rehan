@@ -21,8 +21,8 @@ import (
 // The pin moves with the build.
 func TestBuild251TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.1" {
-		t.Fatalf("hudBuild is %q, want 5.0.1", hudBuild)
+	if hudBuild != "5.0.2" {
+		t.Fatalf("hudBuild is %q, want 5.0.2", hudBuild)
 	}
 }
 
@@ -188,7 +188,8 @@ func TestBuild251PortfolioFooterSitsOneRowAboveTheFrame(t *testing.T) {
 			foot, rows[foot], rows[foot+1])
 	}
 	if strings.TrimSpace(strings.Trim(rows[foot-1], "│ ")) != "" &&
-		!strings.Contains(rows[foot-1], "average change") {
+		!strings.Contains(rows[foot-1], "average change") &&
+		!strings.Contains(rows[foot-1], "Your portfolio is having") {
 		t.Fatalf("the row above the DEL sentence is unexpected: %q", rows[foot-1])
 	}
 }
@@ -203,7 +204,7 @@ func TestBuild251PortfolioHighlightClears(t *testing.T) {
 	a.prices["TREET"] = Quote{Price: 27.5, ChangePct: &pct}
 	idle := a.render()
 	title := a.sectorY + a.sectorH + 1
-	slotRow := title + 2 // build 259: the heading row stands above slot 1
+	slotRow := title + 3 // build 260: a blank row stands between headings and slot 1
 	if !strings.Contains(idle.PlainRows()[slotRow], "1.") {
 		t.Fatalf("row %d is not the first PORTFOLIO slot: %q", slotRow, idle.PlainRows()[slotRow])
 	}

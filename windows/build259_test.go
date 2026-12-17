@@ -13,8 +13,8 @@ import (
 
 func TestBuild259TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.1" {
-		t.Fatalf("hudBuild is %q, want 5.0.1", hudBuild)
+	if hudBuild != "5.0.2" {
+		t.Fatalf("hudBuild is %q, want 5.0.2", hudBuild)
 	}
 }
 
@@ -27,17 +27,20 @@ func TestBuild259ThePortfolioHeadingsStandOneRowAboveSlotOne(t *testing.T) {
 	c := NewCanvas(140, 20, a.th.Panel)
 	a.drawPortfolio(c, 0, 0, 140, 20)
 	rows := c.PlainRows()
-	head, slot := rows[1], rows[2]
+	// Build 260 left one blank row between the heading row and slot 1, and
+	// the slot figures now stand under their headings without the QTY and
+	// BOUGHT AT words.
+	head, blank, slot := rows[1], rows[2], rows[3]
 	if !strings.Contains(slot, "1.") || strings.Contains(head, "1.") {
-		t.Fatalf("slot 1 is not on the row directly under the heading row:\nhead %q\nslot %q", head, slot)
+		t.Fatalf("slot 1 is not under the heading row:\nhead %q\nslot %q", head, slot)
 	}
-	if got, want := runeAt(head, "SCRIP"), runeAt(slot, "TREET"); got < 0 || got != want {
-		t.Fatalf("heading SCRIP stands at col %d, want col %d over the scrip:\nhead %q\nslot %q", got, want, head, slot)
+	if strings.TrimSpace(strings.Trim(blank, "│ ")) != "" {
+		t.Fatalf("row 2 between the headings and slot 1 is not blank: %q", blank)
 	}
-	for _, label := range []string{"QTY", "BOUGHT AT"} {
-		if got, want := runeAt(head, label), runeAt(slot, label); got < 0 || got != want {
-			t.Fatalf("heading %q stands at col %d, want col %d over the slot label:\nhead %q\nslot %q",
-				label, got, want, head, slot)
+	for _, pair := range [][2]string{{"SCRIP", "TREET"}, {"QTY", "1500"}, {"BOUGHT AT", "25.5"}} {
+		if got, want := runeAt(head, pair[0]), runeAt(slot, pair[1]); got < 0 || got != want {
+			t.Fatalf("heading %q stands at col %d, want col %d over %q:\nhead %q\nslot %q",
+				pair[0], got, want, pair[1], head, slot)
 		}
 	}
 }

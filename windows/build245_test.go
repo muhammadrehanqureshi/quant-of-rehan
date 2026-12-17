@@ -167,17 +167,17 @@ func TestBuild245ThePortfolioWearsTheAlertShades(t *testing.T) {
 	a.hoverX, a.hoverY = -1, -1
 	a.portfolioCursor = 0
 	c := NewCanvas(120, 24, a.th.Panel)
-	a.drawPortfolio(c, 0, 0, 90, 13)
+	a.drawPortfolio(c, 0, 0, 90, 15)
 	// Column 18 stands inside every line, so the alternating band shows there
 	// over the PRICE ALERTS style lines.
 	bg := func(y int) RGB { return c.Cells[y*c.W+18].BG }
-	// Build 259 put the heading row directly under the title, so slots 2, 3 and
-	// 4 are rows 3, 4 and 5; the cursor stands on the first, so these three read
-	// the alternating band alone.
-	if bg(3) == bg(4) {
-		t.Fatalf("slots 2 and 3 wear one shade: %v", bg(3))
+	// Build 260 put one blank row between the heading row and slot 1, so slots
+	// 2, 3 and 4 are rows 4, 5 and 6; the cursor stands on the first, so these
+	// three read the alternating band alone.
+	if bg(4) == bg(5) {
+		t.Fatalf("slots 2 and 3 wear one shade: %v", bg(4))
 	}
-	if bg(3) != bg(5) {
-		t.Fatalf("slots 2 and 4 wear %v and %v, want the same shade", bg(3), bg(5))
+	if bg(4) != bg(6) {
+		t.Fatalf("slots 2 and 4 wear %v and %v, want the same shade", bg(4), bg(6))
 	}
 }
