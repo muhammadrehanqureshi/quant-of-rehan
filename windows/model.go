@@ -730,7 +730,10 @@ const appVersion = "4.0.21"
 // Build 262 is 5.0.4, the owner's order of 2026-12-17: on the PORTFOLIO profit
 // or loss sentence, only PKR and its value carry the red or green ink, and the
 // rest of the sentence stays soft.
-const hudBuild = "5.0.4"
+// Build 263 is 5.0.5, the owner's order of 2026-12-17: on TELEMETRY's FLOW/S row
+// the B, S and U values no longer clip at the narrowest tile width, so U keeps
+// its k or M suffix.
+const hudBuild = "5.0.5"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

@@ -56,7 +56,7 @@ func TestBuild191TelemetryFlowValuesAreBold(t *testing.T) {
 	}
 	// The letters, the equals signs and the commas were bold on build 187 and
 	// keep that weight, so the row reads as one bold line of three figures.
-	for _, k := range []string{"B=", "S=", "  & U="} {
+	for _, k := range []string{"B=", "S=", " & U="} {
 		x := runeAt(line, k)
 		if !c.Cells[y*c.W+x].Bold {
 			t.Fatalf("%q on the FLOW row lost the weight build 187 gave it: %q", k, line)
