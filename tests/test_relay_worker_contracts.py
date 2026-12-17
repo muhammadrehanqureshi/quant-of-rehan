@@ -468,6 +468,19 @@ class RelayWorkerContractTest(unittest.TestCase):
             self.source.index('dispatchBandScan(env, now, window, "watchdog"'),
             "the watchdog must cancel the dead band run before it dispatches")
         self.assertIn("function newestFrameAgeMs(snapshot, now)", self.source)
+        # Owner report 2026-12-17: on 2026-12-16 and 2026-12-17 the 09:20
+        # watchdog cancelled the healthy 08:55 recorder because pre-open stock
+        # rows carry zero volume and are withheld, so the quote rows still
+        # read yesterday's close. The market-wide status and index frames are
+        # fresh then and must count as evidence that the recorder is alive.
+        frame_start = self.source.index("function newestFrameAgeMs(snapshot, now)")
+        frame = self.source[frame_start:self.source.index("\n}", frame_start)]
+        self.assertIn("snapshot.index", frame,
+                      "the watchdog must count the index frame as feed evidence")
+        self.assertIn("snapshot.market_feed", frame,
+                      "the watchdog must count the market status frame before the open")
+        self.assertIn("as_of", frame,
+                      "the watchdog must read the frame's own timestamp")
         # Owner order 2026-12-03: a band that is running while its feed is
         # dead holds the session concurrency group, so every rescue dispatch
         # queues behind the corpse and GitHub's one-pending-run rule drops it.
