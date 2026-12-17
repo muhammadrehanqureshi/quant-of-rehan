@@ -540,9 +540,10 @@ func (a *App) drawPortfolioEditor(c *Canvas) {
 }
 
 // drawPortfolioProfit writes the profit or loss sentence: the sum of the
-// slots' quantity times the change from the bought price, in the direction's
-// own ink and bold. Owner order 2026-12-17 (build 260): "Loss would be written
-// in red bold and profit in green bold."
+// slots' quantity times the change from the bought price. Owner order
+// 2026-12-17 (build 260): the sentence stands one blank row under the average.
+// Owner order 2026-12-17 (build 262): only PKR and its value carry the red or
+// green ink, and the rest of the sentence stays soft.
 func (a *App) drawPortfolioProfit(c *Canvas, x, y, w int) {
 	if w < 1 {
 		return
@@ -555,8 +556,12 @@ func (a *App) drawPortfolioProfit(c *Canvas, x, y, w int) {
 	if total < 0 {
 		ink, word = a.th.Bad, "loss"
 	}
-	sentence := fmt.Sprintf("Your portfolio is having a %s of PKR %s, Mr. Rehan.", word, commaFloat(math.Abs(total), 2))
-	c.Text(x, y, w, fit(sentence, w), ink, true)
+	c.Spans(x, y, w, []Span{
+		{fmt.Sprintf("Your portfolio is having a %s of ", word), a.th.Soft, false},
+		{"PKR ", ink, true},
+		{commaFloat(math.Abs(total), 2), ink, true},
+		{", Mr. Rehan.", a.th.Soft, false},
+	})
 }
 
 // drawPortfolioAverage writes the sentence under the slots: the average change

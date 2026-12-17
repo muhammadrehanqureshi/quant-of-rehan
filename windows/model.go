@@ -727,7 +727,10 @@ const appVersion = "4.0.21"
 // Build 261 is 5.0.3, the owner's order of 2026-12-17: a PORTFOLIO line shows
 // only PKR and its value in red or green, and the price, change, average change
 // and profit or loss move in real time with the live quote.
-const hudBuild = "5.0.3"
+// Build 262 is 5.0.4, the owner's order of 2026-12-17: on the PORTFOLIO profit
+// or loss sentence, only PKR and its value carry the red or green ink, and the
+// rest of the sentence stays soft.
+const hudBuild = "5.0.4"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
