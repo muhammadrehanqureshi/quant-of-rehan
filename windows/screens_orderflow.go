@@ -622,7 +622,9 @@ func (a *App) drawOrderFlow(c *Canvas, x, y, w, h int) {
 			line += more
 		}
 		// Owner order 2026-12-16 (build 252): the footer line is bold.
-		c.Text(ix, fy, iw, fit(line, iw), th.Soft, true)
+		// Owner order 2026-12-18 (build 269): the footer stands in the exact
+		// centre of the tile.
+		centerText(c, ix, fy, iw, line, th.Soft, true)
 	}
 }
 

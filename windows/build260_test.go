@@ -15,8 +15,8 @@ import (
 
 func TestBuild260TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.0" {
-		t.Fatalf("hudBuild is %q, want 5.1.0", hudBuild)
+	if hudBuild != "5.1.1" {
+		t.Fatalf("hudBuild is %q, want 5.1.1", hudBuild)
 	}
 }
 
