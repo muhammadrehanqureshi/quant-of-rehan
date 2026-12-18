@@ -11,11 +11,18 @@ import (
 // CUSTOM SCRIPS OF VOLUME tile."
 
 // The THEMES names take the page's white value ink, whatever the palette is.
+// Owner order 2026-12-18 (build 266): only the current theme is bold white; the
+// rest are not bold and wear the soft ink of the VERSION key.
 func TestBuild185TheThemeNamesAreWhite(t *testing.T) {
 	a := demoApp(t, 122, 36)
 	a.screen = scrSettings
 	c := a.render()
 	for _, th := range themes {
+		current := th.Name == themes[a.cfg.Theme].Name
+		wantInk, wantBold := a.th.Soft, false
+		if current {
+			wantInk, wantBold = inkWhite, true
+		}
 		y, x := findCells(c, th.Name)
 		if y < 0 {
 			t.Fatalf("the THEMES tile is missing %q", th.Name)
@@ -25,8 +32,9 @@ func TestBuild185TheThemeNamesAreWhite(t *testing.T) {
 				x++
 				continue
 			}
-			if fg := c.Cells[y*c.W+x].FG; fg != inkWhite {
-				t.Fatalf("%q stands in %v, want the page's white %v", th.Name, fg, inkWhite)
+			cell := c.Cells[y*c.W+x]
+			if cell.FG != wantInk || cell.Bold != wantBold {
+				t.Fatalf("%q stands in %v bold=%v, want %v bold=%v", th.Name, cell.FG, cell.Bold, wantInk, wantBold)
 			}
 			x++
 		}

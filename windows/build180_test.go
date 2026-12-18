@@ -58,7 +58,9 @@ func TestBuild180SettingsReadsTwoInks(t *testing.T) {
 }
 
 // Owner order 2026-11-27 (build 185): the THEMES names take the page's white
-// value ink, and the theme that is ON is the tile's one bold name.
+// value ink, and the theme that is ON is the tile's one bold name. Owner order
+// 2026-12-18 (build 266): only the current theme is bold white; the rest are
+// not bold and wear the soft ink of the VERSION key on BUILD VERSION & RELAY.
 func TestBuild180ThemesTakeTheWhiteInkAndTheChosenIsBold(t *testing.T) {
 	a := demoApp(t, 140, 44)
 	a.screen = scrSettings
@@ -82,8 +84,8 @@ func TestBuild180ThemesTakeTheWhiteInkAndTheChosenIsBold(t *testing.T) {
 	if c.Cells[oy*c.W+ox].Bold {
 		t.Fatalf("the theme that is OFF is bold as well: %q", other)
 	}
-	if got := c.Cells[oy*c.W+ox].FG; got != inkWhite {
-		t.Fatalf("the off theme wears %v, want the white %v", got, inkWhite)
+	if got := c.Cells[oy*c.W+ox].FG; got != a.th.Soft {
+		t.Fatalf("the off theme wears %v, want the soft ink %v", got, a.th.Soft)
 	}
 }
 

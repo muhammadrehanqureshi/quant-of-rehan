@@ -310,9 +310,8 @@ func TestFriendlyNextShowsTheScanStart(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-07: the tab numbers and TAB are green, R is green, Q is
-// red, and every coloured key is bold. Owner order 2026-11-24: the footer
-// carries TAB, R and Q and nothing else, on every page.
+// Owner order 2026-12-18 (build 266): the tab numbers are white and bold. TAB
+// stays green, Q stays red, and every coloured key is bold.
 func TestFooterKeysAreColoured(t *testing.T) {
 	a := demoApp(t, 122, 30)
 	a.screen = scrScanner
@@ -332,7 +331,7 @@ func TestFooterKeysAreColoured(t *testing.T) {
 			t.Errorf("%s is %v (bold %v), want %v and bold", text, ce.FG, ce.Bold, want)
 		}
 	}
-	check(c, "1 HOME", a.th.Good, false)
+	check(c, "1 HOME", inkWhite, false)
 	check(c, "TAB", a.th.Good, false)
 	for _, gone := range []string{"ESC", "CTRL+C", "A PRICE ALERT", "D DETAILS", "D RAW", "R REFRESH"} {
 		if row := c.PlainRows()[c.H-1]; strings.Contains(row, gone) {
@@ -341,7 +340,7 @@ func TestFooterKeysAreColoured(t *testing.T) {
 	}
 	a.screen = scrHome
 	c = a.render()
-	check(c, "1 HOME", a.th.Good, false)
+	check(c, "1 HOME", inkWhite, false)
 	// Owner order 2026-11-12 (latest): the home footer carries no D DETAILS.
 	if strings.Contains(strings.Join(c.PlainRows(), "\n"), "D DETAILS") {
 		t.Fatal("the home footer still carries D DETAILS")

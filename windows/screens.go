@@ -465,8 +465,8 @@ func (a *App) drawNav(c *Canvas, y int) {
 		for k, r := range label {
 			ink := fg
 			if k == 1 {
-				// Owner order 2026-11-07: the tab numbers are green and bold.
-				ink = th.Good
+				// Owner order 2026-12-18 (build 266): the tab numbers are white and bold.
+				ink = inkWhite
 			}
 			c.Set(x+k, y, r, ink, bg, bold || k == 1)
 		}
@@ -1482,6 +1482,9 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 		n += a.flashText(c, ix+n, row, commaFloat(v, 2), th.Text, true, "idx")
 		n += a.flashText(c, ix+n+2, row, change, dir, true, "idx") + 2
 		// Owner order 2026-11-10 (later): no bar stands in front of the index.
+		row++
+		// Owner order 2026-12-18 (build 266): one blank row between the index
+		// line and the KMIALL members line.
 		row++
 		meta := ""
 		if a.market != nil && a.market.Members > 0 {

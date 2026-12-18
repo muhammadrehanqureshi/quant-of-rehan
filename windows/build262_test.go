@@ -11,8 +11,8 @@ import (
 
 func TestBuild262TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.7" {
-		t.Fatalf("hudBuild is %q, want 5.0.7", hudBuild)
+	if hudBuild != "5.0.8" {
+		t.Fatalf("hudBuild is %q, want 5.0.8", hudBuild)
 	}
 }
 
@@ -51,8 +51,8 @@ func assert262OnlyPKRAndValueColored(t *testing.T, a *App, c *Canvas, row string
 		t.Fatalf("profit or loss line has no closing words: %q", row)
 	}
 	end := tailX + len(", Mr. Rehan.")
-	// Build 265: only the value carries the red or green ink; the PKR label
-	// stays soft and bold with the rest of the amount's cut.
+	// Build 266: only the value carries the red or green ink and is bold; the
+	// PKR label stays soft and not bold.
 	for x := start; x < end; x++ {
 		cell := c.Cells[12*c.W+x]
 		if x >= valX && x < valEnd {
@@ -62,8 +62,8 @@ func assert262OnlyPKRAndValueColored(t *testing.T, a *App, c *Canvas, row string
 			continue
 		}
 		if x >= pkrX && x < pkrX+len("PKR ") {
-			if !cell.Bold || cell.FG != a.th.Soft {
-				t.Fatalf("col %d of %q on the PKR label is bold=%v ink=%v, want bold soft %v", x, row, cell.Bold, cell.FG, a.th.Soft)
+			if cell.Bold || cell.FG != a.th.Soft {
+				t.Fatalf("col %d of %q on the PKR label is bold=%v ink=%v, want plain soft %v", x, row, cell.Bold, cell.FG, a.th.Soft)
 			}
 			continue
 		}

@@ -15,8 +15,8 @@ import (
 
 func TestBuild260TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.7" {
-		t.Fatalf("hudBuild is %q, want 5.0.7", hudBuild)
+	if hudBuild != "5.0.8" {
+		t.Fatalf("hudBuild is %q, want 5.0.8", hudBuild)
 	}
 }
 
@@ -89,9 +89,9 @@ func TestBuild260ProfitStandsOneBlankRowUnderTheAverage(t *testing.T) {
 		t.Fatalf("profit line has no PKR label: %q", rows[12])
 	}
 	key := c.Cells[12*c.W+kx]
-	// Build 265: the PKR label stays soft; only its value is green.
-	if !key.Bold || key.FG != a.th.Soft {
-		t.Fatalf("profit PKR label is bold=%v ink=%v, want bold soft ink %v", key.Bold, key.FG, a.th.Soft)
+	// Build 266: the PKR label stays soft and is not bold; only its value is green.
+	if key.Bold || key.FG != a.th.Soft {
+		t.Fatalf("profit PKR label is bold=%v ink=%v, want plain soft ink %v", key.Bold, key.FG, a.th.Soft)
 	}
 	vx := runeAt(rows[12], "500.00")
 	if vx < 0 {
@@ -142,9 +142,9 @@ func TestBuild260LossStandsOneBlankRowUnderTheAverage(t *testing.T) {
 		t.Fatalf("loss line has no PKR label: %q", rows[12])
 	}
 	key := c.Cells[12*c.W+kx]
-	// Build 265: the PKR label stays soft; only its value is red.
-	if !key.Bold || key.FG != a.th.Soft {
-		t.Fatalf("loss PKR label is bold=%v ink=%v, want bold soft ink %v", key.Bold, key.FG, a.th.Soft)
+	// Build 266: the PKR label stays soft and is not bold; only its value is red.
+	if key.Bold || key.FG != a.th.Soft {
+		t.Fatalf("loss PKR label is bold=%v ink=%v, want plain soft ink %v", key.Bold, key.FG, a.th.Soft)
 	}
 	vx := runeAt(rows[12], "8,250.00")
 	if vx < 0 {

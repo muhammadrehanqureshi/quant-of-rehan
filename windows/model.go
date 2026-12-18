@@ -741,7 +741,13 @@ const appVersion = "4.0.21"
 // QUANT STATUS sentence is bold, the portfolio sentence leaves PKR in soft ink
 // so only its value is red or green, and each portfolio scrip carries its
 // current change after its price.
-const hudBuild = "5.0.7"
+// Build 266 is 5.0.8, the owner's order of 2026-12-18: on PORTFOLIO the PKR
+// word is not bold, KSE100 carries one blank row before its KMIALL members
+// line, THEMES shows only the current theme in bold white while the others are
+// soft and not bold, the SETTINGS and THEMES lists carry no blue diamond
+// cursor, the SETTINGS left hand names are never bold, and the footer tab
+// numbers are white and bold.
+const hudBuild = "5.0.8"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
