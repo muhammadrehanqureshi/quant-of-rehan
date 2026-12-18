@@ -43,11 +43,19 @@ jobs:
           FILE=$(find banked -type f -name "capture_*.ndjson" | sort | tail -1)
           python scripts/replay_cross_window.py --capture "$FILE" --day "${{ inputs.day }}" --symbols SPEL,ITANZ > banked/replay.json
           cat banked/replay.json
+      - name: Market feed gaps
+        run: |
+          set -euo pipefail
+          FILE=$(find banked -type f -name "capture_*.ndjson" | sort | tail -1)
+          python scripts/gap_analysis.py --capture "$FILE" --threshold 20 > banked/gaps.txt
+          cat banked/gaps.txt
       - name: Keep the replay
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: replay-cross-window-${{ inputs.capture_run_id }}
-          path: banked/replay.json
+          path: |
+            banked/replay.json
+            banked/gaps.txt
           if-no-files-found: warn
           retention-days: 30
