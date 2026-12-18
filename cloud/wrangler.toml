@@ -34,10 +34,14 @@ compatibility_date = "2026-10-01"
 # Offset watch, 04:00 to 11:57 UTC every five minutes shifted by two minutes:
 #   carries 04:17/09:32 Friday opens, 04:32 Mon-Thu open, and watchdog checks
 #   every two or three minutes while the market and scan windows are open.
+#
+# Cloudflare cron weekdays count 1 = Sunday through 7 = Saturday, unlike
+# GitHub's 0 = Sunday. Monday to Friday is therefore 2-6: 1-5 ends on Thursday
+# and skips every Friday wake, including the 14:10 afternoon dispatch.
 [triggers]
 crons = [
-  "0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
-  "2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 1-5",
+  "0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 2-6",
+  "2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 2-6",
 ]
 
 # No KV namespace, on purpose. Owner order 2026-10-20: no product that

@@ -357,7 +357,7 @@ Bars are kept for 45 days and pruned once a day. Storing began on
 
 | Event | Mon-Thu | Friday | Trigger (UTC) |
 |---|---|---|---|
-| Failsafe clock | 08:00-16:55 PKT base grid, 09:00-16:57 PKT offset watch | same | `0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5` and `2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 1-5` |
+| Failsafe clock | 08:00-16:55 PKT base grid, 09:00-16:57 PKT offset watch | same | `0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 2-6` and `2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 2-6` |
 | Open | 09:32 PKT (08:55 pre-open capture, before the 09:15 pre-open) | 09:17 PKT (08:55 pre-open capture, before the 09:00 pre-open) | offset watch `:32` / `:17` (04:32 / 04:17 UTC) |
 | Close | 15:30 PKT | 12:00 PKT (session 1) | base grid `:30` / `:00` (10:30 / 07:00 UTC) |
 | Post-close open | 15:35 PKT | 16:35 PKT | base grid `:35` (10:35 / 11:35 UTC) |
@@ -371,7 +371,10 @@ the edge rescues a dead or blind capture while GitHub's schedule is late. The
 base grid also carries the window warm-ups and retries: 08:55 and 09:20/09:25
 Mon-Thu, 08:55/09:05/09:10 and 14:10/14:20/14:25 Friday, 15:40/15:45 Mon-Thu
 and 16:40/16:45 Friday. The offset watch carries the Mon-Thu 09:32 and Friday
-09:17 / 14:32 opens. Workers Free allows five cron triggers per account and
+09:17 / 14:32 opens. Cloudflare numbers cron weekdays 1 = Sunday through
+7 = Saturday, unlike GitHub's 0 = Sunday, so `2-6` is Monday to Friday; the
+earlier `1-5` ended on Thursday and skipped every Friday wake, including the
+14:10 afternoon dispatch. Workers Free allows five cron triggers per account and
 this uses two. Cloudflare rejects a sixth with error 10072, and that rejection
 used to abort the deploy after the code upload, leaving the schedules stale
 while the new worker was already live.
