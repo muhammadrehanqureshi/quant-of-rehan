@@ -1195,11 +1195,14 @@ class RelayWorkerContractTest(unittest.TestCase):
         watch covers the 09:32 and 09:17 / 14:32 opens and, with the base
         grid, wakes every two or three minutes through the watched hours;
         two expressions stay well inside the Workers Free limit.
+        Cloudflare numbers weekdays 1 = Sunday through 7 = Saturday, unlike
+        GitHub's 0 = Sunday: 2-6 is Monday to Friday. The earlier 1-5 ended on
+        Thursday and skipped every Friday wake, including the 14:10 dispatch.
         """
         config = (ROOT / "cloud" / "wrangler.toml").read_text(encoding="utf-8")
         pair = (ROOT / "cloud" / "pair.py").read_text(encoding="utf-8")
-        grid = "0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5"
-        watch = "2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 1-5"
+        grid = "0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 2-6"
+        watch = "2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 2-6"
         self.assertIn(f'"{grid}"', config)
         self.assertIn(f'"{grid}"', pair)
         self.assertIn(f'"{watch}"', config)

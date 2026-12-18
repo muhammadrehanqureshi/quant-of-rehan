@@ -58,9 +58,12 @@ SUBDOMAIN = "mrmrehanqureshi"  # workers.dev subdomain of this account
 # and Friday 09:17 / 14:32 opens and the watchdog checks.
 #
 # Workers Free allows 5 cron triggers per ACCOUNT; this uses two.
+# Cloudflare cron weekdays count 1 = Sunday through 7 = Saturday, unlike
+# GitHub's 0 = Sunday. Monday to Friday is therefore 2-6: 1-5 ends on Thursday
+# and skips every Friday wake, including the 14:10 afternoon dispatch.
 CRONS = [
-    "0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 1-5",
-    "2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 1-5",
+    "0,5,10,15,20,25,30,35,40,45,50,55 3,4,5,6,7,8,9,10,11 * * 2-6",
+    "2,7,12,17,22,27,32,37,42,47,52,57 4,5,6,7,8,9,10,11 * * 2-6",
 ]
 
 
