@@ -6,19 +6,20 @@ import (
 	"time"
 )
 
-// Owner order 2026-12-18 (build 265): every FLOW/S figure carries its k, M or
-// B suffix, the QUANT STATUS sentence is bold, the PORTFOLIO sentence leaves
-// PKR soft so only its value is red or green, and each portfolio scrip carries
-// its current change after its price.
+// Owner order 2026-12-18 (build 265): the QUANT STATUS sentence is bold, the
+// PORTFOLIO sentence leaves PKR soft so only its value is red or green, and
+// each portfolio scrip carries its current change after its price. Owner order
+// 2026-12-18 (build 267) supersedes the FLOW/S suffix rule: figures of four
+// digits or fewer are plain whole numbers with no suffix.
 
 func TestBuild265TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.8" {
-		t.Fatalf("hudBuild is %q, want 5.0.8", hudBuild)
+	if hudBuild != "5.0.9" {
+		t.Fatalf("hudBuild is %q, want 5.0.9", hudBuild)
 	}
 }
 
-func TestBuild265FlowSubThousandFiguresCarryTheirSuffix(t *testing.T) {
+func TestBuild265FlowSubThousandFiguresArePlain(t *testing.T) {
 	// 1,680 seconds after the open: B 500, S 250 and U 31.7 shares a second.
 	c, rows := build264Flow(t, 500*1680, 250*1680, 53256)
 	y, _ := findCells(c, "FLOW/S")
@@ -26,24 +27,31 @@ func TestBuild265FlowSubThousandFiguresCarryTheirSuffix(t *testing.T) {
 		t.Fatalf("the TELEMETRY tile has no FLOW/S row:\n%s", strings.Join(rows, "\n"))
 	}
 	line := rows[y]
-	for _, want := range []string{"B=0.50k", "S=0.25k", "U=0.032k"} {
+	for _, want := range []string{"B=500", "S=250", "U=32"} {
 		if runeAt(line, want) < 0 {
 			t.Fatalf("the FLOW/S row is missing %q at the narrowest width: %q", want, line)
 		}
 	}
-	if strings.Contains(line, "U=31.7") {
-		t.Fatalf("the FLOW/S row still writes U without its suffix: %q", line)
+	for _, gone := range []string{"0.50k", "0.25k", "0.032k", "U=31.7"} {
+		if strings.Contains(line, gone) {
+			t.Fatalf("the FLOW/S row still writes %q: %q", gone, line)
+		}
 	}
 }
 
-func TestBuild265FlowNeverWritesABareFigure(t *testing.T) {
-	// A rate under one share a second still carries its k suffix.
+func TestBuild265FlowWritesPlainFiguresBelowFiveDigits(t *testing.T) {
+	// A rate under one share a second is a plain whole figure, not a suffix.
 	c, rows := build264Flow(t, 0, 0, 1000)
 	y, _ := findCells(c, "FLOW/S")
 	if y < 0 {
 		t.Fatalf("the TELEMETRY tile has no FLOW/S row:\n%s", strings.Join(rows, "\n"))
 	}
 	line := rows[y]
+	for _, want := range []string{"B=0", "S=0", "U=1"} {
+		if runeAt(line, want) < 0 {
+			t.Fatalf("the FLOW/S row is missing %q: %q", want, line)
+		}
+	}
 	for _, label := range []string{"B=", "S=", "U="} {
 		at := runeAt(line, label)
 		if at < 0 {
@@ -51,11 +59,14 @@ func TestBuild265FlowNeverWritesABareFigure(t *testing.T) {
 		}
 		r := []rune(line)[at+len(label):]
 		end := 0
-		for end < len(r) && (r[end] == '.' || r[end] == '-' || (r[end] >= '0' && r[end] <= '9')) {
+		for end < len(r) && r[end] >= '0' && r[end] <= '9' {
 			end++
 		}
-		if end >= len(r) || (r[end] != 'k' && r[end] != 'M' && r[end] != 'B') {
-			t.Fatalf("the figure after %q carries no suffix: %q", label, line)
+		if end == 0 {
+			t.Fatalf("the figure after %q is not plain digits: %q", label, line)
+		}
+		if end < len(r) && (r[end] == '.' || r[end] == 'k' || r[end] == 'M' || r[end] == 'B') {
+			t.Fatalf("the figure after %q carries a suffix or decimal: %q", label, line)
 		}
 	}
 }

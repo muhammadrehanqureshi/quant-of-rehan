@@ -33,9 +33,9 @@ func TestBuild191TelemetryFlowValuesAreBold(t *testing.T) {
 		text string
 		ink  RGB
 	}{
-		{"0.60k", a.th.Good},
-		{"0.30k", a.th.Bad},
-		{"0.10k", a.th.Warn},
+		{"600", a.th.Good},
+		{"300", a.th.Bad},
+		{"100", a.th.Warn},
 	} {
 		x := runeAt(line, fig.text)
 		if x < 0 {
@@ -63,8 +63,8 @@ func TestBuild191TelemetryFlowValuesAreBold(t *testing.T) {
 		}
 	}
 	// The figures keep the soft ink of the punctuation; only their weight moved.
-	if x := runeAt(line, "0.60k,"); x >= 0 {
-		if c.Cells[y*c.W+x+5].FG != a.th.Soft {
+	if x := runeAt(line, "600,"); x >= 0 {
+		if c.Cells[y*c.W+x+3].FG != a.th.Soft {
 			t.Fatalf("the comma after a figure lost FLOW's soft ink: %q", line)
 		}
 	}

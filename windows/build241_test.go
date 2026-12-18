@@ -40,9 +40,9 @@ func TestBuild241TheFlowRowReadsPerSecond(t *testing.T) {
 		t.Fatalf("the TELEMETRY tile has no FLOW/S row:\n%s", strings.Join(rows, "\n"))
 	}
 	line := rows[y]
-	// Build 265: every figure carries its suffix, so 500 and 250 read 0.50k
-	// and 0.25k.
-	for _, want := range []string{"B=1k", "S=0.50k", "& U=0.25k"} {
+	// Build 267: figures of four digits or fewer are plain whole numbers, so
+	// 1000, 500 and 250 read without a suffix.
+	for _, want := range []string{"B=1000", "S=500", "& U=250"} {
 		if runeAt(line, want) < 0 {
 			t.Fatalf("the FLOW/S row is missing %q: %q", want, line)
 		}

@@ -537,7 +537,7 @@ func TestTelemetryKeepsBuyingSellingAndUnclearApart(t *testing.T) {
 	a.now = time.Date(2026, 11, 2, 10, 0, 0, 0, pkt)
 	// Owner order 2026-12-13 (build 241): the row divides the day's sides by the
 	// seconds the exchange has traded today. At 10:00 on Monday that is 28
-	// minutes, 1,680 seconds, so these day totals read 1k, 500 and 250 a second.
+	// minutes, 1,680 seconds, so these day totals read 1,000, 500 and 250 a second.
 	buy, sell, un, vol := int64(1_680_000), int64(840_000), int64(420_000), int64(2_940_000)
 	a.of = &OrderFlow{Rows: []FlowRow{{
 		Symbol: "AAA", Buy: &buy, Sell: &sell, Unclassified: &un, Volume: &vol,
@@ -557,7 +557,7 @@ func TestTelemetryKeepsBuyingSellingAndUnclearApart(t *testing.T) {
 	// Owner order 2026-11-11 (tenth pass): the row reads B=..., S=... & U=...,
 	// three separate figures with the sum never written. The ampersand joins U
 	// to the list, it does not add the sides together.
-	for _, want := range []string{"B=1k,", "S=0.50k,", "& U=0.25k"} {
+	for _, want := range []string{"B=1000,", "S=500,", "& U=250"} {
 		if !strings.Contains(flowRow, want) {
 			t.Errorf("the FLOW row is missing %q: %q", want, flowRow)
 		}
