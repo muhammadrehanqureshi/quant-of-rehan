@@ -511,7 +511,9 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 	}
 	if footer {
 		// Owner order 2026-12-16 (build 252): the tile's footer line is bold.
-		c.Text(ix, footY, iw, fit(portfolioFooter, iw), th.Soft, true)
+		// Owner order 2026-12-18 (build 269): the footer stands in the exact
+		// centre of the tile.
+		centerText(c, ix, footY, iw, portfolioFooter, th.Soft, true)
 	}
 }
 

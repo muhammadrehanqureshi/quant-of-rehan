@@ -166,15 +166,22 @@ func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 	// and nothing else, and the reset stands on the line under the count.
 	info("VERSION", appVersionLabel, th.Hot)
 	info("RELAY", a.relay.Base, th.Text)
-	info("REQUESTS TODAY", commaInt(a.reqToday())+" of 100,000.", th.Text)
+	// Owner order 2026-12-18 (build 269): the count stays white and the
+	// "of 100,000." beside it wears the soft ink of the REQUESTS TODAY key.
+	if brow < by+bh {
+		c.Text(bx+3, brow, 22, "REQUESTS TODAY", th.Soft, false)
+		c.Spans(bx+26, brow, max(1, bw-26), []Span{{commaInt(a.reqToday()), inkWhite, true}, {" of 100,000.", th.Soft, true}})
+		brow++
+	}
 	info("", "The requests reset at 05:00 PKT.", th.Text)
 	info("SCANNING", "1 second relay poll from 08:55 to 15:50 on Mon-Thu and on Friday till 16:50.", th.Text)
 	info("SETTINGS FILE", settingsPath(), th.Soft)
 	// Owner order 2026-12-18 (build 268): the last inner row before the tile
-	// ends carries the scan range in bold white.
+	// ends carries the scan range in bold.
+	// Owner order 2026-12-18 (build 269): the scan range wears the same soft
+	// ink as SETTINGS FILE and stands in the exact centre of the tile.
 	if footY := by + bh - 1; footY >= brow {
 		msg := "QUANT OF REHAN ONLY SCANS THE SCRIPS FROM PKR 17-1200."
-		width := max(1, bw-3)
-		c.Text(bx+3, footY, width, fit(msg, width), inkWhite, true)
+		centerText(c, bx, footY, bw, msg, th.Soft, true)
 	}
 }

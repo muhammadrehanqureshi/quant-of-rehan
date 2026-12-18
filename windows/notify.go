@@ -16,7 +16,9 @@ const (
 	// Owner order 2026-12-12: the two minute breaks around the exchange's own
 	// windows are not sleep, so the banner and the Windows notification say the
 	// quant is online in them. Friday's midday gap keeps its own sentence below.
-	textBreakOnline = "Market is on a break but the quant is online."
+	// Owner order 2026-12-18 (build 269): the short break sentence ends with
+	// "now." so it reads like the other online sentences.
+	textBreakOnline = "Market is on a break but the quant is online now."
 	textMarketClosed      = "Market is closed. Quant is sleeping now."
 )
 

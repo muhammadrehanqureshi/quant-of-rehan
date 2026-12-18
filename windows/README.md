@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 268
+# Quant of Rehan for Windows (console edition), build 269
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 269
+
+* **Build 269 (version 5.1.1).** The owner's order of 2026-12-18: the scan range footer of the BUILD VERSION & RELAY tile wears the same soft font colour as SETTINGS FILE, every tile footer is centred in its tile, and `of 100,000.` after the REQUESTS TODAY count wears the same soft font colour as the REQUESTS TODAY key. The two minute breaks before the pre-market and after the post-market now read `Market is on a break but the quant is online now.` on the QUANT STATUS tile and in the notification. Friday's 12:00 to 14:15 break keeps its sleeping sentence. The exe's file version reads `5.1.1`.
 
 ## What is new in build 268
 

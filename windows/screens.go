@@ -1662,8 +1662,9 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 		row++
 	}
 	// Owner order 2026-12-16 (build 251): the broker feed line at the bottom of
-	// the KSE100 tile is bold.
+	// the KSE100 tile is bold. Owner order 2026-12-18 (build 269): every tile
+	// footer stands in the exact centre of its tile.
 	for i, ln := range notes {
-		c.Text(ix, end-len(notes)+i, iw, ln, mix(th.Panel, th.Soft, 0.8), true)
+		centerText(c, ix, end-len(notes)+i, iw, ln, mix(th.Panel, th.Soft, 0.8), true)
 	}
 }
