@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 265
+# Quant of Rehan for Windows (console edition), build 266
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 266
+
+* **Build 266 (version 5.0.8).** The owner's order of 2026-12-18: on the PORTFOLIO profit or loss sentence the `PKR` word is no longer bold. On the KSE100 tile one blank row stands between the index line and the `297 KMIALL members` line. On the THEMES tile only the current theme is bold white and the rest are not bold, in the same soft ink as `VERSION` on BUILD VERSION & RELAY. The scrolling THEMES and SETTINGS lists show no blue diamond cursor, the SETTINGS left hand names are never bold, and the footer tab numbers are white and bold. The exe's file version reads `5.0.8`.
 
 ## What is new in build 265
 

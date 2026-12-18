@@ -109,11 +109,17 @@ func TestBuild213TheSettingsNamesWearTheSoftInkAgain(t *testing.T) {
 			t.Errorf("the %s key wears %v, want the soft ink %v", key, got, a.th.Soft)
 		}
 	}
-	// The other side of the page is untouched: the values stay white, the theme
-	// names with them, and the states keep the green and the red.
-	for _, white := range []string{"05:00 PKT", "CYAN & NAVY BLUE", "PURPLE & YELLOW", "BLACK & WHITE"} {
+	// The other side of the page is untouched: the values stay white, the
+	// current theme name with them, the other theme names wear the soft ink of
+	// the VERSION key (build 266), and the states keep the green and the red.
+	for _, white := range []string{"05:00 PKT", "CYAN & NAVY BLUE"} {
 		if got := inkOf(t, c, white); got != inkWhite {
 			t.Errorf("%q wears %v, want the page's white %v", white, got, inkWhite)
+		}
+	}
+	for _, soft := range []string{"PURPLE & YELLOW", "BLACK & WHITE"} {
+		if got := inkOf(t, c, soft); got != a.th.Soft {
+			t.Errorf("%q wears %v, want the soft ink %v", soft, got, a.th.Soft)
 		}
 	}
 	if got := inkOf(t, c, "ONLINE"); got != a.th.Good {

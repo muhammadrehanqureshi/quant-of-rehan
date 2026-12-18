@@ -551,7 +551,8 @@ func (a *App) drawPortfolioEditor(c *Canvas) {
 // Owner order 2026-12-17 (build 262): only PKR and its value carry the red or
 // green ink, and the rest of the sentence stays soft. Owner order 2026-12-18
 // (build 265): the PKR word loses the red or green ink, so only its value
-// carries the direction's colour.
+// carries the direction's colour. Owner order 2026-12-18 (build 266): the PKR
+// word is no longer bold.
 func (a *App) drawPortfolioProfit(c *Canvas, x, y, w int) {
 	if w < 1 {
 		return
@@ -566,7 +567,7 @@ func (a *App) drawPortfolioProfit(c *Canvas, x, y, w int) {
 	}
 	c.Spans(x, y, w, []Span{
 		{fmt.Sprintf("Your portfolio is having a %s of ", word), a.th.Soft, false},
-		{"PKR ", a.th.Soft, true},
+		{"PKR ", a.th.Soft, false},
 		{commaFloat(math.Abs(total), 2), ink, true},
 		{", Mr. Rehan.", a.th.Soft, false},
 	})

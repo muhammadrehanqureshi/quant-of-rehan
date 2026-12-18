@@ -75,13 +75,9 @@ func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 	item := func(i int, left string, right []Span) {
 		cur := i == a.setCursor
 		idx := i
-		bg := a.selectRow(c, ix, row, rowW, cur, func() { a.activateSetting(idx) })
-		mark := ' '
-		if cur {
-			mark = '◆'
-		}
-		// Owner order 2026-11-11: the setting cursor is blue, not white.
-		c.Set(ix+1, row, mark, th.Accent, bg, true)
+		a.selectRow(c, ix, row, rowW, cur, func() { a.activateSetting(idx) })
+		// Owner order 2026-12-18 (build 266): the scrolling SETTINGS rows show
+		// no blue diamond cursor; the selected row keeps only its highlight.
 		// Owner order 2026-11-27: the left hand side of SETTINGS wears the same
 		// ink as the small print beside the switches (th.Soft), while every
 		// value on the right hand side is white, whatever state it reports.
@@ -89,7 +85,8 @@ func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 		// for an hour and he wants the ink they wore before it back, so the page
 		// reads two inks again - the names soft, the values white - and only the
 		// green and the red states and the theme's cyan keep their colour.
-		c.Text(ix+3, row, 22, left, th.Soft, cur)
+		// Owner order 2026-12-18 (build 266): the left hand names are never bold.
+		c.Text(ix+3, row, 22, left, th.Soft, false)
 		c.Spans(ix+26, row, rowW-26, a.whiteInk(right))
 		row++
 	}
@@ -121,21 +118,17 @@ func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 		themeNo := i
 		cur := idx == a.setCursor
 		bg := a.selectRow(c, tx, trow, rowW, cur, func() { a.activateSetting(idx) })
-		mark := ' '
-		if cur {
-			mark = '◆'
-		}
-		// Owner order 2026-11-12 (latest): the chosen theme carries no second
-		// diamond - the cursor's own mark is the only one in the tile - and the
-		// name stands on the SETTINGS tile's own column, one cell after the
-		// cursor, so the two tiles read down one line. The chips take the
+		// Owner order 2026-12-18 (build 266): the scrolling THEMES rows show no
+		// blue diamond cursor, the current theme is white and bold, and every
+		// other theme is not bold and wears the soft ink of the VERSION key on
+		// BUILD VERSION & RELAY. The name stands on the SETTINGS tile's own
+		// column, so the two tiles read down one line, and the chips take the
 		// column the SETTINGS values take.
-		// Owner order 2026-11-11: the theme cursor is blue, not white.
-		// Owner order 2026-11-27 (build 185): every theme name is white, the
-		// page's one law for a value, and the theme that is ON stays the tile's
-		// one bold name.
-		c.Set(tx+1, trow, mark, th.Accent, bg, true)
-		c.Text(tx+3, trow, 22, t.Name, inkWhite, a.cfg.Theme == themeNo)
+		ink, bold := th.Soft, false
+		if a.cfg.Theme == themeNo {
+			ink, bold = inkWhite, true
+		}
+		c.Text(tx+3, trow, 22, t.Name, ink, bold)
 		for k, col := range []RGB{t.BG, t.Panel, t.Line, t.Accent, t.Hot} {
 			c.Set(tx+26+k*2, trow, '█', col, bg, false)
 			c.Set(tx+27+k*2, trow, '█', col, bg, false)

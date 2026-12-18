@@ -13,8 +13,8 @@ import (
 
 func TestBuild265TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.7" {
-		t.Fatalf("hudBuild is %q, want 5.0.7", hudBuild)
+	if hudBuild != "5.0.8" {
+		t.Fatalf("hudBuild is %q, want 5.0.8", hudBuild)
 	}
 }
 
@@ -106,8 +106,8 @@ func TestBuild265PortfolioSentenceKeepsPKRSoft(t *testing.T) {
 		}
 		pkrX := runeAt(row, "PKR")
 		for x := pkrX; x < pkrX+len("PKR"); x++ {
-			if cell := c.Cells[12*c.W+x]; cell.FG != a.th.Soft {
-				t.Fatalf("col %d of PKR in %q is ink %v, want soft %v", x, row, cell.FG, a.th.Soft)
+			if cell := c.Cells[12*c.W+x]; cell.FG != a.th.Soft || cell.Bold {
+				t.Fatalf("col %d of PKR in %q is ink %v bold=%v, want plain soft %v", x, row, cell.FG, cell.Bold, a.th.Soft)
 			}
 		}
 		valX := runeAt(row, "500.00")
@@ -126,8 +126,8 @@ func TestBuild265PortfolioSentenceKeepsPKRSoft(t *testing.T) {
 		}
 		pkrX := runeAt(row, "PKR")
 		for x := pkrX; x < pkrX+len("PKR"); x++ {
-			if cell := c.Cells[12*c.W+x]; cell.FG != a.th.Soft {
-				t.Fatalf("col %d of PKR in %q is ink %v, want soft %v", x, row, cell.FG, a.th.Soft)
+			if cell := c.Cells[12*c.W+x]; cell.FG != a.th.Soft || cell.Bold {
+				t.Fatalf("col %d of PKR in %q is ink %v bold=%v, want plain soft %v", x, row, cell.FG, cell.Bold, a.th.Soft)
 			}
 		}
 		valX := runeAt(row, "8,250.00")
