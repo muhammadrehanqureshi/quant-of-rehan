@@ -141,7 +141,8 @@ func TestBuild250QtyBoxHoldsHundredThousand(t *testing.T) {
 }
 
 // PKR on the PORTFOLIO tile stands on the SECTORS tile's own column, and the
-// build 261 line keeps only PKR and its value.
+// build 265 line keeps PKR and its value and adds the change after them on the
+// SECTORS tile's arrow and percentage cells.
 func TestBuild250PortfolioQuoteMatchesTheSectorsColumns(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	a.screen = scrScanner
@@ -175,8 +176,11 @@ func TestBuild250PortfolioQuoteMatchesTheSectorsColumns(t *testing.T) {
 	if got := string(row[pkrX+quoteLabelW : pkrX+quoteLabelW+5]); got != "27.50" {
 		t.Fatalf("the value stands at %q, want 27.50 after PKR: %q", got, rows[slotRow])
 	}
-	if strings.ContainsAny(rows[slotRow], "▲▼%") {
-		t.Fatalf("the slot row still carries an arrow or percentage: %q", rows[slotRow])
+	if got := string(row[wantX : wantX+1]); got != "▲" {
+		t.Fatalf("the change arrow stands at %q, want column %d: %q", got, wantX, rows[slotRow])
+	}
+	if got := string(row[wantX+2 : wantX+2+quotePctW]); got != "10.00%" {
+		t.Fatalf("the change stands at %q, want 10.00%% after the arrow: %q", got, rows[slotRow])
 	}
 }
 

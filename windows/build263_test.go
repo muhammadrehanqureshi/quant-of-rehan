@@ -13,8 +13,8 @@ import (
 
 func TestBuild263TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.6" {
-		t.Fatalf("hudBuild is %q, want 5.0.6", hudBuild)
+	if hudBuild != "5.0.7" {
+		t.Fatalf("hudBuild is %q, want 5.0.7", hudBuild)
 	}
 }
 
@@ -37,7 +37,8 @@ func TestBuild263TelemetryFlowFitsTheNarrowestTile(t *testing.T) {
 		t.Fatalf("the TELEMETRY tile has no FLOW/S row:\n%s", strings.Join(rows, "\n"))
 	}
 	line := rows[y]
-	for _, want := range []string{"B=1k", "S=500", "& U=2.5k"} {
+	// Build 265: the sub-thousand sell rate carries its k suffix too.
+	for _, want := range []string{"B=1k", "S=0.50k", "& U=2.5k"} {
 		if runeAt(line, want) < 0 {
 			t.Fatalf("the FLOW/S row is missing %q at the narrowest width: %q", want, line)
 		}
