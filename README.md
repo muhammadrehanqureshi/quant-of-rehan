@@ -39,9 +39,10 @@ Five things, and nothing on a timer that scans a strategy:
    `/health`, `/history` and `/ack-upsert`. It is deployed by
    [deploy-relay.yml](.github/workflows/deploy-relay.yml).
 3. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
-   exe: six screens (HOME, ALERTS, ORDER FLOW, SCANNER, WATCH LIST, SETTINGS),
-   built by [windows-desktop.yml](.github/workflows/windows-desktop.yml). HOME
-   carries the KSE100 tile with the four scrips with positive net delta, filled
+   exe: six screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCH LIST,
+   SETTINGS), built by [windows-desktop.yml](.github/workflows/windows-desktop.yml).
+   DASHBOARD carries the KSE100 tile with the four scrips with positive net
+   delta, filled
    from under QUANT STATUS down to the page's bottom edge. ALERTS lists the
    BUYING and SELLING transactions from 20k to 50k shares, and the ALERTS LOG
    records every print from 50,001 up.
@@ -119,10 +120,11 @@ rather than inventing a fresher number.
 - **Honest data states**: a broken, thin, stale or volume-less source reports
   DATA BLOCKED with measured coverage, never a market verdict.
 - **The Windows console**: [windows/](windows/) is the owner's own console,
-  one Go binary with no runtime dependency. Six screens (HOME, ALERTS, ORDER
-  FLOW, SCANNER, WATCH LIST, SETTINGS), the KSE100 tile with the three volume
-  leaders, the Orb mark, and a buying-versus-selling bar of ten boxes on every
-  page that carries a split. HOME carries the KSE100 tile with the four scrips
+  one Go binary with no runtime dependency. Six screens (DASHBOARD, ALERTS,
+  ANALYTICS, ORDER FLOW, WATCH LIST, SETTINGS), the KSE100 tile with the three
+  volume leaders, the Orb mark, and a buying-versus-selling bar of ten boxes on
+  every page that carries a split. DASHBOARD carries the KSE100 tile with the
+  four scrips
   with positive net delta, filled from under QUANT STATUS down to the page's
   bottom edge. ALERTS lists the BUYING and SELLING transactions from 20k
   to 50k shares, the ALERTS LOG records every print from 50,001 up, and no
@@ -319,8 +321,8 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   its scan loop, `/signals`, paper gate and session workflows went with it.
   The quote recorder, the relay, the console and the archive are the whole of
   what runs.
-- **The console**: build 267, version 5.0.9. Six screens, the KSE100 tile
-  filling HOME down to the page's bottom edge, the one ALERTS LOG FOR BUYING &
+- **The console**: build 268, version 5.1.0. Six screens, the KSE100 tile
+  filling DASHBOARD down to the page's bottom edge, the one ALERTS LOG FOR BUYING &
   SELLING from 20k up, the KSE100 tile's four scrips with positive net delta,
   the 17 PKR floor everywhere, no REFRESH key, ALERTS LOG book words from the
   bid/ask book in place of the old dash, and PORTFOLIO lines that read EMPTY

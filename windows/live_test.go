@@ -545,7 +545,7 @@ func TestTelemetryKeepsBuyingSellingAndUnclearApart(t *testing.T) {
 	}}}
 	flowRow := ""
 	for _, row := range rowsOf(a) {
-		// The navigation line says `3 ORDER FLOW`; the telemetry label is the
+		// The navigation line says `4 ORDER FLOW`; the telemetry label is the
 		// bare `FLOW`, so the two are never confused.
 		if strings.Contains(row, "FLOW") && !strings.Contains(row, "ORDER FLOW") {
 			flowRow = row
@@ -598,7 +598,7 @@ func TestTelemetryTellsTheTruthAboutScanning(t *testing.T) {
 			t.Errorf("footer still says %q: %q", bad, last)
 		}
 	}
-	if !strings.Contains(last, "HOME") {
+	if !strings.Contains(last, "DASHBOARD") {
 		t.Errorf("last row is not the navigation: %q", last)
 	}
 }

@@ -752,7 +752,12 @@ const appVersion = "4.0.21"
 // plain whole number (51, 1001, 9999) with no k or M suffix, and a figure with
 // more than four digits takes k or M only (10k, 18.4k, 18.4M). There is no B
 // suffix.
-const hudBuild = "5.0.9"
+// Build 268 is 5.1.0, the owner's order of 2026-12-18: the Friday midday break
+// sentence on the QUANT STATUS tile reads "Market is on a break and the quant
+// is sleeping now.", HOME reads DASHBOARD, SCANNER reads ANALYTICS and stands
+// before ORDER FLOW, and the BUILD VERSION & RELAY tile carries the scan range
+// in bold on its last line.
+const hudBuild = "5.1.0"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

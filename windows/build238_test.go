@@ -71,7 +71,7 @@ func TestBuild238FridayMiddayStillSleeps(t *testing.T) {
 		{"the gap's last second", at(14, 14, 59)},
 	} {
 		a := breakApp(t, c.at)
-		if got := a.statusNote(); got != "Market is on a break. Quant is sleeping now." {
+		if got := a.statusNote(); got != "Market is on a break and the quant is sleeping now." {
 			t.Errorf("%s: the status reads %q, and Friday's long gap is a sleep", c.name, got)
 		}
 		if a.online() {

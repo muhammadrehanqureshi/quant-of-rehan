@@ -11,21 +11,22 @@ import (
 
 type screenID int
 
-// The tabs, in the owner's order: Home, Alerts, Order Flow and Scanner (which
-// carries the search tile on top), then the WATCH LIST and Settings. Owner
-// order 2026-11-08: CHARTS is removed from this build; charts belong to the
-// Charts of Rehan project now. Owner order 2026-11-24: WATCH LIST stands
-// before SETTINGS and is the owner's own list of scrips.
+// The tabs, in the owner's order: DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW,
+// WATCH LIST and SETTINGS. Owner order 2026-11-08: CHARTS is removed from this
+// build; charts belong to the Charts of Rehan project now. Owner order
+// 2026-11-24: WATCH LIST stands before SETTINGS and is the owner's own list of
+// scrips. Owner order 2026-12-18 (build 268): HOME reads DASHBOARD, SCANNER
+// reads ANALYTICS and stands before ORDER FLOW.
 const (
 	scrHome screenID = iota
 	scrAlerts
-	scrOrderFlow
 	scrScanner
+	scrOrderFlow
 	scrWatch
 	scrSettings
 )
 
-var screenNames = []string{"HOME", "ALERTS", "ORDER FLOW", "SCANNER", "WATCH LIST", "SETTINGS"}
+var screenNames = []string{"DASHBOARD", "ALERTS", "ANALYTICS", "ORDER FLOW", "WATCH LIST", "SETTINGS"}
 
 // Messages posted from fetch goroutines to the single UI goroutine.
 type (
@@ -547,7 +548,9 @@ func (a *App) statusNoteBase() string {
 		// Owner order 2026-12-12: Friday's 12:00 to 14:15 gap is the only break
 		// the quant sleeps through. Every other break keeps it online.
 		if inFridayMiddayBreak(pk) {
-			return "Market is on a break. Quant is sleeping now."
+			// Owner order 2026-12-18 (build 268): the QUANT STATUS tile reads
+			// this sentence through the Friday midday break.
+			return "Market is on a break and the quant is sleeping now."
 		}
 		return textBreakOnline
 	case qsHalted:
@@ -1447,10 +1450,10 @@ func (a *App) onKey(k Key) {
 		a.setScreen(scrAlerts)
 		return
 	case KF3:
-		a.setScreen(scrOrderFlow)
+		a.setScreen(scrScanner)
 		return
 	case KF4:
-		a.setScreen(scrScanner)
+		a.setScreen(scrOrderFlow)
 		return
 	case KF5:
 		a.setScreen(scrWatch)
@@ -1522,9 +1525,9 @@ func (a *App) onKey(k Key) {
 		case '2':
 			a.setScreen(scrAlerts)
 		case '3':
-			a.setScreen(scrOrderFlow)
-		case '4':
 			a.setScreen(scrScanner)
+		case '4':
+			a.setScreen(scrOrderFlow)
 		case '5':
 			a.setScreen(scrWatch)
 		case '6':

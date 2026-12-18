@@ -707,7 +707,7 @@ func TestKeyNavigation(t *testing.T) {
 
 	// The six tabs, in the owner's order. Owner order 2026-11-24: the WATCH
 	// LIST stands before SETTINGS.
-	want := []string{"HOME", "ALERTS", "ORDER FLOW", "SCANNER", "WATCH LIST", "SETTINGS"}
+	want := []string{"DASHBOARD", "ALERTS", "ANALYTICS", "ORDER FLOW", "WATCH LIST", "SETTINGS"}
 	if len(screenNames) != len(want) {
 		t.Fatalf("tabs: %v", screenNames)
 	}
@@ -726,12 +726,12 @@ func TestKeyNavigation(t *testing.T) {
 		t.Fatalf("shift tab wraps: %v", a.screen)
 	}
 	press(Key{Kind: KF3})
-	if a.screen != scrOrderFlow {
-		t.Fatalf("F3 is order flow: %v", a.screen)
+	if a.screen != scrScanner {
+		t.Fatalf("F3 is analytics: %v", a.screen)
 	}
 	press(Key{Kind: KF4})
-	if a.screen != scrScanner {
-		t.Fatalf("F4 is the scanner: %v", a.screen)
+	if a.screen != scrOrderFlow {
+		t.Fatalf("F4 is order flow: %v", a.screen)
 	}
 	// Owner order 2026-11-24: F5 is the WATCH LIST and F6 is SETTINGS, so the
 	// function keys follow the tabs' own numbers.
@@ -743,7 +743,7 @@ func TestKeyNavigation(t *testing.T) {
 	if a.screen != scrSettings {
 		t.Fatalf("F6 is settings: %v", a.screen)
 	}
-	press(Key{Kind: KF4})
+	press(Key{Kind: KF3})
 	// Owner order 2026-12-14: on the scanner a letter is the SECTORS box's
 	// text, not quit.
 	press(r('q'))
@@ -792,9 +792,9 @@ func TestKeyNavigation(t *testing.T) {
 		t.Fatalf("esc left the box open: %d", a.portfolioEdit)
 	}
 	// With an empty box a digit still jumps to its tab.
-	press(r('3'))
+	press(r('4'))
 	if a.screen != scrOrderFlow {
-		t.Fatalf("3 is order flow: %v", a.screen)
+		t.Fatalf("4 is order flow: %v", a.screen)
 	}
 	// Owner order 2026-11-24 (later): the page opens in TOTAL VOLUME, so one
 	// step lands on the chip after it.
