@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 267
+# Quant of Rehan for Windows (console edition), build 268
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 268
+
+* **Build 268 (version 5.1.0).** The owner's order of 2026-12-18: the QUANT STATUS tile on the Friday midday break reads `Market is on a break and the quant is sleeping now.`. The HOME page is named DASHBOARD. The SCANNER page is named ANALYTICS and stands before ORDER FLOW, so the tabs read DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCH LIST and SETTINGS, with F3 on ANALYTICS and F4 on ORDER FLOW. The BUILD VERSION & RELAY tile carries `QUANT OF REHAN ONLY SCANS THE SCRIPS FROM PKR 17-1200.` in bold on its last line. The exe's file version reads `5.1.0`.
 
 ## What is new in build 267
 

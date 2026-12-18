@@ -82,7 +82,7 @@ func TestScreensShowTheAppsText(t *testing.T) {
 		"GREETING", "Good morning, Mr. Rehan!", "QUANT STATUS", "ONLINE",
 		"KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA", "KSE100  166,4", "B=", "S=", "T=",
 		"QUANT CORE", "TELEMETRY", "DEMO DATA", "FRI 30 OCT 2026 11:42:18 UTC+5",
-		"1 HOME", "2 ALERTS", "3 ORDER FLOW", "4 SCANNER", "5 WATCH LIST", "6 SETTINGS",
+		"1 DASHBOARD", "2 ALERTS", "3 ANALYTICS", "4 ORDER FLOW", "5 WATCH LIST", "6 SETTINGS",
 	} {
 		if !strings.Contains(home, want) {
 			t.Errorf("home is missing %q", want)
@@ -331,7 +331,7 @@ func TestFooterKeysAreColoured(t *testing.T) {
 			t.Errorf("%s is %v (bold %v), want %v and bold", text, ce.FG, ce.Bold, want)
 		}
 	}
-	check(c, "1 HOME", inkWhite, false)
+	check(c, "1 DASHBOARD", inkWhite, false)
 	check(c, "TAB", a.th.Good, false)
 	for _, gone := range []string{"ESC", "CTRL+C", "A PRICE ALERT", "D DETAILS", "D RAW", "R REFRESH"} {
 		if row := c.PlainRows()[c.H-1]; strings.Contains(row, gone) {
@@ -340,7 +340,7 @@ func TestFooterKeysAreColoured(t *testing.T) {
 	}
 	a.screen = scrHome
 	c = a.render()
-	check(c, "1 HOME", inkWhite, false)
+	check(c, "1 DASHBOARD", inkWhite, false)
 	// Owner order 2026-11-12 (latest): the home footer carries no D DETAILS.
 	if strings.Contains(strings.Join(c.PlainRows(), "\n"), "D DETAILS") {
 		t.Fatal("the home footer still carries D DETAILS")

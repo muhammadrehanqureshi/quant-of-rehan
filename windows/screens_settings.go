@@ -170,4 +170,11 @@ func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 	info("", "The requests reset at 05:00 PKT.", th.Text)
 	info("SCANNING", "1 second relay poll from 08:55 to 15:50 on Mon-Thu and on Friday till 16:50.", th.Text)
 	info("SETTINGS FILE", settingsPath(), th.Soft)
+	// Owner order 2026-12-18 (build 268): the last inner row before the tile
+	// ends carries the scan range in bold white.
+	if footY := by + bh - 1; footY >= brow {
+		msg := "QUANT OF REHAN ONLY SCANS THE SCRIPS FROM PKR 17-1200."
+		width := max(1, bw-3)
+		c.Text(bx+3, footY, width, fit(msg, width), inkWhite, true)
+	}
 }
