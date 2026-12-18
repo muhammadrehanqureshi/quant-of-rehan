@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 266
+# Quant of Rehan for Windows (console edition), build 267
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 267
+
+* **Build 267 (version 5.0.9).** The owner's order of 2026-12-18: numbers are written simply across the whole Windows build. A figure of four digits or fewer is a plain whole number with no suffix, so FLOW/S writes `51` and `1001` instead of `0.051k` and `1.001k`. Only a figure with more than four digits takes `k` or `M`, and there is no `B` suffix. The exe's file version reads `5.0.9`.
 
 ## What is new in build 266
 

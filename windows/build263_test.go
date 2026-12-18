@@ -13,8 +13,8 @@ import (
 
 func TestBuild263TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.8" {
-		t.Fatalf("hudBuild is %q, want 5.0.8", hudBuild)
+	if hudBuild != "5.0.9" {
+		t.Fatalf("hudBuild is %q, want 5.0.9", hudBuild)
 	}
 }
 
@@ -37,8 +37,9 @@ func TestBuild263TelemetryFlowFitsTheNarrowestTile(t *testing.T) {
 		t.Fatalf("the TELEMETRY tile has no FLOW/S row:\n%s", strings.Join(rows, "\n"))
 	}
 	line := rows[y]
-	// Build 265: the sub-thousand sell rate carries its k suffix too.
-	for _, want := range []string{"B=1k", "S=0.50k", "& U=2.5k"} {
+	// Build 267: figures of four digits or fewer are plain whole numbers, so
+	// 1000, 500 and 2500 read without a suffix.
+	for _, want := range []string{"B=1000", "S=500", "& U=2500"} {
 		if runeAt(line, want) < 0 {
 			t.Fatalf("the FLOW/S row is missing %q at the narrowest width: %q", want, line)
 		}

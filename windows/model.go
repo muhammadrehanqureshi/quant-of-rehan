@@ -747,7 +747,12 @@ const appVersion = "4.0.21"
 // soft and not bold, the SETTINGS and THEMES lists carry no blue diamond
 // cursor, the SETTINGS left hand names are never bold, and the footer tab
 // numbers are white and bold.
-const hudBuild = "5.0.8"
+// Build 267 is 5.0.9, the owner's order of 2026-12-18: numbers are written
+// simply across the whole Windows build. A figure of four digits or fewer is a
+// plain whole number (51, 1001, 9999) with no k or M suffix, and a figure with
+// more than four digits takes k or M only (10k, 18.4k, 18.4M). There is no B
+// suffix.
+const hudBuild = "5.0.9"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

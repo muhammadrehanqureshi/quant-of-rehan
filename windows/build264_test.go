@@ -8,12 +8,13 @@ import (
 
 // Owner order 2026-12-17 (build 264): the FLOW/S row on TELEMETRY still cut a
 // figure at the tile edge. No figure may be cut, and every figure must stand in
-// full with its k, M or B suffix.
+// full. Owner order 2026-12-18 (build 267): figures of four digits or fewer are
+// plain whole numbers, and only figures over four digits take k or M.
 
 func TestBuild264TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.8" {
-		t.Fatalf("hudBuild is %q, want 5.0.8", hudBuild)
+	if hudBuild != "5.0.9" {
+		t.Fatalf("hudBuild is %q, want 5.0.9", hudBuild)
 	}
 }
 
@@ -34,15 +35,15 @@ func build264Flow(t *testing.T, buy, sell, un int64) (*Canvas, []string) {
 	return telemetryTile(a, 38)
 }
 
-func TestBuild264TheFlowFiguresKeepTheirSuffix(t *testing.T) {
-	// 1,680 seconds after the open: B 1.57k, S 1.77k and U 31.7k per second.
+func TestBuild264TheFlowFiguresStayPlainUnderFiveDigits(t *testing.T) {
+	// 1,680 seconds after the open: B 1570, S 1770 and U 31.7k per second.
 	c, rows := build264Flow(t, 1570*1680, 1770*1680, 31700*1680)
 	y, _ := findCells(c, "FLOW/S")
 	if y < 0 {
 		t.Fatalf("the TELEMETRY tile has no FLOW/S row:\n%s", strings.Join(rows, "\n"))
 	}
 	line := rows[y]
-	for _, want := range []string{"B=1.57k", "S=1.77k", "& U=31.7k"} {
+	for _, want := range []string{"B=1570", "S=1770", "& U=31.7k"} {
 		if runeAt(line, want) < 0 {
 			t.Fatalf("the FLOW/S row is missing %q at the narrowest width: %q", want, line)
 		}
@@ -51,7 +52,8 @@ func TestBuild264TheFlowFiguresKeepTheirSuffix(t *testing.T) {
 
 func TestBuild264TheFlowFiguresShrinkToFitButNeverCut(t *testing.T) {
 	// Figures that are too long for the narrowest tile step down the decimals,
-	// but every suffix and every figure still stands in full.
+	// but every suffix and every figure still stands in full. These figures all
+	// have more than four digits, so their k suffix is allowed.
 	c, rows := build264Flow(t, 999990*1680, 888880*1680, 777770*1680)
 	y, _ := findCells(c, "FLOW/S")
 	if y < 0 {

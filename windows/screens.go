@@ -793,43 +793,27 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	fullRow(reqRow, "REQUESTS", []Span{{commaInt(rq), rc, true}, {note, th.Soft, true}})
 }
 
-// flowRateText writes one FLOW/S figure at the precision asked for: digits
-// decimals on a k, M or B figure. Owner order 2026-12-18 (build 265): every
-// figure, even a rate under a thousand shares a second, carries its k, M or B
-// suffix. A sub-thousand figure reads in thousands with enough decimals to
-// keep its size (500 reads 0.50k, 31.7 reads 0.032k), and a rate under one
-// share a second reads 0k.
+// flowRateText writes one FLOW/S figure at the precision asked for. Owner
+// order 2026-12-18 (build 267): a figure with four digits or fewer is a plain
+// whole number with no suffix, so 51 reads 51 and 1001 reads 1001. Only a
+// figure with more than four digits takes k or M, with digits decimals on the
+// compact form when flowSpans needs to step it down to fit. There is no B
+// suffix.
 func flowRateText(v float64, digits int) string {
 	a := math.Abs(v)
-	if a >= 1000 {
-		if digits < 0 {
-			return perSecondText(v)
-		}
-		switch {
-		case a >= 1e9:
-			return strconv.FormatFloat(v/1e9, 'f', digits, 64) + "B"
-		case a >= 1e6:
-			return strconv.FormatFloat(v/1e6, 'f', digits, 64) + "M"
-		}
-		return strconv.FormatFloat(v/1e3, 'f', digits, 64) + "k"
+	if digits < 0 || a < 1e4 {
+		return compactNum(v)
 	}
-	if a < 1 {
-		return "0k"
+	if a >= 1e6 {
+		return strconv.FormatFloat(v/1e6, 'f', digits, 64) + "M"
 	}
-	d := 2
-	if a < 100 {
-		d = 3
-	}
-	if digits > d {
-		d = digits
-	}
-	return strconv.FormatFloat(v/1e3, 'f', d, 64) + "k"
+	return strconv.FormatFloat(v/1e3, 'f', digits, 64) + "k"
 }
 
 // flowSpans lays out the three FLOW/S figures in the widest form that fits
-// width cells. It starts with the full per-second figures and steps down the
-// decimals, and finally the separators, so no figure is cut and every suffix
-// stays complete.
+// width cells. It starts with the plain or compact figures and steps down the
+// decimals of any figure over four digits, and finally the separators, so no
+// figure is cut and every suffix stays complete.
 func flowSpans(buy, sell, unclear float64, width int, th *Theme) []Span {
 	tiers := []struct {
 		digits     int
@@ -861,21 +845,6 @@ func flowSpans(buy, sell, unclear float64, width int, th *Theme) []Span {
 		}
 	}
 	return out
-}
-
-// perSecondText writes a flow rate: compact above a thousand shares a second,
-// whole shares above a hundred, one decimal above a tenth, and a plain zero
-// below that, so a slow minute never reads as an empty cell.
-func perSecondText(v float64) string {
-	switch {
-	case v >= 1000:
-		return compactNum(v)
-	case v >= 100:
-		return strconv.FormatFloat(v, 'f', 0, 64)
-	case v >= 0.1:
-		return strconv.FormatFloat(v, 'f', 1, 64)
-	}
-	return "0"
 }
 
 // leftTileHeights splits the left column into the QUANT CORE tile and the
