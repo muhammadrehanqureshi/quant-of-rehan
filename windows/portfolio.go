@@ -459,16 +459,22 @@ func (a *App) drawPortfolio(c *Canvas, x, y, w, h int) {
 		}
 		left(buyX, bought, buyInk, buyBold)
 		if q, ok := a.portfolioQuote(slot); ok {
-			// Owner order 2026-12-17 (build 261): only PKR and its value stand
-			// on the line, and the value wears the change's own red or green.
+			// Owner order 2026-12-17 (build 261): the PKR label stays soft and
+			// the value wears the change's own red or green. Owner order
+			// 2026-12-18 (build 265): the scrip's current change stands after
+			// its price again, on the SECTORS tile's arrow and percentage cells.
 			ink := th.Text
-			if pct, hasPct := a.portfolioChange(slot); hasPct {
+			pct, hasPct := a.portfolioChange(slot)
+			if hasPct {
 				ink = a.dirColor(pct)
 			}
 			px := commaFloat(q.Price, 2)
 			if priceX > buyX+portfolioBuyMax+1 {
 				c.Text(priceX, ry, 3, "PKR", th.Soft, false)
 				a.flashText(c, priceX+quoteLabelW, ry, px, ink, true, "px:"+slot.Symbol)
+				if hasPct {
+					a.drawQuotePct(c, priceX+quoteLabelW+portfolioPxW+quoteGap, ry, pct)
+				}
 			}
 		} else {
 			noteX := buyX + portfolioBuyMax + 1
@@ -543,7 +549,9 @@ func (a *App) drawPortfolioEditor(c *Canvas) {
 // slots' quantity times the change from the bought price. Owner order
 // 2026-12-17 (build 260): the sentence stands one blank row under the average.
 // Owner order 2026-12-17 (build 262): only PKR and its value carry the red or
-// green ink, and the rest of the sentence stays soft.
+// green ink, and the rest of the sentence stays soft. Owner order 2026-12-18
+// (build 265): the PKR word loses the red or green ink, so only its value
+// carries the direction's colour.
 func (a *App) drawPortfolioProfit(c *Canvas, x, y, w int) {
 	if w < 1 {
 		return
@@ -558,7 +566,7 @@ func (a *App) drawPortfolioProfit(c *Canvas, x, y, w int) {
 	}
 	c.Spans(x, y, w, []Span{
 		{fmt.Sprintf("Your portfolio is having a %s of ", word), a.th.Soft, false},
-		{"PKR ", ink, true},
+		{"PKR ", a.th.Soft, true},
 		{commaFloat(math.Abs(total), 2), ink, true},
 		{", Mr. Rehan.", a.th.Soft, false},
 	})

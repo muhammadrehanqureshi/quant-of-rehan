@@ -736,7 +736,12 @@ const appVersion = "4.0.21"
 // Build 264 is 5.0.6, the owner's order of 2026-12-17: the FLOW/S row still cut
 // a figure at the tile edge, so the row now picks the widest form that fits
 // and writes every figure in full with its suffix.
-const hudBuild = "5.0.6"
+// Build 265 is 5.0.7, the owner's order of 2026-12-18: every FLOW/S figure
+// carries its k, M or B suffix even below a thousand shares a second, the
+// QUANT STATUS sentence is bold, the portfolio sentence leaves PKR in soft ink
+// so only its value is red or green, and each portfolio scrip carries its
+// current change after its price.
+const hudBuild = "5.0.7"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

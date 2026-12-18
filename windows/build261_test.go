@@ -12,8 +12,8 @@ import (
 
 func TestBuild261TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.0.6" {
-		t.Fatalf("hudBuild is %q, want 5.0.6", hudBuild)
+	if hudBuild != "5.0.7" {
+		t.Fatalf("hudBuild is %q, want 5.0.7", hudBuild)
 	}
 }
 
@@ -42,8 +42,9 @@ func TestBuild261SlotRowShowsOnlyPKRAndItsGreenValue(t *testing.T) {
 	if !strings.Contains(row, "PKR 22.00") {
 		t.Fatalf("slot 1 does not read PKR 22.00: %q", row)
 	}
-	if strings.ContainsAny(row, "▲▼%") {
-		t.Fatalf("slot 1 still shows an arrow or percentage: %q", row)
+	// Build 265: the scrip's current change follows the price again.
+	if !strings.Contains(row, "▲ 10.00%") {
+		t.Fatalf("slot 1 does not show its change ▲ 10.00%%: %q", row)
 	}
 	x := runeAt(row, "PKR")
 	if x < 0 {
@@ -68,8 +69,9 @@ func TestBuild261SlotRowShowsItsLossValueInRed(t *testing.T) {
 	if !strings.Contains(row, "PKR 18.00") {
 		t.Fatalf("slot 1 does not read PKR 18.00: %q", row)
 	}
-	if strings.ContainsAny(row, "▲▼%") {
-		t.Fatalf("slot 1 still shows an arrow or percentage: %q", row)
+	// Build 265: the scrip's current change follows the price again.
+	if !strings.Contains(row, "▼ 10.00%") {
+		t.Fatalf("slot 1 does not show its change ▼ 10.00%%: %q", row)
 	}
 	x := runeAt(row, "PKR")
 	if x < 0 {

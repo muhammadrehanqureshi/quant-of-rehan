@@ -55,9 +55,9 @@ func TestBuild187TelemetryFlowColoursOnlyTheValues(t *testing.T) {
 		text string
 		ink  RGB
 	}{
-		{"600", a.th.Good},
-		{"300", a.th.Bad},
-		{"100", a.th.Warn},
+		{"0.60k", a.th.Good},
+		{"0.30k", a.th.Bad},
+		{"0.10k", a.th.Warn},
 	} {
 		x := runeAt(line, fig.text)
 		if x < 0 {
@@ -68,7 +68,7 @@ func TestBuild187TelemetryFlowColoursOnlyTheValues(t *testing.T) {
 		}
 	}
 	// The commas stand in the same soft ink as the letters.
-	for _, v := range []string{"600,", "300,"} {
+	for _, v := range []string{"0.60k,", "0.30k,"} {
 		x := runeAt(line, v)
 		check("the comma after a figure", x+len(v)-1, soft)
 	}
