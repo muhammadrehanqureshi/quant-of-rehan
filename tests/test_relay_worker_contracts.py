@@ -676,7 +676,7 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("function quoteSessionKey(quote)", self.source)
         update_at = self.source.find('url.pathname === "/update"')
         self.assertGreaterEqual(update_at, 0)
-        update = self.source[update_at:update_at + 9000]
+        update = self.source[update_at:update_at + 12000]
         self.assertIn("newVolume < oldVolume", update)
         self.assertIn("oldKey.day === newKey.day", update)
         self.assertNotIn("oldKey.band", update)
@@ -1581,6 +1581,35 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("stock.change_pct = quote.change_pct;", self.source)
         self.assertIn("// Internal post-close identity", self.source)
         self.assertIn("status: quote.status,", self.source)
+
+    def test_post_close_close_is_sticky_and_has_its_own_watchdog_gates(self):
+        """Owner order 2026-12-19: after the PCL frame no later non-PCL frame
+        of the same Karachi day may replace the stored official close. The
+        fifteen minute post-close window also gets tighter stale, cooldown and
+        start grace gates and watches priced stock quotes, not frame age."""
+        self.assertIn(
+            "if (old && isPostCloseStoredRow(old) && !isPostCloseStoredRow(quote) &&",
+            self.source)
+        self.assertIn("oldKey.day === newKey.day", self.source)
+        self.assertIn("const FEED_WATCHDOG_POST_CLOSE_STALE_MS = 60 * 1000;",
+                      self.source)
+        self.assertIn(
+            "const FEED_WATCHDOG_POST_CLOSE_COOLDOWN_MS = 2 * 60 * 1000;",
+            self.source)
+        self.assertIn(
+            "const FEED_WATCHDOG_POST_CLOSE_DISPATCH_GRACE_MS = 2 * 60 * 1000;",
+            self.source)
+        self.assertIn("const watchAge = postClose ? quoteAge : age;",
+                      self.source)
+
+    def test_post_close_has_a_dedicated_workflow_concurrency_group(self):
+        """Owner order 2026-12-19: an automatic poll must not cancel a queued
+        post-close backstop because they share one workflow concurrency group."""
+        wf = (ROOT / ".github" / "workflows" / "quote-capture.yml").read_text(
+            encoding="utf-8")
+        self.assertIn(
+            "github.event.inputs.purpose == 'post') && 'post-close' ||", wf)
+        self.assertIn("cancel-in-progress: false", wf)
 
 
 if __name__ == "__main__":

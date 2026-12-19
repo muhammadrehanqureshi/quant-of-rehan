@@ -565,6 +565,24 @@ class StallWatchdogTest(unittest.TestCase):
                            lambda _moment: live):
             self.assertEqual(feed_capture.stall_limit(), 5.0)
 
+    def test_live_connect_timeout_and_fault_retry_are_short(self):
+        # Owner order 2026-12-19: the afternoon host timeouts cost up to 27s
+        # per hole. Inside a scan window each host connect is capped at three
+        # seconds and a fault backoff at one second; outside it stays longer.
+        live = type("State", (), {"is_scan_window": True})()
+        quiet = type("State", (), {"is_scan_window": False})()
+        with mock.patch("src.data.sessions.market_state_at",
+                        lambda _moment: live):
+            self.assertEqual(feed_capture.connect_timeout(),
+                             feed_capture.LIVE_CONNECT_TIMEOUT_SECONDS)
+            self.assertEqual(feed_capture.retry_wait(False, 4.0), 1.0)
+            self.assertEqual(feed_capture.retry_wait(True, 4.0), 0.5)
+        with mock.patch("src.data.sessions.market_state_at",
+                        lambda _moment: quiet):
+            self.assertEqual(feed_capture.connect_timeout(),
+                             feed_capture.CONNECT_TIMEOUT_SECONDS)
+            self.assertEqual(feed_capture.retry_wait(False, 4.0), 4.0)
+
     def test_a_socket_that_stays_inside_the_limit_keeps_its_connection(self):
         session, made = self.run_session([self.BANNER, self.SWEEP],
                                          duration=0.3, limit=1.0)

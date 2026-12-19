@@ -926,6 +926,14 @@ const FEED_WATCHDOG_OPEN_GUARD_MINUTES = 3;
 // be quiet, so a stale frame alone is not evidence that the band is dead
 // until this grace has passed.
 const FEED_WATCHDOG_DISPATCH_GRACE_MS = 10 * 60 * 1000;
+// Owner order 2026-12-19: the post-close window is only fifteen minutes long,
+// so the ordinary two minute stale gate and ten minute start grace can wait
+// past its last minute. The post-close lane gets its own tighter gates, and
+// it watches priced stock quotes just like a live band so an index-only
+// recorder cannot leave the official close missing.
+const FEED_WATCHDOG_POST_CLOSE_STALE_MS = 60 * 1000;
+const FEED_WATCHDOG_POST_CLOSE_COOLDOWN_MS = 2 * 60 * 1000;
+const FEED_WATCHDOG_POST_CLOSE_DISPATCH_GRACE_MS = 2 * 60 * 1000;
 
 // The newest PRICED stock quote the hub holds. A zero-volume baseline is not
 // a live quote; it only seeds the day's flow. Once a band is trading, only a
@@ -1155,11 +1163,20 @@ async function ensureFeedAlive(env, now) {
   if (mins - scan[0] <= FEED_WATCHDOG_OPEN_GUARD_MINUTES) {
     return { dispatched: false, reason: "scan window just opened" };
   }
+  const postClose = !live && (POST_CLOSE_WINDOWS[weekday] || []).some(
+    (s) => mins >= s[0] && mins < s[1]);
+  const cooldownMs = postClose
+    ? FEED_WATCHDOG_POST_CLOSE_COOLDOWN_MS : FEED_WATCHDOG_COOLDOWN_MS;
+  const staleMs = postClose
+    ? FEED_WATCHDOG_POST_CLOSE_STALE_MS : FEED_WATCHDOG_STALE_MS;
+  const graceMs = postClose
+    ? FEED_WATCHDOG_POST_CLOSE_DISPATCH_GRACE_MS
+    : FEED_WATCHDOG_DISPATCH_GRACE_MS;
   // The cooldown is read first so a poll in a live window costs one KV read,
   // not a snapshot read, while nothing is wrong.
   const key = `SCAN:WATCHDOG:${dayStamp(k)}:${hmText(window[0])}`;
   const last = Number((await readOrNull(env, key)) || 0);
-  if (last && now.getTime() - last < FEED_WATCHDOG_COOLDOWN_MS) {
+  if (last && now.getTime() - last < cooldownMs) {
     return { dispatched: false, reason: "watchdog cooldown" };
   }
   let snapshot = null;
@@ -1171,15 +1188,16 @@ async function ensureFeedAlive(env, now) {
   // Owner report 2026-12-17: the 09:21 replacement sent fresh index, movers
   // and market status frames for twenty minutes but no MKT-FEED stock rows.
   // Counting any fresh frame as alive let that dead stock feed pass the
-  // watchdog. Inside a live band the watch requires a fresh priced quote;
-  // before the open, and after the close, index, status and updated_at prove
-  // the recorder is alive while stock rows are withheld or quiet.
+  // watchdog. Inside a live band and in the post-close window the watch
+  // requires a fresh priced quote; before the open, index, status and
+  // updated_at prove the recorder is alive while stock rows are quiet.
   const frameAge = newestFrameAgeMs(snapshot, now);
   const quoteAge = newestQuoteAgeMs(snapshot, now);
   const age = live ? quoteAge : frameAge;
-  if (age !== null && age < FEED_WATCHDOG_STALE_MS) {
+  const watchAge = postClose ? quoteAge : age;
+  if (watchAge !== null && watchAge < staleMs) {
     return { dispatched: false, reason: "feed is live",
-      age_seconds: Math.round(age / 1000),
+      age_seconds: Math.round(watchAge / 1000),
       quote_age_seconds: quoteAge === null ? null : Math.round(quoteAge / 1000) };
   }
   // A dispatch that is ten minutes old has had time to start its recorder.
@@ -1189,7 +1207,7 @@ async function ensureFeedAlive(env, now) {
     env, `SCAN:DISPATCH:${dayStamp(k)}:${hmText(window[0])}`);
   const claimedAt = Date.parse(String(claim || ""));
   if (Number.isFinite(claimedAt)
-      && now.getTime() - claimedAt < FEED_WATCHDOG_DISPATCH_GRACE_MS) {
+      && now.getTime() - claimedAt < graceMs) {
     return { dispatched: false, reason: "dispatch is fresh" };
   }
   let rescued = 0;
@@ -6219,6 +6237,13 @@ export class QuoteHub {
         }
         const oldKey = old ? quoteSessionKey(old) : null;
         const newKey = quoteSessionKey(quote);
+        // Owner order 2026-12-19: the official post-market close is sticky for
+        // the rest of that Karachi trading day. A later non-PCL frame with a
+        // newer stamp must not replace the stored PCL close on the hub.
+        if (old && isPostCloseStoredRow(old) && !isPostCloseStoredRow(quote) &&
+            oldKey && newKey && oldKey.day === newKey.day) {
+          continue;
+        }
         const oldVolume = Math.round(Number(old && old.volume));
         const newVolume = Math.round(Number(quote.volume));
         if (!quote.flow_reset && old && oldKey && newKey &&

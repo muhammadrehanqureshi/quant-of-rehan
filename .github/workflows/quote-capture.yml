@@ -92,7 +92,11 @@ concurrency:
   # group queued the afternoon run and the tape had a gap at 12:31. Runs of the
   # same window (its cron and a relay dispatch of it) still share a group and
   # still serialise; a second capture cannot double count volume.
-  group: quote-capture-${{ github.event.schedule || github.event.inputs.window || 'manual' }}
+  # Owner order 2026-12-19: the post-close window is its own priority lane.
+  # Automatic band and manual runs never share its group, so a late poll
+  # cannot cancel or replace the queued post-close backstop. The two post-close
+  # crons and the post-close backstop still serialise with each other.
+  group: quote-capture-${{ ((github.event_name == 'schedule' && (github.event.schedule == '35 10 * * 1-4' || github.event.schedule == '35 11 * * 5')) || github.event.inputs.purpose == 'post') && 'post-close' || github.event.schedule || github.event.inputs.window || 'manual' }}
   cancel-in-progress: false
 
 jobs:

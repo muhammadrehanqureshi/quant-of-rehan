@@ -300,27 +300,39 @@ class TapeBars:
         }
 
 
-def build(path: Path, symbols: Iterable[str], as_of: datetime,
+def build(path: Path | Iterable[Path], symbols: Iterable[str], as_of: datetime,
           day: date | None = None) -> TapeBars:
-    """Build one session of bars from one tape capture file.
+    """Build one session of bars from one or more tape capture files.
 
     Rows are read in arrival order per symbol (src/data/tick_volume.iter_ticks
     already filters to genuine MKT-FEED rows and recovers rows banked before
     the row separator was fixed). Every bar is dated by its own minute, on the
     Karachi clock (SO-8), and a bar that starts at or after *as_of* is never
-    written, exactly like the capture loader's own rule.
+    written, exactly like the capture loader's own rule. A sequence of files is
+    read in the order given, so a day split across morning, afternoon and
+    post-close runs replays as one continuous tape.
     """
     if as_of.tzinfo is None:
         as_of = as_of.replace(tzinfo=KARACHI)
+    paths = ([Path(path)] if isinstance(path, (str, Path))
+             else [Path(item) for item in path])
     session_day = day or as_of.date()
     universe = {str(symbol).strip().upper() for symbol in symbols}
-    tape = TapeBars(day=session_day, path=path)
+    tape = TapeBars(day=session_day, path=paths[0] if paths else None)
     if not is_trading_day(session_day):
         tape.notes.append(f"{session_day.isoformat()} is not a PSX trading day")
         return tape
-    if not path.is_file():
-        tape.notes.append(f"no tape capture on disk: {path}")
+    if not paths or not any(item.is_file() for item in paths):
+        tape.notes.append(
+            f"no tape capture on disk: {', '.join(str(item) for item in paths)}")
         return tape
+
+    def capture_rows():
+        for item in paths:
+            if not item.is_file():
+                tape.notes.append(f"no tape capture on disk: {item}")
+                continue
+            yield from tick_volume.iter_ticks(item)
 
     minutes: dict[str, dict[datetime, dict]] = {}
     previous: dict[str, Mapping] = {}
@@ -329,7 +341,7 @@ def build(path: Path, symbols: Iterable[str], as_of: datetime,
     previous_moment: dict[str, datetime] = {}
     venue_high: dict[str, float] = {}
     venue_low: dict[str, float] = {}
-    for row in tick_volume.iter_ticks(path):
+    for row in capture_rows():
         symbol = str(row.get("scrip", "")).split(":", 1)[0].strip().upper()
         if not symbol or symbol not in universe:
             continue
