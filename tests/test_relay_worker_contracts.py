@@ -1555,5 +1555,33 @@ class RelayWorkerContractTest(unittest.TestCase):
             self.source)
 
 
+    def test_post_close_rows_keep_the_official_close_on_every_route(self):
+        """Owner report 2026-12-19: SPEL printed 43.15 on the build while the
+        post-market close was 43.51. A stored PCL row's equal bid and ask hold
+        the official close; every read normalizes the price to it and measures
+        the percent from the previous close implied by close - change, and the
+        acknowledged frame merge never restores the stale last trade."""
+        self.assertIn("function isPostCloseStoredRow(row)", self.source)
+        self.assertIn("function normalizePostCloseRow(row)", self.source)
+        start = self.source.index("function isPostCloseStoredRow(row)")
+        helper = self.source[start:self.source.index("function applyStoredFrame", start)]
+        self.assertIn('String(row.status || "").trim().toUpperCase() !== "UNKNOWN"',
+                      helper)
+        self.assertIn("Math.abs(bid - ask) < 1e-9", helper)
+        self.assertIn('rawChange !== null && rawChange !== undefined && rawChange !== ""',
+                      helper)
+        self.assertIn("out.change_pct = change / (bid - change) * 100;", helper)
+        self.assertIn(".map((row) => normalizePostCloseRow({ ...row }));",
+                      self.source)
+        self.assertIn("const keepPostClosePrice = isPostCloseStoredRow(row);",
+                      self.source)
+        self.assertIn("if (!keepPostClosePrice &&", self.source)
+        self.assertIn("if (postCloseQuote) {", self.source)
+        self.assertIn("stock.price = quote.price;", self.source)
+        self.assertIn("stock.change_pct = quote.change_pct;", self.source)
+        self.assertIn("// Internal post-close identity", self.source)
+        self.assertIn("status: quote.status,", self.source)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -160,6 +160,35 @@ def _tick_rows(record: Mapping) -> list[Mapping]:
     return [tick for tick in ticks if isinstance(tick, Mapping)]
 
 
+POST_CLOSE_STATUSES = {"PCL", "CLOSED", "CLOSE", "CLS", "POSTCLOSE",
+                        "POST_CLOSE"}
+
+
+def is_post_close_status(value) -> bool:
+    """Whether a tick's raw status names the post-close (PCL) session."""
+    return str(value or "").strip().upper() in POST_CLOSE_STATUSES
+
+
+def post_close_values(close, bid, ask, change) -> tuple[float | None, float | None]:
+    """Official close and change percent from a post-close (PCL) tick.
+
+    On a PCL frame the wire's close field is the day's official closing price
+    and the bid and ask stand at it, while last can still be the regular
+    session's final trade. The change percent is measured against the
+    previous close implied by the day's change, official close minus change,
+    not against today's close.
+    """
+    official = close if close is not None and close > 0 else None
+    if (official is None and bid is not None and ask is not None
+            and bid > 0 and abs(bid - ask) <= 1e-9):
+        official = bid
+    change_pct = None
+    if (official is not None and change is not None
+            and official - change > 0):
+        change_pct = change / (official - change) * 100.0
+    return official, change_pct
+
+
 def _symbol_status(value) -> str:
     word = str(value or "").strip().upper()
     if word in {"OPEN", "OPN", "TRADING", "LIVE"}:
@@ -236,8 +265,15 @@ def read_market_snapshot(now: datetime | None = None, *,
                 if total is None or total <= 0:
                     continue
                 close = _number(tick.get("close"))
-                change_pct = (None if price is None or close is None or close <= 0
-                              else (price - close) / close * 100.0)
+                if is_post_close_status(tick.get("status")):
+                    official, change_pct = post_close_values(
+                        close, _number(tick.get("bid")),
+                        _number(tick.get("ask")), _number(tick.get("change")))
+                    if official is not None and official > 0:
+                        price = official
+                else:
+                    change_pct = (None if price is None or close is None or close <= 0
+                                  else (price - close) / close * 100.0)
                 row = {
                     "symbol": symbol,
                     "volume": int(total),

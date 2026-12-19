@@ -50,7 +50,7 @@ func TestFactsValuesStandOnTheSettingsColumn(t *testing.T) {
 				}
 			}
 		case strings.Contains(r, "REQUESTS TODAY"):
-			at := strings.Index(r, "of 100,000.")
+			at := strings.Index(r, "out of 100,000.")
 			if at < 0 {
 				continue
 			}

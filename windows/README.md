@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 270
+# Quant of Rehan for Windows (console edition), build 271
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 271
+
+* **Build 271 (version 5.1.3).** The owner's order of 2026-12-19: `out of 100,000` stands in bold beside the count on REQUESTS TODAY in the BUILD VERSION & RELAY tile and on REQUESTS in the TELEMETRY tile; the QUANT STATUS stored-session note reads `Showing the last stored session from ...`; and the post-close closing price and change use the official closing price across the relay, the worker and the feed, so SPEL reads 43.51 after the close instead of 43.15. The exe's file version reads `5.1.3`.
 
 ## What is new in build 270
 

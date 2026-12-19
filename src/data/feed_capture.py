@@ -397,14 +397,23 @@ def relay_quote_updates(record: dict, source: str = DEFAULT_SOURCE) -> dict:
                 price = 0.0
             close = _finite_number(tick.get("close"))
             change = _finite_number(tick.get("change"))
-            change_pct = (change / close * 100.0
-                          if change is not None and close is not None and close > 0
-                          else None)
+            bid = _finite_number(tick.get("bid"))
+            ask = _finite_number(tick.get("ask"))
+            status_word = str(tick.get("status", "")).strip().upper()
+            if broker_market.is_post_close_status(status_word):
+                official, change_pct = broker_market.post_close_values(
+                    close, bid, ask, change)
+                if official is not None and official > 0 and not flow_only:
+                    price = official
+            else:
+                change_pct = (change / close * 100.0
+                              if change is not None and close is not None and close > 0
+                              else None)
             quote = {
                 "symbol": symbol,
                 "price": price,
-                "bid": _finite_number(tick.get("bid")),
-                "ask": _finite_number(tick.get("ask")),
+                "bid": bid,
+                "ask": ask,
                 "bid_size": _finite_number(tick.get("bid_size")),
                 "ask_size": _finite_number(tick.get("ask_size")),
                 "change": change,
@@ -413,9 +422,9 @@ def relay_quote_updates(record: dict, source: str = DEFAULT_SOURCE) -> dict:
                 "flow_only": flow_only,
                 "high": _finite_number(tick.get("high")),
                 "low": _finite_number(tick.get("low")),
-                "status": ("OPEN" if str(tick.get("status", "")).strip().upper()
+                "status": ("OPEN" if status_word
                            in {"OPN", "OPEN", "TRADING", "LIVE"} else
-                           "SUSPENDED" if str(tick.get("status", "")).strip().upper()
+                           "SUSPENDED" if status_word
                            in {"SUS", "SUSPENDED", "HALT", "HALTED"} else "UNKNOWN"),
                 "source_tick_time": str(tick.get("tick_time", "")).strip(),
                 "observed_at": observed_at,
