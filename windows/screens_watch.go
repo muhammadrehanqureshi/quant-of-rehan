@@ -453,6 +453,9 @@ func watchAverage(rows []FlowRow) (float64, bool) {
 // and the mean itself read 0 when his scrips averaged 0.27, because the figure
 // was cut to whole percent. The average now reads two decimals, as every
 // scrip's own change does, and no quotes stand around it.
+//
+// Owner order 2026-12-19 (build 270): the sentence stands in the exact centre
+// of the WATCH LIST tile.
 func (a *App) drawWatchAverage(c *Canvas, x, y, w int, rows []FlowRow) {
 	avg, ok := watchAverage(rows)
 	if !ok || w < 1 {
@@ -460,7 +463,7 @@ func (a *App) drawWatchAverage(c *Canvas, x, y, w int, rows []FlowRow) {
 	}
 	ink := a.dirColor(avg)
 	pct := fmt.Sprintf("%.2f%%", math.Abs(avg))
-	c.Spans(x, y, w, []Span{
+	centerSpans(c, x, y, w, []Span{
 		{"The average change of the above scrips is ", a.th.Soft, false},
 		{arrow(avg) + " ", ink, true},
 		{pct, ink, true},

@@ -311,6 +311,20 @@ func centerText(c *Canvas, x, y, w int, s string, fg RGB, bold bool) {
 	c.Text(x+(w-runeLen(s))/2, y, w, s, fg, bold)
 }
 
+// centerSpans writes several coloured runs centred as one line inside w cells.
+// A line wider than the tile starts at x and clips at the tile's edge.
+func centerSpans(c *Canvas, x, y, w int, spans []Span) {
+	n := 0
+	for _, sp := range spans {
+		n += runeLen(sp.S)
+	}
+	if n < 1 || w < 1 {
+		return
+	}
+	start := x + max(0, (w-n)/2)
+	c.Spans(start, y, x+w-start, spans)
+}
+
 func (a *App) dirColor(v float64) RGB {
 	if v >= 0 {
 		return a.th.Good

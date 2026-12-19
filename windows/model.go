@@ -762,7 +762,11 @@ const appVersion = "4.0.21"
 // wears the SETTINGS FILE soft ink, "of 100,000." beside REQUESTS TODAY wears
 // the key soft ink, and the two minute breaks read "Market is on a break but
 // the quant is online now."
-const hudBuild = "5.1.1"
+// Build 270 is 5.1.2, the owner's order of 2026-12-19: the average change line
+// and the portfolio line on the PORTFOLIO tile stand in the exact centre of the
+// tile, and the average change line on the WATCH LIST tile stands in the exact
+// centre of its tile.
+const hudBuild = "5.1.2"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
