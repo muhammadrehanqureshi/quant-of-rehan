@@ -554,7 +554,8 @@ func (a *App) drawPortfolioEditor(c *Canvas) {
 // green ink, and the rest of the sentence stays soft. Owner order 2026-12-18
 // (build 265): the PKR word loses the red or green ink, so only its value
 // carries the direction's colour. Owner order 2026-12-18 (build 266): the PKR
-// word is no longer bold.
+// word is no longer bold. Owner order 2026-12-19 (build 270): the sentence
+// stands in the exact centre of the tile.
 func (a *App) drawPortfolioProfit(c *Canvas, x, y, w int) {
 	if w < 1 {
 		return
@@ -567,7 +568,7 @@ func (a *App) drawPortfolioProfit(c *Canvas, x, y, w int) {
 	if total < 0 {
 		ink, word = a.th.Bad, "loss"
 	}
-	c.Spans(x, y, w, []Span{
+	centerSpans(c, x, y, w, []Span{
 		{fmt.Sprintf("Your portfolio is having a %s of ", word), a.th.Soft, false},
 		{"PKR ", a.th.Soft, false},
 		{commaFloat(math.Abs(total), 2), ink, true},
@@ -577,18 +578,19 @@ func (a *App) drawPortfolioProfit(c *Canvas, x, y, w int) {
 
 // drawPortfolioAverage writes the sentence under the slots: the average change
 // of the scrips the tile carries, the arrow and the figure in the direction's
-// own ink, exactly as the WATCH LIST words it.
+// own ink, exactly as the WATCH LIST words it. Owner order 2026-12-19 (build
+// 270): the sentence stands in the exact centre of the tile.
 func (a *App) drawPortfolioAverage(c *Canvas, x, y, w int) {
 	if w < 1 {
 		return
 	}
 	avg, ok := a.portfolioAverage()
 	if !ok {
-		c.Text(x, y, w, fit("The average change of the above scrips is -.", w), a.th.Soft, false)
+		centerText(c, x, y, w, "The average change of the above scrips is -.", a.th.Soft, false)
 		return
 	}
 	ink := a.dirColor(avg)
-	c.Spans(x, y, w, []Span{
+	centerSpans(c, x, y, w, []Span{
 		{"The average change of the above scrips is ", a.th.Soft, false},
 		{arrow(avg) + " ", ink, true},
 		{fmt.Sprintf("%.2f%%", math.Abs(avg)), ink, true},

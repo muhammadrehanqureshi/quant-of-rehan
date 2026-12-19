@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 269
+# Quant of Rehan for Windows (console edition), build 270
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 270
+
+* **Build 270 (version 5.1.2).** The owner's order of 2026-12-19: the average change line and the portfolio profit or loss line on the PORTFOLIO tile stand in the exact centre of the tile, and the average change line on the WATCH LIST tile stands in the exact centre of its tile. The exe's file version reads `5.1.2`.
 
 ## What is new in build 269
 
