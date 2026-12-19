@@ -320,5 +320,32 @@ class SnapshotHonesty(unittest.TestCase):
         self.assertEqual(INDEX_MEMBERSHIP, "KMIALLSHR")
 
 
+class PostCloseSnapshotTest(unittest.TestCase):
+    """Owner report 2026-12-19: the post-close closing price on the relay is
+    the official close, not the stale regular-session last trade."""
+
+    def test_a_post_close_feed_row_carries_the_official_close_and_percent(self):
+        now = datetime.fromisoformat("2026-12-18T16:48:00+05:00")
+        fields = ["SPEL", "REG", "10", "43.51", "43.51", "20", "PCL", "+",
+                  "0.19", "16:46:03", "43.15", " ", "43.33", "44.00",
+                  "42.50", "20", "2932209", "5", "43.51", "42.00"]
+        records = [{"kind": "MKT-FEED", "ts": "2026-12-18T16:47:30+05:00",
+                    "raw": "MKT-FEED*" + ";".join(fields)}]
+        with tempfile.TemporaryDirectory() as tmp:
+            capture = Path(tmp) / "capture.ndjson"
+            capture.write_text(
+                "".join(json.dumps(row) + "\n" for row in records),
+                encoding="utf-8")
+            snapshot = broker_market.read_market_snapshot(
+                now, capture_path=capture, symbols=["SPEL"])
+        self.assertEqual(len(snapshot["top_volume"]), 1)
+        row = snapshot["top_volume"][0]
+        self.assertEqual(row["symbol"], "SPEL")
+        self.assertEqual(row["price"], 43.51)
+        self.assertAlmostEqual(row["change_pct"],
+                               0.19 / (43.51 - 0.19) * 100)
+        self.assertEqual(row["market_status"], "UNKNOWN")
+
+
 if __name__ == "__main__":
     unittest.main()

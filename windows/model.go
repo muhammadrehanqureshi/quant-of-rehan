@@ -766,7 +766,11 @@ const appVersion = "4.0.21"
 // and the portfolio line on the PORTFOLIO tile stand in the exact centre of the
 // tile, and the average change line on the WATCH LIST tile stands in the exact
 // centre of its tile.
-const hudBuild = "5.1.2"
+// Build 271 is 5.1.3, the owner's order of 2026-12-19: REQUESTS TODAY on BUILD
+// VERSION & RELAY and REQUESTS on TELEMETRY read "out of 100,000" in bold, the
+// QUANT STATUS stored-session note reads "from", and the post-close closing
+// price and change answer the official close at the wheel.
+const hudBuild = "5.1.3"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

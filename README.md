@@ -321,7 +321,7 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   its scan loop, `/signals`, paper gate and session workflows went with it.
   The quote recorder, the relay, the console and the archive are the whole of
   what runs.
-- **The console**: build 270, version 5.1.2. Six screens, the KSE100 tile
+- **The console**: build 271, version 5.1.3. Six screens, the KSE100 tile
   filling DASHBOARD down to the page's bottom edge, the one ALERTS LOG FOR BUYING &
   SELLING from 20k up, the KSE100 tile's four scrips with positive net delta,
   the 17 PKR floor everywhere, no REFRESH key, ALERTS LOG book words from the

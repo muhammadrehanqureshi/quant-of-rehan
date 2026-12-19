@@ -21,12 +21,12 @@ import (
 // The pin moves with the build.
 func TestBuild251TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.2" {
-		t.Fatalf("hudBuild is %q, want 5.1.2", hudBuild)
+	if hudBuild != "5.1.3" {
+		t.Fatalf("hudBuild is %q, want 5.1.3", hudBuild)
 	}
 }
 
-// The REQUESTS figure, the word of and 100,000 all carry the thick cut.
+// The REQUESTS figure, the words out of and 100,000 all carry the thick cut.
 func TestBuild251TelemetryRequestsNoteIsAllBold(t *testing.T) {
 	a := newTestApp(t)
 	a.w, a.h = 120, 34
@@ -47,7 +47,7 @@ func TestBuild251TelemetryRequestsNoteIsAllBold(t *testing.T) {
 			t.Fatalf("the REQUESTS value %q is not bold: %+v", string(cell.Ch), cell)
 		}
 	}
-	note := "of 100,000"
+	note := "out of 100,000"
 	ny, nx := findCells(cv, note)
 	if ny < 0 {
 		t.Fatalf("the REQUESTS note %q is missing: %q", note, cv.PlainRows()[y])

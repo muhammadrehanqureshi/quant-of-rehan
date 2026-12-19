@@ -13,8 +13,8 @@ import (
 
 func TestBuild269TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.2" {
-		t.Fatalf("hudBuild is %q, want 5.1.2", hudBuild)
+	if hudBuild != "5.1.3" {
+		t.Fatalf("hudBuild is %q, want 5.1.3", hudBuild)
 	}
 }
 
@@ -148,7 +148,7 @@ func TestBuild269BuildTileFooterAndRequestsNoteInk(t *testing.T) {
 	if reqInk != a.th.Soft {
 		t.Fatalf("the REQUESTS TODAY key wears %v, want the soft ink %v", reqInk, a.th.Soft)
 	}
-	const note = "of 100,000."
+	const note = "out of 100,000."
 	noteY, noteX := findCells(c, note)
 	if noteY < 0 || noteY != reqY {
 		t.Fatalf("the REQUESTS TODAY row does not carry %q: %q", note, c.PlainRows()[reqY])

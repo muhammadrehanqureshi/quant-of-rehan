@@ -744,6 +744,61 @@ class FeedSourceTest(unittest.TestCase):
         self.assertEqual(live["volume"], 1000)
 
 
+class PostCloseQuotePriceTest(unittest.TestCase):
+    """Owner report 2026-12-19: SPEL showed 43.15 on the build while the
+    post-market close was 43.51. A PCL frame's last trade can be stale from
+    the regular session; its close is the official closing price, its bid and
+    ask stand at it, and its change belongs to the previous close implied by
+    close - change."""
+
+    def test_a_post_close_tick_uses_the_official_close_and_previous_close_percent(self):
+        update = feed_capture.relay_quote_updates({
+            "kind": "MKT-FEED",
+            "ts": "2026-12-18T16:49:54+05:00",
+            "ticks": [{"market": "REG", "scrip": "SPEL", "last": "43.15",
+                       "bid": "43.51", "ask": "43.51", "close": "43.51",
+                       "change": "0.19", "volume": "2932209",
+                       "tick_time": "16:46:03", "status": "PCL"}],
+        })
+        self.assertEqual(len(update["quotes"]), 1)
+        quote = update["quotes"][0]
+        self.assertEqual(quote["price"], 43.51)
+        self.assertAlmostEqual(quote["change_pct"],
+                               0.19 / (43.51 - 0.19) * 100)
+        self.assertEqual(quote["bid"], 43.51)
+        self.assertEqual(quote["ask"], 43.51)
+        self.assertEqual(quote["change"], 0.19)
+        self.assertEqual(quote["status"], "UNKNOWN")
+
+    def test_a_post_close_tick_with_equal_last_and_close_still_fixes_the_percent(self):
+        update = feed_capture.relay_quote_updates({
+            "kind": "MKT-FEED",
+            "ts": "2026-12-18T16:49:54+05:00",
+            "ticks": [{"market": "REG", "scrip": "ITANZ", "last": "33.00",
+                       "bid": "33.00", "ask": "33.00", "close": "33.00",
+                       "change": "3.00", "volume": "1000",
+                       "tick_time": "16:40:00", "status": "PCL"}],
+        })
+        quote = update["quotes"][0]
+        self.assertEqual(quote["price"], 33.0)
+        self.assertAlmostEqual(quote["change_pct"],
+                               3.0 / (33.0 - 3.0) * 100)
+
+    def test_a_live_open_tick_keeps_the_last_trade_and_close_basis(self):
+        update = feed_capture.relay_quote_updates({
+            "kind": "MKT-FEED",
+            "ts": "2026-12-18T11:00:00+05:00",
+            "ticks": [{"market": "REG", "scrip": "SPEL", "last": "43.15",
+                       "bid": "43.10", "ask": "43.15", "close": "42.96",
+                       "change": "0.19", "volume": "1000",
+                       "tick_time": "10:59:59", "status": "OPN"}],
+        })
+        quote = update["quotes"][0]
+        self.assertEqual(quote["price"], 43.15)
+        self.assertAlmostEqual(quote["change_pct"], 0.19 / 42.96 * 100)
+        self.assertEqual(quote["status"], "OPEN")
+
+
 if __name__ == "__main__":
     unittest.main()
 

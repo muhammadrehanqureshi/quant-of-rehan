@@ -792,10 +792,10 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	reqRow := 10
 	// REQ
 	rq := a.reqToday()
-	rc, note := th.Text, " of 100,000"
+	rc, note := th.Text, " out of 100,000"
 	switch {
 	case rq >= reqHardCap:
-		rc, note = th.Bad, " of 100,000, paused until 05:00 PKT"
+		rc, note = th.Bad, " out of 100,000, paused until 05:00 PKT"
 	case rq > 80000:
 		rc = th.Warn
 	}

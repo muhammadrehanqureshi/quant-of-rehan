@@ -1911,6 +1911,37 @@ async function ackUpsert(env, frames) {
   }
 }
 
+function isPostCloseStoredRow(row) {
+  if (!row || typeof row !== "object") return false;
+  if (String(row.status || "").trim().toUpperCase() !== "UNKNOWN") return false;
+  const price = Number(row.price);
+  const bid = Number(row.bid);
+  const ask = Number(row.ask);
+  return Number.isFinite(price) && price > 0 &&
+    Number.isFinite(bid) && bid > 0 &&
+    Number.isFinite(ask) && ask > 0 &&
+    Math.abs(bid - ask) < 1e-9;
+}
+
+// Owner report 2026-12-19: SPEL printed 43.15 on the build while the
+// post-market close was 43.51. A stored PCL frame carries the official close
+// in its equal bid and ask, and its change is measured from the previous
+// close implied by close - change, not against today's close. Normalize the
+// stored row on read so every route answers with the same official price and
+// percent without rewriting the hub's history.
+function normalizePostCloseRow(row) {
+  if (!isPostCloseStoredRow(row)) return row;
+  const bid = Number(row.bid);
+  const out = { ...row, price: bid };
+  const rawChange = row.change;
+  const change = Number(rawChange);
+  if (rawChange !== null && rawChange !== undefined && rawChange !== "" &&
+      Number.isFinite(change) && bid - change > 0) {
+    out.change_pct = change / (bid - change) * 100;
+  }
+  return out;
+}
+
 // One display row meets its acknowledged store row. The stored frame IS
 // the newer evidence of the same venue counter, so its total wins, and
 // its coherent clamped pair rides with it. Nothing is aged forward: a
@@ -1927,10 +1958,14 @@ function applyStoredFrame(row, stored) {
     row.volume = Math.round(Number(stored.volume));
     row.split_volume = row.volume;
   }
-  if (Number.isFinite(Number(stored.price)) && Number(stored.price) > 0) {
+  // A post-close row already carries the official close and its change
+  // percent; the stored raw frame's stale last trade must not replace them.
+  const keepPostClosePrice = isPostCloseStoredRow(row);
+  if (!keepPostClosePrice &&
+      Number.isFinite(Number(stored.price)) && Number(stored.price) > 0) {
     row.price = Number(stored.price);
   }
-  if (Number.isFinite(Number(stored.change_pct))) {
+  if (!keepPostClosePrice && Number.isFinite(Number(stored.change_pct))) {
     row.change_pct = Number(stored.change_pct);
   }
   const measuredStored = stored.split_method === "quote_rule";
@@ -2601,7 +2636,7 @@ function normalizeQuoteSnapshot(raw) {
     .filter((row) => row && typeof row === "object")
     .filter((row) => !watch ||
       watch.has(String(row.symbol || "").toUpperCase()))
-    .map((row) => ({ ...row }));
+    .map((row) => normalizePostCloseRow({ ...row }));
   const largePrints = (Array.isArray(raw.large_prints) ? raw.large_prints : [])
     .filter((row) => row && typeof row === "object" &&
       typeof row.symbol === "string" &&
@@ -4126,12 +4161,20 @@ export default {
       // with newer evidence (the card's portal row) answers as itself.
       const kNow = karachiView(Date.now());
       const ackDay = isTradingDay(kNow) ? dayStamp(kNow) : null;
+      // A post-close quote's official close and corrected percent must
+      // survive the acknowledged row merge below, which thinks only about
+      // the order-flow pair and volume.
+      const postCloseQuote = isPostCloseStoredRow(quote);
       const frame = ackCandidateFrame(stock, ackDay);
       if (frame) {
         const storedRows = await ackUpsert(env, [frame]);
         const stored = storedRows ? storedRows[symbol] : null;
         if (stored) {
           applyStoredFrame(stock, stored);
+          if (postCloseQuote) {
+            stock.price = quote.price;
+            stock.change_pct = quote.change_pct;
+          }
           if (stored.observed_at) stock.quote_as_of = stored.observed_at;
         }
       }
@@ -4211,6 +4254,13 @@ export default {
             : "no measured order-flow pair; the total is unclassified",
           observed_at: quote.observed_at || null,
           source: quote.source || null,
+          // Internal post-close identity so the acknowledged row merge below
+          // keeps this official close and corrected percent. The compact
+          // output row does not carry these keys.
+          bid: quote.bid,
+          ask: quote.ask,
+          change: quote.change,
+          status: quote.status,
         });
       }
       if (tradingToday) {

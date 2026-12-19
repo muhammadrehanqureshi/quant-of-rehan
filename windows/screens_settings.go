@@ -168,9 +168,11 @@ func (a *App) drawSettings(c *Canvas, x, y, w, h int) {
 	info("RELAY", a.relay.Base, th.Text)
 	// Owner order 2026-12-18 (build 269): the count stays white and the
 	// "of 100,000." beside it wears the soft ink of the REQUESTS TODAY key.
+	// Owner order 2026-12-19 (build 271): the note reads "out of 100,000."
+	// in bold beside the white count.
 	if brow < by+bh {
 		c.Text(bx+3, brow, 22, "REQUESTS TODAY", th.Soft, false)
-		c.Spans(bx+26, brow, max(1, bw-26), []Span{{commaInt(a.reqToday()), inkWhite, true}, {" of 100,000.", th.Soft, true}})
+		c.Spans(bx+26, brow, max(1, bw-26), []Span{{commaInt(a.reqToday()), inkWhite, true}, {" out of 100,000.", th.Soft, true}})
 		brow++
 	}
 	info("", "The requests reset at 05:00 PKT.", th.Text)
