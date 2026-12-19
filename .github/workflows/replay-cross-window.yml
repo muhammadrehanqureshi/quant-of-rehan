@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       capture_run_id:
-        description: "quote-capture run id holding today's tape"
+        description: "quote-capture run id, or comma-separated ids for morning, afternoon and post-close"
         required: true
         type: string
       day:
@@ -29,31 +29,44 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt --retries 5 --timeout 60
-      - name: Download the banked capture
+      - name: Download the banked captures
         run: |
           set -euo pipefail
           mkdir -p banked
-          gh run download "${{ inputs.capture_run_id }}" --repo "${{ github.repository }}" --dir banked
+          IFS=',' read -ra RUN_IDS <<< "${{ inputs.capture_run_id }}"
+          for raw in "${RUN_IDS[@]}"; do
+            id="$(printf '%s' "$raw" | tr -d '[:space:]')"
+            [ -z "$id" ] && continue
+            gh run download "$id" --repo "${{ github.repository }}" --dir "banked/$id"
+          done
           find banked -type f | sort
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Replay SPEL and ITANZ
         run: |
           set -euo pipefail
-          FILE=$(find banked -type f -name "capture_*.ndjson" | sort | tail -1)
-          python scripts/replay_cross_window.py --capture "$FILE" --day "${{ inputs.day }}" --symbols SPEL,ITANZ > banked/replay.json
+          ARGS=()
+          while IFS= read -r file; do
+            [ -n "$file" ] && ARGS+=(--capture "$file")
+          done < <(find banked -type f -name "capture_*.ndjson" | sort)
+          test "${#ARGS[@]}" -gt 0
+          python scripts/replay_cross_window.py "${ARGS[@]}" --day "${{ inputs.day }}" --symbols SPEL,ITANZ > banked/replay.json
           cat banked/replay.json
       - name: Market feed gaps
         run: |
           set -euo pipefail
-          FILE=$(find banked -type f -name "capture_*.ndjson" | sort | tail -1)
-          python scripts/gap_analysis.py --capture "$FILE" --threshold 20 > banked/gaps.txt
+          ARGS=()
+          while IFS= read -r file; do
+            [ -n "$file" ] && ARGS+=(--capture "$file")
+          done < <(find banked -type f -name "capture_*.ndjson" | sort)
+          test "${#ARGS[@]}" -gt 0
+          python scripts/gap_analysis.py "${ARGS[@]}" --threshold 20 > banked/gaps.txt
           cat banked/gaps.txt
       - name: Keep the replay
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: replay-cross-window-${{ inputs.capture_run_id }}
+          name: replay-cross-window-${{ github.run_id }}
           path: |
             banked/replay.json
             banked/gaps.txt

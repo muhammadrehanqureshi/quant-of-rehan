@@ -431,7 +431,10 @@ class TestSchedulePlan(unittest.TestCase):
                            ("10 4 * * 5", "09:10"),
                            ("20 9 * * 5", "14:20"),
                            ("40 10 * * 1-4", "15:40"),
-                           ("40 11 * * 5", "16:40")):
+                           ("40 11 * * 5", "16:40"),
+                           # Owner order 2026-12-19 post-close priority.
+                           ("35 10 * * 1-4", "15:35"),
+                           ("35 11 * * 5", "16:35")):
             with self.subTest(cron=cron):
                 self.assertEqual(gate.plan_for(cron),
                                  (gate.PURPOSE_SCAN, slot))

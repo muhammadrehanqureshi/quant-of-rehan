@@ -1108,6 +1108,40 @@ QUIET_STALL_SECONDS = 180.0
 # The live limit is max(config.TICK_STALL_SECONDS, this) = 5.0 s.
 SWEEP_STALL_SECONDS = 5.0
 
+# Owner order 2026-12-19: measured afternoon gaps at 15:36, 16:04, 16:05 and
+# 16:06 PKT each began with a ten second TCP connect timeout on one eClear
+# host before the next host answered. Inside a scan window cap each host
+# attempt at three seconds, and cap the fault backoff at one second so the
+# recorder comes back before the next minute bar closes. Outside a scan window
+# keep the longer connect timeout and the doubling backoff.
+LIVE_CONNECT_TIMEOUT_SECONDS = 3.0
+CONNECT_TIMEOUT_SECONDS = 10.0
+LIVE_FAULT_RETRY_SECONDS = 1.0
+
+
+def _in_scan_window() -> bool:
+    from src.data.sessions import market_state_at, now_karachi
+
+    try:
+        return bool(market_state_at(now_karachi()).is_scan_window)
+    except Exception:  # noqa: BLE001 - the law is the safe answer here
+        return True
+
+
+def connect_timeout() -> float:
+    """TCP connect timeout for one host: short while the market is live."""
+    return (LIVE_CONNECT_TIMEOUT_SECONDS if _in_scan_window()
+            else CONNECT_TIMEOUT_SECONDS)
+
+
+def retry_wait(quiet: bool, backoff: float) -> float:
+    """Wait before rebuilding: half a second after a sweep, short on a fault."""
+    if quiet:
+        return 0.5
+    if _in_scan_window():
+        return min(backoff, LIVE_FAULT_RETRY_SECONDS)
+    return backoff
+
 
 def stall_limit() -> float:
     """How long a silent venue may stay silent before the socket is rebuilt.
@@ -1267,7 +1301,8 @@ class CaptureSession:
             index = (self._host_index + offset) % len(self.hosts)
             host = self.hosts[index]
             try:
-                sock = socket.create_connection((host, self.port), timeout=10)
+                sock = socket.create_connection(
+                    (host, self.port), timeout=connect_timeout())
                 self._host_index = index
                 print(f"{now_karachi():%H:%M:%S} connected to {host}:{self.port}")
                 return sock
@@ -1375,7 +1410,7 @@ class CaptureSession:
             # A quiet stall asks for the next sweep, so it waits half a second;
             # a real fault keeps the doubling backoff that protects a venue in
             # trouble from being hammered.
-            wait = 0.5 if quiet else backoff
+            wait = retry_wait(quiet, backoff)
             print(f"{now_karachi():%H:%M:%S} reconnecting in {wait:.0f}s")
             time.sleep(wait)
             backoff = min(backoff * 2, 60.0)

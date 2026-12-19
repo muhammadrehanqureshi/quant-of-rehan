@@ -383,6 +383,24 @@ class TestScannerReadsTheTape(TapeCaptureFixture):
         self.assertIn("MKT-FEED tape", session.source)
 
 
+class TestSeveralCapturesBuildOneDay(TapeCaptureFixture):
+    def test_morning_afternoon_and_post_close_files_replay_as_one_tape(self):
+        """Owner order 2026-12-19: a day is split across banked runs."""
+        first_minute = OPEN + timedelta(minutes=1)
+        second_minute = OPEN + timedelta(minutes=2)
+        morning = self.write([
+            frame(first_minute, tick("OGDC", 100.0, 1000, first_minute))])
+        afternoon = self.write([
+            frame(second_minute, tick("OGDC", 102.0, 1400, second_minute))])
+        tape = tape_bars.build([morning, afternoon], ["OGDC"],
+                               OPEN + timedelta(minutes=4))
+        rows = tape.bars["OGDC"]
+        self.assertEqual([bar.timestamp for bar in rows],
+                         [first_minute, second_minute])
+        self.assertEqual([bar.close for bar in rows], [100.0, 102.0])
+        self.assertEqual(tape.path, morning)
+
+
 class TestPipelinePrefersTheTape(TapeCaptureFixture):
     """Both capture dirs are redirected to one temporary root, so the choice is
     decided by what is on disk rather than by what happens to exist locally."""

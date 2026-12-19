@@ -125,6 +125,11 @@ SCHEDULE_PLAN: dict[str, tuple[str, str | None]] = {
     "20 9 * * 5": (PURPOSE_SCAN, "14:20"),       # 14:20 PKT, Friday pre-open 2
     "40 10 * * 1-4": (PURPOSE_SCAN, "15:40"),    # 15:40 PKT, Mon-Thu post-market
     "40 11 * * 5": (PURPOSE_SCAN, "16:40"),      # 16:40 PKT, Friday post-market
+    # Owner order 2026-12-19: the recorder's own post-close crons (15:35 and
+    # 16:35 PKT) are named here so the session gate treats their late GitHub
+    # deliveries as the post-market scan window, not an unknown plain scan.
+    "35 10 * * 1-4": (PURPOSE_SCAN, "15:35"),    # 15:35 PKT, Mon-Thu post-close
+    "35 11 * * 5": (PURPOSE_SCAN, "16:35"),      # 16:35 PKT, Friday post-close
 }
 
 
