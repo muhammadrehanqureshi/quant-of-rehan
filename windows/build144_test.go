@@ -16,7 +16,7 @@ func TestBuild144KSE100KeepsTheQuoteOnAShortTile(t *testing.T) {
 		case strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA"):
 			inside = true
 			continue
-		case strings.Contains(row, "BUYING NOW"):
+		case strings.Contains(row, "BUYING NOW"), strings.Contains(row, "P&L HISTORY"):
 			inside = false
 		}
 		if !inside || !strings.Contains(row, "PKR ") {
@@ -47,7 +47,7 @@ func TestBuild144KSE100KeepsTheQuoteWhenTheTileIsTight(t *testing.T) {
 			case strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA"):
 				inside = true
 				continue
-			case strings.Contains(row, "BUYING NOW"):
+			case strings.Contains(row, "BUYING NOW"), strings.Contains(row, "P&L HISTORY"):
 				inside = false
 			}
 			if !inside {

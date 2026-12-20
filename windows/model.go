@@ -770,7 +770,12 @@ const appVersion = "4.0.21"
 // VERSION & RELAY and REQUESTS on TELEMETRY read "out of 100,000" in bold, the
 // QUANT STATUS stored-session note reads "from", and the post-close closing
 // price and change answer the official close at the wheel.
-const hudBuild = "5.1.3"
+// Build 272 is 5.1.4, the owner's order of 2026-12-20: the FEED value stands
+// under the UTC+5 line on every page, the KSE100 footer sits two lines under
+// the fourth scrip's volume line, the P&L HISTORY tile comes under it on
+// DASHBOARD with the month record after charges, and WATCH LIST is named
+// WATCHLIST.
+const hudBuild = "5.1.4"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

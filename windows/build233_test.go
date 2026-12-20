@@ -17,8 +17,8 @@ import (
 // today, so the next build moves it and the number can never stand still.
 func TestBuild233TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.3" {
-		t.Fatalf("hudBuild is %q, want 5.1.3", hudBuild)
+	if hudBuild != "5.1.4" {
+		t.Fatalf("hudBuild is %q, want 5.1.4", hudBuild)
 	}
 }
 

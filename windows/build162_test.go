@@ -133,8 +133,8 @@ func TestBuild162TheWatchListStandsBeforeSettings(t *testing.T) {
 	if len(screenNames) != 6 {
 		t.Fatalf("the build carries %d tabs, want 6", len(screenNames))
 	}
-	if screenNames[4] != "WATCH LIST" || screenNames[5] != "SETTINGS" {
-		t.Fatalf("the tabs read %v, want WATCH LIST then SETTINGS", screenNames)
+	if screenNames[4] != "WATCHLIST" || screenNames[5] != "SETTINGS" {
+		t.Fatalf("the tabs read %v, want WATCHLIST then SETTINGS", screenNames)
 	}
 	if scrWatch >= scrSettings {
 		t.Fatalf("the WATCH LIST page stands at %d, SETTINGS at %d", scrWatch, scrSettings)
@@ -165,7 +165,7 @@ func TestBuild162TheWatchListAddsAndTakesOutScrips(t *testing.T) {
 	}
 	rows := rowsOf(a)
 	text := strings.Join(rows, "\n")
-	if !strings.Contains(text, "WATCH LIST") || !strings.Contains(text, "SCRIP") {
+	if !strings.Contains(text, "WATCHLIST") || !strings.Contains(text, "SCRIP") {
 		t.Fatalf("the page does not read as the watch list:\n%s", text)
 	}
 	// The scrip's own row carries its price and its measured B and S.

@@ -13,8 +13,8 @@ import (
 
 func TestBuild268TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.3" {
-		t.Fatalf("hudBuild is %q, want 5.1.3", hudBuild)
+	if hudBuild != "5.1.4" {
+		t.Fatalf("hudBuild is %q, want 5.1.4", hudBuild)
 	}
 }
 
@@ -32,7 +32,7 @@ func TestBuild268TheFridayBreakSentence(t *testing.T) {
 }
 
 func TestBuild268TabsAreDashboardAndAnalytics(t *testing.T) {
-	want := []string{"DASHBOARD", "ALERTS", "ANALYTICS", "ORDER FLOW", "WATCH LIST", "SETTINGS"}
+	want := []string{"DASHBOARD", "ALERTS", "ANALYTICS", "ORDER FLOW", "WATCHLIST", "SETTINGS"}
 	if len(screenNames) != len(want) {
 		t.Fatalf("tabs: %v", screenNames)
 	}
@@ -52,7 +52,7 @@ func TestBuild268TabsAreDashboardAndAnalytics(t *testing.T) {
 	}
 	a.screen = scrHome
 	row := a.render().PlainRows()[a.h-1]
-	for _, label := range []string{"1 DASHBOARD", "2 ALERTS", "3 ANALYTICS", "4 ORDER FLOW", "5 WATCH LIST", "6 SETTINGS"} {
+	for _, label := range []string{"1 DASHBOARD", "2 ALERTS", "3 ANALYTICS", "4 ORDER FLOW", "5 WATCHLIST", "6 SETTINGS"} {
 		if !strings.Contains(row, label) {
 			t.Fatalf("the footer is missing %q: %q", label, row)
 		}

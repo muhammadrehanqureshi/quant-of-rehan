@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 271
+# Quant of Rehan for Windows (console edition), build 272
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 272
+
+* **Build 272 (version 5.1.4).** The owner's order of 2026-12-20: the FEED value stands under the UTC+5 line on every page; the KSE100 footer sits two lines under the fourth scrip's volume line, with one blank line before the new P&L HISTORY tile below it on DASHBOARD; the WATCH LIST page is named WATCHLIST; and P&L HISTORY keeps the owner's trades from JAN 2027, asks the year then the month, and shows the profit or loss after 0.15 percent commission or PKR 0.03 per share, PKR 5 CDC a trade, 16 percent SST and 15 percent CGT on profit alone. The exe's file version reads `5.1.4`.
 
 ## What is new in build 271
 
