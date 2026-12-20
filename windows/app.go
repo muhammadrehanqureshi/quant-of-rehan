@@ -224,12 +224,11 @@ type App struct {
 	portfolioRowsW int
 	portfolioRowsH int
 
-	// the P&L HISTORY tile and its form, owner order 2026-12-20: the year,
-	// then the month, then that month's record and its new trade form. pnlOpen
-	// is false while the form is closed.
+	// the P&L HISTORY tile and its new trade form, owner order 2026-12-20:
+	// the year and month rows and the month list stand on the tile all the
+	// time, and pnlOpen is true only while the new trade form is open.
 	pnl      pnlBook
 	pnlOpen  bool
-	pnlStep  int
 	pnlYear  int
 	pnlMonth int
 	pnlField int
@@ -1398,6 +1397,7 @@ func (a *App) setScreen(s screenID) {
 	a.calcOpen = false
 	a.pctOpen = false
 	a.pnlOpen = false
+	a.pnlField = 0
 	a.pnlMsg = ""
 	// A page opens with no cursor lit: the tiles light one only once the keys or
 	// the pointer move on them.
@@ -1607,9 +1607,12 @@ func (a *App) onKey(k Key) {
 		case scrSettings:
 			a.keySettings(k)
 		case scrHome:
-			// Owner order 2026-12-20: ENTER on DASHBOARD opens P&L HISTORY.
-			if k.Kind == KEnter {
-				a.openPnL()
+			// Owner order 2026-12-20 (build 275): the P&L HISTORY tile works
+			// with the arrows, ENTER and DEL on DASHBOARD, so the month is
+			// picked and a trade entered without opening anything first.
+			switch k.Kind {
+			case KEnter, KUp, KDown, KLeft, KRight, KDel:
+				a.keyPnL(k)
 			}
 		}
 	}

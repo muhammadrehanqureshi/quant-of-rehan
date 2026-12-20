@@ -904,11 +904,12 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	a.drawStatus(c, x, sy, w, statusH)
 	gy := sy + statusH + gap
 
-		// Owner order 2026-12-20 (build 274): the KSE100 tile keeps its footer two
+		// Owner order 2026-12-20 (build 275): the KSE100 tile keeps its footer two
 	// blank lines under the fourth scrip's volume line, then one blank line,
 	// then the P&L HISTORY tile takes the rest of the dashboard down to the
-	// nav row. Its bold always-logged line lives inside the tile. While the
-	// form is open the tile takes enough rows for the form itself.
+	// nav row. The tile shows its month board all the time and its bold
+	// always-logged line lives inside it. While the new trade form is open the
+	// tile takes enough rows for the form itself.
 	bottom := y + h
 	avail := bottom - gy
 	if avail < 4 {

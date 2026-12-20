@@ -11,13 +11,12 @@ import (
 // the FEED value, with no label and no dot, and NO FEED wears the TELEMETRY
 // tile's yellow; the bold always-logged line stands one line under the P&L
 // HISTORY tile; the KSE100 footer keeps one more blank line above it; and the
-// P&L form opens on SELECT THE MONTH & THE YEAR at JAN 2027, with no log
-// written until a trade is saved.
+// P&L tile opens on JAN 2027, with no log written until a trade is saved.
 
 func TestBuild273TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.6" {
-		t.Fatalf("hudBuild is %q, want 5.1.6", hudBuild)
+	if hudBuild != "5.1.7" {
+		t.Fatalf("hudBuild is %q, want 5.1.7", hudBuild)
 	}
 }
 
@@ -154,19 +153,19 @@ func TestBuild273PnlLoggedLineUnderTheTile(t *testing.T) {
 func TestBuild273PickerOpensOnMonthAndYearAtJan2027(t *testing.T) {
 	a := demoApp(t, 140, 44)
 	a.screen = scrHome
-	a.onKey(Key{Kind: KEnter})
-	if !a.pnlOpen || a.pnlStep != 0 || a.pnlYear != 2027 || a.pnlMonth != 1 {
-		t.Fatalf("ENTER opened pnlOpen=%v step=%d year=%d month=%d, want the picker at JAN 2027",
-			a.pnlOpen, a.pnlStep, a.pnlYear, a.pnlMonth)
-	}
+	// Owner order 2026-12-20 (build 275): the YEAR and MONTH rows stand on
+	// the tile all the time, so JAN 2027 is on show with no key first.
 	c := a.render()
-	for _, want := range []string{"SELECT THE MONTH & THE YEAR", "YEAR", "2027", "MONTH", "JAN"} {
+	for _, want := range []string{"P&L HISTORY  JAN 2027", "YEAR", "2027", "MONTH", "JAN"} {
 		if y, _ := findCells(c, want); y < 0 {
 			t.Fatalf("the picker is missing %q:\n%s", want, strings.Join(c.PlainRows(), "\n"))
 		}
 	}
+	if a.pnlYear != 2027 || a.pnlMonth != 1 {
+		t.Fatalf("the tile opens on %d-%02d, want JAN 2027", a.pnlYear, a.pnlMonth)
+	}
 	// The month row stops at JAN 2027 and wraps to the next year after DEC.
-	a.pnlField = 1
+	a.onKey(Key{Kind: KDown})
 	a.onKey(Key{Kind: KLeft})
 	if a.pnlYear != 2027 || a.pnlMonth != 1 {
 		t.Fatalf("LEFT before JAN 2027 moved to %d-%02d", a.pnlYear, a.pnlMonth)
@@ -180,13 +179,9 @@ func TestBuild273PickerOpensOnMonthAndYearAtJan2027(t *testing.T) {
 	if a.pnlYear != 2027 || a.pnlMonth != 12 {
 		t.Fatalf("LEFT from JAN 2028 moved to %d-%02d, want 2027-12", a.pnlYear, a.pnlMonth)
 	}
-	// Opening and closing the form writes no log before any trade is saved.
-	a.onKey(Key{Kind: KEsc})
-	if a.pnlOpen {
-		t.Fatalf("ESC left the P&L form open")
-	}
+	// Moving the rows writes no log before any trade is saved.
 	if _, err := os.Stat(pnlPath(a.cfgPath)); !os.IsNotExist(err) {
-		t.Fatalf("opening the form wrote the P&L log before any trade: %v", err)
+		t.Fatalf("moving the rows wrote the P&L log before any trade: %v", err)
 	}
 	if len(a.pnl.Months) != 0 {
 		t.Fatalf("the P&L book holds %d months before any trade", len(a.pnl.Months))

@@ -100,7 +100,7 @@ func TestKSE100LeadersLineUpAndCarryTheirBar(t *testing.T) {
 			inside = true
 			left = runeAt(r, "KSE100 INDEX &") - 4
 			continue
-		case strings.Contains(r, "BUYING NOW"):
+		case strings.Contains(r, "BUYING NOW"), strings.Contains(r, "P&L HISTORY"):
 			inside = false
 		}
 		rr := []rune(r)
