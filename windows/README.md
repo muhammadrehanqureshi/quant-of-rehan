@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 276
+# Quant of Rehan for Windows (console edition), build 277
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 277
+
+* **Build 277 (version 5.1.9).** The owner's order of 2026-12-20: JAN moves one space to the left, on the same column as the year; the front of the P&L HISTORY tile shows only the YEAR and MONTH rows; and ENTER opens the month's whole P&L view with its net, total and charges and a numbered list of trade rows like the PORTFOLIO tile. A row opens a form for scrip, qty, buy price and sell price, and DEL removes the selected trade. The exe's file version reads `5.1.9`.
 
 ## What is new in build 276
 

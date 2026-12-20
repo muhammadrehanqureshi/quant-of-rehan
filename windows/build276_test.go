@@ -14,8 +14,8 @@ import (
 
 func TestBuild276TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.8" {
-		t.Fatalf("hudBuild is %q, want 5.1.8", hudBuild)
+	if hudBuild != "5.1.9" {
+		t.Fatalf("hudBuild is %q, want 5.1.9", hudBuild)
 	}
 }
 
@@ -51,7 +51,7 @@ func TestBuild276HeadingCarriesNoMonthOrYear(t *testing.T) {
 		t.Fatalf("ENTER on the month record left step %d, want the trade form", a.pnlStep)
 	}
 	c := a.render()
-	if n := countWord(c, "◆─P&L HISTORY  NEW TRADE"); n != 1 {
+	if n := countWord(c, "◆─P&L HISTORY  EDIT TRADE"); n != 1 {
 		t.Fatalf("the trade form heading appears %d times:\n%s", n, strings.Join(c.PlainRows(), "\n"))
 	}
 	a.onKey(Key{Kind: KEsc}) // back to the month record
@@ -68,12 +68,12 @@ func TestBuild276DetailsShowOnlyWhenTheRecordIsOpen(t *testing.T) {
 	a.screen = scrHome
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"YEAR", "MONTH", "JAN", pnlMoveHint, "OGDC"} {
+	for _, want := range []string{"YEAR", "MONTH", "JAN", pnlMoveHint} {
 		if y, _ := findCells(c, want); y < 0 {
 			t.Fatalf("the closed tile is missing %q:\n%s", want, text)
 		}
 	}
-	for _, hidden := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "COMMISSION", "CGT"} {
+	for _, hidden := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "COMMISSION", "CGT", "OGDC"} {
 		if strings.Contains(text, hidden) {
 			t.Fatalf("the closed tile shows %q:\n%s", hidden, text)
 		}
@@ -98,8 +98,8 @@ func TestBuild276DetailsShowOnlyWhenTheRecordIsOpen(t *testing.T) {
 			t.Fatalf("after ESC the closed tile shows %q:\n%s", hidden, text)
 		}
 	}
-	if !strings.Contains(text, "OGDC") {
-		t.Fatalf("after ESC the closed tile lost its month list:\n%s", text)
+	if strings.Contains(text, "OGDC") {
+		t.Fatalf("after ESC the front of the tile shows the month list:\n%s", text)
 	}
 }
 
@@ -128,8 +128,8 @@ func TestBuild276TriangleArrowsAndJanOneCellRight(t *testing.T) {
 	if yearVal < 0 || janVal < 0 {
 		t.Fatalf("the year or month value is missing:\n%s", text)
 	}
-	if janVal != yearVal+1 {
-		t.Fatalf("JAN starts at col %d and 2027 at col %d, want JAN one cell right", janVal, yearVal)
+	if janVal != yearVal {
+		t.Fatalf("JAN starts at col %d and 2027 at col %d, want JAN one space left on the same column", janVal, yearVal)
 	}
 	arrow := func(row int, ch rune) int {
 		for _, x := range cellsInRow(c, row, ch) {
