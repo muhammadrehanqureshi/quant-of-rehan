@@ -781,7 +781,13 @@ const appVersion = "4.0.21"
 // P&L HISTORY tile gives one line for it; the bold always-logged line stands
 // under the P&L HISTORY tile; and the form opens on SELECT THE MONTH & THE
 // YEAR at JAN 2027.
-const hudBuild = "5.1.5"
+// Build 274 is 5.1.6, the owner's order of 2026-12-20: the P&L HISTORY tile
+// drops the no-trades line; the bold always-logged line moves inside the tile
+// on its last inner row, one line above where the tile ends; the P&L form
+// opens inside the tile itself instead of a separate window, with YEAR and
+// MONTH and their left arrows on one column and the line Press LEFT & RIGHT
+// and DOWN & UP arrow key to move under them.
+const hudBuild = "5.1.6"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

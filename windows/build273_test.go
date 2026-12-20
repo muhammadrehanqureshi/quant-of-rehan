@@ -16,8 +16,8 @@ import (
 
 func TestBuild273TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.5" {
-		t.Fatalf("hudBuild is %q, want 5.1.5", hudBuild)
+	if hudBuild != "5.1.6" {
+		t.Fatalf("hudBuild is %q, want 5.1.6", hudBuild)
 	}
 }
 
@@ -126,8 +126,8 @@ func TestBuild273PnlLoggedLineUnderTheTile(t *testing.T) {
 	c := a.render()
 	rows := c.PlainRows()
 	y, x := findCells(c, pnlLoggedLine)
-	if y != a.h-2 {
-		t.Fatalf("the always-logged line stands on row %d, want %d:\n%s", y, a.h-2, strings.Join(rows, "\n"))
+	if y != a.h-3 {
+		t.Fatalf("the always-logged line stands on row %d, want %d:\n%s", y, a.h-3, strings.Join(rows, "\n"))
 	}
 	for i := range []rune(pnlLoggedLine) {
 		cell := c.Cells[y*c.W+x+i]
@@ -136,8 +136,8 @@ func TestBuild273PnlLoggedLineUnderTheTile(t *testing.T) {
 				i, cell.Bold, cell.FG, a.th.Soft)
 		}
 	}
-	if !strings.Contains(rows[y-1], "┗") || !strings.Contains(rows[y-1], "┛") {
-		t.Fatalf("row %d above the line is not the P&L HISTORY tile's bottom frame: %q", y-1, rows[y-1])
+	if !strings.Contains(rows[y+1], "┗") || !strings.Contains(rows[y+1], "┛") {
+		t.Fatalf("row %d under the line is not the P&L HISTORY tile's bottom frame: %q", y+1, rows[y+1])
 	}
 	// Centered across the dashboard width on a bare 120 column page.
 	b := newTestApp(t)
@@ -145,8 +145,8 @@ func TestBuild273PnlLoggedLineUnderTheTile(t *testing.T) {
 	b.drawHome(cv, 0, 0, 120, 20)
 	ly, lx := findCells(cv, pnlLoggedLine)
 	n := len([]rune(pnlLoggedLine))
-	if ly != 19 || lx != (120-n)/2 {
-		t.Fatalf("the always-logged line starts at row %d col %d, want row 19 col %d",
+	if ly != 18 || lx != (120-n)/2 {
+		t.Fatalf("the always-logged line starts at row %d col %d, want row 18 col %d",
 			ly, lx, (120-n)/2)
 	}
 }

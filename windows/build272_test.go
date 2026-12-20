@@ -16,8 +16,8 @@ import (
 
 func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.5" {
-		t.Fatalf("hudBuild is %q, want 5.1.5", hudBuild)
+	if hudBuild != "5.1.6" {
+		t.Fatalf("hudBuild is %q, want 5.1.6", hudBuild)
 	}
 }
 
@@ -109,11 +109,11 @@ func TestBuild272KseFooterAndPnlTileOnDashboard(t *testing.T) {
 	if !strings.Contains(rows[footRow+3], "P&L HISTORY") {
 		t.Fatalf("the P&L HISTORY tile does not start one blank line under the KSE100 tile: %q", rows[footRow+3])
 	}
-	if !strings.Contains(rows[a.h-3], "┗") || !strings.Contains(rows[a.h-3], "┛") {
-		t.Fatalf("the P&L HISTORY tile does not close one row above the page's last line: %q", rows[a.h-3])
+	if !strings.Contains(rows[a.h-2], "┗") || !strings.Contains(rows[a.h-2], "┛") {
+		t.Fatalf("the P&L HISTORY tile does not close on the row above the tabs: %q", rows[a.h-2])
 	}
-	if !strings.Contains(rows[a.h-2], pnlLoggedLine) {
-		t.Fatalf("the always-logged line is not under the P&L HISTORY tile: %q", rows[a.h-2])
+	if !strings.Contains(rows[a.h-3], pnlLoggedLine) {
+		t.Fatalf("the always-logged line is not inside the P&L HISTORY tile: %q", rows[a.h-3])
 	}
 }
 

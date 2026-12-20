@@ -133,9 +133,6 @@ func (a *App) render() *Canvas {
 	if a.portfolioEdit >= 0 {
 		a.drawPortfolioEditor(c)
 	}
-	if a.pnlOpen {
-		a.drawPnLEditor(c)
-	}
 	a.drawNav(c, a.h-1)
 	a.drawHeader(c) // last, so the banner sits on top and wins the click
 	return c
@@ -907,26 +904,28 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	a.drawStatus(c, x, sy, w, statusH)
 	gy := sy + statusH + gap
 
-	// Owner order 2026-12-20 (build 273): the KSE100 tile keeps its footer two
+		// Owner order 2026-12-20 (build 274): the KSE100 tile keeps its footer two
 	// blank lines under the fourth scrip's volume line, then one blank line,
-	// then the P&L HISTORY tile, then the bold always-logged line on the
-	// page's own last row.
+	// then the P&L HISTORY tile takes the rest of the dashboard down to the
+	// nav row. Its bold always-logged line lives inside the tile. While the
+	// form is open the tile takes enough rows for the form itself.
 	bottom := y + h
 	avail := bottom - gy
 	if avail < 4 {
 		return
 	}
+	need := pnlMinH
+	if a.pnlOpen {
+		need = pnlOpenMinH
+	}
 	kh := 16
-	if avail-kh-1-pnlMinH-1 < 0 {
-		kh = max(4, avail-pnlMinH-2)
+	if avail-kh-1-need < 0 {
+		kh = max(4, avail-1-need)
 	}
 	a.drawMarket(c, x, gy, w, kh)
 	py := gy + kh + 1
-	if bottom-py-1 >= 3 {
-		a.drawPnL(c, x, py, w, bottom-py-1)
-	}
-	if bottom-1 >= py {
-		centerText(c, x, bottom-1, w, pnlLoggedLine, a.th.Soft, true)
+	if bottom-py >= 3 {
+		a.drawPnL(c, x, py, w, bottom-py)
 	}
 }
 
