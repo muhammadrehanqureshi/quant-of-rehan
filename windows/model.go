@@ -798,7 +798,12 @@ const appVersion = "4.0.21"
 // heading carries no month and no year; the left and right arrows are the
 // triangle shapes again and JAN stands one cell right; and the P&L and charge
 // lines show only while the month record is open, never on the closed tile.
-const hudBuild = "5.1.8"
+// Build 277 is 5.1.9, the owner's order of 2026-12-20: JAN moves one space to
+// the left; the front of the P&L HISTORY tile shows only the YEAR and MONTH
+// rows; and ENTER opens the month's whole P&L view with its details and a
+// numbered list of trade rows like the PORTFOLIO tile, where a row opens a form
+// for scrip, qty, buy price and sell price, and DEL removes the selected trade.
+const hudBuild = "5.1.9"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

@@ -224,16 +224,21 @@ type App struct {
 	portfolioRowsW int
 	portfolioRowsH int
 
-	// the P&L HISTORY tile and its new trade form, owner order 2026-12-20:
-	// the year and month rows and the month list stand on the tile all the
-	// time; pnlOpen is true while the month record with its P&L and charges is
-	// open, and pnlStep is 3 while the new trade form is open inside it.
+	// the P&L HISTORY tile and its trade list, owner order 2026-12-20: the
+	// front of the tile shows only the YEAR and MONTH rows; pnlOpen is true
+	// while the month's whole P&L view with its trade rows and charges is open,
+	// and pnlStep is 3 while the trade form is open inside it. pnlRow is the
+	// selected list row, pnlTop the first row on show and pnlEdit the trade the
+	// form changes, or -1 for a new trade.
 	pnl      pnlBook
 	pnlOpen  bool
 	pnlStep  int
 	pnlYear  int
 	pnlMonth int
 	pnlField int
+	pnlRow   int
+	pnlTop   int
+	pnlEdit  int
 	pnlTrade [pnlFields]string
 	pnlMsg   string
 
@@ -328,6 +333,7 @@ func NewApp(cfg Settings, cfgPath string, relay *Relay) *App {
 	a.portfolioEdit = -1
 	// Owner order 2026-12-20: the P&L HISTORY record comes back with the window.
 	a.pnlYear, a.pnlMonth = pnlFirstYear, 1
+	a.pnlEdit = -1
 	if cfgPath != "" {
 		a.pnl = loadPnL(pnlPath(cfgPath))
 	} else {
@@ -1401,6 +1407,9 @@ func (a *App) setScreen(s screenID) {
 	a.pnlOpen = false
 	a.pnlStep = 0
 	a.pnlField = 0
+	a.pnlRow = 0
+	a.pnlTop = 0
+	a.pnlEdit = -1
 	a.pnlMsg = ""
 	// A page opens with no cursor lit: the tiles light one only once the keys or
 	// the pointer move on them.

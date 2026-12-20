@@ -15,8 +15,8 @@ import (
 
 func TestBuild275TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.8" {
-		t.Fatalf("hudBuild is %q, want 5.1.8", hudBuild)
+	if hudBuild != "5.1.9" {
+		t.Fatalf("hudBuild is %q, want 5.1.9", hudBuild)
 	}
 }
 
@@ -43,7 +43,7 @@ func TestBuild275TileShowsItsBoardWithoutClick(t *testing.T) {
 	if rowWord(c, ty, "JAN 2027") >= 0 {
 		t.Fatalf("the heading carries the month and the year: %q", rows[ty])
 	}
-	for _, want := range []string{"YEAR", "MONTH", pnlMoveHint, "OGDC"} {
+	for _, want := range []string{"YEAR", "MONTH", pnlMoveHint} {
 		y, x := findCells(c, want)
 		if y < 0 {
 			t.Fatalf("the closed tile does not show %q:\n%s", want, text)
@@ -52,20 +52,25 @@ func TestBuild275TileShowsItsBoardWithoutClick(t *testing.T) {
 			t.Fatalf("%q is not inside the P&L tile:\n%s", want, text)
 		}
 	}
-	for _, hidden := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", `Press "ENTER" to open`} {
+	for _, hidden := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "OGDC", "PRL", `Press "ENTER" to open`} {
 		if strings.Contains(text, hidden) {
-			t.Fatalf("the closed tile still shows %q:\n%s", hidden, text)
+			t.Fatalf("the front of the tile still shows %q:\n%s", hidden, text)
 		}
 	}
-	if strings.Contains(text, "PRL") {
-		t.Fatalf("JAN 2027 shows a trade of another month:\n%s", text)
+	// The month view follows the month the arrows choose, with no click first.
+	a.onKey(Key{Kind: KEnter})
+	c = a.render()
+	text = strings.Join(c.PlainRows(), "\n")
+	if !strings.Contains(text, "OGDC") || strings.Contains(text, "PRL") {
+		t.Fatalf("the JAN 2027 view does not show only its own trade:\n%s", text)
 	}
-	// The list follows the month the arrows choose, with no click first.
+	a.onKey(Key{Kind: KEsc})
 	a.onKey(Key{Kind: KDown})
 	a.onKey(Key{Kind: KRight})
 	if a.pnlYear != 2027 || a.pnlMonth != 2 {
 		t.Fatalf("RIGHT on the month row moved to %d-%02d, want FEB 2027", a.pnlYear, a.pnlMonth)
 	}
+	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
 	if !strings.Contains(text, "PRL") {
@@ -147,7 +152,7 @@ func TestBuild275EntryFromDashboardWithNoOpenStep(t *testing.T) {
 	}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "No trades recorded for this month."} {
+	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "EMPTY"} {
 		y, x := findCells(c, want)
 		if y < 0 || !insideTileOnRow(c, y, x, len([]rune(want))) {
 			t.Fatalf("the month record does not show %q inside the tile:\n%s", want, text)
@@ -201,24 +206,21 @@ func TestBuild275EntryFromDashboardWithNoOpenStep(t *testing.T) {
 	net := pnlTradeCharge(list[0]).Net
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"#1 OGDC", pnlMoney(net)} {
+	for _, want := range []string{"OGDC", pnlMoney(net)} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the month record does not show %q after the save:\n%s", want, text)
 		}
 	}
-	if strings.Contains(text, "No trades recorded for this month.") {
-		t.Fatalf("the tile still calls the month empty after the save:\n%s", text)
-	}
-	// ESC closes the month record; the closed tile keeps the trade list and
-	// hides the P&L and charge lines again.
+	// ESC closes the month record; the front of the tile keeps only the YEAR
+	// and MONTH rows and hides the trades, P&L and charge lines again.
 	a.onKey(Key{Kind: KEsc})
 	if a.pnlOpen {
 		t.Fatalf("ESC left the month record open")
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	if !strings.Contains(text, "#1 OGDC") {
-		t.Fatalf("the closed tile lost the month list:\n%s", text)
+	if strings.Contains(text, "OGDC") {
+		t.Fatalf("the front of the tile shows the month list again:\n%s", text)
 	}
 	if strings.Contains(text, "NET P&L AFTER CHARGES") || strings.Contains(text, "GROSS") {
 		t.Fatalf("the closed tile shows the P&L details again:\n%s", text)

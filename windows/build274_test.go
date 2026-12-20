@@ -13,8 +13,8 @@ import (
 
 func TestBuild274TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.8" {
-		t.Fatalf("hudBuild is %q, want 5.1.8", hudBuild)
+	if hudBuild != "5.1.9" {
+		t.Fatalf("hudBuild is %q, want 5.1.9", hudBuild)
 	}
 }
 
@@ -127,7 +127,7 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	if n := countWord(c, "◆─P&L HISTORY"); n != 1 {
 		t.Fatalf("the P&L panel title appears %d times:\n%s", n, text)
 	}
-	for _, want := range []string{"YEAR", "MONTH", pnlMoveHint, "No trades recorded for this month."} {
+	for _, want := range []string{"YEAR", "MONTH", pnlMoveHint} {
 		wy, wx := findCells(c, want)
 		if wy < 0 || !insideTileOnRow(c, wy, wx, len([]rune(want))) {
 			t.Fatalf("%q is not inside the P&L tile:\n%s", want, text)
@@ -141,7 +141,7 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS"} {
+	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "EMPTY"} {
 		wy, wx := findCells(c, want)
 		if wy < 0 || !insideTileOnRow(c, wy, wx, len([]rune(want))) {
 			t.Fatalf("the month record does not show %q inside the P&L tile:\n%s", want, text)

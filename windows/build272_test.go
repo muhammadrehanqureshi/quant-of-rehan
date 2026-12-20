@@ -16,8 +16,8 @@ import (
 
 func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.8" {
-		t.Fatalf("hudBuild is %q, want 5.1.8", hudBuild)
+	if hudBuild != "5.1.9" {
+		t.Fatalf("hudBuild is %q, want 5.1.9", hudBuild)
 	}
 }
 
@@ -195,8 +195,7 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	c := a.render()
 	rows := c.PlainRows()
 	text := strings.Join(rows, "\n")
-	for _, want := range []string{"P&L HISTORY", "YEAR", "2027", "MONTH", "JAN",
-		"No trades recorded for this month."} {
+	for _, want := range []string{"P&L HISTORY", "YEAR", "2027", "MONTH", "JAN"} {
 		if y, _ := findCells(c, want); y < 0 {
 			t.Fatalf("the closed P&L tile is missing %q:\n%s", want, text)
 		}
@@ -227,7 +226,7 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"P&L HISTORY", "FEB", "No trades recorded for this month."} {
+	for _, want := range []string{"P&L HISTORY", "FEB"} {
 		if y, _ := findCells(c, want); y < 0 {
 			t.Fatalf("the month row is missing %q:\n%s", want, text)
 		}
@@ -245,7 +244,7 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "No trades recorded for this month."} {
+	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "EMPTY"} {
 		if y, _ := findCells(c, want); y < 0 {
 			t.Fatalf("the month record is missing %q:\n%s", want, text)
 		}
@@ -326,18 +325,18 @@ func TestBuild272PnlMonthRemoveAndHistoryTotal(t *testing.T) {
 	feb := pnlTotals(a.pnl.Months["2027-02"]).Net
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"P&L HISTORY", "YEAR", "2027", "MONTH", "JAN", "OGDC"} {
+	for _, want := range []string{"P&L HISTORY", "YEAR", "2027", "MONTH", "JAN"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the history tile is missing %q:\n%s", want, text)
 		}
 	}
-	if strings.Contains(text, "PRL") {
-		t.Fatalf("the JAN 2027 tile shows a trade of another month:\n%s", text)
+	if strings.Contains(text, "OGDC") || strings.Contains(text, "PRL") {
+		t.Fatalf("the front of the tile shows a trade:\n%s", text)
 	}
 	if strings.Contains(text, "NET P&L") || strings.Contains(text, "GROSS") || strings.Contains(text, "TOTAL P&L") {
 		t.Fatalf("the closed tile shows the P&L and charge details:\n%s", text)
 	}
-	// ENTER opens the month record with its net, total and charges.
+	// ENTER opens the month's whole P&L with its net, total and charges.
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
@@ -346,17 +345,22 @@ func TestBuild272PnlMonthRemoveAndHistoryTotal(t *testing.T) {
 			t.Fatalf("the month record is missing %q:\n%s", want, text)
 		}
 	}
-	// RIGHT changes the month inside the open record and its list follows.
+	// ESC, then RIGHT on the month row, chooses FEB and its view follows.
+	a.onKey(Key{Kind: KEsc})
 	a.onKey(Key{Kind: KDown})
 	a.onKey(Key{Kind: KRight})
+	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"FEB", "PRL", pnlMoney(feb)} {
+	for _, want := range []string{"FEB 2027", "PRL", pnlMoney(feb)} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the FEB 2027 record is missing %q:\n%s", want, text)
 		}
 	}
-	// DEL removes the last trade of the month on show.
+	if strings.Contains(text, "OGDC") {
+		t.Fatalf("the FEB 2027 record shows a trade of another month:\n%s", text)
+	}
+	// DEL removes the selected trade of the month on show.
 	a.onKey(Key{Kind: KDel})
 	if len(a.pnl.Months["2027-02"]) != 0 {
 		t.Fatalf("DEL left %d trades in FEB 2027", len(a.pnl.Months["2027-02"]))
