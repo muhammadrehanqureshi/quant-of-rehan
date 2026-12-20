@@ -1,0 +1,329 @@
+package main
+
+import (
+	"math"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Owner order 2026-12-20 (build 272): the FEED value sits under UTC+5 on every
+// page, the KSE100 footer sits two lines under the fourth scrip's volume line
+// with one blank line before the P&L HISTORY tile on DASHBOARD, P&L HISTORY
+// records trades from JAN 2027 after commission, CDC, SST and CGT, and the
+// WATCH LIST page is named WATCHLIST.
+
+func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
+	assertHudVersion(t)
+	if hudBuild != "5.1.4" {
+		t.Fatalf("hudBuild is %q, want 5.1.4", hudBuild)
+	}
+}
+
+func TestBuild272FeedValueStandsUnderUTCFiveOnEveryPage(t *testing.T) {
+	for scr := 0; scr < len(screenNames); scr++ {
+		a := demoApp(t, 140, 40)
+		a.screen = screenID(scr)
+		c := a.render()
+		rows := c.PlainRows()
+		lastOf := func(row string) int {
+			r := []rune(row)
+			for i := len(r) - 1; i >= 0; i-- {
+				if r[i] != ' ' {
+					return i
+				}
+			}
+			return -1
+		}
+		if !strings.Contains(rows[0], "UTC+5") {
+			t.Fatalf("screen %d row 0 lost UTC+5: %q", scr, rows[0])
+		}
+		fy, fx := findCells(c, "FEED ")
+		if fy != 1 || fx < 0 {
+			t.Fatalf("screen %d has no FEED value on row 1: %q", scr, rows[1])
+		}
+		if lastOf(rows[0]) != lastOf(rows[1]) {
+			t.Fatalf("screen %d: FEED ends at %d, UTC+5 ends at %d: %q / %q",
+				scr, lastOf(rows[1]), lastOf(rows[0]), rows[0], rows[1])
+		}
+	}
+}
+
+func TestBuild272KseFooterAndPnlTileOnDashboard(t *testing.T) {
+	a := newTestApp(t)
+	a.w, a.h = 140, 44
+	a.link, a.checking = true, false
+	a.market = marketIn("CLOSED")
+	a.market.TradingDay = false
+	a.now = time.Date(2026, 11, 7, 11, 0, 0, 0, pkt) // Saturday, last session stored
+	items := map[string]LiveQuote{}
+	for i, sym := range []string{"AAA", "BBB", "CCC", "DDD", "EEE"} {
+		buy, sell := int64(100_000*(5-i)), int64(40_000)
+		items[sym] = LiveQuote{Price: 100 + float64(i), Fresh: true, Volume: 500_000,
+			MeasuredBuy: &buy, MeasuredSell: &sell}
+	}
+	a.quotes = &Quotes{OK: true, FetchedAt: a.now, Items: items,
+		Index: &IndexQuote{Value: 166000, Change: 100, ChangePct: 0.06, Fresh: true}}
+	a.screen = scrHome
+	note := a.marketNote()
+	if note != "LAST SESSION'S DATA FROM THE BROKER'S FEED." {
+		t.Fatalf("the shut market note reads %q", note)
+	}
+	c := a.render()
+	rows := c.PlainRows()
+	kse := -1
+	for y, row := range rows {
+		if strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA") {
+			kse = y
+			break
+		}
+	}
+	if kse < 0 {
+		t.Fatalf("the KSE100 tile is missing:\n%s", strings.Join(rows, "\n"))
+	}
+	name4 := -1
+	for y := kse + 1; y < len(rows); y++ {
+		if strings.Contains(rows[y], " 4. ") {
+			name4 = y
+			break
+		}
+	}
+	if name4 < 0 {
+		t.Fatalf("the fourth scrip is missing:\n%s", strings.Join(rows, "\n"))
+	}
+	volRow := name4 + 1
+	if !strings.Contains(rows[volRow], "B=") || !strings.Contains(rows[volRow], "&") {
+		t.Fatalf("row %d is not the fourth scrip's volume line: %q", volRow, rows[volRow])
+	}
+	footRow, _ := findCells(c, note)
+	if footRow < 0 {
+		t.Fatalf("the footer note is missing:\n%s", strings.Join(rows, "\n"))
+	}
+	if footRow-volRow != 2 {
+		t.Fatalf("the footer stands %d rows after the fourth scrip's volume line, want 2:\n%s",
+			footRow-volRow, strings.Join(rows, "\n"))
+	}
+	if !strings.Contains(rows[footRow+1], "┗") || !strings.Contains(rows[footRow+1], "┛") {
+		t.Fatalf("row %d is not the KSE100 tile's bottom frame: %q", footRow+1, rows[footRow+1])
+	}
+	if !strings.Contains(rows[footRow+3], "P&L HISTORY") {
+		t.Fatalf("the P&L HISTORY tile does not start one blank line under the KSE100 tile: %q", rows[footRow+3])
+	}
+	if !strings.Contains(rows[a.h-2], "┗") || !strings.Contains(rows[a.h-2], "┛") {
+		t.Fatalf("the P&L HISTORY tile does not close on the page's last row: %q", rows[a.h-2])
+	}
+}
+
+func TestBuild272WatchListIsNamedWatchlist(t *testing.T) {
+	if screenNames[4] != "WATCHLIST" {
+		t.Fatalf("the fifth tab is %q, want WATCHLIST", screenNames[4])
+	}
+	a := demoApp(t, 150, 40)
+	a.screen = scrWatch
+	c := a.render()
+	rows := c.PlainRows()
+	text := strings.Join(rows, "\n")
+	if strings.Contains(text, "WATCH LIST") {
+		t.Fatalf("the page still writes WATCH LIST:\n%s", text)
+	}
+	if !strings.Contains(rows[a.h-1], "5 WATCHLIST") {
+		t.Fatalf("the tab bar does not read 5 WATCHLIST: %q", rows[a.h-1])
+	}
+	if y, _ := findCells(c, "WATCHLIST"); y < 3 {
+		t.Fatalf("the WATCHLIST page title is missing: %q", rows[3])
+	}
+}
+
+func closeFloat(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
+
+func TestBuild272PnlCharges(t *testing.T) {
+	cases := []struct {
+		name  string
+		trade pnlTrade
+		want  pnlCharge
+	}{
+		{
+			// 20.1 PKR and above pays 0.15 percent a side, PKR 10 CDC a
+			// round trip and 16 percent SST of the commission.
+			name:  "commission percent and flat round trip",
+			trade: pnlTrade{Symbol: "OGDC", Qty: 100, Buy: 20.1, Sell: 20.1},
+			want:  pnlCharge{Gross: 0, Commission: 6.03, CDC: 10, SST: 0.9648, CGT: 0, Net: -16.9948},
+		},
+		{
+			// 17 to 20 PKR pays PKR 0.03 a share a side, and CGT is 15
+			// percent of the profit alone.
+			name:  "commission per share and CGT on profit",
+			trade: pnlTrade{Symbol: "KEL", Qty: 1000, Buy: 17, Sell: 20},
+			want:  pnlCharge{Gross: 3000, Commission: 60, CDC: 10, SST: 9.6, CGT: 450, Net: 2470.4},
+		},
+		{
+			name:  "profitable trade",
+			trade: pnlTrade{Symbol: "TREET", Qty: 100, Buy: 25, Sell: 27.5},
+			want:  pnlCharge{Gross: 250, Commission: 7.875, CDC: 10, SST: 1.26, CGT: 37.5, Net: 193.365},
+		},
+		{
+			// A losing trade carries no CGT.
+			name:  "losing trade has no CGT",
+			trade: pnlTrade{Symbol: "PRL", Qty: 10, Buy: 100, Sell: 90},
+			want:  pnlCharge{Gross: -100, Commission: 2.85, CDC: 10, SST: 0.456, CGT: 0, Net: -113.306},
+		},
+	}
+	for _, c := range cases {
+		got := pnlTradeCharge(c.trade)
+		if !closeFloat(got.Gross, c.want.Gross) || !closeFloat(got.Commission, c.want.Commission) ||
+			!closeFloat(got.CDC, c.want.CDC) || !closeFloat(got.SST, c.want.SST) ||
+			!closeFloat(got.CGT, c.want.CGT) || !closeFloat(got.Net, c.want.Net) {
+			t.Errorf("%s: got %+v, want %+v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
+	a := newTestApp(t)
+	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
+	a.pnl = pnlBook{Ver: pnlVer, Months: map[string][]pnlTrade{}}
+	a.w, a.h, a.animT = 140, 44, 3.2
+	a.enableDemo(time.Date(2026, 12, 20, 12, 0, 0, 0, pkt))
+	a.screen = scrHome
+
+	// ENTER on DASHBOARD opens the form on the year question, starting at 2027.
+	a.onKey(Key{Kind: KEnter})
+	if !a.pnlOpen || a.pnlStep != 0 || a.pnlYear != pnlFirstYear {
+		t.Fatalf("ENTER opened pnlOpen=%v step=%d year=%d, want year question at 2027",
+			a.pnlOpen, a.pnlStep, a.pnlYear)
+	}
+	c := a.render()
+	if y, _ := findCells(c, "Select the year"); y < 0 {
+		t.Fatalf("the form does not ask the year:\n%s", strings.Join(c.PlainRows(), "\n"))
+	}
+	a.onKey(Key{Kind: KLeft})
+	if a.pnlYear != pnlFirstYear {
+		t.Fatalf("LEFT under 2027 moved the year to %d", a.pnlYear)
+	}
+	a.onKey(Key{Kind: KRight})
+	if a.pnlYear != pnlFirstYear+1 {
+		t.Fatalf("RIGHT moved the year to %d, want 2028", a.pnlYear)
+	}
+	a.onKey(Key{Kind: KLeft})
+
+	// ENTER asks the month next.
+	a.onKey(Key{Kind: KEnter})
+	if a.pnlStep != 1 {
+		t.Fatalf("ENTER on the year landed on step %d, want the month question", a.pnlStep)
+	}
+	c = a.render()
+	if y, _ := findCells(c, "Select the month"); y < 0 {
+		t.Fatalf("the form does not ask the month:\n%s", strings.Join(c.PlainRows(), "\n"))
+	}
+	a.onKey(Key{Kind: KRight}) // JAN to FEB
+	if a.pnlMonth != 2 {
+		t.Fatalf("RIGHT on the month landed on %d, want 2", a.pnlMonth)
+	}
+	a.onKey(Key{Kind: KEnter})
+	if a.pnlStep != 2 {
+		t.Fatalf("ENTER on the month landed on step %d, want the month record", a.pnlStep)
+	}
+	c = a.render()
+	for _, want := range []string{"P&L HISTORY  FEB 2027", "NET P&L AFTER CHARGES", "No trades recorded for this month."} {
+		if y, _ := findCells(c, want); y < 0 {
+			t.Fatalf("the month record is missing %q:\n%s", want, strings.Join(c.PlainRows(), "\n"))
+		}
+	}
+
+	// ENTER opens the trade form; four fields, then ENTER saves.
+	a.onKey(Key{Kind: KEnter})
+	if a.pnlStep != 3 || a.pnlField != 0 {
+		t.Fatalf("ENTER on the month record landed on step %d field %d", a.pnlStep, a.pnlField)
+	}
+	typeIn := func(s string) {
+		for _, r := range s {
+			a.onKey(Key{Kind: KRune, R: r})
+		}
+	}
+	typeIn("ogdc")
+	a.onKey(Key{Kind: KEnter})
+	typeIn("100")
+	a.onKey(Key{Kind: KEnter})
+	typeIn("25")
+	a.onKey(Key{Kind: KEnter})
+	typeIn("27.5")
+	a.onKey(Key{Kind: KEnter})
+	if a.pnlStep != 2 {
+		t.Fatalf("saving the trade landed on step %d, want the month record back", a.pnlStep)
+	}
+	list := a.pnl.Months["2027-02"]
+	if len(list) != 1 || list[0].Symbol != "OGDC" || list[0].Qty != 100 ||
+		list[0].Buy != 25 || list[0].Sell != 27.5 {
+		t.Fatalf("the stored month reads %+v", list)
+	}
+	want := pnlTradeCharge(list[0]).Net
+	c = a.render()
+	for _, s := range []string{"OGDC", pnlMoney(want)} {
+		if y, _ := findCells(c, s); y < 0 {
+			t.Fatalf("the month record does not show %q:\n%s", s, strings.Join(c.PlainRows(), "\n"))
+		}
+	}
+
+	// ESC closes the form; the tile carries the month and its net, and a click
+	// opens the form again on the year question.
+	a.onKey(Key{Kind: KEsc})
+	if a.pnlOpen {
+		t.Fatalf("ESC left the P&L form open")
+	}
+	c = a.render()
+	for _, s := range []string{"P&L HISTORY", "TOTAL P&L", "FEB 2027", pnlMoney(want)} {
+		if y, _ := findCells(c, s); y < 0 {
+			t.Fatalf("the P&L tile does not show %q:\n%s", s, strings.Join(c.PlainRows(), "\n"))
+		}
+	}
+	ty, tx := findCells(c, "P&L HISTORY")
+	a.onKey(Key{Kind: KMouse, Btn: MouseLeft, X: tx + 1, Y: ty})
+	if !a.pnlOpen || a.pnlStep != 0 {
+		t.Fatalf("a click on the tile opened pnlOpen=%v step=%d, want the year question", a.pnlOpen, a.pnlStep)
+	}
+
+	// The record survives a new window on the same settings folder.
+	loaded := loadPnL(pnlPath(a.cfgPath))
+	if got := loaded.Months["2027-02"]; len(got) != 1 || got[0].Symbol != "OGDC" {
+		t.Fatalf("the P&L file reads %+v", loaded.Months)
+	}
+	b := NewApp(defaultSettings(), a.cfgPath, NewRelay("http://127.0.0.1:1"))
+	if got := b.pnl.Months["2027-02"]; len(got) != 1 {
+		t.Fatalf("a new window loaded %d trades for FEB 2027, want 1", len(got))
+	}
+}
+
+func TestBuild272PnlMonthRemoveAndHistoryTotal(t *testing.T) {
+	dir := t.TempDir()
+	a := newTestApp(t)
+	a.cfgPath = filepath.Join(dir, "settings.json")
+	a.pnl = pnlBook{Ver: pnlVer, Months: map[string][]pnlTrade{
+		"2027-01": {{Symbol: "OGDC", Qty: 100, Buy: 25, Sell: 27.5}},
+		"2027-02": {{Symbol: "PRL", Qty: 10, Buy: 100, Sell: 90}},
+	}}
+	a.w, a.h = 140, 44
+	a.screen = scrHome
+	jan := pnlTotals(a.pnl.Months["2027-01"]).Net
+	feb := pnlTotals(a.pnl.Months["2027-02"]).Net
+	c := a.render()
+	text := strings.Join(c.PlainRows(), "\n")
+	for _, month := range []string{"JAN 2027", "FEB 2027"} {
+		if !strings.Contains(text, month) {
+			t.Fatalf("the history tile is missing %q:\n%s", month, text)
+		}
+	}
+	if !strings.Contains(text, pnlMoney(jan+feb)) {
+		t.Fatalf("the history tile total is not %q:\n%s", pnlMoney(jan+feb), text)
+	}
+	// DEL in the month view removes the last trade of that month.
+	a.openPnL()
+	a.pnlYear, a.pnlMonth, a.pnlStep = 2027, 2, 2
+	a.onKey(Key{Kind: KDel})
+	if len(a.pnl.Months["2027-02"]) != 0 {
+		t.Fatalf("DEL left %d trades in FEB 2027", len(a.pnl.Months["2027-02"]))
+	}
+	if len(a.pnl.Months["2027-01"]) != 1 {
+		t.Fatalf("DEL touched another month: %+v", a.pnl.Months)
+	}
+}

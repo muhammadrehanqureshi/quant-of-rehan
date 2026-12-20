@@ -128,7 +128,7 @@ func TestKSE100LeadersKeepPKR(t *testing.T) {
 			case strings.Contains(r, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA"):
 				inside = true
 				continue
-			case strings.Contains(r, "BUYING NOW"):
+			case strings.Contains(r, "BUYING NOW"), strings.Contains(r, "P&L HISTORY"):
 				inside = false
 			}
 			if !inside {

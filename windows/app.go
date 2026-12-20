@@ -26,7 +26,7 @@ const (
 	scrSettings
 )
 
-var screenNames = []string{"DASHBOARD", "ALERTS", "ANALYTICS", "ORDER FLOW", "WATCH LIST", "SETTINGS"}
+var screenNames = []string{"DASHBOARD", "ALERTS", "ANALYTICS", "ORDER FLOW", "WATCHLIST", "SETTINGS"}
 
 // Messages posted from fetch goroutines to the single UI goroutine.
 type (
@@ -224,6 +224,18 @@ type App struct {
 	portfolioRowsW int
 	portfolioRowsH int
 
+	// the P&L HISTORY tile and its form, owner order 2026-12-20: the year,
+	// then the month, then that month's record and its new trade form. pnlOpen
+	// is false while the form is closed.
+	pnl      pnlBook
+	pnlOpen  bool
+	pnlStep  int
+	pnlYear  int
+	pnlMonth int
+	pnlField int
+	pnlTrade [pnlFields]string
+	pnlMsg   string
+
 	// the PRICE DIFFERENCE tile beside it, D: two prices and the
 	// percentage move from the first to the second.
 	pctOpen   bool
@@ -313,6 +325,13 @@ func NewApp(cfg Settings, cfgPath string, relay *Relay) *App {
 	// window, so his scrips are never typed twice.
 	copy(a.portfolio[:], cfg.Portfolio)
 	a.portfolioEdit = -1
+	// Owner order 2026-12-20: the P&L HISTORY record comes back with the window.
+	a.pnlYear, a.pnlMonth = pnlFirstYear, 1
+	if cfgPath != "" {
+		a.pnl = loadPnL(pnlPath(cfgPath))
+	} else {
+		a.pnl = pnlBook{Ver: pnlVer, Months: map[string][]pnlTrade{}}
+	}
 	// Owner order 2026-12-05: the flow records every print above the boards'
 	// band; Settings names only the size that rings.
 	a.flow = NewFlow(defaultFlowCfg(logFloorShares))
@@ -1378,6 +1397,8 @@ func (a *App) setScreen(s screenID) {
 	a.priceEdit, a.priceMsg = -1, ""
 	a.calcOpen = false
 	a.pctOpen = false
+	a.pnlOpen = false
+	a.pnlMsg = ""
 	// A page opens with no cursor lit: the tiles light one only once the keys or
 	// the pointer move on them.
 	a.keyAt = time.Time{}
@@ -1426,6 +1447,12 @@ func (a *App) onKey(k Key) {
 	}
 	if a.calcOpen {
 		a.keyCalc(k)
+		return
+	}
+	// Owner order 2026-12-20: the P&L HISTORY form owns every key, the mouse
+	// included, while it is open.
+	if a.pnlOpen {
+		a.keyPnL(k)
 		return
 	}
 	// Owner order 2026-12-16 (build 251): the mouse is never owned by the
@@ -1579,6 +1606,11 @@ func (a *App) onKey(k Key) {
 			a.keyWatch(k)
 		case scrSettings:
 			a.keySettings(k)
+		case scrHome:
+			// Owner order 2026-12-20: ENTER on DASHBOARD opens P&L HISTORY.
+			if k.Kind == KEnter {
+				a.openPnL()
+			}
 		}
 	}
 }

@@ -707,7 +707,7 @@ func TestKeyNavigation(t *testing.T) {
 
 	// The six tabs, in the owner's order. Owner order 2026-11-24: the WATCH
 	// LIST stands before SETTINGS.
-	want := []string{"DASHBOARD", "ALERTS", "ANALYTICS", "ORDER FLOW", "WATCH LIST", "SETTINGS"}
+	want := []string{"DASHBOARD", "ALERTS", "ANALYTICS", "ORDER FLOW", "WATCHLIST", "SETTINGS"}
 	if len(screenNames) != len(want) {
 		t.Fatalf("tabs: %v", screenNames)
 	}

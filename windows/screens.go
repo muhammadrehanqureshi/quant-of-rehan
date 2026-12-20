@@ -133,6 +133,9 @@ func (a *App) render() *Canvas {
 	if a.portfolioEdit >= 0 {
 		a.drawPortfolioEditor(c)
 	}
+	if a.pnlOpen {
+		a.drawPnLEditor(c)
+	}
 	a.drawNav(c, a.h-1)
 	a.drawHeader(c) // last, so the banner sits on top and wins the click
 	return c
@@ -411,6 +414,12 @@ func (a *App) drawHeader(c *Canvas) {
 	tag = fit(tag, c.W)
 	tagX := max(0, (c.W-runeLen(tag))/2)
 	c.Text(tagX, 1, runeLen(tag), tag, th.Soft, false)
+	// Owner order 2026-12-20: the FEED value stands just under the UTC+5 line
+	// on every page.
+	feed := append([]Span{{"FEED ", th.Soft, false}}, a.feedLight()...)
+	if spanW(feed) <= c.W-2 {
+		rightAlign(c, 0, 1, c.W-1, feed)
+	}
 	// Owner order 2026-11-15: the thin rules on either side of the index line
 	// are withdrawn; PSX'S KMIALL INDEX stands alone above the sweeping rule.
 
@@ -898,11 +907,22 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	a.drawStatus(c, x, sy, w, statusH)
 	gy := sy + statusH + gap
 
-	// Owner order 2026-12-16 (build 252): TODAY'S CANDIDATE and its calculation
-	// are gone from the build, so the KSE100 tile takes that place and runs all
-	// the way down to the page's bottom edge.
-	if mh := y + h - gy; mh >= 6 {
-		a.drawMarket(c, x, gy, w, mh)
+	// Owner order 2026-12-20: the KSE100 tile keeps its footer two lines under
+	// the fourth scrip's volume line, then one blank line, then the P&L HISTORY
+	// tile takes the rest of the page down to its bottom edge.
+	bottom := y + h
+	avail := bottom - gy
+	if avail < 4 {
+		return
+	}
+	kh := 15
+	if avail-kh-1 < pnlMinH {
+		kh = max(4, avail-1-pnlMinH)
+	}
+	a.drawMarket(c, x, gy, w, kh)
+	py := gy + kh + 1
+	if bottom-py >= 3 {
+		a.drawPnL(c, x, py, w, bottom-py)
 	}
 }
 

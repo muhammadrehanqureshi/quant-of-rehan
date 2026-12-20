@@ -263,7 +263,7 @@ func (a *App) drawWatchFoot(c *Canvas, ix, y, iw, found int) {
 // instruction stands on its last row.
 func (a *App) drawWatch(c *Canvas, x, y, w, h int) {
 	th := a.th
-	ix, iy, iw, ih := a.panel(c, x, y, w, h, "WATCH LIST", watchAddHint)
+	ix, iy, iw, ih := a.panel(c, x, y, w, h, "WATCHLIST", watchAddHint)
 
 	row := iy
 	bw := a.searchBox(c, ix, row, min(iw, 40), a.watchQuery, watchPlaceholder, a.watchSearch)
