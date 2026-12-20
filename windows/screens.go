@@ -414,9 +414,9 @@ func (a *App) drawHeader(c *Canvas) {
 	tag = fit(tag, c.W)
 	tagX := max(0, (c.W-runeLen(tag))/2)
 	c.Text(tagX, 1, runeLen(tag), tag, th.Soft, false)
-	// Owner order 2026-12-20: the FEED value stands just under the UTC+5 line
-	// on every page.
-	feed := append([]Span{{"FEED ", th.Soft, false}}, a.feedLight()...)
+	// Owner order 2026-12-20 (build 273): the FEED value alone stands just under
+	// the UTC+5 line on every page, with no label and no dot.
+	feed := a.headerFeed()
 	if spanW(feed) <= c.W-2 {
 		rightAlign(c, 0, 1, c.W-1, feed)
 	}
@@ -907,22 +907,26 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	a.drawStatus(c, x, sy, w, statusH)
 	gy := sy + statusH + gap
 
-	// Owner order 2026-12-20: the KSE100 tile keeps its footer two lines under
-	// the fourth scrip's volume line, then one blank line, then the P&L HISTORY
-	// tile takes the rest of the page down to its bottom edge.
+	// Owner order 2026-12-20 (build 273): the KSE100 tile keeps its footer two
+	// blank lines under the fourth scrip's volume line, then one blank line,
+	// then the P&L HISTORY tile, then the bold always-logged line on the
+	// page's own last row.
 	bottom := y + h
 	avail := bottom - gy
 	if avail < 4 {
 		return
 	}
-	kh := 15
-	if avail-kh-1 < pnlMinH {
-		kh = max(4, avail-1-pnlMinH)
+	kh := 16
+	if avail-kh-1-pnlMinH-1 < 0 {
+		kh = max(4, avail-pnlMinH-2)
 	}
 	a.drawMarket(c, x, gy, w, kh)
 	py := gy + kh + 1
-	if bottom-py >= 3 {
-		a.drawPnL(c, x, py, w, bottom-py)
+	if bottom-py-1 >= 3 {
+		a.drawPnL(c, x, py, w, bottom-py-1)
+	}
+	if bottom-1 >= py {
+		centerText(c, x, bottom-1, w, pnlLoggedLine, a.th.Soft, true)
 	}
 }
 
@@ -1000,6 +1004,33 @@ func (a *App) drawStatus(c *Canvas, x, y, w, h int) {
 		return
 	}
 	c.Text(ix, iy+1, textW, fit(note, textW), nc, true)
+}
+
+// headerFeed is the FEED value under the UTC+5 line on every page. Owner
+// order 2026-12-20 (build 273): only the value stands there, with no FEED
+// label and no dot, and NO FEED wears the TELEMETRY tile's yellow.
+func (a *App) headerFeed() []Span {
+	th := a.th
+	if a.checking {
+		return []Span{{"LIVE --", th.Soft, true}}
+	}
+	if a.quotes == nil && !a.link && !a.lastMarketOK.IsZero() {
+		return []Span{{"STALE " + strconv.Itoa(max(0, int(a.now.Sub(a.lastMarketOK).Seconds()))) + "s", th.Bad, true}}
+	}
+	if a.quotes != nil {
+		state, age, ok := a.feedState()
+		if state == "NO FEED" {
+			return []Span{{"NO FEED", th.Warn, true}}
+		}
+		col := th.Good
+		if !ok {
+			col = th.Bad
+		} else if state == "LAGGING" {
+			col = th.Warn
+		}
+		return []Span{{fmt.Sprintf("%s %ds", state, age), col, true}}
+	}
+	return []Span{{"NO FEED", th.Warn, true}}
 }
 
 // feedLight is the broker feed's own age, counting each second, shown at the
@@ -1612,19 +1643,17 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 		symW = max(symW, runeLen(l.Symbol))
 	}
 
-	// The bottom of the tile, from the bottom up: the note and one blank line.
-	// The blank line and the spacer under the index are dropped, in that order
-	// of loss, only when the window is too short to keep the three leaders and
-	// the note.
+	// The bottom of the tile, from the bottom up: the note and the blank rows
+	// above it. Owner order 2026-12-20 (build 273): the footer takes two blank
+	// rows above it, so the leaders stay under the index and the gap before
+	// the note is the room the tile is given. The gap gives way only when the
+	// window is too short to keep the four scrips and the note.
 	// Owner order 2026-12-01: the BUYING NOW line under the three leaders is
 	// withdrawn, so those two rows go with it.
 	bottom := len(notes)
 	gap := 0
 	if len(notes) > 0 && end-row >= 2*nL+bottom+1 {
 		gap = 1
-	}
-	if end-row >= 2*nL+bottom+gap+1 {
-		row++ // spacer under the index
 	}
 	limit := end - len(notes) - gap // the leaders stay above this
 	// Owner order 2026-11-20: one layout on every width. The name and its bar on

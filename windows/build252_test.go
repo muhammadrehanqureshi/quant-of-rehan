@@ -30,8 +30,8 @@ func requireBoldPhrase(t *testing.T, c *Canvas, phrase string) {
 
 func TestBuild252TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.4" {
-		t.Fatalf("hudBuild is %q, want 5.1.4", hudBuild)
+	if hudBuild != "5.1.5" {
+		t.Fatalf("hudBuild is %q, want 5.1.5", hudBuild)
 	}
 }
 
@@ -192,8 +192,11 @@ func TestBuild252CandidateIsGoneAndKse100FillsHome(t *testing.T) {
 	if !strings.Contains(rows[16], "P&L HISTORY") {
 		t.Fatalf("the P&L HISTORY tile does not start two rows under the KSE100 tile: %q", rows[16])
 	}
-	if !strings.Contains(rows[19], "┗") || !strings.Contains(rows[19], "┛") {
-		t.Fatalf("the P&L HISTORY tile does not close on the page's bottom row 19: %q", rows[19])
+	if !strings.Contains(rows[18], "┗") || !strings.Contains(rows[18], "┛") {
+		t.Fatalf("the P&L HISTORY tile does not close on row 18: %q", rows[18])
+	}
+	if !strings.Contains(rows[19], pnlLoggedLine) {
+		t.Fatalf("the always-logged line does not stand on the page's last row 19: %q", rows[19])
 	}
 	if title != 9 {
 		t.Fatalf("the KSE100 tile starts on row %d, want row 9 under QUANT STATUS", title)

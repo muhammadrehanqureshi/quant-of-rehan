@@ -23,9 +23,13 @@ import (
 const (
 	pnlFirstYear = 2027
 	pnlVer       = 1
-	pnlMinH      = 4
+	pnlMinH      = 3
 	pnlFields    = 4
 )
+
+// pnlLoggedLine is the bold line on DASHBOARD's last row, one line under the
+// P&L HISTORY tile. Owner order 2026-12-20 (build 273).
+const pnlLoggedLine = "COMPLETE P&L HISTORY WOULD ALWAYS BE LOGGED HERE."
 
 // pnlTrade is one closed trade: the quantity bought at Buy and sold at Sell.
 type pnlTrade struct {
@@ -232,20 +236,12 @@ func (a *App) savePnL() {
 	_ = savePnLFile(pnlPath(a.cfgPath), a.pnl)
 }
 
-// openPnL opens the P&L HISTORY form on the year question, starting from the
-// current year, or from 2027 while the clock is still before it.
+// openPnL opens the P&L HISTORY form on SELECT THE MONTH & THE YEAR at
+// JAN 2027, the first month the tile records. Owner order 2026-12-20 (build
+// 273): the log starts empty as JAN 2027; nothing is written until the owner
+// saves a trade.
 func (a *App) openPnL() {
-	now := a.karachiNow().In(pkt)
-	y := now.Year()
-	if y < pnlFirstYear {
-		y = pnlFirstYear
-	}
-	a.pnlYear = y
-	if y == now.Year() {
-		a.pnlMonth = int(now.Month())
-	} else {
-		a.pnlMonth = 1
-	}
+	a.pnlYear, a.pnlMonth = pnlFirstYear, 1
 	a.pnlOpen, a.pnlStep = true, 0
 	a.pnlField, a.pnlMsg = 0, ""
 	a.pnlTrade = [pnlFields]string{}
@@ -273,27 +269,22 @@ func (a *App) keyPnL(k Key) {
 		switch k.Kind {
 		case KEsc:
 			a.pnlOpen = false
+		case KUp, KDown, KTab:
+			a.pnlField = 1 - a.pnlField
 		case KLeft:
-			if a.pnlYear > pnlFirstYear {
-				a.pnlYear--
+			if a.pnlField == 0 {
+				if a.pnlYear > pnlFirstYear {
+					a.pnlYear--
+				}
+			} else {
+				a.pnlStepMonth(-1)
 			}
 		case KRight:
-			a.pnlYear++
-		case KEnter:
-			a.pnlStep = 1
-		}
-	case 1:
-		switch k.Kind {
-		case KEsc:
-			a.pnlStep = 0
-		case KLeft:
-			if a.pnlMonth > 1 {
-				a.pnlMonth--
-			} else if a.pnlYear > pnlFirstYear {
-				a.pnlYear, a.pnlMonth = a.pnlYear-1, 12
+			if a.pnlField == 0 {
+				a.pnlYear++
+			} else {
+				a.pnlStepMonth(1)
 			}
-		case KRight:
-			a.pnlStepMonth(1)
 		case KEnter:
 			a.pnlStep = 2
 			a.pnlMsg = ""
@@ -451,7 +442,7 @@ func (a *App) drawPnLEditor(c *Canvas) {
 		return
 	}
 	switch a.pnlStep {
-	case 0, 1:
+	case 0:
 		a.drawPnLPicker(c)
 	case 2:
 		a.drawPnLMonth(c)
@@ -460,35 +451,37 @@ func (a *App) drawPnLEditor(c *Canvas) {
 	}
 }
 
-// drawPnLPicker asks the year first and the month second, with the arrows
-// moving the choice and ENTER going on to the next question.
+// drawPnLPicker opens the form on SELECT THE MONTH & THE YEAR. UP and DOWN
+// choose the row, LEFT and RIGHT change the value, and ENTER opens the month.
+// Owner order 2026-12-20 (build 273).
 func (a *App) drawPnLPicker(c *Canvas) {
 	th := a.th
-	w := min(58, a.w-4)
-	h := 7
+	w := min(62, a.w-4)
+	h := 8
 	if w < 24 || h > a.h-2 {
 		return
 	}
 	x, y := (a.w-w)/2, (a.h-h)/2
 	ix, iy, iw, ih := a.panel(c, x, y, w, h, "P&L HISTORY", "")
-	if ih < 5 {
+	if ih < 6 {
 		return
 	}
-	prompt := "Select the year"
-	value := strconv.Itoa(a.pnlYear)
-	hint := "LEFT / RIGHT change year, ENTER next, ESC close"
-	if a.pnlStep == 1 {
-		prompt = "Select the month"
-		value = pnlMonthNames[a.pnlMonth-1] + " " + strconv.Itoa(a.pnlYear)
-		hint = "LEFT / RIGHT change month, ENTER open, ESC back"
+	centerText(c, ix, iy, iw, "SELECT THE MONTH & THE YEAR", th.Text, true)
+	row := func(at int, label, value string, active bool) {
+		ink := th.Soft
+		if active {
+			ink = th.Hot
+		}
+		centerSpans(c, ix, at, iw, []Span{
+			{label + "  ", th.Soft, false},
+			{"◀  ", ink, active},
+			{value, ink, true},
+			{"  ▶", ink, active},
+		})
 	}
-	centerText(c, ix, iy, iw, prompt, th.Text, true)
-	centerSpans(c, ix, iy+2, iw, []Span{
-		{"◀  ", th.Soft, false},
-		{value, th.Hot, true},
-		{"  ▶", th.Soft, false},
-	})
-	centerText(c, ix, iy+4, iw, fit(hint, iw), th.Soft, false)
+	row(iy+2, "YEAR ", strconv.Itoa(a.pnlYear), a.pnlField == 0)
+	row(iy+3, "MONTH", pnlMonthNames[a.pnlMonth-1], a.pnlField == 1)
+	centerText(c, ix, iy+5, iw, fit("UP / DOWN choose, LEFT / RIGHT change, ENTER open", iw), th.Soft, false)
 }
 
 // drawPnLMonth shows the chosen month: the net after every charge, the charge

@@ -16,8 +16,8 @@ import (
 
 func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.4" {
-		t.Fatalf("hudBuild is %q, want 5.1.4", hudBuild)
+	if hudBuild != "5.1.5" {
+		t.Fatalf("hudBuild is %q, want 5.1.5", hudBuild)
 	}
 }
 
@@ -39,9 +39,8 @@ func TestBuild272FeedValueStandsUnderUTCFiveOnEveryPage(t *testing.T) {
 		if !strings.Contains(rows[0], "UTC+5") {
 			t.Fatalf("screen %d row 0 lost UTC+5: %q", scr, rows[0])
 		}
-		fy, fx := findCells(c, "FEED ")
-		if fy != 1 || fx < 0 {
-			t.Fatalf("screen %d has no FEED value on row 1: %q", scr, rows[1])
+		if strings.Contains(rows[1], "FEED") || strings.Contains(rows[1], "●") {
+			t.Fatalf("screen %d row 1 still carries the FEED label or the dot: %q", scr, rows[1])
 		}
 		if lastOf(rows[0]) != lastOf(rows[1]) {
 			t.Fatalf("screen %d: FEED ends at %d, UTC+5 ends at %d: %q / %q",
@@ -100,8 +99,8 @@ func TestBuild272KseFooterAndPnlTileOnDashboard(t *testing.T) {
 	if footRow < 0 {
 		t.Fatalf("the footer note is missing:\n%s", strings.Join(rows, "\n"))
 	}
-	if footRow-volRow != 2 {
-		t.Fatalf("the footer stands %d rows after the fourth scrip's volume line, want 2:\n%s",
+	if footRow-volRow != 3 {
+		t.Fatalf("the footer stands %d rows after the fourth scrip's volume line, want 3:\n%s",
 			footRow-volRow, strings.Join(rows, "\n"))
 	}
 	if !strings.Contains(rows[footRow+1], "┗") || !strings.Contains(rows[footRow+1], "┛") {
@@ -110,8 +109,11 @@ func TestBuild272KseFooterAndPnlTileOnDashboard(t *testing.T) {
 	if !strings.Contains(rows[footRow+3], "P&L HISTORY") {
 		t.Fatalf("the P&L HISTORY tile does not start one blank line under the KSE100 tile: %q", rows[footRow+3])
 	}
-	if !strings.Contains(rows[a.h-2], "┗") || !strings.Contains(rows[a.h-2], "┛") {
-		t.Fatalf("the P&L HISTORY tile does not close on the page's last row: %q", rows[a.h-2])
+	if !strings.Contains(rows[a.h-3], "┗") || !strings.Contains(rows[a.h-3], "┛") {
+		t.Fatalf("the P&L HISTORY tile does not close one row above the page's last line: %q", rows[a.h-3])
+	}
+	if !strings.Contains(rows[a.h-2], pnlLoggedLine) {
+		t.Fatalf("the always-logged line is not under the P&L HISTORY tile: %q", rows[a.h-2])
 	}
 }
 
@@ -187,17 +189,20 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	a.enableDemo(time.Date(2026, 12, 20, 12, 0, 0, 0, pkt))
 	a.screen = scrHome
 
-	// ENTER on DASHBOARD opens the form on the year question, starting at 2027.
+	// ENTER on DASHBOARD opens the form on SELECT THE MONTH & THE YEAR at
+	// JAN 2027. UP and DOWN choose the row, LEFT and RIGHT change the value.
 	a.onKey(Key{Kind: KEnter})
-	if !a.pnlOpen || a.pnlStep != 0 || a.pnlYear != pnlFirstYear {
-		t.Fatalf("ENTER opened pnlOpen=%v step=%d year=%d, want year question at 2027",
-			a.pnlOpen, a.pnlStep, a.pnlYear)
+	if !a.pnlOpen || a.pnlStep != 0 || a.pnlYear != pnlFirstYear || a.pnlMonth != 1 {
+		t.Fatalf("ENTER opened pnlOpen=%v step=%d year=%d month=%d, want the picker at JAN 2027",
+			a.pnlOpen, a.pnlStep, a.pnlYear, a.pnlMonth)
 	}
 	c := a.render()
-	if y, _ := findCells(c, "Select the year"); y < 0 {
-		t.Fatalf("the form does not ask the year:\n%s", strings.Join(c.PlainRows(), "\n"))
+	for _, want := range []string{"SELECT THE MONTH & THE YEAR", "2027", "JAN"} {
+		if y, _ := findCells(c, want); y < 0 {
+			t.Fatalf("the picker is missing %q:\n%s", want, strings.Join(c.PlainRows(), "\n"))
+		}
 	}
-	a.onKey(Key{Kind: KLeft})
+	a.onKey(Key{Kind: KLeft}) // the year row at 2027 stays
 	if a.pnlYear != pnlFirstYear {
 		t.Fatalf("LEFT under 2027 moved the year to %d", a.pnlYear)
 	}
@@ -206,15 +211,9 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 		t.Fatalf("RIGHT moved the year to %d, want 2028", a.pnlYear)
 	}
 	a.onKey(Key{Kind: KLeft})
-
-	// ENTER asks the month next.
-	a.onKey(Key{Kind: KEnter})
-	if a.pnlStep != 1 {
-		t.Fatalf("ENTER on the year landed on step %d, want the month question", a.pnlStep)
-	}
-	c = a.render()
-	if y, _ := findCells(c, "Select the month"); y < 0 {
-		t.Fatalf("the form does not ask the month:\n%s", strings.Join(c.PlainRows(), "\n"))
+	a.onKey(Key{Kind: KDown}) // the month row
+	if a.pnlField != 1 {
+		t.Fatalf("DOWN left the picker on row %d, want the month row", a.pnlField)
 	}
 	a.onKey(Key{Kind: KRight}) // JAN to FEB
 	if a.pnlMonth != 2 {
@@ -222,7 +221,7 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	}
 	a.onKey(Key{Kind: KEnter})
 	if a.pnlStep != 2 {
-		t.Fatalf("ENTER on the month landed on step %d, want the month record", a.pnlStep)
+		t.Fatalf("ENTER on the picker landed on step %d, want the month record", a.pnlStep)
 	}
 	c = a.render()
 	for _, want := range []string{"P&L HISTORY  FEB 2027", "NET P&L AFTER CHARGES", "No trades recorded for this month."} {
