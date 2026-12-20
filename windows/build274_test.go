@@ -6,15 +6,15 @@ import (
 )
 
 // Owner order 2026-12-20 (build 274): the P&L HISTORY tile drops the no-trades
-// line; the bold always-logged line moves inside the tile on its last inner
-// row, one line above where the tile ends; the P&L form opens inside the tile
-// itself instead of a separate window; YEAR and MONTH and their left arrows
-// stand on one column; and the arrow key hint sits under them.
+// line; the bold always-logged line sits inside the tile on its last inner row,
+// one line above where the tile ends; and the P&L form opens inside the tile
+// itself instead of a separate window. Build 275 keeps the tile's month board
+// on show all the time and opens the new trade form from DASHBOARD.
 
 func TestBuild274TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.6" {
-		t.Fatalf("hudBuild is %q, want 5.1.6", hudBuild)
+	if hudBuild != "5.1.7" {
+		t.Fatalf("hudBuild is %q, want 5.1.7", hudBuild)
 	}
 }
 
@@ -99,10 +99,6 @@ func TestBuild274EmptyTileDropsNoTradesLineAndKeepsLoggedLineInside(t *testing.T
 			t.Fatalf("the empty P&L tile still carries %q:\n%s", gone, text)
 		}
 	}
-	hint := `Press "ENTER" to open`
-	if y, _ := findCells(c, hint); y < 0 {
-		t.Fatalf("the closed P&L tile lost its open hint:\n%s", text)
-	}
 	y, x := findCells(c, pnlLoggedLine)
 	if y != a.h-3 {
 		t.Fatalf("the always-logged line stands on row %d, want %d:\n%s", y, a.h-3, text)
@@ -122,104 +118,33 @@ func TestBuild274EmptyTileDropsNoTradesLineAndKeepsLoggedLineInside(t *testing.T
 	}
 }
 
-func TestBuild274PickerOpensInsideTileWithAlignedRows(t *testing.T) {
+func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	a := newTestApp(t)
 	a.w, a.h = 140, 44
 	a.screen = scrHome
-	a.onKey(Key{Kind: KEnter})
-	if !a.pnlOpen || a.pnlStep != 0 {
-		t.Fatalf("ENTER opened pnlOpen=%v step=%d, want the picker", a.pnlOpen, a.pnlStep)
-	}
-	c := a.render()
-	rows := c.PlainRows()
-	text := strings.Join(rows, "\n")
-	if n := countWord(c, "◆─P&L HISTORY"); n != 1 {
-		t.Fatalf("the picker opened a second window; the P&L panel title appears %d times:\n%s", n, text)
-	}
-	prompt := "SELECT THE MONTH & THE YEAR"
-	py, px := findCells(c, prompt)
-	if py < 0 || !insideTileOnRow(c, py, px, len([]rune(prompt))) {
-		t.Fatalf("the picker prompt is not inside the P&L tile:\n%s", text)
-	}
-	hint := "Press LEFT & RIGHT and DOWN & UP arrow key to move."
-	hy, hx := findCells(c, hint)
-	if hy < 0 || !insideTileOnRow(c, hy, hx, len([]rune(hint))) {
-		t.Fatalf("the arrow key hint is not inside the P&L tile:\n%s", text)
-	}
-	yy, yx := -1, -1
-	for y := py + 1; y < len(rows); y++ {
-		if x := rowWord(c, y, "YEAR"); x >= 0 {
-			yy, yx = y, x
-			break
-		}
-	}
-	if yy < 0 {
-		t.Fatalf("the YEAR row is missing:\n%s", text)
-	}
-	my, mx := yy+1, rowWord(c, yy+1, "MONTH")
-	if mx < 0 {
-		t.Fatalf("the MONTH row is missing under YEAR:\n%s", text)
-	}
-	if yx != mx {
-		t.Fatalf("YEAR starts at col %d and MONTH at col %d, want the same alignment", yx, mx)
-	}
-	arrow := func(row, labelX int) int {
-		for _, x := range cellsInRow(c, row, '◀') {
-			if x > labelX && x < labelX+12 {
-				return x
-			}
-		}
-		return -1
-	}
-	ya, ma := arrow(yy, yx), arrow(my, mx)
-	if ya < 0 || ma < 0 {
-		t.Fatalf("the year or month row has no left arrow:\n%s", text)
-	}
-	if ya != ma {
-		t.Fatalf("the left arrows stand at cols %d and %d, want one column", ya, ma)
-	}
-	if ya != yx+7 {
-		t.Fatalf("the left arrow starts at col %d, want col %d beside the label", ya, yx+7)
-	}
-	y, x := findCells(c, pnlLoggedLine)
-	if y != a.h-3 || !insideTileOnRow(c, y, x, len([]rune(pnlLoggedLine))) {
-		t.Fatalf("the logged line left the tile while the picker is open:\n%s", text)
-	}
-}
-
-func TestBuild274MonthViewAndTradeFormStayInsideTile(t *testing.T) {
-	a := newTestApp(t)
-	a.w, a.h = 140, 44
-	a.screen = scrHome
-	a.onKey(Key{Kind: KEnter})
-	a.onKey(Key{Kind: KEnter}) // opens the JAN 2027 month record
-	if a.pnlStep != 2 {
-		t.Fatalf("ENTER on the picker landed on step %d, want the month record", a.pnlStep)
-	}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	if n := countWord(c, "◆─P&L HISTORY  JAN 2027"); n != 1 {
-		t.Fatalf("the month view opened a second window; its title appears %d times:\n%s", n, text)
+	if n := countWord(c, "◆─P&L HISTORY"); n != 1 {
+		t.Fatalf("the P&L panel title appears %d times:\n%s", n, text)
 	}
-	ny, nx := findCells(c, "NET P&L AFTER CHARGES")
-	if ny < 0 || !insideTileOnRow(c, ny, nx, len("NET P&L AFTER CHARGES")) {
-		t.Fatalf("the month net is not inside the P&L tile:\n%s", text)
+	for _, want := range []string{"YEAR", "MONTH", pnlMoveHint, "NET P&L AFTER CHARGES", "No trades recorded for this month."} {
+		wy, wx := findCells(c, want)
+		if wy < 0 || !insideTileOnRow(c, wy, wx, len([]rune(want))) {
+			t.Fatalf("%q is not inside the P&L tile:\n%s", want, text)
+		}
 	}
-	ly, lx := findCells(c, pnlLoggedLine)
-	if ly != a.h-3 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
-		t.Fatalf("the logged line left the tile in the month view:\n%s", text)
-	}
-
+	// ENTER opens the new trade form inside the tile for the month on show.
 	a.onKey(Key{Kind: KEnter})
-	if a.pnlStep != 3 {
-		t.Fatalf("ENTER on the month view landed on step %d, want the trade form", a.pnlStep)
+	if !a.pnlOpen || a.pnlField != 0 {
+		t.Fatalf("ENTER opened pnlOpen=%v field=%d, want the trade form on its first field", a.pnlOpen, a.pnlField)
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	if n := countWord(c, "◆─P&L HISTORY  JAN 2027  NEW TRADE"); n != 1 {
+	title := "◆─P&L HISTORY  JAN 2027  NEW TRADE"
+	if n := countWord(c, title); n != 1 {
 		t.Fatalf("the trade form opened a second window; its title appears %d times:\n%s", n, text)
 	}
-	tty, _ := findCells(c, "◆─P&L HISTORY  JAN 2027  NEW TRADE")
+	tty, _ := findCells(c, title)
 	for _, field := range []string{"SCRIP", "QTY", "BUY PRICE", "SELL PRICE"} {
 		fy, fx := -1, -1
 		for y := tty + 1; y < len(c.PlainRows()); y++ {
@@ -232,20 +157,48 @@ func TestBuild274MonthViewAndTradeFormStayInsideTile(t *testing.T) {
 			t.Fatalf("field %q is not inside the P&L tile:\n%s", field, text)
 		}
 	}
-	ly, lx = findCells(c, pnlLoggedLine)
+	ly, lx := findCells(c, pnlLoggedLine)
 	if ly != a.h-3 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
 		t.Fatalf("the logged line left the tile in the trade form:\n%s", text)
 	}
 
-	// A shorter window gives the open tile enough rows for the form itself.
+	// A shorter window keeps the board on the closed tile and the form
+	// inside the tile when it opens.
 	b := newTestApp(t)
 	b.w, b.h = 120, 34
 	b.screen = scrHome
+	c = b.render()
+	text = strings.Join(c.PlainRows(), "\n")
+	cy, cx := findCells(c, "NET P&L")
+	if cy < 0 || !insideTileOnRow(c, cy, cx, len("NET P&L")) {
+		t.Fatalf("at 120x34 the closed tile does not show its net line:\n%s", text)
+	}
+	ly, lx = findCells(c, pnlLoggedLine)
+	if ly < 0 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
+		t.Fatalf("at 120x34 the logged line left the tile:\n%s", text)
+	}
 	b.onKey(Key{Kind: KEnter})
 	c = b.render()
-	hint := "Press LEFT & RIGHT and DOWN & UP arrow key to move."
-	hy, hx := findCells(c, hint)
-	if hy < 0 || !insideTileOnRow(c, hy, hx, len([]rune(hint))) {
-		t.Fatalf("at 120x34 the picker hint is not inside the tile:\n%s", strings.Join(c.PlainRows(), "\n"))
+	text = strings.Join(c.PlainRows(), "\n")
+	btitle := "◆─P&L HISTORY  JAN 2027  NEW TRADE"
+	bty, _ := findCells(c, btitle)
+	if bty < 0 {
+		t.Fatalf("at 120x34 the trade form title is missing:\n%s", text)
+	}
+	for _, field := range []string{"SCRIP", "QTY", "BUY PRICE", "SELL PRICE"} {
+		fy, fx := -1, -1
+		for y := bty + 1; y < len(c.PlainRows()); y++ {
+			if x := rowWord(c, y, field); x >= 0 {
+				fy, fx = y, x
+				break
+			}
+		}
+		if fy < 0 || !insideTileOnRow(c, fy, fx, len(field)) {
+			t.Fatalf("at 120x34 field %q is not inside the P&L tile:\n%s", field, text)
+		}
+	}
+	ly, lx = findCells(c, pnlLoggedLine)
+	if ly < 0 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
+		t.Fatalf("at 120x34 the logged line left the tile in the trade form:\n%s", text)
 	}
 }

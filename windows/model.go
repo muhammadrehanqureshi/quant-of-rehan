@@ -787,7 +787,14 @@ const appVersion = "4.0.21"
 // opens inside the tile itself instead of a separate window, with YEAR and
 // MONTH and their left arrows on one column and the line Press LEFT & RIGHT
 // and DOWN & UP arrow key to move under them.
-const hudBuild = "5.1.6"
+// Build 275 is 5.1.7, the owner's order of 2026-12-20: the P&L HISTORY tile
+// always shows the YEAR and MONTH rows, the chosen month's net and charges and
+// the list of that month's trades, open or closed; the arrows, ENTER and DEL
+// act on the tile on DASHBOARD with no open step, and ENTER opens the new trade
+// form inside the tile for the month on show; the MONTH right arrow moves one
+// cell right; and the arrow line reads Press "LEFT & RIGHT and DOWN & UP arrow
+// keys to move."
+const hudBuild = "5.1.7"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
