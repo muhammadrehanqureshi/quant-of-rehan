@@ -15,8 +15,8 @@ import (
 
 func TestBuild273TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.7" {
-		t.Fatalf("hudBuild is %q, want 5.1.7", hudBuild)
+	if hudBuild != "5.1.8" {
+		t.Fatalf("hudBuild is %q, want 5.1.8", hudBuild)
 	}
 }
 
@@ -156,7 +156,7 @@ func TestBuild273PickerOpensOnMonthAndYearAtJan2027(t *testing.T) {
 	// Owner order 2026-12-20 (build 275): the YEAR and MONTH rows stand on
 	// the tile all the time, so JAN 2027 is on show with no key first.
 	c := a.render()
-	for _, want := range []string{"P&L HISTORY  JAN 2027", "YEAR", "2027", "MONTH", "JAN"} {
+	for _, want := range []string{"P&L HISTORY", "YEAR", "2027", "MONTH", "JAN"} {
 		if y, _ := findCells(c, want); y < 0 {
 			t.Fatalf("the picker is missing %q:\n%s", want, strings.Join(c.PlainRows(), "\n"))
 		}

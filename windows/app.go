@@ -226,9 +226,11 @@ type App struct {
 
 	// the P&L HISTORY tile and its new trade form, owner order 2026-12-20:
 	// the year and month rows and the month list stand on the tile all the
-	// time, and pnlOpen is true only while the new trade form is open.
+	// time; pnlOpen is true while the month record with its P&L and charges is
+	// open, and pnlStep is 3 while the new trade form is open inside it.
 	pnl      pnlBook
 	pnlOpen  bool
+	pnlStep  int
 	pnlYear  int
 	pnlMonth int
 	pnlField int
@@ -1397,6 +1399,7 @@ func (a *App) setScreen(s screenID) {
 	a.calcOpen = false
 	a.pctOpen = false
 	a.pnlOpen = false
+	a.pnlStep = 0
 	a.pnlField = 0
 	a.pnlMsg = ""
 	// A page opens with no cursor lit: the tiles light one only once the keys or

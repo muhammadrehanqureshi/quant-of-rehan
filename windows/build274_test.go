@@ -13,8 +13,8 @@ import (
 
 func TestBuild274TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.7" {
-		t.Fatalf("hudBuild is %q, want 5.1.7", hudBuild)
+	if hudBuild != "5.1.8" {
+		t.Fatalf("hudBuild is %q, want 5.1.8", hudBuild)
 	}
 }
 
@@ -127,20 +127,34 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	if n := countWord(c, "◆─P&L HISTORY"); n != 1 {
 		t.Fatalf("the P&L panel title appears %d times:\n%s", n, text)
 	}
-	for _, want := range []string{"YEAR", "MONTH", pnlMoveHint, "NET P&L AFTER CHARGES", "No trades recorded for this month."} {
+	for _, want := range []string{"YEAR", "MONTH", pnlMoveHint, "No trades recorded for this month."} {
 		wy, wx := findCells(c, want)
 		if wy < 0 || !insideTileOnRow(c, wy, wx, len([]rune(want))) {
 			t.Fatalf("%q is not inside the P&L tile:\n%s", want, text)
 		}
 	}
-	// ENTER opens the new trade form inside the tile for the month on show.
+	// ENTER opens the month record inside the tile; ENTER again opens the
+	// new trade form inside the tile for the month on show.
 	a.onKey(Key{Kind: KEnter})
-	if !a.pnlOpen || a.pnlField != 0 {
-		t.Fatalf("ENTER opened pnlOpen=%v field=%d, want the trade form on its first field", a.pnlOpen, a.pnlField)
+	if !a.pnlOpen || a.pnlStep != 0 {
+		t.Fatalf("ENTER opened pnlOpen=%v step=%d, want the month record", a.pnlOpen, a.pnlStep)
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	title := "◆─P&L HISTORY  JAN 2027  NEW TRADE"
+	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS"} {
+		wy, wx := findCells(c, want)
+		if wy < 0 || !insideTileOnRow(c, wy, wx, len([]rune(want))) {
+			t.Fatalf("the month record does not show %q inside the P&L tile:\n%s", want, text)
+		}
+	}
+	a.onKey(Key{Kind: KEnter})
+	if !a.pnlOpen || a.pnlStep != 3 || a.pnlField != 0 {
+		t.Fatalf("ENTER on the month record opened pnlOpen=%v step=%d field=%d, want the trade form",
+			a.pnlOpen, a.pnlStep, a.pnlField)
+	}
+	c = a.render()
+	text = strings.Join(c.PlainRows(), "\n")
+	title := "◆─P&L HISTORY  NEW TRADE"
 	if n := countWord(c, title); n != 1 {
 		t.Fatalf("the trade form opened a second window; its title appears %d times:\n%s", n, text)
 	}
@@ -169,18 +183,22 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	b.screen = scrHome
 	c = b.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	cy, cx := findCells(c, "NET P&L")
-	if cy < 0 || !insideTileOnRow(c, cy, cx, len("NET P&L")) {
-		t.Fatalf("at 120x34 the closed tile does not show its net line:\n%s", text)
+	cy, cx := findCells(c, "YEAR 2027")
+	if cy < 0 || !insideTileOnRow(c, cy, cx, len("YEAR 2027")) {
+		t.Fatalf("at 120x34 the closed tile does not show its month and year row:\n%s", text)
+	}
+	if strings.Contains(text, "NET P&L") || strings.Contains(text, "GROSS") {
+		t.Fatalf("at 120x34 the closed tile shows the P&L details:\n%s", text)
 	}
 	ly, lx = findCells(c, pnlLoggedLine)
 	if ly < 0 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
 		t.Fatalf("at 120x34 the logged line left the tile:\n%s", text)
 	}
 	b.onKey(Key{Kind: KEnter})
+	b.onKey(Key{Kind: KEnter})
 	c = b.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	btitle := "◆─P&L HISTORY  JAN 2027  NEW TRADE"
+	btitle := "◆─P&L HISTORY  NEW TRADE"
 	bty, _ := findCells(c, btitle)
 	if bty < 0 {
 		t.Fatalf("at 120x34 the trade form title is missing:\n%s", text)

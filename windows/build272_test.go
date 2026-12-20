@@ -16,8 +16,8 @@ import (
 
 func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.7" {
-		t.Fatalf("hudBuild is %q, want 5.1.7", hudBuild)
+	if hudBuild != "5.1.8" {
+		t.Fatalf("hudBuild is %q, want 5.1.8", hudBuild)
 	}
 }
 
@@ -195,11 +195,15 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	c := a.render()
 	rows := c.PlainRows()
 	text := strings.Join(rows, "\n")
-	for _, want := range []string{"P&L HISTORY  JAN 2027", "YEAR", "2027", "MONTH", "JAN",
-		"NET P&L AFTER CHARGES", "No trades recorded for this month."} {
+	for _, want := range []string{"P&L HISTORY", "YEAR", "2027", "MONTH", "JAN",
+		"No trades recorded for this month."} {
 		if y, _ := findCells(c, want); y < 0 {
 			t.Fatalf("the closed P&L tile is missing %q:\n%s", want, text)
 		}
+	}
+	if strings.Contains(text, "JAN 2027") || strings.Contains(text, "NET P&L") ||
+		strings.Contains(text, "GROSS") {
+		t.Fatalf("the closed tile shows the month and year heading or the P&L details:\n%s", text)
 	}
 	if a.pnlOpen {
 		t.Fatalf("the P&L form opened without a key or a click")
@@ -223,18 +227,33 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"P&L HISTORY  FEB 2027", "NET P&L AFTER CHARGES", "No trades recorded for this month."} {
+	for _, want := range []string{"P&L HISTORY", "FEB", "No trades recorded for this month."} {
+		if y, _ := findCells(c, want); y < 0 {
+			t.Fatalf("the month row is missing %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "FEB 2027") || strings.Contains(text, "NET P&L") ||
+		strings.Contains(text, "GROSS") {
+		t.Fatalf("the closed tile shows the heading month or the P&L details:\n%s", text)
+	}
+
+	// ENTER opens the month record inside the tile with its net, total and
+	// charges; ENTER again opens the trade form on its first field.
+	a.onKey(Key{Kind: KEnter})
+	if !a.pnlOpen || a.pnlStep != 0 {
+		t.Fatalf("ENTER opened pnlOpen=%v step=%d, want the month record", a.pnlOpen, a.pnlStep)
+	}
+	c = a.render()
+	text = strings.Join(c.PlainRows(), "\n")
+	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "No trades recorded for this month."} {
 		if y, _ := findCells(c, want); y < 0 {
 			t.Fatalf("the month record is missing %q:\n%s", want, text)
 		}
 	}
-
-	// ENTER opens the trade form inside the tile for the month on show; four
-	// fields, then ENTER saves and the form closes back to the month list.
 	a.onKey(Key{Kind: KEnter})
-	if !a.pnlOpen || a.pnlField != 0 {
-		t.Fatalf("ENTER opened pnlOpen=%v field=%d, want the trade form on its first field",
-			a.pnlOpen, a.pnlField)
+	if !a.pnlOpen || a.pnlStep != 3 || a.pnlField != 0 {
+		t.Fatalf("ENTER on the month record opened pnlOpen=%v step=%d field=%d, want the trade form",
+			a.pnlOpen, a.pnlStep, a.pnlField)
 	}
 	typeIn := func(s string) {
 		for _, r := range s {
@@ -249,8 +268,8 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	a.onKey(Key{Kind: KEnter})
 	typeIn("27.5")
 	a.onKey(Key{Kind: KEnter})
-	if a.pnlOpen {
-		t.Fatalf("saving the trade left the form open")
+	if !a.pnlOpen || a.pnlStep != 0 {
+		t.Fatalf("saving the trade left pnlOpen=%v step=%d, want the month record", a.pnlOpen, a.pnlStep)
 	}
 	list := a.pnl.Months["2027-02"]
 	if len(list) != 1 || list[0].Symbol != "OGDC" || list[0].Qty != 100 ||
@@ -260,22 +279,26 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	want := pnlTradeCharge(list[0]).Net
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, s := range []string{"P&L HISTORY  FEB 2027", "OGDC", pnlMoney(want), "TOTAL P&L"} {
+	for _, s := range []string{"P&L HISTORY", "OGDC", pnlMoney(want), "TOTAL P&L"} {
 		if y, _ := findCells(c, s); y < 0 {
 			t.Fatalf("the month record does not show %q:\n%s", s, text)
 		}
 	}
 
-	// A click on the tile opens the trade form again for the month on show,
-	// and ESC closes it without a word written.
+	// ESC closes the month record back to the board; a click on the tile
+	// opens the month record again and ESC closes it.
+	a.onKey(Key{Kind: KEsc})
+	if a.pnlOpen {
+		t.Fatalf("ESC left the month record open")
+	}
 	ty, tx := findCells(c, "P&L HISTORY")
 	a.onKey(Key{Kind: KMouse, Btn: MouseLeft, X: tx + 1, Y: ty})
-	if !a.pnlOpen || a.pnlField != 0 {
-		t.Fatalf("a click on the tile opened pnlOpen=%v field=%d, want the trade form", a.pnlOpen, a.pnlField)
+	if !a.pnlOpen || a.pnlStep != 0 {
+		t.Fatalf("a click on the tile opened pnlOpen=%v step=%d, want the month record", a.pnlOpen, a.pnlStep)
 	}
 	a.onKey(Key{Kind: KEsc})
 	if a.pnlOpen {
-		t.Fatalf("ESC left the P&L form open")
+		t.Fatalf("ESC left the month record open")
 	}
 
 	// The record survives a new window on the same settings folder.
@@ -303,22 +326,37 @@ func TestBuild272PnlMonthRemoveAndHistoryTotal(t *testing.T) {
 	feb := pnlTotals(a.pnl.Months["2027-02"]).Net
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"P&L HISTORY  JAN 2027", "OGDC", pnlMoney(jan), "TOTAL P&L", pnlMoney(jan + feb)} {
+	for _, want := range []string{"P&L HISTORY", "YEAR", "2027", "MONTH", "JAN", "OGDC"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the history tile is missing %q:\n%s", want, text)
 		}
 	}
-	// RIGHT changes the month on DASHBOARD and the list follows it.
+	if strings.Contains(text, "PRL") {
+		t.Fatalf("the JAN 2027 tile shows a trade of another month:\n%s", text)
+	}
+	if strings.Contains(text, "NET P&L") || strings.Contains(text, "GROSS") || strings.Contains(text, "TOTAL P&L") {
+		t.Fatalf("the closed tile shows the P&L and charge details:\n%s", text)
+	}
+	// ENTER opens the month record with its net, total and charges.
+	a.onKey(Key{Kind: KEnter})
+	c = a.render()
+	text = strings.Join(c.PlainRows(), "\n")
+	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "OGDC", pnlMoney(jan), pnlMoney(jan + feb)} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("the month record is missing %q:\n%s", want, text)
+		}
+	}
+	// RIGHT changes the month inside the open record and its list follows.
 	a.onKey(Key{Kind: KDown})
 	a.onKey(Key{Kind: KRight})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"P&L HISTORY  FEB 2027", "PRL", pnlMoney(feb)} {
+	for _, want := range []string{"FEB", "PRL", pnlMoney(feb)} {
 		if !strings.Contains(text, want) {
-			t.Fatalf("the FEB 2027 list is missing %q:\n%s", want, text)
+			t.Fatalf("the FEB 2027 record is missing %q:\n%s", want, text)
 		}
 	}
-	// DEL on DASHBOARD removes the last trade of the month on show.
+	// DEL removes the last trade of the month on show.
 	a.onKey(Key{Kind: KDel})
 	if len(a.pnl.Months["2027-02"]) != 0 {
 		t.Fatalf("DEL left %d trades in FEB 2027", len(a.pnl.Months["2027-02"]))
