@@ -775,7 +775,13 @@ const appVersion = "4.0.21"
 // the fourth scrip's volume line, the P&L HISTORY tile comes under it on
 // DASHBOARD with the month record after charges, and WATCH LIST is named
 // WATCHLIST.
-const hudBuild = "5.1.4"
+// Build 273 is 5.1.5, the owner's order of 2026-12-20: the FEED value at the
+// top right carries no label and no dot, and NO FEED wears the TELEMETRY
+// tile's yellow; the KSE100 footer keeps one more blank line above it and the
+// P&L HISTORY tile gives one line for it; the bold always-logged line stands
+// under the P&L HISTORY tile; and the form opens on SELECT THE MONTH & THE
+// YEAR at JAN 2027.
+const hudBuild = "5.1.5"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

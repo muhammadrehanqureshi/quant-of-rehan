@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 272
+# Quant of Rehan for Windows (console edition), build 273
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 273
+
+* **Build 273 (version 5.1.5).** The owner's order of 2026-12-20: the top right of the header carries only the FEED value, with no FEED label and no dot, and NO FEED wears the TELEMETRY tile's yellow; the KSE100 footer keeps one more blank line above it, taken from the P&L HISTORY tile below; `COMPLETE P&L HISTORY WOULD ALWAYS BE LOGGED HERE.` stands in bold one line under the P&L HISTORY tile on DASHBOARD's last row; and the P&L HISTORY form opens on `SELECT THE MONTH & THE YEAR` at JAN 2027, with no log written until the owner saves a trade. The exe's file version reads `5.1.5`.
 
 ## What is new in build 272
 
