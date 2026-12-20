@@ -241,12 +241,13 @@ func (a *App) savePnL() {
 	_ = savePnLFile(pnlPath(a.cfgPath), a.pnl)
 }
 
-// openPnL opens the new trade form inside the tile for the month on show. The
-// YEAR and MONTH rows and the month list stay on the tile all the time, so the
-// keys act on them without opening anything. Owner order 2026-12-20 (build 275).
+// openPnL opens the month record inside the tile: the chosen month's net, its
+// total, its charges and the list of its trades. The YEAR and MONTH rows and
+// the list stay on the tile all the time; the P&L and charge lines show only
+// while the month record is open. Owner order 2026-12-20 (build 276).
 func (a *App) openPnL() {
-	a.pnlOpen, a.pnlField = true, 0
-	a.pnlMsg = ""
+	a.pnlOpen, a.pnlStep = true, 0
+	a.pnlField, a.pnlMsg = 0, ""
 	a.pnlTrade = [pnlFields]string{}
 }
 
@@ -266,12 +267,13 @@ func (a *App) pnlStepMonth(d int) {
 	a.pnlYear, a.pnlMonth = y, m
 }
 
-// keyPnL acts on the P&L HISTORY tile. With the trade form closed, UP and DOWN
-// pick the YEAR or MONTH row, LEFT and RIGHT change its value, ENTER opens the
-// new trade form for the month on show and DEL takes the last trade of that
-// month out. Owner order 2026-12-20 (build 275).
+// keyPnL acts on the P&L HISTORY tile. UP and DOWN pick the YEAR or MONTH row,
+// LEFT and RIGHT change its value, DEL takes the last trade of the month on
+// show out, ENTER opens the month record with its P&L and charges, and ENTER
+// in that record opens the new trade form. ESC closes the record back to the
+// dashboard. Owner order 2026-12-20 (build 276).
 func (a *App) keyPnL(k Key) {
-	if a.pnlOpen {
+	if a.pnlOpen && a.pnlStep == 3 {
 		a.keyPnLTrade(k)
 		return
 	}
@@ -296,7 +298,17 @@ func (a *App) keyPnL(k Key) {
 		}
 		a.pnlMsg = ""
 	case KEnter:
-		a.openPnL()
+		if a.pnlOpen {
+			a.pnlStep = 3
+			a.pnlField = 0
+			a.pnlTrade = [pnlFields]string{}
+			a.pnlMsg = ""
+		} else {
+			a.openPnL()
+		}
+	case KEsc:
+		a.pnlOpen, a.pnlStep = false, 0
+		a.pnlField, a.pnlMsg = 0, ""
 	case KDel:
 		a.removeLastPnLTrade()
 	}
@@ -305,7 +317,7 @@ func (a *App) keyPnL(k Key) {
 func (a *App) keyPnLTrade(k Key) {
 	switch k.Kind {
 	case KEsc:
-		a.pnlOpen = false
+		a.pnlStep = 0
 		a.pnlField = 0
 		a.pnlMsg = ""
 		a.pnlTrade = [pnlFields]string{}
@@ -366,7 +378,7 @@ func (a *App) submitPnLTrade() {
 	key := pnlKey(a.pnlYear, a.pnlMonth)
 	a.pnl.Months[key] = append(a.pnl.Months[key], pnlTrade{Symbol: sym, Qty: qty, Buy: buy, Sell: sell})
 	a.savePnL()
-	a.pnlOpen = false
+	a.pnlStep = 0
 	a.pnlField = 0
 	a.pnlTrade = [pnlFields]string{}
 	a.pnlMsg = ""
@@ -386,19 +398,19 @@ func (a *App) removeLastPnLTrade() {
 	a.pnlMsg = "Removed the last trade."
 }
 
-// drawPnL is the P&L HISTORY tile on DASHBOARD. The YEAR and MONTH rows, the
-// month's net and charges, the list of that month's trades and the action line
-// stand on the tile all the time, open or closed, and the new trade form opens
-// inside the tile itself. The bold always-logged line stays on the tile's own
-// last inner row, one line above where the tile ends. Owner order 2026-12-20
-// (build 275).
+// drawPnL is the P&L HISTORY tile on DASHBOARD. The heading carries no month
+// and no year. The YEAR and MONTH rows and the list of that month's trades
+// stand on the tile all the time, and the P&L and charge lines show only while
+// the month record is open, with the new trade form opening inside the tile
+// itself. The bold always-logged line stays on the tile's own last inner row,
+// one line above where the tile ends. Owner order 2026-12-20 (build 276).
 func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 	th := a.th
 	if h < 3 || w < 24 {
 		return
 	}
-	title := "P&L HISTORY  " + pnlMonthLabel(pnlKey(a.pnlYear, a.pnlMonth))
-	if a.pnlOpen {
+	title := "P&L HISTORY"
+	if a.pnlOpen && a.pnlStep == 3 {
 		title += "  NEW TRADE"
 	}
 	ix, iy, iw, ih := a.panel(c, x, y, w, h, title, "")
@@ -414,19 +426,19 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 	// above the tile's bottom frame. Owner order 2026-12-20 (build 274).
 	lineRow := iy + ih - 1
 	centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
-	if a.pnlOpen {
+	if a.pnlOpen && a.pnlStep == 3 {
 		a.drawPnLTradeForm(c, ix, iy, iw, ih-1)
 		return
 	}
-	a.drawPnLBoard(c, ix, iy, iw, ih-1)
+	a.drawPnLBoard(c, ix, iy, iw, ih-1, a.pnlOpen)
 }
 
-// drawPnLBoard draws the always-visible month board above the always-logged
-// line: the YEAR and MONTH picker rows, the arrow key hint, the chosen month's
-// net and total, its charges, the list of its trades and the action line. A
-// short tile keeps the rows it can hold, so the picker is never dark. Owner
-// order 2026-12-20 (build 275).
-func (a *App) drawPnLBoard(c *Canvas, ix, iy, iw, b int) {
+// drawPnLBoard draws the board above the always-logged line: the YEAR and
+// MONTH rows with their arrows, the arrow key hint, the list of the month's
+// trades and the action line. The month's net, total and charge lines join
+// them only when details is true, that is while the month record is open. A
+// short tile keeps the rows it can hold. Owner order 2026-12-20 (build 276).
+func (a *App) drawPnLBoard(c *Canvas, ix, iy, iw, b int, details bool) {
 	th := a.th
 	if b <= 0 {
 		return
@@ -441,20 +453,21 @@ func (a *App) drawPnLBoard(c *Canvas, ix, iy, iw, b int) {
 		keyY = iy + b - 1
 		rows = b - 1
 	}
-	a.drawPnLPickRow(c, ix, iy, iw, "YEAR ", strconv.Itoa(a.pnlYear), "  ", a.pnlField == 0)
-	a.drawPnLPickRow(c, ix, iy+1, iw, "MONTH", pnlMonthNames[a.pnlMonth-1], "   ", a.pnlField == 1)
+	a.drawPnLPickRow(c, ix, iy, iw, "YEAR ", strconv.Itoa(a.pnlYear), "  ", "  ", a.pnlField == 0)
+	a.drawPnLPickRow(c, ix, iy+1, iw, "MONTH", pnlMonthNames[a.pnlMonth-1], "   ", "  ", a.pnlField == 1)
 	if rows >= 3 {
-		sumY := iy + 2
-		listTop := iy + 3
+		listTop := iy + 2
 		if rows >= 5 {
 			centerText(c, ix, iy+2, iw, fit(pnlMoveHint, iw), th.Soft, false)
-			sumY = iy + 3
-			listTop = iy + 4
+			listTop = iy + 3
 		}
-		a.drawPnLSummary(c, ix, sumY, iw)
-		if rows >= 7 {
-			a.drawPnLCharges(c, ix, sumY+1, iw)
-			listTop = sumY + 2
+		if details && rows >= 5 {
+			a.drawPnLSummary(c, ix, listTop, iw)
+			listTop++
+			if rows >= 6 {
+				a.drawPnLCharges(c, ix, listTop, iw)
+				listTop++
+			}
 		}
 		listBottom := iy + rows - 1
 		if listBottom >= listTop {
@@ -462,30 +475,25 @@ func (a *App) drawPnLBoard(c *Canvas, ix, iy, iw, b int) {
 		}
 	}
 	if keyY >= 0 {
-		a.drawPnLKeys(c, ix, keyY, iw)
+		a.drawPnLKeys(c, ix, keyY, iw, details)
 	}
 }
 
-// drawPnLCompact is the one-row board of a very short tile.
+// drawPnLCompact is the one-row board of a very short tile: the month and the
+// year alone, with no P&L or charge line.
 func (a *App) drawPnLCompact(c *Canvas, ix, iy, iw int) {
 	th := a.th
-	net := pnlTotals(a.pnl.Months[pnlKey(a.pnlYear, a.pnlMonth)]).Net
-	centerSpans(c, ix, iy, iw, []Span{
-		{fmt.Sprintf("YEAR %d   MONTH %s   NET P&L ", a.pnlYear, pnlMonthNames[a.pnlMonth-1]), th.Soft, false},
-		{"PKR ", th.Soft, false},
-		{pnlMoney(net), pnlNetInk(th, net), true},
-	})
+	centerText(c, ix, iy, iw, fit(fmt.Sprintf("YEAR %d   MONTH %s", a.pnlYear, pnlMonthNames[a.pnlMonth-1]), iw), th.Soft, false)
 }
 
 // pnlPickRowW is the width both picker rows share, so the YEAR and MONTH
-// labels and their left arrows stand on one column. The MONTH row's three
-// letter value takes one more gap before its right arrow, so that arrow moves
-// one cell right to stand on the YEAR row's right arrow column. The markers are
-// the plain ASCII angle brackets, the left and right shapes every terminal
-// font draws. Owner order 2026-12-20 (build 275).
+// labels, their left arrows and their right arrows stand on one column each.
+// The MONTH value takes one more gap after its left arrow, so JAN and every
+// other month stand one cell right of the four digit year. Owner order
+// 2026-12-20 (build 276).
 const pnlPickRowW = 17
 
-func (a *App) drawPnLPickRow(c *Canvas, ix, y, iw int, label, value, rightGap string, active bool) {
+func (a *App) drawPnLPickRow(c *Canvas, ix, y, iw int, label, value, leftGap, rightGap string, active bool) {
 	th := a.th
 	ink := th.Soft
 	if active {
@@ -495,10 +503,10 @@ func (a *App) drawPnLPickRow(c *Canvas, ix, y, iw int, label, value, rightGap st
 	c.Spans(start, y, iw-(start-ix), []Span{
 		{label, th.Soft, false},
 		{"  ", th.Soft, false},
-		{"<  ", ink, active},
+		{"◀" + leftGap, ink, active},
 		{value, ink, true},
 		{rightGap, th.Soft, false},
-		{">", ink, active},
+		{"▶", ink, active},
 	})
 }
 
@@ -551,13 +559,17 @@ func (a *App) drawPnLTrades(c *Canvas, ix, top, iw, rows int) {
 	}
 }
 
-func (a *App) drawPnLKeys(c *Canvas, ix, y, iw int) {
+func (a *App) drawPnLKeys(c *Canvas, ix, y, iw int, details bool) {
 	th := a.th
 	if a.pnlMsg != "" {
 		centerText(c, ix, y, iw, fit(a.pnlMsg, iw), th.Warn, false)
 		return
 	}
-	centerText(c, ix, y, iw, fit("UP/DOWN pick row   LEFT/RIGHT change month   ENTER add a trade   DEL remove last", iw), th.Soft, false)
+	msg := "UP/DOWN pick row   LEFT/RIGHT change month   ENTER show P&L   DEL remove last"
+	if details {
+		msg = "ENTER add a trade   DEL remove last   ESC close"
+	}
+	centerText(c, ix, y, iw, fit(msg, iw), th.Soft, false)
 }
 
 // drawPnLTradeForm takes the four fields of one closed trade inside the tile:

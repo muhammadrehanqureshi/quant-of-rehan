@@ -794,7 +794,11 @@ const appVersion = "4.0.21"
 // form inside the tile for the month on show; the MONTH right arrow moves one
 // cell right; and the arrow line reads Press "LEFT & RIGHT and DOWN & UP arrow
 // keys to move."
-const hudBuild = "5.1.7"
+// Build 276 is 5.1.8, the owner's order of 2026-12-20: the P&L HISTORY
+// heading carries no month and no year; the left and right arrows are the
+// triangle shapes again and JAN stands one cell right; and the P&L and charge
+// lines show only while the month record is open, never on the closed tile.
+const hudBuild = "5.1.8"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
