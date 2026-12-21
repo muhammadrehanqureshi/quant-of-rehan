@@ -659,6 +659,16 @@ class PushDiagnosticsTest(unittest.TestCase):
         self.assertIn("|| true", text)
         self.assertNotIn("exit $STATUS", text)
 
+    def test_the_scheduled_push_has_a_relay_url_and_token(self):
+        """Owner incident 2026-12-21: every scheduled run failed preflight
+        because vars.RELAY_URL was unset and the env line set it to empty,
+        and the ops alert could not post because the job had no token."""
+        text = self.WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}", text)
+        self.assertIn("issues: write", text)
+        self.assertIn("vars.RELAY_URL ||", text)
+        self.assertNotIn("RELAY_URL: ${{ vars.RELAY_URL }}\n", text)
+
     def test_ops_alert_notifies_on_the_owner_email_channel(self):
         """Owner order 2026-10-29: no chat hop is left, deduped to email."""
         import scripts.ops_alert as ops_alert

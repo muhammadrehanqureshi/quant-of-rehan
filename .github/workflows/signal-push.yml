@@ -33,6 +33,8 @@ on:
 
 permissions:
   contents: read
+  # The owner email ops alert posts a comment on the watched issue.
+  issues: write
 
 concurrency:
   group: signal-push
@@ -44,12 +46,14 @@ jobs:
     timeout-minutes: 10
     env:
       RELAY_ADMIN_TOKEN: ${{ secrets.RELAY_ADMIN_TOKEN }}
+      # The owner email transport posts to the watched owner email issue.
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # The relay URL is public, so it is a repository variable, not a
-      # secret. Leave it unset to use the known default in
-      # scripts/signal_daily.py; set it here if the worker is redeployed
-      # under another URL. Without this, a runner that has never paired
-      # could only learn the URL from the gitignored data/relay_url.txt.
-      RELAY_URL: ${{ vars.RELAY_URL }}
+      # secret. When the variable is unset the expression falls back to the
+      # deployed worker's known URL. Setting the empty variable value here
+      # wrote an empty data/relay_url.txt and failed the preflight on every
+      # run (owner incident 2026-12-21).
+      RELAY_URL: ${{ vars.RELAY_URL || 'https://quant-of-rehan-relay.mrmrehanqureshi.workers.dev' }}
     steps:
       - uses: actions/checkout@v7
 
