@@ -10,12 +10,13 @@ import (
 // front of the P&L HISTORY tile shows only the YEAR and MONTH rows; and ENTER
 // opens the month's whole P&L view with its details and a numbered list of
 // trade rows like the PORTFOLIO tile, where ENTER opens a form for scrip, qty,
-// buy price and sell price, and DEL removes the selected trade.
+// buy price and sell price, and DEL removes the selected trade. Build 278
+// keeps the view, with one entry per calendar day and weekends disabled.
 
 func TestBuild277VersionAndFront(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.1.9" {
-		t.Fatalf("hudBuild is %q, want 5.1.9", hudBuild)
+	if hudBuild != "5.2.0" {
+		t.Fatalf("hudBuild is %q, want 5.2.0", hudBuild)
 	}
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
@@ -90,17 +91,18 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 	}
 	for _, want := range []string{"JAN 2027", "NET P&L AFTER CHARGES", "TOTAL P&L",
 		"GROSS", "COMMISSION", "CDC", "SST", "CGT", "SCRIP", "QTY", "BUY", "SELL",
-		"1.", "OGDC", "2.", "PRL", "3.", "EMPTY"} {
+		" 1.", "OGDC", " 2.", "CLOSED", " 4.", "PRL", " 5.", "EMPTY"} {
 		if !inTile(want) {
 			t.Fatalf("the month view does not show %q inside the tile:\n%s", want, text)
 		}
 	}
 
-	// DOWN moves the cursor to the EMPTY row and ENTER opens a blank form.
+	// DOWN moves the cursor past the weekend to day 5, an EMPTY day, and
+	// ENTER opens a blank form there.
 	a.onKey(Key{Kind: KDown})
 	a.onKey(Key{Kind: KDown})
-	if a.pnlRow != 2 {
-		t.Fatalf("the cursor stands on row %d, want row 2", a.pnlRow)
+	if a.pnlRow != 4 {
+		t.Fatalf("the cursor stands on row %d, want day 5 at row 4", a.pnlRow)
 	}
 	a.onKey(Key{Kind: KEnter})
 	if a.pnlStep != 3 || a.pnlEdit != -1 {
@@ -132,8 +134,8 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 		list[2].Buy != 10 || list[2].Sell != 12 {
 		t.Fatalf("the stored JAN 2027 list reads %+v", list)
 	}
-	if a.pnlRow != 2 {
-		t.Fatalf("after the save the cursor stands on row %d, want row 2", a.pnlRow)
+	if a.pnlRow != 4 {
+		t.Fatalf("after the save the cursor stands on row %d, want day 5 at row 4", a.pnlRow)
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
@@ -183,10 +185,11 @@ func TestBuild277EditAndRemoveSelectedTrade(t *testing.T) {
 		t.Fatalf("the edited list reads %+v", list)
 	}
 
-	// DOWN picks PRL and DEL removes PRL, not the newest trade.
+	// DOWN picks PRL on day 4 (the weekend is skipped) and DEL removes PRL,
+	// not the newest trade.
 	a.onKey(Key{Kind: KDown})
-	if a.pnlRow != 1 {
-		t.Fatalf("the cursor stands on row %d, want row 1", a.pnlRow)
+	if a.pnlRow != 3 {
+		t.Fatalf("the cursor stands on row %d, want day 4 at row 3", a.pnlRow)
 	}
 	a.onKey(Key{Kind: KDel})
 	list = a.pnl.Months["2027-01"]
@@ -202,9 +205,9 @@ func TestBuild277EditAndRemoveSelectedTrade(t *testing.T) {
 		t.Fatalf("the removed trade is still on show:\n%s", text)
 	}
 
-	// The cursor now stands on the EMPTY row and DEL there removes nothing.
-	if a.pnlRow != 1 {
-		t.Fatalf("the cursor stands on row %d, want the EMPTY row 2", a.pnlRow)
+	// The cursor now stands on the emptied day 4 row and DEL there removes nothing.
+	if a.pnlRow != 3 {
+		t.Fatalf("the cursor stands on row %d, want the emptied day 4 at row 3", a.pnlRow)
 	}
 	a.onKey(Key{Kind: KDel})
 	if got := a.pnl.Months["2027-01"]; len(got) != 1 || got[0].Symbol != "OGDC" {

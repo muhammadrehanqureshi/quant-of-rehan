@@ -411,6 +411,11 @@ func (a *App) drawHeader(c *Canvas) {
 	tag = fit(tag, c.W)
 	tagX := max(0, (c.W-runeLen(tag))/2)
 	c.Text(tagX, 1, runeLen(tag), tag, th.Soft, false)
+	// Owner order 2026-12-22 (build 278): the KSE100 points and change stand on
+	// the top left of every page, on the same line as PSX'S KMIALL INDEX.
+	if idx := a.headerIndex(); spanW(idx) > 0 && tagX > 1 {
+		c.Spans(0, 1, tagX-1, idx)
+	}
 	// Owner order 2026-12-20 (build 273): the FEED value alone stands just under
 	// the UTC+5 line on every page, with no label and no dot.
 	feed := a.headerFeed()
@@ -1006,16 +1011,38 @@ func (a *App) drawStatus(c *Canvas, x, y, w, h int) {
 	c.Text(ix, iy+1, textW, fit(note, textW), nc, true)
 }
 
+// headerIndex is the KSE100 points and change on the top left of every page,
+// on the same line as PSX'S KMIALL INDEX. Owner order 2026-12-22 (build 278).
+func (a *App) headerIndex() []Span {
+	th := a.th
+	v, ch, _, _, _, ok := a.effectiveIndex()
+	if !ok {
+		return []Span{{"KSE100  --", th.Soft, false}}
+	}
+	arrow := "▲"
+	if ch < 0 {
+		arrow = "▼"
+	}
+	return []Span{
+		{"KSE100 ", th.Soft, false},
+		{commaFloat(v, 2), inkWhite, true},
+		{" " + arrow + " ", a.dirColor(ch), true},
+		{commaFloat(math.Abs(ch), 2), a.dirColor(ch), true},
+	}
+}
+
 // headerFeed is the FEED value under the UTC+5 line on every page. Owner
 // order 2026-12-20 (build 273): only the value stands there, with no FEED
-// label and no dot, and NO FEED wears the TELEMETRY tile's yellow.
+// label and no dot, and NO FEED wears the TELEMETRY tile's yellow. Owner order
+// 2026-12-22 (build 278): LIVE and LAGGING wear green and yellow bold, and the
+// age beside them wears white bold.
 func (a *App) headerFeed() []Span {
 	th := a.th
 	if a.checking {
-		return []Span{{"LIVE --", th.Soft, true}}
+		return []Span{{"LIVE", th.Good, true}, {" --", inkWhite, true}}
 	}
 	if a.quotes == nil && !a.link && !a.lastMarketOK.IsZero() {
-		return []Span{{"STALE " + strconv.Itoa(max(0, int(a.now.Sub(a.lastMarketOK).Seconds()))) + "s", th.Bad, true}}
+		return []Span{{"STALE", th.Bad, true}, {" " + strconv.Itoa(max(0, int(a.now.Sub(a.lastMarketOK).Seconds()))) + "s", inkWhite, true}}
 	}
 	if a.quotes != nil {
 		state, age, ok := a.feedState()
@@ -1028,7 +1055,7 @@ func (a *App) headerFeed() []Span {
 		} else if state == "LAGGING" {
 			col = th.Warn
 		}
-		return []Span{{fmt.Sprintf("%s %ds", state, age), col, true}}
+		return []Span{{state, col, true}, {fmt.Sprintf(" %ds", age), inkWhite, true}}
 	}
 	return []Span{{"NO FEED", th.Warn, true}}
 }

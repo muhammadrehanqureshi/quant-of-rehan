@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 277
+# Quant of Rehan for Windows (console edition), build 278
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 278
+
+* **Build 278 (version 5.2.0).** The owner's order of 2026-12-22: the KSE100 points and change stand on the top left of every page, on the PSX'S KMIALL INDEX line; the header FEED value writes LIVE or LAGGING in green or yellow bold and its seconds in white bold; the P&L HISTORY hint reads `Press LEFT, RIGHT, DOWN & UP arrow keys to move.` and the UP/DOWN pick line is gone; every P&L row wears the same shade; and the month list carries one entry for every calendar day of the month, with weekends and PSX holidays disabled and February following leap years. The exe's file version reads `5.2.0`.
 
 ## What is new in build 277
 
