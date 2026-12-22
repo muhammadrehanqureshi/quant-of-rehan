@@ -81,6 +81,9 @@ def verdict_reason(minutes, closes):
     state = kalman_ema.kalman_state(closes)
     if state != 1:
         return "kalman_not_up", {"state": state}
+    z = kalman_ema.zscore(closes)
+    if z is None or z <= kalman_ema.ZSCORE_MIN:
+        return "zscore_not_above", {"zscore": z, "min": kalman_ema.ZSCORE_MIN}
     return "pass", {"cross_bars_ago": len(closes) - 1 - cross}
 
 

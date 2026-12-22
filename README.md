@@ -327,8 +327,10 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   the 17 PKR floor everywhere, no REFRESH key, ALERTS LOG book words from the
   bid/ask book in place of the old dash, and PORTFOLIO lines that read EMPTY
   like PRICE ALERTS until selected, when a three field form asks for SCRIP,
-  QTY and BOUGHT AT. The intraday scan uses 1m, 3m and 5m frames only and calls
-  no scrip whose entry price is below 17 or above 1200 PKR.
+  QTY and BOUGHT AT. The intraday scan uses 1m, 3m and 5m frames only, calls
+  no scrip whose entry price is below 17 or above 1200 PKR, and needs the
+  EMA 9 / EMA 21 up-cross, the Kalman trend up and a z-score above 1.00 over
+  the last 20 closes on all three frames.
 - **Suite green**: every pull request runs `governance-guard` (the governance
   check, the whole unit suite, the worker's JavaScript) and, for a change under
   `windows/`, the HUD's own `build` job, and it merges only when all of them
