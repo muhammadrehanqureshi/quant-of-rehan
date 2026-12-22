@@ -570,11 +570,6 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def relabel(x: pd.DataFrame) -> pd.DataFrame:
-    """headline_block expects columns from label_frame; selections keep them."""
-    return x
-
-
 def build_gate(ledger, cost_table, robust) -> dict:
     """Pre-defined production gate A/B/C/D, evaluated on frozen evidence.
 

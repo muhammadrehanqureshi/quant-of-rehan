@@ -8,7 +8,7 @@ The model
 ---------
 GitHub bills per job, rounded up to the next whole minute, whatever the
 job's outcome: a cancelled job is not free. The repo's standing fingerprint
-(measured in the October 2026 audit, AUDIT_AND_CI_BUDGET_2026-10-10.md):
+(measured in the October 2026 CI budget audit):
 
     capture          108.7 fires/month x 11 min/fire = 1,195.8 min/month
     signal push       43.5 fires/month x  3 min/fire =   130.5 min/month

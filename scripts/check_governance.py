@@ -161,8 +161,6 @@ RULE_TEXTS = (
 HUMAN_FACE_PENDING = (
     ".gitignore",
     ".github/workflows/strip-agent-trailers.yml",
-    "OWNER_CHECKLIST_2026-10-12.md",
-    "SCAN_REPORT_2026-10-20.md",
 )
 
 # SO-8: Karachi is the only timezone this system may speak.
