@@ -1602,6 +1602,30 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertIn("const watchAge = postClose ? quoteAge : age;",
                       self.source)
 
+    def test_the_last_minute_bar_is_written_after_the_post_market_close(self):
+        """Owner order 2026-12-22: the day's last prices and volume must be
+        updated after the post-market close. A minute bar was written only
+        when the next minute's first frame arrived, so the final minute of the
+        day stayed forming forever: the 2026-12-21 tape ended at 15:48 while
+        the last accepted frame stood at 15:49:53. A push after the forming
+        minute ends now writes it, refused tail frames included."""
+        self.assertIn("flushEndedBar(nowMs) {", self.source)
+        start = self.source.index("flushEndedBar(nowMs) {")
+        method = self.source[start:self.source.index("async loadBarsDay", start)]
+        self.assertIn("const forming = this.barForming;", method)
+        self.assertIn('Date.parse(String(forming.day) + "T00:00:00+05:00")',
+                      method)
+        self.assertIn(
+            "const minuteEnd = day + (Number(forming.minute) + 1) * 60 * 1000;",
+            method)
+        self.assertIn("if (!(nowMs >= minuteEnd)) return false;", method)
+        self.assertIn("return this.flushFormingBar();", method)
+        self.assertIn("this.flushEndedBar(Date.now());", self.source)
+        update = self.source[self.source.index('url.pathname === "/update"'):]
+        self.assertLess(update.index("this.flushEndedBar(Date.now());"),
+                        update.index("const snapshot = {"),
+                        "the ended bar must be written before the snapshot")
+
     def test_post_close_has_a_dedicated_workflow_concurrency_group(self):
         """Owner order 2026-12-19: an automatic poll must not cancel a queued
         post-close backstop because they share one workflow concurrency group."""
