@@ -803,7 +803,14 @@ const appVersion = "4.0.21"
 // rows; and ENTER opens the month's whole P&L view with its details and a
 // numbered list of trade rows like the PORTFOLIO tile, where a row opens a form
 // for scrip, qty, buy price and sell price, and DEL removes the selected trade.
-const hudBuild = "5.1.9"
+// Build 278 is 5.2.0, the owner's order of 2026-12-22: KSE100 points and change
+// stand on the top left of every page on the PSX'S KMIALL INDEX line; the header
+// FEED value wears green or yellow bold for LIVE or LAGGING and white bold for
+// its seconds; the P&L move hint reads Press LEFT, RIGHT, DOWN & UP arrow keys
+// to move. and the UP/DOWN pick line is gone; every P&L row wears the same
+// shade; and the month list carries one entry for every calendar day, with
+// weekends and PSX holidays disabled and February following leap years.
+const hudBuild = "5.2.0"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
