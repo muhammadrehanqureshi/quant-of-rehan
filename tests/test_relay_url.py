@@ -143,9 +143,15 @@ class TestDailyPushPreflight(unittest.TestCase):
         return signal_daily
 
     def test_the_url_file_is_written_before_the_preflight_reads_it(self):
+        from datetime import datetime
+
+        from src.data.sessions import KARACHI
+
         order: list[str] = []
         sd = self._job()
-        with mock.patch.object(sd, "relay_url_file",
+        fixed = datetime(2026, 12, 22, 16, 30, tzinfo=KARACHI)
+        with mock.patch.object(sd, "now_karachi", lambda: fixed), \
+             mock.patch.object(sd, "relay_url_file",
                                lambda: order.append("url_file")), \
              mock.patch.object(sd, "relay_preflight",
                                lambda: order.append("preflight") or ""), \
@@ -159,6 +165,29 @@ class TestDailyPushPreflight(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(order[:2], ["url_file", "preflight"])
         self.assertLess(order.index("preflight"), order.index("fetch"))
+
+    def test_a_psx_holiday_updates_nothing(self):
+        """Owner order 2026-12-22: Friday 2026-12-25 is a PSX holiday, so
+        the daily EOD job does nothing and sends no failure alert."""
+        from datetime import datetime
+
+        from src.data.sessions import KARACHI
+
+        sd = self._job()
+        holiday = datetime(2026, 12, 25, 17, 15, tzinfo=KARACHI)
+        called: list[str] = []
+        with mock.patch.object(sd, "now_karachi", lambda: holiday), \
+             mock.patch.object(sd, "relay_url_file",
+                               lambda: called.append("url_file")), \
+             mock.patch.object(sd, "relay_preflight",
+                               lambda: called.append("preflight") or ""), \
+             mock.patch.object(sd, "fetch_window",
+                               lambda kdate: called.append("fetch")), \
+             mock.patch.object(sd, "filter_to_universe",
+                               lambda: called.append("filter")):
+            rc = sd.main([])
+        self.assertEqual(rc, 0)
+        self.assertEqual(called, [], "a holiday must not fetch or push")
 
     def test_a_fresh_runner_resolves_a_url_with_no_config_at_all(self):
         """No env, no file: the preflight must still check a real URL."""

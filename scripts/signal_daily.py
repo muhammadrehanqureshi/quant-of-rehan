@@ -34,14 +34,19 @@ import argparse
 import os
 import subprocess
 import sys
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.data.psx_eod import load_universe  # noqa: E402
-from src.data.sessions import now_karachi  # noqa: E402
+from src.data.sessions import (  # noqa: E402
+    KARACHI,
+    is_trading_day,
+    now_karachi,
+    post_market_window,
+)
 
 UNIVERSE_FALLBACK = ROOT / "src" / "data" / "universe_kmiall.json"
 UNIVERSE_LEGACY = ROOT / "data" / "legacy_sentinel" / "data" / "kmiall_tickers.json"
@@ -62,6 +67,10 @@ def fetch_window(kdate) -> None:
     )
     if r.returncode != 0:
         raise SystemExit("window fetch failed; the signal push did NOT run")
+    if not WINDOW_RAW.is_file():
+        raise SystemExit(
+            "window fetch wrote no file: the PSX portal returned no EOD "
+            "prices or volume; the signal push did NOT run")
 
 
 def filter_to_universe() -> None:
@@ -70,14 +79,34 @@ def filter_to_universe() -> None:
     path = UNIVERSE_LEGACY if UNIVERSE_LEGACY.is_file() else UNIVERSE_FALLBACK
     syms = set(load_universe(path))
     print(f"universe: {len(syms)} KMIALL symbols from {path.name}")
+    if not WINDOW_RAW.is_file():
+        raise SystemExit(
+            "the EOD window file is missing: the PSX portal returned no "
+            "prices or volume; the signal push did NOT run")
     df = pd.read_csv(WINDOW_RAW, parse_dates=["date"])
     df = df[df["symbol"].isin(syms)]
     df = df.drop_duplicates(subset=["date", "symbol"], keep="last")
     df = df.sort_values(["symbol", "date"])
     df.to_csv(WINDOW_KMI, index=False)
     sessions = df["date"].dt.date.nunique()
+    newest = df["date"].max().date().isoformat() if len(df) else None
     print(f"signal window: {len(df):,} rows x {df['symbol'].nunique()} symbols "
-          f"x {sessions} sessions -> {WINDOW_KMI.name}")
+          f"x {sessions} sessions -> {WINDOW_KMI.name} (newest {newest})")
+    # Owner order 2026-12-22: after the post-market close on a trading day the
+    # window must carry today's own prices and volume, never yesterday's. The
+    # 2026-12-22 morning run fetched only 2026-12-21 and carried on with it.
+    now = now_karachi()
+    today = now.date()
+    if is_trading_day(today) and newest != today.isoformat():
+        close_hm = post_market_window(today)[1]
+        closed_at = datetime(today.year, today.month, today.day,
+                             close_hm[0], close_hm[1], tzinfo=KARACHI)
+        if now >= closed_at:
+            raise SystemExit(
+                f"today's EOD prices and volume ({today.isoformat()}) are "
+                f"not on the PSX portal yet (newest session in the window "
+                f"is {newest}); the next slot retries and the signal push "
+                "did NOT run")
 
 
 def relay_url_file() -> None:
@@ -127,6 +156,16 @@ def main(argv: list[str] | None = None) -> int:
                     help="push without checking the relay and token first")
     args = ap.parse_args(argv)
 
+    now = now_karachi()
+    kdate = now.date()
+    # Owner order 2026-12-22: the daily EOD prices and volume update runs
+    # after the post-market close every trading day. On a weekend or a PSX
+    # holiday (for example Friday 2026-12-25) there is no session to fetch.
+    if not is_trading_day(kdate):
+        print(f"PSX is closed today ({kdate.isoformat()}, {now:%A}): "
+              "no EOD prices or volume to update.")
+        return 0
+
     if not args.dry_run and not args.skip_preflight:
         # Owner bug report, 2026-10-11: the preflight reads the relay URL
         # with src.notify.schedule_runner.load_relay_url, which reads
@@ -140,7 +179,6 @@ def main(argv: list[str] | None = None) -> int:
             print("the EOD fetch was skipped: a push could not have succeeded.")
             return 1
 
-    kdate = now_karachi().date()
     fetch_window(kdate)
     filter_to_universe()
     relay_url_file()
