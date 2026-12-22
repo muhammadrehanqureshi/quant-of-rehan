@@ -62,20 +62,6 @@ def med_iqr(s: pd.Series) -> tuple[float, float, float]:
     return (float(s.median()), float(s.quantile(0.25)), float(s.quantile(0.75)))
 
 
-def bootstrap_ci_mean(x: np.ndarray, n_boot: int = N_BOOT,
-                      seed: int = BOOT_SEED) -> tuple[float, float]:
-    x = np.asarray(x, dtype=float)
-    x = x[np.isfinite(x)]
-    if len(x) < 2:
-        return (float("nan"), float("nan"))
-    rng = np.random.default_rng(seed)
-    means = np.empty(n_boot)
-    n = len(x)
-    for b in range(n_boot):
-        means[b] = x[rng.integers(0, n, n)].mean()
-    return (float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5)))
-
-
 def bootstrap_median_lift(a: pd.Series, b: pd.Series, n_boot: int = N_BOOT,
                           seed: int = BOOT_SEED) -> tuple[float, float, float]:
     """Bootstrap CI + two-sided p for median(a) - median(b)."""

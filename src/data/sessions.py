@@ -595,8 +595,3 @@ def session_window_text(d: date) -> str:
         return "closed (weekend or PSX holiday)"
     return ", ".join(f"{_hm(band[0])}-{_hm(band[1])}" for band in bands)
 
-
-def ms_until(instant: datetime, now: datetime | None = None) -> int:
-    """Whole milliseconds from now until instant (>= 0)."""
-    n = now or now_karachi()
-    return max(0, int((instant - n).total_seconds() * 1000))

@@ -310,7 +310,6 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   decides what a footprint view may claim.
 - [RUNBOOK.md](RUNBOOK.md): the before-open checks, the hand-start commands and
   what to do when the feed or relay stops.
-- [PROJECT_REPORT.md](PROJECT_REPORT.md): the long-form build record.
 - [charts/README.md](charts/README.md), [cloud/README.md](cloud/README.md):
   the two components in full.
 

@@ -139,40 +139,6 @@ def add_cost_levels(cells: list[dict]) -> None:
         del rec["outcomes"]
 
 
-def surface_grid(cells: list[dict], slip_key: str) -> tuple[list[list[float | None]], dict]:
-    """Expectancy matrix [stop][target] + plateau qualification per cell."""
-    lookup = {(r["sl_pct"], r["tp_pct"]): r for r in cells}
-    grid: list[list[float | None]] = []
-    qual: dict[str, bool] = {}
-    for sl in STOPS:
-        row: list[float | None] = []
-        for tp in TARGETS:
-            rec = lookup[(sl, tp)]
-            exp = rec["costs"][slip_key]["expectancy_net"]
-            row.append(exp)
-        grid.append(row)
-    for sl in STOPS:
-        for tp in TARGETS:
-            rec = lookup[(sl, tp)]
-            exp = rec["costs"][slip_key]["expectancy_net"]
-            ci = (rec["costs"][slip_key]["ci_lo"], rec["costs"][slip_key]["ci_hi"])
-            s_i, t_i = STOPS.index(sl), TARGETS.index(tp)
-            neighbor_pos = 0
-            for ds, dt in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                ns, nt = s_i + ds, t_i + dt
-                if not (0 <= ns < len(STOPS) and 0 <= nt < len(TARGETS)):
-                    continue  # edge cells count only existing neighbors
-                nb = lookup[(STOPS[ns], TARGETS[nt])]["costs"][slip_key]
-                if nb["expectancy_net"] > 0:
-                    overlaps = ci[0] <= nb["ci_hi"] and nb["ci_lo"] <= ci[1]
-                    if overlaps:
-                        neighbor_pos += 1
-            qual[f"sl{sl}_tp{tp}"] = neighbor_pos >= 3
-            rec["costs"][slip_key]["qualifying_neighbors"] = neighbor_pos
-            rec["costs"][slip_key]["plateau"] = qual[f"sl{sl}_tp{tp}"] and exp > 0
-    return grid, qual
-
-
 def render_report(cells: list[dict], meta: dict) -> str:
     lookup = {(r["sl_pct"], r["tp_pct"]): r for r in cells}
     lines: list[str] = []

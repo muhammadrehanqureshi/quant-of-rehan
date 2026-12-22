@@ -41,8 +41,7 @@ CORPUS_ROOTS = ("src", "scripts", "tests", "cloud", ".github")
 CORPUS_SUFFIXES = (".py", ".yml", ".yaml", ".js", ".java", ".md", ".toml",
                    ".xml", ".json", ".cmd", ".bat", ".sh")
 EXTRA_FILES = ("README.md", "GOVERNANCE.md", "DATA_SOURCING.md",
-               "INTRADAY_FORWARD_SYSTEM.md", "PROJECT_REPORT.md",
-               "wrangler.toml")
+               "INTRADAY_FORWARD_SYSTEM.md", "wrangler.toml")
 
 
 def corpus() -> list[Path]:

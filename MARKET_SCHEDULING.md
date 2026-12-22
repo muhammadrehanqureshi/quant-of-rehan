@@ -182,8 +182,9 @@ about **12 PSX holidays × 5 fires = 60 fires a year**, roughly 660 billed
 minutes before and 60 after, so on the order of **50 minutes a month**. Its real
 value is as the prerequisite for any denser cadence: at a 1, 5 or 15 minute
 interval most fires land outside the session, and the gate is what makes those
-cost one minute instead of fourteen. See `AUDIT_AND_CI_BUDGET_2026-10-10.md` for
-why a 741 second fetch, not the quota, is the binding constraint.
+cost one minute instead of fourteen. The CI budget measurements in
+`src/ci/budget.py` record why a 741 second fetch, not the quota, is the binding
+constraint.
 
 ### 4.1 The capture budget, and the pass that does not fit the cadence
 
