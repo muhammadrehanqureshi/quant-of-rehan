@@ -1,10 +1,10 @@
 """Read-only broker feed capture daemon (ECLEAR mobile feed socket).
 
 Banks genuine PSX intraday tick data from the broker's own feed socket, as
-mapped by legacy/sentinel/eclear_recon/RECON_REPORT.md (verified live). This
+measured live on the eClear feed. This
 is the Path A recorder described in DATA_SOURCING.md section 4.
 
-THE OWNER'S READ-ONLY LAW (RECON_REPORT.md, binding):
+THE OWNER'S READ-ONLY LAW (binding):
     No order, cancel, modify, withdrawal, or account-mutation message may
     ever be sent. This daemon speaks exactly three outgoing frame types,
     enforced by guard(): the MKT-FEED subscription, the EXS-FEED index
@@ -12,7 +12,7 @@ THE OWNER'S READ-ONLY LAW (RECON_REPORT.md, binding):
     session, nothing else. The class of a mistake this code could make is
     "connect and read", nothing more.
 
-Wire protocol (RECON_REPORT.md, verified live 2026-09-25):
+Wire protocol (verified live 2026-09-25):
     server -> Welcome*%
     client -> MKT-FEED|SYM1:REG;SYM2:REG;...;%   (subscribe, no auth needed)
 

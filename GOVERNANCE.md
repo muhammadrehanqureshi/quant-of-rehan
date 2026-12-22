@@ -105,10 +105,8 @@ instruction from the owner.
   em dash and any similar decorative dash are banned from every committed
   file and every commit message. Use a comma, a colon, parentheses, or
   split the sentence.
-- `scripts/check_governance.py` enforces both rules: it scans tracked files
-  (excluding `legacy/`, which is quarantined reference material from the
-  deleted sentinel repos and is never modified) and every new PR commit
-  message. A violation fails the PR.
+- `scripts/check_governance.py` enforces both rules: it scans every tracked
+  file and every new PR commit message. A violation fails the PR.
 - The repository shows no agent attribution at all. The owner withdrew the
   former co-author line on 2026-11-08: no co-author trailer, no generated-by
   footer, no signed-off-by, and no agent name in a commit, PR body or merge.

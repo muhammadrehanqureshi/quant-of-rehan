@@ -28,9 +28,7 @@ backtests/output/
 # versions out of date.
 *.exe
 
-# --- Legacy local secrets: a token file is never a tracked artifact ---
-legacy/eod/data/
-legacy/sentinel/data/
+# --- Local secrets: a token file is never a tracked artifact ---
 *_token.txt
 
 # --- Python ---
