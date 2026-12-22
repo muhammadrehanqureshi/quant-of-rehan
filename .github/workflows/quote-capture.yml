@@ -18,8 +18,9 @@ name: KMIALL quote capture
 # same frames: the intraday scan (src/signals/live_scan.py, law in
 # src/signals/kalman_ema.py). It reads 1m, 3m and 5m bars it builds
 # itself and calls a long only when all three agree on the EMA 9 / EMA 21
-# up-cross, the Kalman trend up and a z-score above 1.00 over the last 20
-# closes (owner order 2026-12-22), then sends the owner one email per signal
+# up-cross, the Kalman trend up and one z-score above 1.00 over the last 20
+# one-minute closes, shared by all three frames (owner order 2026-12-22), then
+# sends the owner one email per signal
 # through the watched issue. It reads no bars back from the
 # relay, so the Durable Object rows budget stays untouched, and it is off
 # unless INTRADAY_SCAN=1.

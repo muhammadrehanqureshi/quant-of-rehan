@@ -4,9 +4,9 @@ Owner order 2026-12-09 (Karachi): the intraday bot looks at 1m, 3m and 5m bars
 of every KMIALLSHR scrip, long only, and calls a scrip only when all three
 timeframes show bullish momentum by an EMA 9 / EMA 21 up-cross with the Kalman
 trend up. Owner order 2026-12-16: the 15m frame is removed from the strategy,
-so only 1m, 3m and 5m remain. Owner order 2026-12-22: each frame also needs a
-z-score above 1.00 over its last 20 closes. The take profit is +1.6% from entry and the stop
-loss is -0.8%. The bot gives a signal and nothing else: no order is placed by
+so only 1m, 3m and 5m remain. Owner order 2026-12-22: the signal also needs a
+z-score above 1.00 over the last 20 one-minute closes. The take profit is +1.6%
+from entry and the stop loss is -0.8%. The bot gives a signal and nothing else: no order is placed by
 this repository, by the recorder or by any workflow.
 
 The law in one line, evaluated at each closed 1m bar:
@@ -15,19 +15,22 @@ The law in one line, evaluated at each closed 1m bar:
         the newest closed bar's EMA 9 is above its EMA 21  AND
         an up-cross happened within the timeframe's own window  AND
         the Kalman slope state is +1 (up, with hysteresis)  AND
-        the z-score is above +1.00 over the last 20 closes
+        the z-score on the last 20 one-minute closes is above +1.00
 
 The windows are one bar on 1m (a fresh cross is the trigger) and two bars on
 3m and 5m, so the higher frames may cross first and the 1m cross is what
 completes the set. A timeframe with too few bars is never a vote: the answer
 is no signal, never a guessed one (SO-3).
 
-Owner order 2026-12-22: the z-score joins the other three conditions on every
-frame. It is measured over that frame's own last ZSCORE_WINDOW closes as
-(newest close - mean) / population standard deviation, and the newest close
-must sit strictly above ZSCORE_MIN (1.00). A frame with fewer closes than the
-window, or with no spread at all, has no z-score and never votes (SO-3), so
-the first possible call waits for the 5m frame's twentieth closed bar.
+Owner order 2026-12-22: the z-score joins the other conditions. It is measured
+once over the last ZSCORE_WINDOW closes of the 1m frame as (newest close -
+mean) / population standard deviation, and the newest close must sit strictly
+above ZSCORE_MIN (1.00). All three frames share that one z-score, so the 3m and
+5m frames no longer wait for twenty closes of their own. A day with fewer than
+ZSCORE_WINDOW closed 1m bars, or with no spread in them, has no z-score and no
+frame votes (SO-3). The 1m closes begin at the 09:15 pre-open, so the window is
+full at 09:35 and a signal can come from about 09:45 once the frames and the
+volume floor line up.
 
 Nothing here reads a clock of its own, opens a socket, or touches a network.
 The recorder (src/data/feed_capture.py) feeds it the frames it already holds.
@@ -64,11 +67,11 @@ CROSS_WINDOW_BARS = {1: 1, 3: 2, 5: 2}
 #: bars early in the day, and two bars are what an EMA 9 / 21 cross needs.
 MIN_BARS_PER_FRAME = 2
 
-#: Owner order 2026-12-22: the z-score condition on every frame. The z is
-#: measured over the frame's own last ZSCORE_WINDOW closes, and the newest
-#: close must sit strictly above ZSCORE_MIN trailing standard deviations over
-#: that window's mean. A frame with fewer closes than the window has no z and
-#: never votes.
+#: Owner order 2026-12-22: one z-score for all three frames, measured over the
+#: last ZSCORE_WINDOW closes of the 1m frame (the last 20 one-minute closes).
+#: The newest close must sit strictly above ZSCORE_MIN trailing standard
+#: deviations over that window's mean. Fewer than ZSCORE_WINDOW 1m closes, or
+#: no spread, means no z-score and no vote from any frame.
 ZSCORE_WINDOW = 20
 ZSCORE_MIN = 1.0
 
@@ -145,8 +148,14 @@ def zscore(closes: list[float], window: int = ZSCORE_WINDOW) -> float | None:
     return (sample[-1] - mean) / math.sqrt(variance)
 
 
-def timeframe_verdict(minutes: int, closes: list[float]) -> dict | None:
-    """One frame's vote, or None when it does not vote long."""
+def timeframe_verdict(minutes: int, closes: list[float],
+                      zscore_closes: list[float] | None = None) -> dict | None:
+    """One frame's vote, or None when it does not vote long.
+
+    The z-score vote is read from `zscore_closes` when given: the live scan
+    passes the last 1m closes for all three frames. Without it the frame's own
+    closes are used, which is the same thing on the 1m frame.
+    """
     if len(closes) < MIN_BARS_PER_FRAME:
         return None
     window = CROSS_WINDOW_BARS.get(minutes, 1)
@@ -156,7 +165,7 @@ def timeframe_verdict(minutes: int, closes: list[float]) -> dict | None:
     state = kalman_state(closes)
     if state != 1:
         return None
-    z = zscore(closes)
+    z = zscore(closes if zscore_closes is None else zscore_closes)
     if z is None or z <= ZSCORE_MIN:
         return None
     fast = ema_series(closes, EMA_FAST)
@@ -178,12 +187,14 @@ def evaluate_frames(frames: dict[int, list[float]],
     """The three-frame verdict from closes alone. A dict, or None.
 
     Every one of the three frames must vote long. One missing, thin or bearish
-    frame is no signal.
+    frame is no signal. The 1m closes also carry the shared z-score window for
+    all three frames.
     """
+    zscore_closes = frames.get(1) or []
     votes = {}
     for minutes in TIMEFRAMES:
         closes = frames.get(minutes) or []
-        vote = timeframe_verdict(minutes, closes)
+        vote = timeframe_verdict(minutes, closes, zscore_closes)
         if vote is None:
             return None
         votes[minutes] = vote
@@ -235,7 +246,8 @@ def signal_text(signal: dict, symbol: str, day: str) -> str:
         f"Stop loss (-0.8%): {signal['stop_loss']:.2f}",
         "",
         "All three timeframes agree (EMA 9 above EMA 21, fresh up-cross, "
-        "Kalman trend up, z-score above 1.00):",
+        "Kalman trend up, and one z-score above 1.00 on the last 20 "
+        "one-minute closes):",
     ]
     for minutes in TIMEFRAMES:
         vote = votes[minutes]
@@ -244,7 +256,7 @@ def signal_text(signal: dict, symbol: str, day: str) -> str:
         lines.append(
             f"  {minutes}m: EMA9 {vote['ema_fast']:.2f} above EMA21 "
             f"{vote['ema_slow']:.2f}, cross {when}, Kalman up, "
-            f"z {vote['zscore']:.2f} above {ZSCORE_MIN:.2f}",
+            f"shared 1m z {vote['zscore']:.2f} above {ZSCORE_MIN:.2f}",
         )
     lines += [
         "",

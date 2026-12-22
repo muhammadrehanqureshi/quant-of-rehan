@@ -39,7 +39,8 @@ Seven things:
    [src/signals/live_scan.py](src/signals/live_scan.py) with `INTRADAY_SCAN=1`.
    It builds its own 1m, 3m and 5m bars in memory from the frames it pushes and
    calls a long only when all three frames show an EMA 9 / EMA 21 up-cross, the
-   Kalman trend up and a z-score above 1.00 over its last 20 closes. It calls no
+   Kalman trend up and one z-score above 1.00 over the last 20 one-minute
+   closes. It calls no
    scrip priced under 17 PKR or over 1200 PKR and no scrip with less than
    250,000 shares traded today. It sends the owner one email per signal (take
    profit +1.6%, stop loss -0.8%, at most two signals a scrip a day) and reads
@@ -132,8 +133,9 @@ rather than inventing a fresher number.
   recorder's frames, inside the same job, and owner order 2026-12-22 set the
   z-score gate. [src/signals/live_scan.py](src/signals/live_scan.py) builds 1m,
   3m and 5m bars in memory and calls a long only when all three frames show an
-  EMA 9 / EMA 21 up-cross, the Kalman trend up and a z-score above 1.00 over
-  the last 20 closes (law in [src/signals/kalman_ema.py](src/signals/kalman_ema.py)).
+  EMA 9 / EMA 21 up-cross, the Kalman trend up and one z-score above 1.00 over
+  the last 20 one-minute closes, shared by all three frames (law in
+  [src/signals/kalman_ema.py](src/signals/kalman_ema.py)).
   It calls no scrip priced under 17 PKR or over 1200 PKR, needs at least
   250,000 shares traded today, sends the owner one email per signal with take
   profit +1.6% and stop loss -0.8%, and caps signals at two a scrip a day. It
@@ -364,7 +366,8 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   `INTRADAY_SCAN=1`. It uses 1m, 3m and 5m frames only, calls no scrip priced
   under 17 PKR or over 1200 PKR, needs at least 250,000 shares traded today,
   and calls a long only when all three frames show the EMA 9 / EMA 21 up-cross,
-  the Kalman trend up and a z-score above 1.00 over the last 20 closes. It
+  the Kalman trend up and one z-score above 1.00 over the last 20 one-minute
+  closes, shared by all three frames. It
   sends the owner one email per signal: take profit +1.6%, stop loss -0.8%, at
   most two signals a scrip a day.
 - **Daily EOD prices and volume**: fetched after the post-market close every

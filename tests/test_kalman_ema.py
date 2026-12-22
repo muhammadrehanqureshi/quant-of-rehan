@@ -3,9 +3,10 @@
 Owner order 2026-12-09: the bot watches 1m, 3m and 5m bars of every KMIALLSHR
 scrip and calls a long only when all three show an EMA 9 / EMA 21 up-cross with
 the Kalman trend up. Owner order 2026-12-16: the 15m frame is removed from the
-strategy. Owner order 2026-12-22: each frame must also carry a z-score above
-1.00 over its last 20 closes. TP +1.6%, SL -0.8%, at most two signals a scrip
-a day, and no signal at all when a frame is missing.
+strategy. Owner order 2026-12-22: the signal must also carry one z-score above
+1.00 over the last 20 one-minute closes, shared by all three frames. TP +1.6%,
+SL -0.8%, at most two signals a scrip a day, and no signal at all when a frame
+is missing.
 
 These tests are offline: no socket, no relay, no GitHub call. They pin the
 maths (the EMA and the cross), the three-frame agreement, the per-scrip cap
@@ -73,11 +74,12 @@ class KalmanTest(unittest.TestCase):
 
 
 class ZScoreTest(unittest.TestCase):
-    """Owner order 2026-12-22: the z-score is the fourth per-frame condition.
+    """Owner order 2026-12-22: the z-score is the fourth condition.
 
-    z = (newest close - mean) / population standard deviation over the frame's
-    last ZSCORE_WINDOW closes. The newest close must sit strictly above
-    ZSCORE_MIN (1.00) and the window must be full, or the frame does not vote.
+    z = (newest close - mean) / population standard deviation over the last
+    ZSCORE_WINDOW one-minute closes. All three frames share that one reading.
+    The newest 1m close must sit strictly above ZSCORE_MIN (1.00) and the window
+    must be full, or no frame votes.
     """
 
     def test_the_window_and_threshold_are_pinned(self):
@@ -125,6 +127,25 @@ class ZScoreTest(unittest.TestCase):
                 mock.patch.object(kalman_ema, "kalman_state", return_value=1):
             self.assertIsNone(kalman_ema.timeframe_verdict(1, closes))
 
+    def test_the_5m_frame_uses_the_1m_zscore_window(self):
+        # The 5m frame holds two closes and reads the shared 1m window.
+        one_minute = [100.0] * 19 + [102.0]
+        with mock.patch.object(kalman_ema, "cross_up_bar", return_value=1), \
+                mock.patch.object(kalman_ema, "kalman_state", return_value=1):
+            vote = kalman_ema.timeframe_verdict(
+                5, [100.0, 102.0], one_minute)
+        self.assertIsNotNone(vote)
+        self.assertEqual(vote["bars"], 2)
+        self.assertAlmostEqual(vote["zscore"],
+                               round(kalman_ema.zscore(one_minute), 4))
+
+    def test_a_short_1m_window_blocks_every_frame(self):
+        one_minute = [100.0] * 18 + [102.0]
+        with mock.patch.object(kalman_ema, "cross_up_bar", return_value=1), \
+                mock.patch.object(kalman_ema, "kalman_state", return_value=1):
+            self.assertIsNone(kalman_ema.timeframe_verdict(
+                5, [100.0] * 25, one_minute))
+
 
 class ThreeFrameTest(unittest.TestCase):
     """The agreement rule itself: every frame must vote, or there is no call.
@@ -167,7 +188,7 @@ class ThreeFrameTest(unittest.TestCase):
         self.assertNotIn("15m", text)
 
     def test_one_bearish_frame_is_no_signal(self):
-        def vote(minutes, closes):
+        def vote(minutes, closes, zscore_closes=None):
             return None if minutes == 5 else dict(self.VOTE)
 
         with mock.patch.object(kalman_ema, "timeframe_verdict", side_effect=vote):
@@ -189,6 +210,17 @@ class ThreeFrameTest(unittest.TestCase):
     def test_a_thin_frame_never_votes_long_on_real_maths(self):
         self.assertIsNone(kalman_ema.timeframe_verdict(5, [11.0]))
         self.assertIsNone(kalman_ema.timeframe_verdict(5, []))
+
+    def test_every_frame_reads_the_1m_closes_for_the_zscore(self):
+        with mock.patch.object(kalman_ema, "timeframe_verdict",
+                               return_value=dict(self.VOTE)) as verdict:
+            kalman_ema.evaluate_frames({
+                1: JUMP_UP, 3: JUMP_DOWN, 5: JUMP_DOWN,
+            })
+        self.assertEqual([call.args[0] for call in verdict.call_args_list],
+                         [1, 3, 5])
+        for call in verdict.call_args_list:
+            self.assertEqual(call.args[2], JUMP_UP)
 
     def test_the_owner_tp_and_sl_law_is_pinned(self):
         self.assertEqual(kalman_ema.TP_PCT, 0.016)
@@ -268,9 +300,9 @@ class PreOpenFrameTest(unittest.TestCase):
     The 1m, 3m and 5m frames cover the move early in the day. Owner order
     2026-12-16 removed the 15m frame, so the strategy reads those three frames
     only and still begins at the 09:15 pre-open on a normal day. Owner order
-    2026-12-22 adds the z-score gate: every frame also needs a full 20 close
-    window and a z-score above 1.00, so the 5m frame's twentieth closed bar at
-    10:54 is the earliest the three frames can agree.
+    2026-12-22 adds the z-score gate over the last 20 one-minute closes, shared
+    by all three frames. The window is full at 09:35, a little after the open,
+    so a signal can come from about 09:45.
     """
 
     DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
@@ -285,9 +317,9 @@ class PreOpenFrameTest(unittest.TestCase):
     #: One close a minute from 09:15 (the pre-open) to 10:55. The tape holds
     #: 100 through 10:47, rises to 102 for three minutes, dips to 98 for two,
     #: rebounds to 100.8 and closes at 103 on the last closed minute (10:54).
-    #: At 10:55 every frame holds a full 20 bar z-score window with the newest
-    #: close above 1.00 standard deviations over its mean, its EMA 9 crossed
-    #: above EMA 21 inside its own cross window, and its Kalman trend up.
+    #: At 10:55 the shared 1m z-score sits above 1.00, every frame's EMA 9
+    #: crossed above EMA 21 inside its own cross window, and its Kalman trend
+    #: is up.
     TAPE = [100.0] * 93 + [102.0] * 3 + [98.0] * 2 + [100.8, 103.0, 103.0]
 
     def feed(self, scanner):
@@ -321,7 +353,7 @@ class PreOpenFrameTest(unittest.TestCase):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner)
         # At 09:20 the 3m and 5m frames do not hold two closed bars yet, and
-        # at 10:50 the 5m frame holds 19 bars, one short of the z window.
+        # at 10:50 the 1m frame has no fresh up-cross.
         self.assertEqual(scanner.scan(self.at(9, 20)), [])
         self.assertEqual(scanner.scan(self.at(10, 50)), [])
         found = scanner.scan(self.at(10, 55))
