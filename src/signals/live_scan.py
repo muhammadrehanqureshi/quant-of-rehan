@@ -3,7 +3,8 @@
 Owner order 2026-12-09: the bot watches every KMIALLSHR scrip from the open
 and calls a long when the 1m, 3m and 5m bars all agree by
 src/signals/kalman_ema.py. Owner order 2026-12-16: the 15m frame is removed
-from the strategy, so only 1m, 3m and 5m remain. It runs inside the recorder
+from the strategy, so only 1m, 3m and 5m remain. Owner order 2026-12-22: every
+frame must also close with a z-score above 1.00 over its last 20 closes. It runs inside the recorder
 job, on the frames the recorder already receives, and it reads nothing from
 the relay: no Durable Object request is added by this scan, which is the
 owner's standing limit order. The only network calls are the owner-email

@@ -3,8 +3,9 @@
 Owner order 2026-12-09: the bot watches 1m, 3m and 5m bars of every KMIALLSHR
 scrip and calls a long only when all three show an EMA 9 / EMA 21 up-cross with
 the Kalman trend up. Owner order 2026-12-16: the 15m frame is removed from the
-strategy. TP +1.6%, SL -0.8%, at most two signals a scrip a day, and no signal
-at all when a frame is missing.
+strategy. Owner order 2026-12-22: each frame must also carry a z-score above
+1.00 over its last 20 closes. TP +1.6%, SL -0.8%, at most two signals a scrip
+a day, and no signal at all when a frame is missing.
 
 These tests are offline: no socket, no relay, no GitHub call. They pin the
 maths (the EMA and the cross), the three-frame agreement, the per-scrip cap
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import math
 import os
 import sys
 import unittest
@@ -70,6 +72,60 @@ class KalmanTest(unittest.TestCase):
         self.assertEqual(kalman_ema.kalman_state([50.0] * 30), 0)
 
 
+class ZScoreTest(unittest.TestCase):
+    """Owner order 2026-12-22: the z-score is the fourth per-frame condition.
+
+    z = (newest close - mean) / population standard deviation over the frame's
+    last ZSCORE_WINDOW closes. The newest close must sit strictly above
+    ZSCORE_MIN (1.00) and the window must be full, or the frame does not vote.
+    """
+
+    def test_the_window_and_threshold_are_pinned(self):
+        self.assertEqual(kalman_ema.ZSCORE_WINDOW, 20)
+        self.assertEqual(kalman_ema.ZSCORE_MIN, 1.0)
+
+    def test_the_zscore_is_the_newest_close_over_the_trailing_window(self):
+        closes = [100.0] * 19 + [102.0]
+        mean = (19 * 100.0 + 102.0) / 20
+        sd = math.sqrt(
+            (19 * (100.0 - mean) ** 2 + (102.0 - mean) ** 2) / 20)
+        self.assertAlmostEqual(kalman_ema.zscore(closes),
+                               (102.0 - mean) / sd)
+        # An older close outside the 20 bar window never moves the reading.
+        self.assertAlmostEqual(kalman_ema.zscore([50.0] + closes),
+                               kalman_ema.zscore(closes))
+
+    def test_a_short_or_flat_series_has_no_zscore(self):
+        self.assertIsNone(kalman_ema.zscore([100.0] * 19))
+        self.assertIsNone(kalman_ema.zscore([]))
+        self.assertIsNone(kalman_ema.zscore([100.0] * 25))
+
+    def test_a_frame_at_z_of_one_is_no_vote_and_one_above_votes(self):
+        # Ten 100s and ten 102s give mean 101, standard deviation 1 and a
+        # newest close of 102, so z is exactly 1.00 and the gate refuses it.
+        boundary = [100.0, 102.0] * 10
+        self.assertAlmostEqual(kalman_ema.zscore(boundary), 1.0)
+        with mock.patch.object(kalman_ema, "cross_up_bar",
+                               return_value=len(boundary) - 1), \
+                mock.patch.object(kalman_ema, "kalman_state", return_value=1):
+            self.assertIsNone(kalman_ema.timeframe_verdict(1, boundary))
+
+        above = [100.0] * 19 + [102.0]
+        with mock.patch.object(kalman_ema, "cross_up_bar",
+                               return_value=len(above) - 1), \
+                mock.patch.object(kalman_ema, "kalman_state", return_value=1):
+            vote = kalman_ema.timeframe_verdict(1, above)
+        self.assertIsNotNone(vote)
+        self.assertGreater(vote["zscore"], kalman_ema.ZSCORE_MIN)
+
+    def test_a_frame_with_19_closes_never_votes(self):
+        # Real maths: 19 closes is one short of the z window.
+        closes = [100.0] * 18 + [102.0]
+        with mock.patch.object(kalman_ema, "cross_up_bar", return_value=18), \
+                mock.patch.object(kalman_ema, "kalman_state", return_value=1):
+            self.assertIsNone(kalman_ema.timeframe_verdict(1, closes))
+
+
 class ThreeFrameTest(unittest.TestCase):
     """The agreement rule itself: every frame must vote, or there is no call.
 
@@ -79,7 +135,8 @@ class ThreeFrameTest(unittest.TestCase):
     """
 
     VOTE = {"minutes": 1, "bars": 10, "close": 12.0, "ema_fast": 12.1,
-            "ema_slow": 11.9, "cross_bars_ago": 0, "kalman": 1}
+            "ema_slow": 11.9, "cross_bars_ago": 0, "kalman": 1,
+            "zscore": 1.5}
 
     def test_all_three_frames_crossing_gives_the_signal_and_its_levels(self):
         with mock.patch.object(kalman_ema, "timeframe_verdict",
@@ -210,58 +267,66 @@ class PreOpenFrameTest(unittest.TestCase):
 
     The 1m, 3m and 5m frames cover the move early in the day. Owner order
     2026-12-16 removed the 15m frame, so the strategy reads those three frames
-    only and still begins at the 09:15 pre-open on a normal day.
+    only and still begins at the 09:15 pre-open on a normal day. Owner order
+    2026-12-22 adds the z-score gate: every frame also needs a full 20 close
+    window and a z-score above 1.00, so the 5m frame's twentieth closed bar at
+    10:54 is the earliest the three frames can agree.
     """
 
     DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
+    OPEN_AT = datetime(2026, 12, 9, 9, 15, tzinfo=KARACHI)
 
     def at(self, hour, minute):
         return self.DAY.replace(hour=hour, minute=minute)
 
-    #: One close a minute from 09:15 (the pre-open) to 09:50, the tape of an
-    #: ordinary nervous open. It carries its own pullbacks and its own rises, so
-    #: the three frames agree at 09:50, eighteen minutes after the band opens.
-    TAPE = [
-        100.5, 102.5, 100.5, 99.5, 100.0, 99.0, 99.5, 101.0, 99.0, 97.0,
-        99.0, 100.0, 102.0, 100.0, 99.0, 100.5, 101.0, 103.0, 103.0, 101.0,
-        100.0, 100.5, 102.0, 101.0, 99.0, 100.5, 99.5, 98.5, 100.5, 100.5,
-        101.0, 99.0, 100.5, 101.0, 102.5, 102.5,
-    ]
+    def minute_at(self, step):
+        return self.OPEN_AT + timedelta(minutes=step)
+
+    #: One close a minute from 09:15 (the pre-open) to 10:55. The tape holds
+    #: 100 through 10:47, rises to 102 for three minutes, dips to 98 for two,
+    #: rebounds to 100.8 and closes at 103 on the last closed minute (10:54).
+    #: At 10:55 every frame holds a full 20 bar z-score window with the newest
+    #: close above 1.00 standard deviations over its mean, its EMA 9 crossed
+    #: above EMA 21 inside its own cross window, and its Kalman trend up.
+    TAPE = [100.0] * 93 + [102.0] * 3 + [98.0] * 2 + [100.8, 103.0, 103.0]
 
     def feed(self, scanner):
         """One close a minute from 09:15, the exchange's pre-open, on.
 
         The tape carries the venue's day share total too, because the scan may
         only call a scrip that trades (owner order 2026-12-11). The total grows
-        to 1,800,000 shares by 09:50, over the 1,000,000 share floor.
+        to 20,200,000 shares by 10:55, over the 250,000 share floor.
         """
         for step, price in enumerate(self.TAPE):
-            scanner.add_price("OGDC", self.at(9, 15 + step), price,
-                              volume=50_000 * (step + 1))
+            scanner.add_price("OGDC", self.minute_at(step), price,
+                              volume=200_000 * (step + 1))
 
     def test_the_frames_begin_at_the_pre_open(self):
         self.assertEqual(live_scan.frame_open(self.DAY.date()), self.at(9, 15))
 
-    def test_all_three_frames_cover_the_move_before_ten(self):
+    def test_all_three_frames_agree_once_the_z_window_is_full(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner)
-        scan_at = self.at(9, 50)
+        scan_at = self.at(10, 55)
         bars = sorted(scanner._closed_bars(scan_at)["OGDC"],
                       key=lambda b: b.timestamp)
         open_at = live_scan.frame_open(self.DAY.date())
-        # Owner order 2026-12-10: the frames agree in the first twenty minutes,
-        # so the signal arrives when he asked for it instead of after a warm-up
-        # of hours. Owner order 2026-12-16 removed the 15m frame.
-        self.assertIsNotNone(kalman_ema.evaluate(bars, open_at, scan_at))
+        verdict = kalman_ema.evaluate(bars, open_at, scan_at)
+        self.assertIsNotNone(verdict)
+        for minutes in kalman_ema.TIMEFRAMES:
+            self.assertGreater(verdict["votes"][minutes]["zscore"],
+                               kalman_ema.ZSCORE_MIN)
 
     def test_the_scan_calls_it_and_not_before(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner)
-        # At 09:20 the 3m and 5m frames do not hold two closed bars yet.
+        # At 09:20 the 3m and 5m frames do not hold two closed bars yet, and
+        # at 10:50 the 5m frame holds 19 bars, one short of the z window.
         self.assertEqual(scanner.scan(self.at(9, 20)), [])
-        found = scanner.scan(self.at(9, 50))
+        self.assertEqual(scanner.scan(self.at(10, 50)), [])
+        found = scanner.scan(self.at(10, 55))
         self.assertEqual([s["symbol"] for s in found], ["OGDC"])
-        self.assertAlmostEqual(found[0]["entry"], 102.5)
+        self.assertAlmostEqual(found[0]["entry"], 103.0)
 
 
 class LiquidityTest(unittest.TestCase):
@@ -275,37 +340,41 @@ class LiquidityTest(unittest.TestCase):
     """
 
     DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
+    OPEN_AT = PreOpenFrameTest.OPEN_AT
     TAPE = PreOpenFrameTest.TAPE
 
     def at(self, hour, minute):
         return self.DAY.replace(hour=hour, minute=minute)
 
+    def minute_at(self, step):
+        return self.OPEN_AT + timedelta(minutes=step)
+
     def feed(self, scanner, volume):
         for step, price in enumerate(self.TAPE):
-            scanner.add_price("OGDC", self.at(9, 15 + step), price,
+            scanner.add_price("OGDC", self.minute_at(step), price,
                               volume=volume(step))
 
     def test_a_scrip_with_no_volume_is_not_called(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner, lambda step: 0)
-        self.assertEqual(scanner.scan(self.at(9, 50)), [])
+        self.assertEqual(scanner.scan(self.at(10, 55)), [])
 
     def test_a_scrip_with_no_volume_reading_is_not_called(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         for step, price in enumerate(self.TAPE):
-            scanner.add_price("OGDC", self.at(9, 15 + step), price)
-        self.assertEqual(scanner.scan(self.at(9, 50)), [])
+            scanner.add_price("OGDC", self.minute_at(step), price)
+        self.assertEqual(scanner.scan(self.at(10, 55)), [])
 
     def test_a_thin_scrip_is_not_called(self):
         # Just under a quarter million shares, which is the owner's floor.
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner, lambda step: 249_999)
-        self.assertEqual(scanner.scan(self.at(9, 50)), [])
+        self.assertEqual(scanner.scan(self.at(10, 55)), [])
 
     def test_a_liquid_scrip_is_called(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner, lambda step: 250_000)
-        found = scanner.scan(self.at(9, 50))
+        found = scanner.scan(self.at(10, 55))
         self.assertEqual([s["symbol"] for s in found], ["OGDC"])
 
     def test_a_quarter_million_shares_clears_the_floor(self):
@@ -315,9 +384,9 @@ class LiquidityTest(unittest.TestCase):
         # is the test now, so the scan calls the scrip.
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         for step, price in enumerate(self.TAPE):
-            scanner.add_price("OGDC", self.at(9, 15 + step), price * 0.17,
+            scanner.add_price("OGDC", self.minute_at(step), price * 0.17,
                               volume=250_000)
-        found = scanner.scan(self.at(9, 50))
+        found = scanner.scan(self.at(10, 55))
         self.assertEqual([s["symbol"] for s in found], ["OGDC"])
 
 
@@ -329,14 +398,18 @@ class PriceBandTest(unittest.TestCase):
     """
 
     DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
+    OPEN_AT = PreOpenFrameTest.OPEN_AT
     TAPE = PreOpenFrameTest.TAPE
 
     def at(self, hour, minute):
         return self.DAY.replace(hour=hour, minute=minute)
 
+    def minute_at(self, step):
+        return self.OPEN_AT + timedelta(minutes=step)
+
     def feed(self, scanner, factor):
         for step, price in enumerate(self.TAPE):
-            scanner.add_price("OGDC", self.at(9, 15 + step), price * factor,
+            scanner.add_price("OGDC", self.minute_at(step), price * factor,
                               volume=250_000)
 
     def test_the_band_constants_are_pinned(self):
@@ -355,19 +428,19 @@ class PriceBandTest(unittest.TestCase):
         self.feed(scanner, 0.16)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            found = scanner.scan(self.at(9, 50))
+            found = scanner.scan(self.at(10, 55))
         self.assertEqual(found, [])
         self.assertIn("outside the 17.00 to 1200.00 PKR band", out.getvalue())
 
     def test_a_scrip_over_1200_is_not_called(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner, 12.0)
-        self.assertEqual(scanner.scan(self.at(9, 50)), [])
+        self.assertEqual(scanner.scan(self.at(10, 55)), [])
 
     def test_a_scrip_inside_the_band_is_called(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner, 0.17)
-        found = scanner.scan(self.at(9, 50))
+        found = scanner.scan(self.at(10, 55))
         self.assertEqual([s["symbol"] for s in found], ["OGDC"])
         self.assertGreaterEqual(found[0]["entry"], 17.0)
 
