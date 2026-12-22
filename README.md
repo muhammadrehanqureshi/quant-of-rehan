@@ -252,7 +252,6 @@ windows/README.md                 the HUD build record, one bullet per build
 .github/workflows/windows-desktop.yml   builds the HUD on a Windows runner
 charts/ + web/                    the chart service and its React front end
 data/                             gitignored: datasets, journals, capture
-legacy/                           quarantined code from the deleted sentinel repos
 ```
 
 ## Standing orders (full text in [GOVERNANCE.md](GOVERNANCE.md))

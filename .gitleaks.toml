@@ -11,12 +11,8 @@ title = "QoR secret scan"
 description = "Structural/listing test fixtures that are not credentials"
 paths = [
   '''(^|/)tests/(test_telegram|test_signal_push|test_local_only)\.py$''',
-  '''(^|/)legacy/sentinel/tests/''',
-  '''(^|/)legacy/eod/tests/''',
 ]
 commits = []
 
-# A finding in the recon-style docs is exactly what we must never allow back,
-# so there is NO allowlist for legacy/sentinel/eclear_recon: that folder must
-# stay empty, and gitleaks will fail loudly if anything resembling the old
-# capture returns.
+# The quarantined legacy folder was deleted on 2026-12-22, so the scan now
+# covers every tracked file in the repository.

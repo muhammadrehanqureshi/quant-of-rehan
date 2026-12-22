@@ -9,8 +9,7 @@ Checks:
 3. SO-1/SO-2: GOVERNANCE.md exists and carries the signal-only and
    PR-first laws.
 4. SO-7: owner-only author identity and human style. The em dash is
-   banned from every committed file and commit message; quarantined
-   legacy/ reference material is exempt because it is never modified.
+   banned from every committed file and commit message.
 5. SO-7a: no PR commit carries an agent attribution. The owner withdrew the
    co-author line on 2026-11-08, so any co-author trailer fails the check.
 6. SO-8: session logic must pin Karachi time (UTC+5) explicitly.
@@ -57,7 +56,7 @@ TEXT_EXTS = {
 
 SKIP_DIRS = {
     ".git", ".freebuff", "__pycache__", ".venv", "venv", "assets",
-    "legacy", "node_modules", "dist", ".pytest_cache", ".mypy_cache",
+    "node_modules", "dist", ".pytest_cache", ".mypy_cache",
     ".ruff_cache",
 }
 
@@ -687,7 +686,7 @@ def check_no_kv_quota(errors: list) -> None:
     """
     for config in ROOT.glob("**/wrangler.toml"):
         rel = config.relative_to(ROOT).as_posix()
-        if "legacy" in config.parts or "node_modules" in config.parts:
+        if "node_modules" in config.parts:
             continue
         text = config.read_text(encoding="utf-8", errors="replace")
         if "[[kv_namespaces]]" in text or "kv_namespace" in text:

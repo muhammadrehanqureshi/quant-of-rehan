@@ -8,8 +8,7 @@ acceleration and volume expansion, as the owner specified.
 Why the file still exists: src/research/forward_validation.py (the frozen
 paper-validation gate) imports the rule constants below. Nothing else in the
 scheduled system imports this module, and no code path here can emit a
-signal any more. Its tests were quarantined to
-legacy/retired_scanners/test_intraday_engine_retired.py.
+signal any more. Its tests were retired with it.
 
 History: it preserves chronology, builds only closed five-minute bars,
 rejects stale or malformed data, applies a broad-market gate, and returned at
