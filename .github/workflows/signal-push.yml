@@ -6,9 +6,15 @@
 # candidates remain disabled until a strategy passes economic validation.
 # Failures fail closed; the per-session journal prevents duplicate sends.
 #
+# Owner order 2026-12-22: the day's official prices and volume are fetched
+# after the post-market close every trading day, from the exchange's own
+# EOD file. The job does nothing on a weekend or a PSX holiday (for example
+# Friday 2026-12-25), and after the post-market close it refuses a window
+# that does not carry today's session instead of continuing with yesterday's.
+#
 # Schedule (UTC, Karachi = UTC+5, SO-8):
-#   13:45 Mon-Thu = 18:45 PKT, after the 15:30 close
-#   14:45 Fri     = 19:45 PKT, after the 16:30 close
+#   11:15 Mon-Thu = 16:15 PKT, 25 minutes after the post-market close (15:50)
+#   12:15 Fri     = 17:15 PKT, 25 minutes after the post-market close (16:50)
 #   03:45 Mon-Fri = 08:45 PKT safety net, before the 09:32/09:17 open. The
 #                   weekday field was 2-6, which put this fire on Saturday,
 #                   never a trading day, and left Monday morning without one;
@@ -21,8 +27,8 @@ name: daily signal push
 
 on:
   schedule:
-    - cron: "45 13 * * 1-4"
-    - cron: "45 14 * * 5"
+    - cron: "15 11 * * 1-4"
+    - cron: "15 12 * * 5"
     - cron: "45 3 * * 1-5"
   workflow_dispatch:
     inputs:

@@ -107,6 +107,16 @@ def main(argv: list[str] | None = None) -> int:
     flush()
 
     if new_rows_total == 0:
+        if bad:
+            # Owner order 2026-12-22: a failed portal read is not a successful
+            # empty update. All 72 reads on 2026-12-22 08:45 PKT failed with a
+            # dropped connection, the script still exited 0, and the caller
+            # crashed on the missing file instead of naming the portal fault.
+            first = bad[0]
+            print(f"Nothing fetched: {len(bad)} session(s) failed; first "
+                  f"failure {first.get('date', '?')}: "
+                  f"{first.get('error') or first.get('status')}")
+            return 2
         print("Nothing new fetched.")
         return 0
 

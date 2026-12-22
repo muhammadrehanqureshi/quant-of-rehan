@@ -124,6 +124,13 @@ class ScanAuditFixesTest(unittest.TestCase):
         self.assertIn('cron: "45 3 * * 1-5"', text)
         self.assertNotIn('cron: "45 3 * * 2-6"', text,
                          "2-6 fires on Saturday and skips Monday")
+        # Owner order 2026-12-22: the day's official prices and volume are
+        # fetched after the post-market close every trading day, at 16:15 PKT
+        # Monday to Thursday and 17:15 PKT on Friday.
+        self.assertIn('cron: "15 11 * * 1-4"', text,
+                      "16:15 PKT, 25 minutes after the 15:50 post-market close")
+        self.assertIn('cron: "15 12 * * 5"', text,
+                      "17:15 PKT, 25 minutes after the 16:50 post-market close")
 
     def test_the_budget_guard_covers_the_friday_second_band(self):
         text = self._read("relay-budget-guard.yml")
