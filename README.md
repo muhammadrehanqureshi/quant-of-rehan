@@ -9,7 +9,8 @@
 [![Governance Guard](https://github.com/muhammadrehanqureshi/quant-of-rehan/actions/workflows/governance-guard.yml/badge.svg)](https://github.com/muhammadrehanqureshi/quant-of-rehan/actions/workflows/governance-guard.yml)
 
 **Private, signal-only market platform for PSX KMIALL stocks: one read-only
-recorder, one relay, one Windows console, one five year bar archive.**
+recorder, one relay, one intraday scan, one daily EOD update, one Windows
+console, one five year bar archive.**
 No order placement, no broker trading integration: observation and research
 only.
 
@@ -24,40 +25,61 @@ deployment or distribution without written permission. See [LICENSE](LICENSE).
 
 ## What runs now
 
-Five things, and nothing on a timer that scans a strategy:
+Seven things:
 
 1. **The quote capture.** [quote-capture.yml](.github/workflows/quote-capture.yml)
-   runs [src/data/feed_capture.py](src/data/feed_capture.py) in six windows a
-   trading day. It holds the broker's read-only market feed socket and POSTs
-   every frame to the relay's `/quotes`. It builds no bars, reads no bars back
-   and produces no signal; every quote snapshot any surface shows comes from
-   this one recorder.
-2. **The relay.** [cloud/worker.js](cloud/worker.js) is one Cloudflare Worker
+   runs [src/data/feed_capture.py](src/data/feed_capture.py) in three windows
+   a trading day: Monday to Thursday at 08:55, 12:30 and 15:35 PKT, Friday at
+   08:55, 14:10 and 16:35 PKT. It holds the broker's read-only market feed
+   socket and POSTs every frame to the relay's `/quotes`. It reads no bars
+   back; every quote snapshot any surface shows comes from this one recorder.
+   The relay writes the last minute bar of the session when a frame arrives
+   after the post-market close.
+2. **The intraday scan.** The same quote capture job runs
+   [src/signals/live_scan.py](src/signals/live_scan.py) with `INTRADAY_SCAN=1`.
+   It builds its own 1m, 3m and 5m bars in memory from the frames it pushes and
+   calls a long only when all three frames show an EMA 9 / EMA 21 up-cross, the
+   Kalman trend up and a z-score above 1.00 over its last 20 closes. It calls no
+   scrip priced under 17 PKR or over 1200 PKR and no scrip with less than
+   250,000 shares traded today. It sends the owner one email per signal (take
+   profit +1.6%, stop loss -0.8%, at most two signals a scrip a day) and reads
+   nothing back from the relay.
+3. **The daily EOD update.**
+   [signal-push.yml](.github/workflows/signal-push.yml) fetches the day's
+   official prices and volume from the exchange's EOD file after the
+   post-market close: 16:15 PKT Monday to Thursday, 17:15 PKT Friday, plus an
+   08:45 PKT safety net before the open. It skips weekends and PSX holidays, so
+   Friday 25 December 2026 does nothing. After the post-market close it refuses
+   a window that does not carry today's session and fails loud instead of
+   repeating yesterday's data.
+4. **The relay.** [cloud/worker.js](cloud/worker.js) is one Cloudflare Worker
    with the `QuoteHub` Durable Object. It keeps the newest acknowledged frame
    per scrip, clamps buying and selling monotone against it, and answers
    `/quotes`, `/flow`, `/orderflow`, `/market`, `/prices`, `/sectors`,
    `/health`, `/history` and `/ack-upsert`. It is deployed by
    [deploy-relay.yml](.github/workflows/deploy-relay.yml).
-3. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
-   exe: six screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCH LIST,
-   SETTINGS), built by [windows-desktop.yml](.github/workflows/windows-desktop.yml).
+5. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
+   exe, build 278, version 5.2.0: six screens (DASHBOARD, ALERTS, ANALYTICS,
+   ORDER FLOW, WATCHLIST, SETTINGS), built by
+   [windows-desktop.yml](.github/workflows/windows-desktop.yml).
    DASHBOARD carries the KSE100 tile with the four scrips with positive net
    delta, filled
    from under QUANT STATUS down to the page's bottom edge. ALERTS lists the
    BUYING and SELLING transactions from 20k to 50k shares, and the ALERTS LOG
    records every print from 50,001 up.
-4. **The research archive.** [intraday-history.yml](.github/workflows/intraday-history.yml)
+6. **The research archive.** [intraday-history.yml](.github/workflows/intraday-history.yml)
    builds 5m, 15m, 30m, 1h and 1D bars for the KMIALL universe back to
    2021-11-15 from the SCS Trade chart feed, one year per job, into gitignored
    partitions and the private R2 bucket.
-5. **The charts.** [charts/](charts/) and [web/](web/) draw those bars on
+7. **The charts.** [charts/](charts/) and [web/](web/) draw those bars on
    loopback as a foreground tool: candles, volume, measured missing minutes and
    the exchange's session clock.
 
-The intraday strategy is retired (owner order 2026-12-04): its one second scan
-loop, the `/signals` card, the session and capture workflows and the HUD's
-LATEST SIGNAL tile are gone. `src/signals/` keeps its modules as frozen
-research, and nothing schedules them.
+The old opening-range strategy is retired (owner order 2026-12-04): its one
+second scan loop, the session and capture workflows and the HUD's LATEST
+SIGNAL tile are gone. `src/signals/` keeps the old modules as frozen research,
+and nothing schedules them. The one active strategy is the intraday scan
+above.
 
 ## Architecture
 
@@ -72,13 +94,16 @@ eClear MKT-FEED REG socket (read only: no order frame is sendable)
    +-- src/data/quote_flow.py    sides every increment of the venue's own
    |                             counter with the bid/ask standing when it
    |                             arrived, and holds each pair monotone
+   +-- src/signals/live_scan.py  the intraday scan on the same frames: 1m, 3m
+   |                             and 5m bars in memory, owner email per signal
    v
 cloud/worker.js   Cloudflare Worker + QuoteHub Durable Object
    /quotes /flow /orderflow /market /prices /sectors /health /history
    |
    +--> windows/                  the Windows console HUD (Go, one exe)
    +--> charts/ + web/            the research charts
-   +--> .github/workflows         the quote capture, the archive and the builds
+   +--> .github/workflows         the quote capture and scan, the daily EOD
+                                  update, the archive and the builds
 ```
 
 One symbol carries one frame. The relay is the only place every surface reads,
@@ -89,30 +114,46 @@ rather than inventing a fresher number.
 ## What is true today
 
 - **One recorder, one quote snapshot**: [src/data/feed_capture.py](src/data/feed_capture.py)
-  holds the broker's read-only market socket in six Actions windows a trading
-  day and POSTs every frame to the relay's `/quotes`. It builds no bars, reads
-  no bars back and produces no signal.
+  holds the broker's read-only market socket in three Actions windows a trading
+  day and POSTs every frame to the relay's `/quotes`. The relay writes the last
+  minute bar of the session when a frame arrives after the post-market close.
+  The same job runs the intraday scan when `INTRADAY_SCAN=1`.
+- **Daily EOD prices and volume**: [signal-push.yml](.github/workflows/signal-push.yml)
+  fetches the day's official prices and volume after the post-market close,
+  16:15 PKT Monday to Thursday and 17:15 PKT Friday, with an 08:45 PKT safety
+  net before the open. It skips weekends and PSX holidays, and after the close
+  it refuses a window without today's session.
 - **One relay**: [cloud/worker.js](cloud/worker.js) is the Cloudflare Worker
   and the `QuoteHub` Durable Object every client reads. It serves `/quotes`,
   `/flow`, `/orderflow`, `/market`, `/prices`, `/sectors`, `/health`,
   `/history` and `/ack-upsert`, keeps the newest acknowledged frame per scrip
   and refuses a total that walks backwards.
-- **No strategy runs**: owner order 2026-12-04 retired the intraday strategy
-  root and branch. The one second scan loop, its per-slot pipeline, the session
-  and capture workflows, the paper gate and the daily trade state are gone with
-  it, and `/signals` is no longer polled. [src/signals/](src/signals/) keeps
-  the retired modules as frozen research, and nothing schedules them.
+- **One intraday scan**: owner order 2026-12-09 brought back one reader of the
+  recorder's frames, inside the same job, and owner order 2026-12-22 set the
+  z-score gate. [src/signals/live_scan.py](src/signals/live_scan.py) builds 1m,
+  3m and 5m bars in memory and calls a long only when all three frames show an
+  EMA 9 / EMA 21 up-cross, the Kalman trend up and a z-score above 1.00 over
+  the last 20 closes (law in [src/signals/kalman_ema.py](src/signals/kalman_ema.py)).
+  It calls no scrip priced under 17 PKR or over 1200 PKR, needs at least
+  250,000 shares traded today, sends the owner one email per signal with take
+  profit +1.6% and stop loss -0.8%, and caps signals at two a scrip a day. It
+  reads nothing back from the relay and runs only when `INTRADAY_SCAN=1`.
+  The old opening-range strategy is retired; [src/signals/](src/signals/) keeps
+  its modules as frozen research, and nothing schedules them.
 - **One market clock**: Asia/Karachi UTC+5 forever (SO-8), in
   [src/data/sessions.py](src/data/sessions.py). Bands: Mon to Thu 09:32 to
   15:30, Friday two sessions (09:17 to 12:00 and 14:32 to 16:30) with the
-  midday break between them; weekends and PSX holidays closed. `market_phase()`
+  midday break between them; weekends and PSX holidays closed. Friday 25
+  December 2026 is a listed PSX holiday, so the exchange, the relay windows,
+  the recorder and the daily EOD update all treat that day as closed. `market_phase()`
   answers CLOSED, PRE_OPEN, WARMUP, OPEN, BREAK or POST_CLOSE for every
   consumer, and `market_state_at()` answers the owner's four-state law
   (PRE_MARKET, MARKET, POST_MARKET, CLOSED); no surface may show a break as
   ONLINE.
 - **The bar tools stay for research**: [src/data/tape_bars.py](src/data/tape_bars.py)
   builds one minute of OHLC from the tape's own prices and takes volume from
-  the venue's counter. No workflow runs it since the strategy retired.
+  the venue's counter. The charts and the research tools use it; the live scan
+  keeps its own frames in memory.
 - **Buy/sell volume is measured, never guessed**:
   [src/data/tick_volume.py](src/data/tick_volume.py) classifies a print by
   where it landed against the tape's own bid and ask, and records what the
@@ -120,9 +161,10 @@ rather than inventing a fresher number.
 - **Honest data states**: a broken, thin, stale or volume-less source reports
   DATA BLOCKED with measured coverage, never a market verdict.
 - **The Windows console**: [windows/](windows/) is the owner's own console,
-  one Go binary with no runtime dependency. Six screens (DASHBOARD, ALERTS,
-  ANALYTICS, ORDER FLOW, WATCH LIST, SETTINGS), the KSE100 tile with the three
-  volume leaders, the Orb mark, and a buying-versus-selling bar of ten boxes on
+  one Go binary with no runtime dependency, build 278, version 5.2.0. Six
+  screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the
+  KSE100 tile with the four scrips with positive net delta, the Orb mark, and a
+  buying-versus-selling bar of ten boxes on
   every page that carries a split. DASHBOARD carries the KSE100 tile with the
   four scrips
   with positive net delta, filled from under QUANT STATUS down to the page's
@@ -179,15 +221,15 @@ owner order 2026-10-19). Both paths run with this machine switched off.
 
 | | GitHub Actions | Cloudflare relay |
 |---|---|---|
-| Files | [quote-capture.yml](.github/workflows/quote-capture.yml) (the recorder), [windows-desktop.yml](.github/workflows/windows-desktop.yml) and [intraday-history.yml](.github/workflows/intraday-history.yml) (builds) | [cloud/worker.js](cloud/worker.js) |
-| Carries | the broker socket, every quote frame pushed to `/quotes`, the console build and the bar archive | the `/quotes`, `/flow`, `/orderflow`, `/market`, `/prices`, `/sectors` and `/health` answers every client reads |
-| Cadence | six recorder windows a trading day, each reaching the next window's start; the archive and the console build only by hand or on a change | on every frame the recorder posts and on every console poll |
+| Files | [quote-capture.yml](.github/workflows/quote-capture.yml) (the recorder and the intraday scan), [signal-push.yml](.github/workflows/signal-push.yml) (the daily EOD update), [windows-desktop.yml](.github/workflows/windows-desktop.yml) and [intraday-history.yml](.github/workflows/intraday-history.yml) (builds) | [cloud/worker.js](cloud/worker.js) |
+| Carries | the broker socket, every quote frame pushed to `/quotes`, the owner email per signal, the daily EOD prices and volume, the console build and the bar archive | the `/quotes`, `/flow`, `/orderflow`, `/market`, `/prices`, `/sectors` and `/health` answers every client reads |
+| Cadence | three recorder windows a trading day, each reaching the next window's start; the intraday scan and the daily EOD update run in those jobs; the archive and the console build only by hand or on a change | on every frame the recorder posts and on every console poll |
 | Cost | nothing: free runner minutes on a public repository | the free edge tier |
 | State | none between windows: the recorder owns no strategy state | the `QuoteHub` Durable Object |
 | PC off | yes | yes |
 
-The recorder does one job and the console reads its result: the relay holds the
-only quote snapshot, and no Actions job scans, scores or trades it.
+The recorder feeds the relay and the intraday scan reads the same frames it
+pushes: the relay holds the only quote snapshot, and no order is ever placed.
 
 ### Monday morning
 
@@ -239,6 +281,8 @@ src/data/tape_bars.py             intraday bars from the tape (research)
 src/data/tick_volume.py           buy/sell/total volume split from the tape
 src/data/live_card.py             the live card the relay serves to the app
 src/data/market_snapshot.py       KSE100 and the KMIALL volume leaders
+src/signals/live_scan.py          the intraday scan, run by the quote recorder (INTRADAY_SCAN=1)
+src/signals/kalman_ema.py         the scan law: EMA 9/21 cross, Kalman up, z-score above 1.00
 src/signals/                      frozen research: the retired strategy, scanner and frames
 src/ci/local_only.py              the guards that keep runtime work in the cloud
 src/ci/budget.py                  adaptive Actions budget for a cycle
@@ -247,7 +291,8 @@ scripts/check_governance.py       secret, style, identity and SO-8 enforcement
 cloud/worker.js                   Cloudflare relay and edge crons (Karachi math)
 windows/                          the Windows console HUD (Go, one exe, six screens)
 windows/README.md                 the HUD build record, one bullet per build
-.github/workflows/quote-capture.yml     the recorder's six windows
+.github/workflows/quote-capture.yml     the recorder's three windows and the intraday scan
+.github/workflows/signal-push.yml        the daily EOD prices and volume update
 .github/workflows/intraday-history.yml  the five year bar archive
 .github/workflows/windows-desktop.yml   builds the HUD on a Windows runner
 charts/ + web/                    the chart service and its React front end
@@ -313,30 +358,43 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
 - [charts/README.md](charts/README.md), [cloud/README.md](cloud/README.md):
   the two components in full.
 
-## Status, 2026-12-08
+## Status, 2026-12-22
 
-- **No strategy runs**: the intraday strategy was retired on 2026-12-04 and
-  its scan loop, `/signals`, paper gate and session workflows went with it.
-  The quote recorder, the relay, the console and the archive are the whole of
-  what runs.
-- **The console**: build 278, version 5.2.0. Six screens, the KSE100 tile
-  with the P&L HISTORY tile under it on DASHBOARD, the one ALERTS LOG FOR BUYING &
-  SELLING from 20k up, the KSE100 tile's four scrips with positive net delta,
-  the 17 PKR floor everywhere, no REFRESH key, ALERTS LOG book words from the
-  bid/ask book in place of the old dash, and PORTFOLIO lines that read EMPTY
-  like PRICE ALERTS until selected, when a three field form asks for SCRIP,
-  QTY and BOUGHT AT. The intraday scan uses 1m, 3m and 5m frames only, calls
-  no scrip whose entry price is below 17 or above 1200 PKR, and needs the
-  EMA 9 / EMA 21 up-cross, the Kalman trend up and a z-score above 1.00 over
-  the last 20 closes on all three frames.
+- **The intraday scan is live**: inside the quote capture job with
+  `INTRADAY_SCAN=1`. It uses 1m, 3m and 5m frames only, calls no scrip priced
+  under 17 PKR or over 1200 PKR, needs at least 250,000 shares traded today,
+  and calls a long only when all three frames show the EMA 9 / EMA 21 up-cross,
+  the Kalman trend up and a z-score above 1.00 over the last 20 closes. It
+  sends the owner one email per signal: take profit +1.6%, stop loss -0.8%, at
+  most two signals a scrip a day.
+- **Daily EOD prices and volume**: fetched after the post-market close every
+  trading day (16:15 PKT Monday to Thursday, 17:15 PKT Friday, 08:45 PKT safety
+  net). It skips weekends and PSX holidays, and after the close it refuses a
+  window that does not carry today's session.
+- **Last minute bar**: the relay writes the ended minute bar when a frame
+  arrives after the post-market close, so the last minute of the session is
+  kept in the stored tape.
+- **The console**: build 278, version 5.2.0. Six screens (DASHBOARD, ALERTS,
+  ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the KSE100 tile with the four
+  scrips with positive net delta, the P&L HISTORY tile under it on DASHBOARD,
+  the one ALERTS LOG FOR BUYING & SELLING from 20k up, the 17 to 1200 PKR band
+  everywhere, no REFRESH key, ALERTS LOG book words from the bid/ask book, and
+  PORTFOLIO lines that read EMPTY like PRICE ALERTS until selected, when a
+  three field form asks for SCRIP, QTY and BOUGHT AT.
+- **Old material removed**: the quarantined legacy folder, the superseded
+  October audit notes and the stale project report are gone, and the retired
+  opening-range code is reduced to the rule constants the paper validation
+  record reads.
+- **Holiday**: Friday 25 December 2026 is a listed PSX holiday. The exchange,
+  the relay windows, the recorder, the intraday scan and the daily EOD update
+  all treat that day as closed.
 - **Suite green**: every pull request runs `governance-guard` (the governance
   check, the whole unit suite, the worker's JavaScript) and, for a change under
   `windows/`, the HUD's own `build` job, and it merges only when all of them
   pass.
 - **Every change lands as a pull request**: `scripts/land.sh` opens it, waits
-  on the checks and merges with a merge commit. The owner's approval is
-  standing (SO-24); the checks are never waived.
-- **Signal-only**: there is no order path anywhere, and nothing is scored or
-  traded.
-- **Versions**: the HUD is v4.7.0 (build 232). No part of the version reads
-  above ten: 3.10.10 is followed by 4.0.0.
+  on the checks and squash merges it, so PR N is commit N. The owner's approval
+  is standing (SO-24); the checks are never waived.
+- **Signal-only**: there is no order path anywhere.
+- **Versions**: the HUD is build 278, version 5.2.0, and every Windows build
+  takes the next MAJOR.MINOR.PATCH number.
