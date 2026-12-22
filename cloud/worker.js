@@ -5222,6 +5222,24 @@ export class QuoteHub {
     if (volume !== null) this.barVolumes.totals[symbol] = volume;
   }
 
+  // Owner order 2026-12-22: the day's last prices and volume must be written
+  // after the post-market close. A bar left the forming minute only when the
+  // next minute's first frame arrived, so the day's final minute (15:49
+  // Monday to Thursday, 16:49 on Friday) never closed: the 2026-12-21 tape
+  // ended at 15:48 while the last accepted frame stood at 15:49:53. Any push
+  // that arrives after the forming minute has ended writes it now, the
+  // refused tail frames of the still-open recorder included, so the last
+  // minute and its 1D rollup are final after the post market closes.
+  flushEndedBar(nowMs) {
+    const forming = this.barForming;
+    if (!forming) return false;
+    const day = Date.parse(String(forming.day) + "T00:00:00+05:00");
+    if (!Number.isFinite(day)) return false;
+    const minuteEnd = day + (Number(forming.minute) + 1) * 60 * 1000;
+    if (!(nowMs >= minuteEnd)) return false;
+    return this.flushFormingBar();
+  }
+
   async loadBarsDay(day) {
     if (this.barsDayCache.day === day && this.barsDayCache.rows) {
       return this.barsDayCache.rows;
@@ -6358,6 +6376,11 @@ export class QuoteHub {
             observed_at: body.index.as_of, volume: 0 });
         }
       }
+      // Owner order 2026-12-22: the forming minute is written as soon as its
+      // own minute has ended, even when every frame in this push was refused
+      // as an after-hours tail. Without this the day's last minute of prices
+      // and volume waited for a next-minute frame that never comes.
+      this.flushEndedBar(Date.now());
       const newer = (current, incoming, stamp) => {
         if (!incoming) return current || null;
         return !current || Date.parse(incoming[stamp]) >= Date.parse(current[stamp])
