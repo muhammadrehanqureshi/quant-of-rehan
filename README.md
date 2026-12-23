@@ -38,13 +38,13 @@ Seven things:
 2. **The intraday scan.** The same quote capture job runs
    [src/signals/live_scan.py](src/signals/live_scan.py) with `INTRADAY_SCAN=1`.
    It builds its own 1m, 3m and 5m bars in memory from the frames it pushes and
-   calls a long only when all three frames show an EMA 9 / EMA 21 up-cross, the
-   Kalman trend up and one z-score above 1.00 over the last 20 one-minute
-   closes. It calls no
+   calls a long only when all three frames show the newest close above their
+   EMA 200 (owner order 2026-12-23), the Kalman trend up and one z-score above
+   1.00 over the last 20 one-minute closes. It calls no
    scrip priced under 17 PKR or over 1200 PKR and no scrip with less than
    250,000 shares traded today. It sends the owner one email per signal (take
-   profit +1.6%, stop loss -0.8%, at most two signals a scrip a day) and reads
-   nothing back from the relay.
+   profit +1.6%, stop loss -0.8%, at most two signals each trading day) and
+   reads nothing back from the relay.
 3. **The daily EOD update.**
    [signal-push.yml](.github/workflows/signal-push.yml) fetches the day's
    official prices and volume from the exchange's EOD file after the
@@ -132,13 +132,15 @@ rather than inventing a fresher number.
 - **One intraday scan**: owner order 2026-12-09 brought back one reader of the
   recorder's frames, inside the same job, and owner order 2026-12-22 set the
   z-score gate. [src/signals/live_scan.py](src/signals/live_scan.py) builds 1m,
-  3m and 5m bars in memory and calls a long only when all three frames show an
-  EMA 9 / EMA 21 up-cross, the Kalman trend up and one z-score above 1.00 over
-  the last 20 one-minute closes, shared by all three frames (law in
-  [src/signals/kalman_ema.py](src/signals/kalman_ema.py)).
+  3m and 5m bars in memory and calls a long only when all three frames show a
+  close above their EMA 200, the Kalman trend up and one z-score above 1.00
+  over the last 20 one-minute closes, shared by all three frames (law in
+  [src/signals/kalman_ema.py](src/signals/kalman_ema.py)). The EMA 200 is
+  seeded with the frame's first close of the session, so the 1m frame is exact
+  after 200 bars and the 3m and 5m frames stay indicative inside one session.
   It calls no scrip priced under 17 PKR or over 1200 PKR, needs at least
   250,000 shares traded today, sends the owner one email per signal with take
-  profit +1.6% and stop loss -0.8%, and caps signals at two a scrip a day. It
+  profit +1.6% and stop loss -0.8%, and caps signals at two each trading day. It
   reads nothing back from the relay and runs only when `INTRADAY_SCAN=1`.
   The old opening-range strategy is retired; [src/signals/](src/signals/) keeps
   its modules as frozen research, and nothing schedules them.
@@ -284,7 +286,7 @@ src/data/tick_volume.py           buy/sell/total volume split from the tape
 src/data/live_card.py             the live card the relay serves to the app
 src/data/market_snapshot.py       KSE100 and the KMIALL volume leaders
 src/signals/live_scan.py          the intraday scan, run by the quote recorder (INTRADAY_SCAN=1)
-src/signals/kalman_ema.py         the scan law: EMA 9/21 cross, Kalman up, z-score above 1.00
+src/signals/kalman_ema.py         the scan law: close above EMA 200, Kalman up, z-score above 1.00
 src/signals/                      frozen research: the retired strategy, scanner and frames
 src/ci/local_only.py              the guards that keep runtime work in the cloud
 src/ci/budget.py                  adaptive Actions budget for a cycle
@@ -360,16 +362,16 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
 - [charts/README.md](charts/README.md), [cloud/README.md](cloud/README.md):
   the two components in full.
 
-## Status, 2026-12-22
+## Status, 2026-12-23
 
 - **The intraday scan is live**: inside the quote capture job with
   `INTRADAY_SCAN=1`. It uses 1m, 3m and 5m frames only, calls no scrip priced
   under 17 PKR or over 1200 PKR, needs at least 250,000 shares traded today,
-  and calls a long only when all three frames show the EMA 9 / EMA 21 up-cross,
-  the Kalman trend up and one z-score above 1.00 over the last 20 one-minute
-  closes, shared by all three frames. It
-  sends the owner one email per signal: take profit +1.6%, stop loss -0.8%, at
-  most two signals a scrip a day.
+  and calls a long only when all three frames show a close above their
+  EMA 200, the Kalman trend up and one z-score above 1.00 over the last 20
+  one-minute closes, shared by all three frames. It
+  sends the owner one email per signal: take profit +1.6%, stop loss -0.8%,
+  at most two signals each trading day.
 - **Daily EOD prices and volume**: fetched after the post-market close every
   trading day (16:15 PKT Monday to Thursday, 17:15 PKT Friday, 08:45 PKT safety
   net). It skips weekends and PSX holidays, and after the close it refuses a

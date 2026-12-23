@@ -17,10 +17,11 @@ name: KMIALL quote capture
 # Owner order 2026-12-09 (latest) brings back ONE in-memory reader of those
 # same frames: the intraday scan (src/signals/live_scan.py, law in
 # src/signals/kalman_ema.py). It reads 1m, 3m and 5m bars it builds
-# itself and calls a long only when all three agree on the EMA 9 / EMA 21
-# up-cross, the Kalman trend up and one z-score above 1.00 over the last 20
-# one-minute closes, shared by all three frames (owner order 2026-12-22), then
-# sends the owner one email per signal
+# itself and calls a long only when all three agree on the close above
+# EMA 200 (owner order 2026-12-23), the Kalman trend up and one z-score above
+# 1.00 over the last 20 one-minute closes, shared by all three frames (owner
+# order 2026-12-22), then sends the owner one email per signal, at most two
+# signals each trading day
 # through the watched issue. It reads no bars back from the
 # relay, so the Durable Object rows budget stays untouched, and it is off
 # unless INTRADAY_SCAN=1.
@@ -79,8 +80,9 @@ on:
       # recorder, so there is no source choice to offer.
 
 # Owner order 2026-12-09: the recorder also runs the intraday scan on the
-# frames it already holds (1m, 3m and 5m Kalman plus EMA 9/21, long only,
-# TP +1.6%, SL -0.8%). The scan adds no relay read, so the Durable Object
+# frames it already holds (1m, 3m and 5m close above EMA 200 plus Kalman
+# trend up and one shared z-score, long only, TP +1.6%, SL -0.8%, at most two
+# signals each trading day). The scan adds no relay read, so the Durable Object
 # budget is untouched (owner limit order); its only network call is the owner
 # email, which is one comment per signal on the watched issue, so GitHub's
 # API sees a handful of calls a day. The scan is off unless INTRADAY_SCAN=1,

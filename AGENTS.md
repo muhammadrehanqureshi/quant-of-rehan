@@ -187,11 +187,11 @@ grid search, no full test suite, and no local validation of a pull request.
 - Owner order 2026-12-09 brings back one reader of those same frames, inside
   the same job: the intraday scan (`src/signals/live_scan.py`, law in
   `src/signals/kalman_ema.py`). It builds its own 1m, 3m and 5m bars in
-  memory, calls a long only when all three show an EMA 9 / EMA 21 up-cross with
-  the Kalman trend up and one z-score above 1.00 over the last 20 one-minute
-  closes, shared by all three frames (owner order 2026-12-22), and sends the
-  owner one email per signal (TP +1.6%,
-  SL -0.8%, at most two signals a scrip a day). It reads nothing back from the
+  memory, calls a long only when all three show the close above EMA 200 (owner
+  order 2026-12-23) with the Kalman trend up and one z-score above 1.00 over
+  the last 20 one-minute closes, shared by all three frames (owner order
+  2026-12-22), and sends the owner one email per signal (TP +1.6%,
+  SL -0.8%, at most two signals each trading day). It reads nothing back from the
   relay, so the Durable Object budget is untouched, and it is off unless the
   job sets `INTRADAY_SCAN=1`.
 - A defect that has to be reproduced is reproduced in Actions, on a fixture,
