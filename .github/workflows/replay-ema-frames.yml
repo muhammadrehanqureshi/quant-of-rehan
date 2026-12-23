@@ -1,4 +1,4 @@
-name: replay cross window
+name: replay EMA frames
 on:
   workflow_dispatch:
     inputs:
@@ -14,7 +14,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: replay-cross-window-${{ github.ref }}
+  group: replay-ema-frames-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   replay:
@@ -50,7 +50,7 @@ jobs:
             [ -n "$file" ] && ARGS+=(--capture "$file")
           done < <(find banked -type f -name "capture_*.ndjson" | sort)
           test "${#ARGS[@]}" -gt 0
-          python scripts/replay_cross_window.py "${ARGS[@]}" --day "${{ inputs.day }}" --symbols SPEL,ITANZ > banked/replay.json
+          python scripts/replay_ema_frames.py "${ARGS[@]}" --day "${{ inputs.day }}" --symbols SPEL,ITANZ > banked/replay.json
           cat banked/replay.json
       - name: Market feed gaps
         run: |
@@ -66,7 +66,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: replay-cross-window-${{ github.run_id }}
+          name: replay-ema-frames-${{ github.run_id }}
           path: |
             banked/replay.json
             banked/gaps.txt
