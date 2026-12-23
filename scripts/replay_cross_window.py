@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Replay SPEL and ITANZ minute bars and report cross-window verdicts.
+"""Replay minute bars and report three-frame verdicts under the EMA 200 law.
 
 Owner order 2026-12-19: a session day is split across banked capture files
 (morning, afternoon and post-close). Every file is replayed in tape order, and
 the replay runs through the post-close close so the official closing bars are
-included. The report names every bar where the fresh 1m cross arrived while 3m
-and 5m were still inside their two-bar cross windows but the three-frame
-verdict stayed silent, with the exact failing timeframe condition.
+included. Owner order 2026-12-23: the EMA 9 / EMA 21 up-cross is retired, so
+the report now names every bar where the 1m frame first turns long (close
+above its EMA 200, Kalman up and the shared z-score above 1.00) and the
+three-frame verdict stayed silent, with the exact failing timeframe condition.
 """
 from __future__ import annotations
 
@@ -67,24 +68,20 @@ def bars_for(paths: list[Path], symbol: str, day, end: datetime):
     return tb.bars.get(symbol.upper(), [])
 
 
-def verdict_reason(minutes, closes):
+def verdict_reason(minutes, closes, zscore_closes):
     if len(closes) < kalman_ema.MIN_BARS_PER_FRAME:
         return "too_few_bars", {"bars": len(closes)}
-    window = kalman_ema.CROSS_WINDOW_BARS.get(minutes, 1)
-    cross = kalman_ema.cross_up_bar(closes, window)
-    if cross is None:
-        fast = kalman_ema.ema_series(closes, kalman_ema.EMA_FAST)
-        slow = kalman_ema.ema_series(closes, kalman_ema.EMA_SLOW)
-        if fast[-1] <= slow[-1]:
-            return "newest_not_bullish", {"ema9": fast[-1], "ema21": slow[-1]}
-        return "no_cross_in_window", {"window": window, "bars": len(closes)}
+    ema = kalman_ema.ema_series(closes, kalman_ema.EMA_PERIOD)
+    if float(closes[-1]) <= ema[-1]:
+        return "newest_not_above_ema200", {
+            "close": closes[-1], "ema200": ema[-1]}
     state = kalman_ema.kalman_state(closes)
     if state != 1:
         return "kalman_not_up", {"state": state}
-    z = kalman_ema.zscore(closes)
+    z = kalman_ema.zscore(zscore_closes)
     if z is None or z <= kalman_ema.ZSCORE_MIN:
         return "zscore_not_above", {"zscore": z, "min": kalman_ema.ZSCORE_MIN}
-    return "pass", {"cross_bars_ago": len(closes) - 1 - cross}
+    return "pass", {"close": closes[-1], "ema200": ema[-1]}
 
 
 def main():
@@ -109,36 +106,27 @@ def main():
     for sym in [s.strip().upper() for s in args.symbols.split(",") if s.strip()]:
         bars = bars_for(paths, sym, day, end)
         rows = []
-        fresh_1m_bars = 0
-        higher_windows_bars = 0
+        entry_1m_bars = 0
         for bar in bars:
             as_of = bar.timestamp + timedelta(minutes=1)
             minute_bars = [b for b in bars if b.timestamp < as_of]
             verdict = kalman_ema.evaluate(minute_bars, session_open, as_of)
             closes1 = [float(b.close) for b in minute_bars]
-            cross1 = (kalman_ema.cross_up_bar(closes1, 1)
-                      if len(closes1) >= 2 else None)
-            fresh1 = cross1 is not None and cross1 == len(closes1) - 1
-            if not fresh1:
+            if len(closes1) < 2:
                 continue
-            fresh_1m_bars += 1
+            # The 1m frame first turns long on the bar where it rises above
+            # its EMA 200 with the Kalman up and the shared z-score above 1.00.
+            now1 = verdict_reason(1, closes1, closes1)[0]
+            was1 = verdict_reason(1, closes1[:-1], closes1[:-1])[0]
+            if not (now1 == "pass" and was1 != "pass"):
+                continue
+            entry_1m_bars += 1
             frames = {}
             for minutes in kalman_ema.TIMEFRAMES:
                 fb = kalman_ema.frames_for(minute_bars, minutes,
                                            session_open, as_of)
                 frames[minutes] = [float(b.close) for b in fb]
-            higher_inside = {}
-            for minutes in (3, 5):
-                closes = frames[minutes]
-                cross = (kalman_ema.cross_up_bar(
-                    closes, kalman_ema.CROSS_WINDOW_BARS[minutes])
-                    if len(closes) >= 2 else None)
-                higher_inside[minutes] = (
-                    cross is not None and (len(closes) - 1 - cross) <= 1)
-            if not (higher_inside[3] and higher_inside[5]):
-                continue
-            higher_windows_bars += 1
-            reasons = {m: verdict_reason(m, frames[m])
+            reasons = {m: verdict_reason(m, frames[m], closes1)
                        for m in kalman_ema.TIMEFRAMES}
             if verdict is None:
                 failing = [m for m in kalman_ema.TIMEFRAMES
@@ -146,9 +134,6 @@ def main():
                 rows.append({
                     "bar_time": bar.timestamp.isoformat(),
                     "as_of": as_of.isoformat(),
-                    "fresh_1m_cross": True,
-                    "3m_inside_window": higher_inside[3],
-                    "5m_inside_window": higher_inside[5],
                     "verdict": None,
                     "failing_timeframes": failing,
                     "reasons": {str(m): reasons[m]
@@ -158,8 +143,7 @@ def main():
                 })
         out["symbols"][sym] = {
             "bar_count": len(bars),
-            "fresh_1m_cross_bars": fresh_1m_bars,
-            "fresh_1m_with_higher_windows": higher_windows_bars,
+            "entry_1m_bars": entry_1m_bars,
             "failing_bars": rows,
         }
     print(json.dumps(out, indent=2, default=str))

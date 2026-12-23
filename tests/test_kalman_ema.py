@@ -1,16 +1,17 @@
-"""The owner's intraday law: three frames, one verdict, two signals a scrip.
+"""The owner's intraday law: three frames, close above EMA 200, two a day.
 
 Owner order 2026-12-09: the bot watches 1m, 3m and 5m bars of every KMIALLSHR
-scrip and calls a long only when all three show an EMA 9 / EMA 21 up-cross with
-the Kalman trend up. Owner order 2026-12-16: the 15m frame is removed from the
-strategy. Owner order 2026-12-22: the signal must also carry one z-score above
-1.00 over the last 20 one-minute closes, shared by all three frames. TP +1.6%,
-SL -0.8%, at most two signals a scrip a day, and no signal at all when a frame
-is missing.
+scrip and calls a long only when all three frames agree. Owner order
+2026-12-16: the 15m frame is removed from the strategy. Owner order 2026-12-22:
+the signal must also carry one z-score above 1.00 over the last 20 one-minute
+closes, shared by all three frames. Owner order 2026-12-23: the EMA 9 / EMA 21
+up-cross is replaced by one EMA 200 per frame; each frame's newest close must
+sit above its own EMA 200. TP +1.6%, SL -0.8%, at most two signals each
+trading day in total, and no signal at all when a frame is missing.
 
 These tests are offline: no socket, no relay, no GitHub call. They pin the
-maths (the EMA and the cross), the three-frame agreement, the per-scrip cap
-and the opt-in switch the recorder reads.
+maths (the EMA 200 and its above test), the three-frame agreement, the daily
+cap and the opt-in switch the recorder reads.
 """
 
 from __future__ import annotations
@@ -31,16 +32,20 @@ sys.path.insert(0, str(ROOT))
 from src.data.sessions import KARACHI  # noqa: E402
 from src.signals import kalman_ema, live_scan  # noqa: E402
 
-#: Hand-checked series: four flat, four falling, then one sharp rise. With
-#: alpha 0.2 (EMA 9) and 1/11 (EMA 21) the fast line sits at 9.4096 and the
-#: slow line at 9.6829 after the eighth close, and the ninth close at 12 puts
-#: the fast line above the slow one. So the up-cross IS the newest bar, which
-#: is what the 1m trigger requires.
+#: Hand-checked series: four flat, four rising, then one sharp rise. The
+#: newest close at 12 sits above the seeded EMA 200 of the series.
 JUMP_UP = [10, 10, 10, 10, 9, 9, 9, 9, 12]
 JUMP_DOWN = [10, 10, 10, 10, 9, 9, 9, 9, 8]
 
+#: A steady rise the filter reads as up, with a z-score above 1.00 on its
+#: trailing twenty closes and every close above the EMA 200.
+RISING = [100.0 + 0.5 * i for i in range(30)]
+
 
 class EmaTest(unittest.TestCase):
+    def test_the_period_is_pinned_at_200(self):
+        self.assertEqual(kalman_ema.EMA_PERIOD, 200)
+
     def test_the_ema_starts_at_the_first_close_and_follows_alpha(self):
         self.assertEqual(kalman_ema.ema_series([], 9), [])
         self.assertEqual(kalman_ema.ema_series([7.0], 9), [7.0])
@@ -50,16 +55,22 @@ class EmaTest(unittest.TestCase):
         self.assertAlmostEqual(out[2], out[1] + 0.5 * (3.0 - out[1]))
 
 
-class CrossTest(unittest.TestCase):
-    def test_the_jump_up_crosses_on_the_newest_bar(self):
-        self.assertEqual(kalman_ema.cross_up_bar(JUMP_UP, 1), len(JUMP_UP) - 1)
+class AboveEmaTest(unittest.TestCase):
+    def test_a_jump_above_the_ema_is_above_and_a_drop_is_not(self):
+        self.assertTrue(kalman_ema.above_ema(JUMP_UP))
+        self.assertFalse(kalman_ema.above_ema(JUMP_DOWN))
 
-    def test_a_falling_or_flat_series_has_no_up_cross(self):
-        self.assertIsNone(kalman_ema.cross_up_bar(JUMP_DOWN, 2))
-        self.assertIsNone(kalman_ema.cross_up_bar([5.0] * 12, 2))
+    def test_a_flat_series_sits_on_its_ema_and_is_not_above(self):
+        self.assertFalse(kalman_ema.above_ema([5.0] * 12))
 
-    def test_a_thin_series_never_crosses(self):
-        self.assertIsNone(kalman_ema.cross_up_bar([10.0], 1))
+    def test_an_empty_series_is_not_above(self):
+        self.assertFalse(kalman_ema.above_ema([]))
+
+    def test_an_exact_200_bar_ema_tracks_the_rise(self):
+        closes = [100.0 + 0.25 * i for i in range(200)]
+        self.assertTrue(kalman_ema.above_ema(closes))
+        falling = [200.0 - 0.25 * i for i in range(200)]
+        self.assertFalse(kalman_ema.above_ema(falling))
 
 
 class KalmanTest(unittest.TestCase):
@@ -74,7 +85,7 @@ class KalmanTest(unittest.TestCase):
 
 
 class ZScoreTest(unittest.TestCase):
-    """Owner order 2026-12-22: the z-score is the fourth condition.
+    """Owner order 2026-12-22: the z-score is the third condition.
 
     z = (newest close - mean) / population standard deviation over the last
     ZSCORE_WINDOW one-minute closes. All three frames share that one reading.
@@ -107,14 +118,12 @@ class ZScoreTest(unittest.TestCase):
         # newest close of 102, so z is exactly 1.00 and the gate refuses it.
         boundary = [100.0, 102.0] * 10
         self.assertAlmostEqual(kalman_ema.zscore(boundary), 1.0)
-        with mock.patch.object(kalman_ema, "cross_up_bar",
-                               return_value=len(boundary) - 1), \
+        with mock.patch.object(kalman_ema, "above_ema", return_value=True), \
                 mock.patch.object(kalman_ema, "kalman_state", return_value=1):
             self.assertIsNone(kalman_ema.timeframe_verdict(1, boundary))
 
         above = [100.0] * 19 + [102.0]
-        with mock.patch.object(kalman_ema, "cross_up_bar",
-                               return_value=len(above) - 1), \
+        with mock.patch.object(kalman_ema, "above_ema", return_value=True), \
                 mock.patch.object(kalman_ema, "kalman_state", return_value=1):
             vote = kalman_ema.timeframe_verdict(1, above)
         self.assertIsNotNone(vote)
@@ -123,14 +132,14 @@ class ZScoreTest(unittest.TestCase):
     def test_a_frame_with_19_closes_never_votes(self):
         # Real maths: 19 closes is one short of the z window.
         closes = [100.0] * 18 + [102.0]
-        with mock.patch.object(kalman_ema, "cross_up_bar", return_value=18), \
+        with mock.patch.object(kalman_ema, "above_ema", return_value=True), \
                 mock.patch.object(kalman_ema, "kalman_state", return_value=1):
             self.assertIsNone(kalman_ema.timeframe_verdict(1, closes))
 
     def test_the_5m_frame_uses_the_1m_zscore_window(self):
         # The 5m frame holds two closes and reads the shared 1m window.
         one_minute = [100.0] * 19 + [102.0]
-        with mock.patch.object(kalman_ema, "cross_up_bar", return_value=1), \
+        with mock.patch.object(kalman_ema, "above_ema", return_value=True), \
                 mock.patch.object(kalman_ema, "kalman_state", return_value=1):
             vote = kalman_ema.timeframe_verdict(
                 5, [100.0, 102.0], one_minute)
@@ -141,10 +150,32 @@ class ZScoreTest(unittest.TestCase):
 
     def test_a_short_1m_window_blocks_every_frame(self):
         one_minute = [100.0] * 18 + [102.0]
-        with mock.patch.object(kalman_ema, "cross_up_bar", return_value=1), \
+        with mock.patch.object(kalman_ema, "above_ema", return_value=True), \
                 mock.patch.object(kalman_ema, "kalman_state", return_value=1):
             self.assertIsNone(kalman_ema.timeframe_verdict(
                 5, [100.0] * 25, one_minute))
+
+
+class Ema200VoteTest(unittest.TestCase):
+    """Owner order 2026-12-23: the EMA 200 vote replaces the EMA 9 / 21 cross.
+
+    A frame votes long only when its newest closed close sits above its own
+    EMA 200, with the Kalman trend up and the shared z-score above 1.00.
+    """
+
+    def test_a_rising_frame_above_its_ema_votes_on_real_maths(self):
+        vote = kalman_ema.timeframe_verdict(1, RISING)
+        self.assertIsNotNone(vote)
+        self.assertGreater(vote["close"], vote["ema200"])
+        self.assertEqual(vote["kalman"], 1)
+        self.assertGreater(vote["zscore"], kalman_ema.ZSCORE_MIN)
+
+    def test_a_falling_frame_below_its_ema_never_votes(self):
+        falling = [200.0 - 0.5 * i for i in range(30)]
+        self.assertIsNone(kalman_ema.timeframe_verdict(1, falling))
+
+    def test_a_frame_on_its_ema_never_votes(self):
+        self.assertIsNone(kalman_ema.timeframe_verdict(3, [50.0] * 30))
 
 
 class ThreeFrameTest(unittest.TestCase):
@@ -155,11 +186,10 @@ class ThreeFrameTest(unittest.TestCase):
     make the agreement test flaky.
     """
 
-    VOTE = {"minutes": 1, "bars": 10, "close": 12.0, "ema_fast": 12.1,
-            "ema_slow": 11.9, "cross_bars_ago": 0, "kalman": 1,
-            "zscore": 1.5}
+    VOTE = {"minutes": 1, "bars": 10, "close": 12.0, "ema200": 11.5,
+            "kalman": 1, "zscore": 1.5}
 
-    def test_all_three_frames_crossing_gives_the_signal_and_its_levels(self):
+    def test_all_three_frames_voting_gives_the_signal_and_its_levels(self):
         with mock.patch.object(kalman_ema, "timeframe_verdict",
                                return_value=dict(self.VOTE)):
             verdict = kalman_ema.evaluate_frames({
@@ -173,7 +203,6 @@ class ThreeFrameTest(unittest.TestCase):
 
     def test_the_15m_frame_is_gone_from_the_strategy(self):
         self.assertEqual(kalman_ema.TIMEFRAMES, (1, 3, 5))
-        self.assertEqual(sorted(kalman_ema.CROSS_WINDOW_BARS), [1, 3, 5])
         when = datetime(2026, 12, 16, 10, 0, tzinfo=KARACHI)
         with mock.patch.object(kalman_ema, "timeframe_verdict",
                                return_value=dict(self.VOTE)) as verdict:
@@ -185,6 +214,7 @@ class ThreeFrameTest(unittest.TestCase):
                          [1, 3, 5])
         text = kalman_ema.signal_text(got, "OGDC", "2026-12-16")
         self.assertIn("All three timeframes agree", text)
+        self.assertIn("above EMA200", text)
         self.assertNotIn("15m", text)
 
     def test_one_bearish_frame_is_no_signal(self):
@@ -198,8 +228,7 @@ class ThreeFrameTest(unittest.TestCase):
 
     def test_a_missing_or_thin_frame_is_no_signal(self):
         # Real maths here on purpose: a frame with no bars, or with one bar,
-        # cannot vote however the other two read. Owner order 2026-12-10:
-        # two closed bars are the floor, because a cross needs the bar before it.
+        # cannot vote however the other two read.
         self.assertIsNone(kalman_ema.evaluate_frames({
             1: JUMP_UP, 3: JUMP_UP,
         }))
@@ -297,12 +326,11 @@ class HeartbeatTest(unittest.TestCase):
 class PreOpenFrameTest(unittest.TestCase):
     """Owner order 2026-12-10: the frames begin at the exchange's pre-open.
 
-    The 1m, 3m and 5m frames cover the move early in the day. Owner order
-    2026-12-16 removed the 15m frame, so the strategy reads those three frames
-    only and still begins at the 09:15 pre-open on a normal day. Owner order
-    2026-12-22 adds the z-score gate over the last 20 one-minute closes, shared
-    by all three frames. The window is full at 09:35, a little after the open,
-    so a signal can come from about 09:45.
+    Owner order 2026-12-16 removed the 15m frame, so the strategy reads 1m, 3m
+    and 5m only and still begins at the 09:15 pre-open on a normal day. Owner
+    order 2026-12-22 adds the z-score gate over the last 20 one-minute closes,
+    shared by all three frames, so the window is full at 09:35. Owner order
+    2026-12-23 puts every frame's newest close above its EMA 200.
     """
 
     DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
@@ -317,9 +345,8 @@ class PreOpenFrameTest(unittest.TestCase):
     #: One close a minute from 09:15 (the pre-open) to 10:55. The tape holds
     #: 100 through 10:47, rises to 102 for three minutes, dips to 98 for two,
     #: rebounds to 100.8 and closes at 103 on the last closed minute (10:54).
-    #: At 10:55 the shared 1m z-score sits above 1.00, every frame's EMA 9
-    #: crossed above EMA 21 inside its own cross window, and its Kalman trend
-    #: is up.
+    #: At 10:55 the shared 1m z-score sits above 1.00, every frame's newest
+    #: close sits above its EMA 200, and its Kalman trend is up.
     TAPE = [100.0] * 93 + [102.0] * 3 + [98.0] * 2 + [100.8, 103.0, 103.0]
 
     def feed(self, scanner):
@@ -348,12 +375,14 @@ class PreOpenFrameTest(unittest.TestCase):
         for minutes in kalman_ema.TIMEFRAMES:
             self.assertGreater(verdict["votes"][minutes]["zscore"],
                                kalman_ema.ZSCORE_MIN)
+            self.assertGreater(verdict["votes"][minutes]["close"],
+                               verdict["votes"][minutes]["ema200"])
 
     def test_the_scan_calls_it_and_not_before(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
         self.feed(scanner)
         # At 09:20 the 3m and 5m frames do not hold two closed bars yet, and
-        # at 10:50 the 1m frame has no fresh up-cross.
+        # at 10:50 the 3m and 5m frames still read flat.
         self.assertEqual(scanner.scan(self.at(9, 20)), [])
         self.assertEqual(scanner.scan(self.at(10, 50)), [])
         found = scanner.scan(self.at(10, 55))
@@ -478,19 +507,39 @@ class PriceBandTest(unittest.TestCase):
 
 
 class CapTest(unittest.TestCase):
-    """Owner answer 2026-12-09: at most two signals a scrip a day."""
+    """Owner order 2026-12-23: at most two long signals each trading day.
+
+    The day cap of two counts every scrip together. A single scrip also keeps
+    its own cap of two, and a second call inside thirty minutes is the same
+    move and is refused (owner answer 2026-12-09).
+    """
 
     def setUp(self):
         self.now = datetime(2026, 12, 9, 10, 0, tzinfo=KARACHI)
-        self.scanner = live_scan.LiveScanner(["OGDC"], now=self.now)
+        self.scanner = live_scan.LiveScanner(["OGDC", "TREET"], now=self.now)
 
-    def test_two_signals_are_allowed_and_the_third_is_not(self):
+    def test_the_day_cap_is_two(self):
+        self.assertEqual(live_scan.MAX_SIGNALS_PER_DAY, 2)
+        self.assertEqual(self.scanner._max_per_day, 2)
+        self.assertEqual(kalman_ema.MAX_SIGNALS_PER_SYMBOL, 2)
+
+    def test_two_signals_a_day_are_allowed_and_the_third_is_not(self):
         self.assertTrue(self.scanner.allow_signal("OGDC", self.now))
         self.scanner.note_signal("OGDC", self.now)
-        self.assertTrue(self.scanner.allow_signal(
-            "OGDC", self.now + timedelta(minutes=40)))
-        self.scanner.note_signal("OGDC", self.now + timedelta(minutes=40))
+        self.assertTrue(self.scanner.allow_signal("TREET", self.now))
+        self.scanner.note_signal("TREET", self.now)
         self.assertFalse(self.scanner.allow_signal(
+            "OGDC", self.now + timedelta(minutes=40)))
+
+    def test_a_third_call_on_one_scrip_is_not_allowed(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.now,
+                                        max_signals_per_day=10)
+        self.assertTrue(scanner.allow_signal("OGDC", self.now))
+        scanner.note_signal("OGDC", self.now)
+        self.assertTrue(scanner.allow_signal(
+            "OGDC", self.now + timedelta(minutes=40)))
+        scanner.note_signal("OGDC", self.now + timedelta(minutes=40))
+        self.assertFalse(scanner.allow_signal(
             "OGDC", self.now + timedelta(minutes=80)))
 
     def test_a_second_call_inside_thirty_minutes_is_the_same_move(self):

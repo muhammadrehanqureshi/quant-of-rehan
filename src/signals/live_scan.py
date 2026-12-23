@@ -5,7 +5,9 @@ and calls a long when the 1m, 3m and 5m bars all agree by
 src/signals/kalman_ema.py. Owner order 2026-12-16: the 15m frame is removed
 from the strategy, so only 1m, 3m and 5m remain. Owner order 2026-12-22: the
 signal also needs one z-score above 1.00 over the last 20 one-minute closes,
-shared by all three frames. It runs inside the recorder
+shared by all three frames. Owner order 2026-12-23: each frame must sit above
+its EMA 200, and the day is capped at two signals in total. It runs inside
+the recorder
 job, on the frames the recorder already receives, and it reads nothing from
 the relay: no Durable Object request is added by this scan, which is the
 owner's standing limit order. The only network calls are the owner-email
@@ -50,10 +52,10 @@ from src.data.sessions import (KARACHI, band_bounds, is_trading_day,
 from src.signals import kalman_ema
 from src.signals.bars import Frame
 
-#: A signal per scrip per session, and the day's whole budget. The owner's cap
-#: is two per scrip; the day budget is the guard that keeps a runaway feed
-#: from spending GitHub's API on hundreds of comments (owner limit order).
-MAX_SIGNALS_PER_DAY = 40
+#: Owner order 2026-12-23: at most two long signals each trading day, across
+#: every scrip. A second signal on the same scrip inside thirty minutes is
+#: still refused, and no scrip may call more than twice a day.
+MAX_SIGNALS_PER_DAY = 2
 
 #: The least number of shares a scrip must trade today before the scan may
 #: call it. Owner order 2026-12-11: "the total volume for each scrip to be
