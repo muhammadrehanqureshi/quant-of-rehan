@@ -11,14 +11,16 @@ import (
 // the top left of every page on the PSX'S KMIALL INDEX line; the header FEED
 // value wears green or yellow bold for LIVE or LAGGING and white bold for its
 // seconds; the P&L hint reads Press LEFT, RIGHT, DOWN & UP arrow keys to move.
-// with the UP/DOWN pick line gone; every P&L row wears the same shade; and the
-// P&L month list carries one entry for every calendar day, with weekends and
-// PSX holidays disabled and February following leap years.
+// with the UP/DOWN pick line gone; and the P&L month list carries one entry
+// for every calendar day, with weekends and PSX holidays disabled and February
+// following leap years. Build 279 moved the header one cell right, gave its
+// line the percentage, brought back the alternating shades and renamed the
+// closed rows to MARKET CLOSED.
 
 func TestBuild278TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.0" {
-		t.Fatalf("hudBuild is %q, want 5.2.0", hudBuild)
+	if hudBuild != "5.2.1" {
+		t.Fatalf("hudBuild is %q, want 5.2.1", hudBuild)
 	}
 }
 
@@ -31,13 +33,13 @@ func TestBuild278HeaderKse100PointsAndChangeOnEveryPage(t *testing.T) {
 		a.quotes.FetchedAt = a.now
 		a.screen = screenID(scr)
 		c := a.render()
-		if y, x := findCells(c, "KSE100"); y != 1 || x != 0 {
-			t.Fatalf("screen %d: KSE100 does not start at row 1 col 0: y=%d x=%d row=%q",
+		if y, x := findCells(c, "KSE100"); y != 1 || x != 1 {
+			t.Fatalf("screen %d: KSE100 does not start at row 1 col 1: y=%d x=%d row=%q",
 				scr, y, x, c.PlainRows()[1])
 		}
 		row := c.PlainRows()[1]
-		if !strings.Contains(row, "KSE100 166,100.00 ▲ 100.00") {
-			t.Fatalf("screen %d: row 1 has no KSE100 points and change: %q", scr, row)
+		if !strings.Contains(row, "KSE100  166,100.00  ▲ 100.00 (0.06%)") {
+			t.Fatalf("screen %d: row 1 has no KSE100 details: %q", scr, row)
 		}
 		if !strings.Contains(row, headerTag) {
 			t.Fatalf("screen %d: row 1 lost %q: %q", scr, headerTag, row)
@@ -53,11 +55,11 @@ func TestBuild278HeaderKse100PointsAndChangeOnEveryPage(t *testing.T) {
 					scr, i, cell.FG, cell.Bold)
 			}
 		}
-		chX := rowWord(c, 1, "▲ 100.00")
+		chX := rowWord(c, 1, "▲ 100.00 (0.06%)")
 		if chX < 0 {
 			t.Fatalf("screen %d: the index change is missing: %q", scr, row)
 		}
-		for i := range []rune("▲ 100.00") {
+		for i := range []rune("▲ 100.00 (0.06%)") {
 			cell := c.Cells[1*c.W+chX+i]
 			if cell.FG != a.th.Good || !cell.Bold {
 				t.Fatalf("screen %d: change cell %d wears %v bold=%v, want green bold",
@@ -135,7 +137,7 @@ func TestBuild278PnlHintAndNoPickLine(t *testing.T) {
 	}
 }
 
-func TestBuild278PnlCalendarDaysDisabledDaysAndUniformRows(t *testing.T) {
+func TestBuild278PnlCalendarDaysDisabledDaysAndRowShade(t *testing.T) {
 	if got := pnlDaysInMonth(2027, 2); got != 28 {
 		t.Fatalf("FEB 2027 has %d days, want 28", got)
 	}
@@ -204,31 +206,18 @@ func TestBuild278PnlCalendarDaysDisabledDaysAndUniformRows(t *testing.T) {
 	if rowWord(c, weekendY, " 5.") < 0 || rowWord(c, weekendY, "CLOSED") < 0 {
 		t.Fatalf("Saturday 5 February does not read CLOSED:\n%s", text)
 	}
-	// Every entry row wears the panel's one shade: no zebra band and no
-	// full-row cursor ground.
-	for y := hy + 1; y <= hy+5; y++ {
-		left, right := -1, -1
-		for x := dx - 1; x >= 0; x-- {
-			if c.Cells[y*c.W+x].Ch == '│' {
-				left = x
-				break
-			}
-		}
-		for x := dx; x < c.W; x++ {
-			if c.Cells[y*c.W+x].Ch == '│' {
-				right = x
-				break
-			}
-		}
-		if left < 0 || right <= left {
+	// The rows wear the PORTFOLIO tile's alternating shades: no full-row
+	// cursor ground. Build 279 brought the zebra band back.
+	bgs := make([]RGB, 5)
+	for i := 0; i < 5; i++ {
+		y := hy + 1 + i
+		if !insideTileOnRow(c, y, dx, 3) {
 			t.Fatalf("row %d is not inside the P&L tile: %q", y, c.PlainRows()[y])
 		}
-		for x := left + 1; x < right; x++ {
-			if bg := c.Cells[y*c.W+x].BG; bg != a.th.Panel {
-				t.Fatalf("row %d col %d wears ground %v, want panel %v",
-					y, x, bg, a.th.Panel)
-			}
-		}
+		bgs[i] = c.Cells[y*c.W+dx].BG
+	}
+	if bgs[0] == bgs[1] || bgs[1] == bgs[2] || bgs[0] != bgs[2] || bgs[1] != bgs[3] || bgs[2] != bgs[4] {
+		t.Fatalf("the P&L rows do not alternate the PORTFOLIO shades: %v", bgs)
 	}
 
 	// RIGHT skips the weekend: day 4 (Friday) moves to day 7 (Monday).

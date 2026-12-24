@@ -60,7 +60,7 @@ Seven things:
    `/health`, `/history` and `/ack-upsert`. It is deployed by
    [deploy-relay.yml](.github/workflows/deploy-relay.yml).
 5. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
-   exe, build 278, version 5.2.0: six screens (DASHBOARD, ALERTS, ANALYTICS,
+   exe, build 279, version 5.2.1: six screens (DASHBOARD, ALERTS, ANALYTICS,
    ORDER FLOW, WATCHLIST, SETTINGS), built by
    [windows-desktop.yml](.github/workflows/windows-desktop.yml).
    DASHBOARD carries the KSE100 tile with the four scrips with positive net
@@ -165,7 +165,7 @@ rather than inventing a fresher number.
 - **Honest data states**: a broken, thin, stale or volume-less source reports
   DATA BLOCKED with measured coverage, never a market verdict.
 - **The Windows console**: [windows/](windows/) is the owner's own console,
-  one Go binary with no runtime dependency, build 278, version 5.2.0. Six
+  one Go binary with no runtime dependency, build 279, version 5.2.1. Six
   screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the
   KSE100 tile with the four scrips with positive net delta, the Orb mark, and a
   buying-versus-selling bar of ten boxes on
@@ -379,7 +379,7 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
 - **Last minute bar**: the relay writes the ended minute bar when a frame
   arrives after the post-market close, so the last minute of the session is
   kept in the stored tape.
-- **The console**: build 278, version 5.2.0. Six screens (DASHBOARD, ALERTS,
+- **The console**: build 279, version 5.2.1. Six screens (DASHBOARD, ALERTS,
   ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the KSE100 tile with the four
   scrips with positive net delta, the P&L HISTORY tile under it on DASHBOARD,
   the one ALERTS LOG FOR BUYING & SELLING from 20k up, the 17 to 1200 PKR band
@@ -401,5 +401,5 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   on the checks and squash merges it, so PR N is commit N. The owner's approval
   is standing (SO-24); the checks are never waived.
 - **Signal-only**: there is no order path anywhere.
-- **Versions**: the HUD is build 278, version 5.2.0, and every Windows build
+- **Versions**: the HUD is build 279, version 5.2.1, and every Windows build
   takes the next MAJOR.MINOR.PATCH number.

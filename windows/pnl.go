@@ -23,6 +23,7 @@ import (
 
 const (
 	pnlFirstYear = 2027
+	pnlLastYear  = 2030
 	pnlVer       = 1
 	pnlMinH      = 3
 	pnlOpenMinH  = 12
@@ -89,7 +90,7 @@ func pnlParseKey(key string) (int, int, bool) {
 	}
 	y, e1 := strconv.Atoi(parts[0])
 	m, e2 := strconv.Atoi(parts[1])
-	if e1 != nil || e2 != nil || y < pnlFirstYear || m < 1 || m > 12 {
+	if e1 != nil || e2 != nil || y < pnlFirstYear || y > pnlLastYear || m < 1 || m > 12 {
 		return 0, 0, false
 	}
 	return y, m, true
@@ -369,25 +370,47 @@ func (a *App) pnlTradeAtRow(row int) (int, pnlTrade, bool) {
 }
 
 // pnlAdjust keeps the selected row and the first row on show inside the list.
+// The list draws only the rows its tile has room for, and when the selected
+// day is the month's last trading day the trailing non-market rows come into
+// view too, so every calendar date can be read. Owner order 2026-12-24
+// (build 279).
 func (a *App) pnlAdjust() {
 	n := a.pnlRowCount()
+	if n <= 0 {
+		return
+	}
 	if a.pnlRow >= n {
 		a.pnlRow = n - 1
 	}
 	if a.pnlRow < 0 {
 		a.pnlRow = 0
 	}
+	spots := a.pnlVisible
+	if spots < 1 {
+		spots = pnlSpots
+	}
 	if a.pnlRow < a.pnlTop {
 		a.pnlTop = a.pnlRow
 	}
-	if a.pnlRow >= a.pnlTop+pnlSpots {
-		a.pnlTop = a.pnlRow - pnlSpots + 1
+	if a.pnlRow >= a.pnlTop+spots {
+		a.pnlTop = a.pnlRow - spots + 1
 	}
-	if maxTop := max(0, n-pnlSpots); a.pnlTop > maxTop {
+	maxTop := max(0, n-spots)
+	if a.pnlTop > maxTop {
 		a.pnlTop = maxTop
 	}
 	if a.pnlTop < 0 {
 		a.pnlTop = 0
+	}
+	lastEnabled := -1
+	for i := n - 1; i >= 0; i-- {
+		if a.pnlRowEnabled(i) {
+			lastEnabled = i
+			break
+		}
+	}
+	if lastEnabled >= 0 && a.pnlRow >= lastEnabled && maxTop <= a.pnlRow && a.pnlTop < maxTop {
+		a.pnlTop = maxTop
 	}
 }
 
@@ -412,7 +435,8 @@ func (a *App) openPnLTrade(row int) {
 }
 
 // pnlStepMonth moves the chosen month by d, carrying across the year end and
-// stopping at JAN 2027, the first month the tile keeps.
+// keeping the calendar from JAN 2027 through DEC 2030. Owner order 2026-12-24
+// (build 279).
 func (a *App) pnlStepMonth(d int) {
 	y, m := a.pnlYear, a.pnlMonth+d
 	if m < 1 {
@@ -421,7 +445,7 @@ func (a *App) pnlStepMonth(d int) {
 	if m > 12 {
 		m, y = 1, y+1
 	}
-	if y < pnlFirstYear {
+	if y < pnlFirstYear || y > pnlLastYear {
 		return
 	}
 	a.pnlYear, a.pnlMonth = y, m
@@ -474,7 +498,9 @@ func (a *App) keyPnL(k Key) {
 		a.pnlMsg = ""
 	case KRight:
 		if a.pnlField == 0 {
-			a.pnlYear++
+			if a.pnlYear < pnlLastYear {
+				a.pnlYear++
+			}
 		} else {
 			a.pnlStepMonth(1)
 		}
@@ -612,17 +638,26 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 		return
 	}
 	// The always-logged line sits on the tile's last inner row, one line
-	// above the tile's bottom frame. Owner order 2026-12-20 (build 274).
+	// above the tile's bottom frame, except in the month view: there it
+	// stands one line above the arrow key line, which closes the tile.
+	// Owner order 2026-12-20 (build 274) and 2026-12-24 (build 279).
 	lineRow := iy + ih - 1
-	centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
 	if a.pnlOpen && a.pnlStep == 3 {
+		centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
 		a.drawPnLTradeForm(c, ix, iy, iw, ih-1)
 		return
 	}
 	if a.pnlOpen {
-		a.drawPnLMonth(c, ix, iy, iw, ih-1)
+		if ih >= 2 {
+			centerText(c, ix, iy+ih-2, iw, fit(pnlLoggedLine, iw), th.Soft, true)
+			a.drawPnLMonth(c, ix, iy, iw, ih-2)
+			a.drawPnLKeys(c, ix, iy+ih-1, iw)
+		} else if ih == 1 {
+			a.drawPnLKeys(c, ix, iy, iw)
+		}
 		return
 	}
+	centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
 	a.drawPnLFront(c, ix, iy, iw, ih-1)
 }
 
@@ -711,32 +746,24 @@ func (a *App) drawPnLMonth(c *Canvas, ix, iy, iw, b int) {
 	if b <= 0 {
 		return
 	}
-	rows := 0
-	if b >= 5 {
-		a.drawPnLMonthSummary(c, ix, iy, iw)
-		a.drawPnLCharges(c, ix, iy+1, iw)
-		rows = min(pnlSpots, b-4)
-		a.drawPnLMonthRows(c, ix, iy+2, iw, rows)
-		a.drawPnLKeys(c, ix, iy+b-1, iw)
-		return
-	}
 	a.drawPnLMonthSummary(c, ix, iy, iw)
 	if b >= 2 {
 		a.drawPnLCharges(c, ix, iy+1, iw)
 	}
 	if b >= 3 {
-		rows = b - 2
+		rows := max(0, min(pnlSpots, b-3))
 		a.drawPnLMonthRows(c, ix, iy+2, iw, rows)
 	}
 }
 
 // drawPnLMonthRows writes the column heading and one entry for every calendar
-// day of the month. Weekends and PSX holidays read CLOSED and cannot be opened;
-// a trading day reads its trade or EMPTY. Every row wears the tile's own shade,
-// with the selected day marked by its own ink rather than a different ground.
-// Owner order 2026-12-22 (build 278).
+// day of the month. Weekends and PSX holidays read MARKET CLOSED and cannot
+// be opened; a trading day reads its trade or EMPTY. The rows wear the
+// PORTFOLIO tile's alternating shades, with the selected day marked by its
+// own ink. Owner order 2026-12-24 (build 279).
 func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 	th := a.th
+	a.pnlVisible = max(0, rows)
 	bx := ix + 5
 	qtyX := bx + portfolioSymMax + 2
 	buyX := qtyX + 8 + 2
@@ -758,6 +785,7 @@ func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 		if idx >= n {
 			continue
 		}
+		a.zebraBand(c, ix, ry, iw, 1, i)
 		day := idx + 1
 		enabled := pnlDayEnabled(a.pnlYear, a.pnlMonth, day)
 		cur := idx == a.pnlRow
@@ -768,7 +796,7 @@ func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 		c.Text(ix, ry, 3, fmt.Sprintf("%2d.", day), numInk, cur)
 		if !enabled {
 			w := max(1, iw-5)
-			c.Text(bx, ry, w, fit("CLOSED", w), th.Soft, false)
+			c.Text(bx, ry, w, fit("MARKET CLOSED", w), th.Soft, false)
 			continue
 		}
 		a.addHit(ix, ry, iw, 1, func() { a.openPnLTrade(idx) })

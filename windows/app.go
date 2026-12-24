@@ -230,17 +230,18 @@ type App struct {
 	// and pnlStep is 3 while the trade form is open inside it. pnlRow is the
 	// selected list row, pnlTop the first row on show and pnlEdit the trade the
 	// form changes, or -1 for a new trade.
-	pnl      pnlBook
-	pnlOpen  bool
-	pnlStep  int
-	pnlYear  int
-	pnlMonth int
-	pnlField int
-	pnlRow   int
-	pnlTop   int
-	pnlEdit  int
-	pnlTrade [pnlFields]string
-	pnlMsg   string
+	pnl        pnlBook
+	pnlOpen    bool
+	pnlStep    int
+	pnlYear    int
+	pnlMonth   int
+	pnlField   int
+	pnlRow     int
+	pnlTop     int
+	pnlVisible int
+	pnlEdit    int
+	pnlTrade   [pnlFields]string
+	pnlMsg     string
 
 	// the PRICE DIFFERENCE tile beside it, D: two prices and the
 	// percentage move from the first to the second.

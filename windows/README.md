@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 278
+# Quant of Rehan for Windows (console edition), build 279
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 279
+
+* **Build 279 (version 5.2.1).** The owner's order of 2026-12-24: the KSE100 line on the top left of every page moves one cell right from where it stood and carries the KSE100 tile's details, the name, the points and the change with its percentage; the P&L calculator calendar runs from JAN 2027 through DEC 2030 and every calendar day can be read, with January 2027 showing all 31 days; the non-market days read `MARKET CLOSED` and the other columns stay empty; the rows wear the PORTFOLIO tile's alternating shades; and in the month view the always-logged line stands one line above the arrow key line. The exe's file version reads `5.2.1`.
 
 ## What is new in build 278
 
