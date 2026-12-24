@@ -1219,13 +1219,22 @@ async function ensureFeedAlive(env, now) {
           : Math.round(quoteAge / 1000) };
     }
   }
+  // Owner report 2026-12-24: at 12:31 PKT the exchange stopped sending
+  // MKT-FEED stock rows for eleven minutes while the recorder kept posting
+  // index and status frames. The stock feed was dead from the 12:30 band
+  // start, but the ten minute dispatch grace treated the new band as still
+  // starting and held the rescue until 12:41. Once the opening grace above
+  // has passed, a live band with fresh frames but stale stock rows proves
+  // the recorder is up and the stock feed is gone, so rescue it at once.
+  const recorderAliveStockStale = live && !postClose &&
+    frameAge !== null && frameAge < staleMs;
   // A dispatch that is ten minutes old has had time to start its recorder.
   // Do not queue a second loop on top of it; an old dispatch with a stale
   // feed is the case this watchdog exists for.
   const claim = await readOrNull(
     env, `SCAN:DISPATCH:${dayStamp(k)}:${hmText(window[0])}`);
   const claimedAt = Date.parse(String(claim || ""));
-  if (Number.isFinite(claimedAt)
+  if (!recorderAliveStockStale && Number.isFinite(claimedAt)
       && now.getTime() - claimedAt < graceMs) {
     return { dispatched: false, reason: "dispatch is fresh" };
   }
