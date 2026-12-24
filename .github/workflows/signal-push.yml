@@ -18,7 +18,10 @@
 #   03:45 Mon-Fri = 08:45 PKT safety net, before the 09:32/09:17 open. The
 #                   weekday field was 2-6, which put this fire on Saturday,
 #                   never a trading day, and left Monday morning without one;
-#                   the audit of 2026-11-23 corrected it.
+#                   the audit of 2026-11-23 corrected it. The safety net owns
+#                   the previous session. If GitHub starts it late, after the
+#                   day's post-market close, it stands down quietly and
+#                   leaves the day's EOD to the after-close slot.
 #
 # Budget: up to 46 scheduled runs/month, capped at 10 minutes each.
 # Combined with intraday capture, scheduled ceilings are 1,840 minutes/month.
@@ -71,10 +74,16 @@ jobs:
         run: pip install -r requirements.txt --retries 5 --timeout 60
 
       - name: Fetch window and push NO TRADE status
+        env:
+          SIGNAL_SCHEDULE: ${{ github.event.schedule }}
         run: |
           mkdir -p data
           ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
+          # Owner report 2026-12-24: a delayed 08:45 safety net fired at 15:56
+          # PKT on 2026-12-23 and emailed a false failure. Mark that slot so it
+          # stands down after the day's post-market close.
+          if [ "$SIGNAL_SCHEDULE" = "45 3 * * 1-5" ]; then ARGS="$ARGS --safety-net"; fi
           # Owner order 2026-10-08: keep the scheduled run green; a failed
           # push raises ONE deduped owner-email ops alert instead of a GitHub
           # failure email. The next cron slot retries automatically (the

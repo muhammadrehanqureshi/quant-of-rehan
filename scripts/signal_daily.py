@@ -56,6 +56,14 @@ WINDOW_KMI = ROOT / "data" / "eod_history_signal.csv.gz"
 DEFAULT_RELAY = "https://quant-of-rehan-relay.mrmrehanqureshi.workers.dev"
 
 
+def post_close_passed(kdate, now) -> bool:
+    """True once the Karachi post-market close for kdate has passed."""
+    close_hm = post_market_window(kdate)[1]
+    closed_at = datetime(kdate.year, kdate.month, kdate.day,
+                         close_hm[0], close_hm[1], tzinfo=KARACHI)
+    return now >= closed_at
+
+
 def fetch_window(kdate) -> None:
     start = (kdate - timedelta(days=WINDOW_DAYS)).isoformat()
     end = kdate.isoformat()
@@ -73,7 +81,7 @@ def fetch_window(kdate) -> None:
             "prices or volume; the signal push did NOT run")
 
 
-def filter_to_universe() -> None:
+def filter_to_universe(safety_net: bool = False) -> bool:
     import pandas as pd
 
     path = UNIVERSE_LEGACY if UNIVERSE_LEGACY.is_file() else UNIVERSE_FALLBACK
@@ -92,21 +100,32 @@ def filter_to_universe() -> None:
     newest = df["date"].max().date().isoformat() if len(df) else None
     print(f"signal window: {len(df):,} rows x {df['symbol'].nunique()} symbols "
           f"x {sessions} sessions -> {WINDOW_KMI.name} (newest {newest})")
+    now = now_karachi()
+    today = now.date()
     # Owner order 2026-12-22: after the post-market close on a trading day the
     # window must carry today's own prices and volume, never yesterday's. The
     # 2026-12-22 morning run fetched only 2026-12-21 and carried on with it.
-    now = now_karachi()
-    today = now.date()
+    #
+    # The 08:45 PKT morning safety net owns the previous session, never
+    # today's post-close fetch. GitHub can start a scheduled slot hours late:
+    # on 2026-12-23 this slot started at 15:56 PKT, six minutes after the
+    # close, demanded the day's EOD before PSX had published it, and sent the
+    # owner a false failure email. When the safety net arrives after the
+    # post-market close it stands down quietly and leaves today's fetch to
+    # the after-close slot.
+    if safety_net and is_trading_day(today) and post_close_passed(today, now):
+        print(f"the pre-open safety net fired at {now:%H:%M} PKT, after the "
+              f"post-market close; the after-close slot owns "
+              f"{today.isoformat()} EOD, so this slot skips without an alert.")
+        return False
     if is_trading_day(today) and newest != today.isoformat():
-        close_hm = post_market_window(today)[1]
-        closed_at = datetime(today.year, today.month, today.day,
-                             close_hm[0], close_hm[1], tzinfo=KARACHI)
-        if now >= closed_at:
+        if post_close_passed(today, now):
             raise SystemExit(
                 f"today's EOD prices and volume ({today.isoformat()}) are "
                 f"not on the PSX portal yet (newest session in the window "
                 f"is {newest}); the next slot retries and the signal push "
                 "did NOT run")
+    return True
 
 
 def relay_url_file() -> None:
@@ -154,6 +173,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="verdict only, sends nothing")
     ap.add_argument("--skip-preflight", action="store_true",
                     help="push without checking the relay and token first")
+    ap.add_argument("--safety-net", action="store_true",
+                    help="the 08:45 PKT pre-open safety-net slot")
     args = ap.parse_args(argv)
 
     now = now_karachi()
@@ -164,6 +185,15 @@ def main(argv: list[str] | None = None) -> int:
     if not is_trading_day(kdate):
         print(f"PSX is closed today ({kdate.isoformat()}, {now:%A}): "
               "no EOD prices or volume to update.")
+        return 0
+
+    # Owner report 2026-12-24: the 08:45 PKT safety net stood down when a late
+    # GitHub start put it after the post-market close. Only the after-close
+    # slot owns the day's EOD; a late safety net skips without an alert.
+    if args.safety_net and post_close_passed(kdate, now):
+        print(f"the pre-open safety net fired at {now:%H:%M} PKT, after the "
+              f"post-market close; the after-close slot owns "
+              f"{kdate.isoformat()} EOD, so this slot skips without an alert.")
         return 0
 
     if not args.dry_run and not args.skip_preflight:
@@ -180,7 +210,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
     fetch_window(kdate)
-    filter_to_universe()
+    if not filter_to_universe(safety_net=args.safety_net):
+        return 0
     relay_url_file()
 
     from src.signals.signal_push import main as push_main
