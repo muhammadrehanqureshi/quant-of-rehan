@@ -1174,11 +1174,14 @@ SWEEP_STALL_SECONDS = 5.0
 # Owner report 2026-12-24: eClear sends index, movers and market status before
 # the open, but the first MKT-FEED stock frame can arrive minutes after 09:32
 # (measured 09:34:54 on 2026-12-22, 09:35:48 on 2026-12-23 and 09:38:08 on
-# 2026-12-24). Until a connection receives one MKT-FEED frame, hold it for
-# this grace inside live bands, and hold the whole pre-open quiet instead of
-# rebuilding the socket every seven seconds. Once stock data has arrived,
-# the owner's five second live limit applies again.
+# 2026-12-24). Until a connection receives one MKT-FEED frame during the
+# opening minutes of a live band, hold it for this grace, and hold the whole
+# pre-open quiet instead of rebuilding the socket every seven seconds. Once
+# stock data has arrived, the owner's five second live limit applies again.
+# Later in the session a connection without stock rows uses that same five
+# second limit, so a feed that returns after a gap is picked up quickly.
 FIRST_SWEEP_STALL_SECONDS = 15.0
+FIRST_SWEEP_GRACE_SECONDS = 8 * 60.0
 
 # Owner order 2026-12-19: measured afternoon gaps at 15:36, 16:04, 16:05 and
 # 16:06 PKT each began with a ten second TCP connect timeout on one eClear
@@ -1225,19 +1228,31 @@ def stall_limit(has_market_data: bool = True) -> float:
     exchange means it to, and the open finds the connection already in place.
 
     Until the connection receives its first MKT-FEED frame, the pre-open and
-    closed windows stay quiet, and a live band gets the first-sweep grace so
-    the opening stock stream is not torn down before it arrives.
+    closed windows stay quiet, and the opening minutes of a live band get the
+    first-sweep grace so the opening stock stream is not torn down before it
+    arrives. After those minutes the normal live limit applies, even with no
+    stock rows yet, so a feed that returns mid-session is picked up quickly.
     """
-    from src.data.sessions import MarketState, market_state_at, now_karachi
+    from src.data.sessions import (MarketState, as_karachi, band_bounds,
+                                   current_band, market_state_at, now_karachi)
 
     live = max(float(config.TICK_STALL_SECONDS), SWEEP_STALL_SECONDS)
     try:
-        moment = now_karachi()
+        moment = as_karachi(now_karachi())
         state = market_state_at(moment)
         if has_market_data:
             return live if state.is_scan_window else QUIET_STALL_SECONDS
         if state is MarketState.PRE_MARKET or not state.is_scan_window:
             return QUIET_STALL_SECONDS
+        if state is MarketState.MARKET:
+            band = current_band(moment)
+            opened = (band_bounds(moment.date(), band)[0]
+                      if band is not None else None)
+            if (opened is not None
+                    and (moment - opened).total_seconds()
+                    <= FIRST_SWEEP_GRACE_SECONDS):
+                return FIRST_SWEEP_STALL_SECONDS
+            return live
         return FIRST_SWEEP_STALL_SECONDS
     except Exception:  # noqa: BLE001 - the law is the safe answer here
         return live
