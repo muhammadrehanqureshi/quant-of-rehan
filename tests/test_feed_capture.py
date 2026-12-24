@@ -662,12 +662,15 @@ class StallWatchdogTest(unittest.TestCase):
         """Owner report 2026-12-24: eClear sends no MKT-FEED stock frame
         before about 09:35-09:38, so the five second limit rebuilt the socket
         every seven seconds through the pre-open and the opening delay. Until
-        one stock frame arrives the pre-open stays quiet and a live band gets
-        the first-sweep grace; after that the five second limit returns.
+        one stock frame arrives the pre-open stays quiet and the opening
+        minutes of a live band get the first-sweep grace; after that the five
+        second limit returns. Later in the session a connection without stock
+        rows also uses the five second live limit, so a feed that returns
+        after a midday gap is picked up quickly (12:31 to 12:42 on 2026-12-24).
         """
         from src.data.sessions import MarketState
 
-        live = type("State", (), {"is_scan_window": True})()
+        live = MarketState.MARKET
         morning = datetime(2026, 12, 24, 9, 33)
         with mock.patch("src.data.sessions.now_karachi", lambda: morning), \
                 mock.patch("src.data.sessions.market_state_at",
@@ -675,6 +678,12 @@ class StallWatchdogTest(unittest.TestCase):
             self.assertEqual(feed_capture.stall_limit(False),
                              feed_capture.FIRST_SWEEP_STALL_SECONDS)
             self.assertEqual(feed_capture.stall_limit(True),
+                             feed_capture.SWEEP_STALL_SECONDS)
+        midday = datetime(2026, 12, 24, 12, 35)
+        with mock.patch("src.data.sessions.now_karachi", lambda: midday), \
+                mock.patch("src.data.sessions.market_state_at",
+                           lambda _moment: live):
+            self.assertEqual(feed_capture.stall_limit(False),
                              feed_capture.SWEEP_STALL_SECONDS)
         premarket = MarketState.PRE_MARKET
         with mock.patch("src.data.sessions.now_karachi", lambda: morning), \
