@@ -501,6 +501,17 @@ class RelayWorkerContractTest(unittest.TestCase):
                       "a zero-volume baseline is not a live stock quote")
         self.assertIn("const age = live ? quoteAge : frameAge;", self.source,
                       "a live band must require fresh priced quotes")
+        # Owner report 2026-12-24: the 12:30 recorder kept posting index and
+        # status frames after the stock rows stopped at 12:31, and the ten
+        # minute dispatch grace held the rescue until 12:41. Inside a live
+        # band, fresh frames with stale stock rows mean the recorder is up
+        # and the stock feed is gone, so the dispatch grace must not wait.
+        self.assertIn("const recorderAliveStockStale = live && !postClose &&",
+                      self.source)
+        self.assertIn("if (!recorderAliveStockStale && Number.isFinite(claimedAt)",
+                      self.source,
+                      "a live band with fresh frames and stale stock rows must "
+                      "not wait for the dispatch grace")
         # Owner order 2026-12-03: a band that is running while its feed is
         # dead holds the session concurrency group, so every rescue dispatch
         # queues behind the corpse and GitHub's one-pending-run rule drops it.
