@@ -810,7 +810,14 @@ const appVersion = "4.0.21"
 // to move. and the UP/DOWN pick line is gone; every P&L row wears the same
 // shade; and the month list carries one entry for every calendar day, with
 // weekends and PSX holidays disabled and February following leap years.
-const hudBuild = "5.2.0"
+// Build 279 is 5.2.1, the owner's order of 2026-12-24: the KSE100 line on the
+// top left of every page moves one cell right and carries the KSE100 tile's
+// details, the points and the change with its percentage; the P&L calendar
+// runs from JAN 2027 through DEC 2030, shows every calendar day and the
+// non-market days read MARKET CLOSED; its rows wear the PORTFOLIO tile's
+// alternating shades; and in the month view the always-logged line stands one
+// line above the arrow key hint.
+const hudBuild = "5.2.1"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

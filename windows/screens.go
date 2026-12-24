@@ -411,10 +411,12 @@ func (a *App) drawHeader(c *Canvas) {
 	tag = fit(tag, c.W)
 	tagX := max(0, (c.W-runeLen(tag))/2)
 	c.Text(tagX, 1, runeLen(tag), tag, th.Soft, false)
-	// Owner order 2026-12-22 (build 278): the KSE100 points and change stand on
-	// the top left of every page, on the same line as PSX'S KMIALL INDEX.
-	if idx := a.headerIndex(); spanW(idx) > 0 && tagX > 1 {
-		c.Spans(0, 1, tagX-1, idx)
+	// Owner order 2026-12-24 (build 279): the KSE100 details stand on the
+	// top left of every page one cell right of where they stood, and follow
+	// the KSE100 tile's own line: the name, the points and the change with
+	// its percentage.
+	if idx := a.headerIndex(); spanW(idx) > 0 && tagX > 2 {
+		c.Spans(1, 1, tagX-2, idx)
 	}
 	// Owner order 2026-12-20 (build 273): the FEED value alone stands just under
 	// the UTC+5 line on every page, with no label and no dot.
@@ -1011,11 +1013,13 @@ func (a *App) drawStatus(c *Canvas, x, y, w, h int) {
 	c.Text(ix, iy+1, textW, fit(note, textW), nc, true)
 }
 
-// headerIndex is the KSE100 points and change on the top left of every page,
-// on the same line as PSX'S KMIALL INDEX. Owner order 2026-12-22 (build 278).
+// headerIndex is the KSE100 line on the top left of every page, on the same
+// line as PSX'S KMIALL INDEX, written like the KSE100 tile's own quote line:
+// the name, the points and the change with its percentage. Owner order
+// 2026-12-24 (build 279).
 func (a *App) headerIndex() []Span {
 	th := a.th
-	v, ch, _, _, _, ok := a.effectiveIndex()
+	v, ch, pct, _, _, ok := a.effectiveIndex()
 	if !ok {
 		return []Span{{"KSE100  --", th.Soft, false}}
 	}
@@ -1023,11 +1027,13 @@ func (a *App) headerIndex() []Span {
 	if ch < 0 {
 		arrow = "▼"
 	}
+	ink := a.dirColor(ch)
 	return []Span{
-		{"KSE100 ", th.Soft, false},
+		{"KSE100  ", th.Soft, false},
 		{commaFloat(v, 2), inkWhite, true},
-		{" " + arrow + " ", a.dirColor(ch), true},
-		{commaFloat(math.Abs(ch), 2), a.dirColor(ch), true},
+		{"  " + arrow + " ", ink, true},
+		{commaFloat(math.Abs(ch), 2), ink, true},
+		{fmt.Sprintf(" (%.2f%%)", math.Abs(pct)), ink, true},
 	}
 }
 
