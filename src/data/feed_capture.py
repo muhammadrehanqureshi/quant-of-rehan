@@ -603,6 +603,8 @@ class RelayQuotePublisher:
         self._last_refusal_log = 0.0
         self._baseline_logged: set[str] = set()
         self._seeded_symbols: set[str] = set()
+        self._preopen_seed_symbols: set[str] = set()
+        self._preopen_seeds_sent = False
         self._seed_required = session_has_opened(now_karachi())
         self._seed_failed = False
         # Owner order 2026-11-16 (latest): BUYING, SELLING, UNCLEAR and TOTAL
@@ -659,9 +661,11 @@ class RelayQuotePublisher:
         # skips a symbol the relay already has a pair for, so an adopted
         # morning is never re-baselined.
         if not self._seed_required or in_preopen_window(now_karachi()):
+            before = set(self._flow.symbols)
             seeded = self._flow.seed_preopen(
                 load_universe(), now_karachi().isoformat())
             if seeded:
+                self._preopen_seed_symbols = set(self._flow.symbols) - before
                 print(f"pre-open zero gate: seeded {seeded} unseen "
                       f"symbol(s) at zero", flush=True)
         self._thread = threading.Thread(
@@ -684,7 +688,7 @@ class RelayQuotePublisher:
         for attempt in range(1, self.SEED_ATTEMPTS + 1):
             try:
                 response = requests.get(
-                    self._url + "/flow",
+                    self._url + "/flow/seeds",
                     headers={"User-Agent": "Mozilla/5.0"},
                     timeout=(1.0, 3.0))
                 response.raise_for_status()
@@ -706,6 +710,65 @@ class RelayQuotePublisher:
         # -1 means the relay never answered, so whether a same-day pair exists
         # is unknown; 0 means it answered and has none, which is safe to seed.
         return 0 if answered else -1
+
+    def publish_preopen_seeds(self, now: datetime | None = None) -> int:
+        """Queue the day's zero baselines when the pre-open window opens.
+
+        Owner report 2026-12-24: the 08:55 gate seeded all 297 symbols at zero
+        locally, but no MKT-FEED stock frame arrived before the open, so no
+        zero seed ever reached the relay. The watchdog restarted the capture
+        at 09:37, the new run found no same-day pair and marked the whole
+        morning prefix as U. The zero baselines now go to the relay as soon as
+        the exchange's pre-open window opens, even while the wire is silent.
+        """
+        if self._thread is None or self._preopen_seeds_sent:
+            return 0
+        moment = now or now_karachi()
+        if not in_preopen_window(moment):
+            return 0
+        at = moment.isoformat()
+        source = f"{FEED_LABELS.get(self._source, self._source)} MKT-FEED REG"
+        rows: list[dict] = []
+        for symbol in sorted(getattr(self, "_preopen_seed_symbols", ())):
+            if symbol in self._seeded_symbols:
+                continue
+            flow = self._flow.symbols.get(symbol)
+            if flow is None or flow.volume != 0 or flow.buy or flow.sell:
+                continue
+            row = {
+                "symbol": symbol,
+                "price": 0.0,
+                "bid": None,
+                "ask": None,
+                "bid_size": None,
+                "ask_size": None,
+                "change": None,
+                "change_pct": None,
+                "volume": 0,
+                "flow_only": True,
+                "high": None,
+                "low": None,
+                "status": "UNKNOWN",
+                "source_tick_time": "",
+                "observed_at": at,
+                "source": source,
+            }
+            row.update(flow.payload())
+            rows.append(row)
+        self._preopen_seeds_sent = True
+        if not rows:
+            return 0
+        with self._lock:
+            for row in rows:
+                self._pending_quotes[row["symbol"]] = row
+                self._seeded_symbols.add(row["symbol"])
+            if (self._latest_captured_at is None or
+                    at > self._latest_captured_at):
+                self._latest_captured_at = at
+        self._wake.set()
+        print(f"pre-open zero gate: queued {len(rows)} baseline(s) "
+              f"for the relay", flush=True)
+        return len(rows)
 
     def _note_resets(self, quotes) -> None:
         """Clear a symbol's floor and carry its reset to the next priced row.
@@ -1108,6 +1171,15 @@ QUIET_STALL_SECONDS = 180.0
 # The live limit is max(config.TICK_STALL_SECONDS, this) = 5.0 s.
 SWEEP_STALL_SECONDS = 5.0
 
+# Owner report 2026-12-24: eClear sends index, movers and market status before
+# the open, but the first MKT-FEED stock frame can arrive minutes after 09:32
+# (measured 09:34:54 on 2026-12-22, 09:35:48 on 2026-12-23 and 09:38:08 on
+# 2026-12-24). Until a connection receives one MKT-FEED frame, hold it for
+# this grace inside live bands, and hold the whole pre-open quiet instead of
+# rebuilding the socket every seven seconds. Once stock data has arrived,
+# the owner's five second live limit applies again.
+FIRST_SWEEP_STALL_SECONDS = 15.0
+
 # Owner order 2026-12-19: measured afternoon gaps at 15:36, 16:04, 16:05 and
 # 16:06 PKT each began with a ten second TCP connect timeout on one eClear
 # host before the next host answered. Inside a scan window cap each host
@@ -1143,7 +1215,7 @@ def retry_wait(quiet: bool, backoff: float) -> float:
     return backoff
 
 
-def stall_limit() -> float:
+def stall_limit(has_market_data: bool = True) -> float:
     """How long a silent venue may stay silent before the socket is rebuilt.
 
     Inside a scan window the live limit applies, but never one shorter than a
@@ -1151,17 +1223,24 @@ def stall_limit() -> float:
     sweep is the normal rhythm of the wire, not a dead feed. Outside a scan
     window, and on a weekend, the recorder waits through the quiet the way the
     exchange means it to, and the open finds the connection already in place.
+
+    Until the connection receives its first MKT-FEED frame, the pre-open and
+    closed windows stay quiet, and a live band gets the first-sweep grace so
+    the opening stock stream is not torn down before it arrives.
     """
-    from src.data.sessions import market_state_at, now_karachi
+    from src.data.sessions import MarketState, market_state_at, now_karachi
 
     live = max(float(config.TICK_STALL_SECONDS), SWEEP_STALL_SECONDS)
     try:
         moment = now_karachi()
-        if market_state_at(moment).is_scan_window:
-            return live
+        state = market_state_at(moment)
+        if has_market_data:
+            return live if state.is_scan_window else QUIET_STALL_SECONDS
+        if state is MarketState.PRE_MARKET or not state.is_scan_window:
+            return QUIET_STALL_SECONDS
+        return FIRST_SWEEP_STALL_SECONDS
     except Exception:  # noqa: BLE001 - the law is the safe answer here
         return live
-    return QUIET_STALL_SECONDS
 
 
 class _QuietStall(ConnectionError):
@@ -1320,6 +1399,7 @@ class CaptureSession:
             sock = None
             quiet = False
             saw_market_data = False
+            self._relay_quotes.publish_preopen_seeds()
             try:
                 sock = self._connect()
                 sock.settimeout(2.0)
@@ -1331,6 +1411,7 @@ class CaptureSession:
                 last_status = 0.0
                 last_tick = time.time()
                 while self.deadline is None or time.time() < self.deadline:
+                    self._relay_quotes.publish_preopen_seeds()
                     try:
                         chunk = sock.recv(65536)
                         if not chunk:
@@ -1368,7 +1449,7 @@ class CaptureSession:
                     # that silence is what left the pre-open uncaptured. The
                     # limit is now the session's own: tight in a scan window,
                     # quiet outside it.
-                    stall = stall_limit()
+                    stall = stall_limit(saw_market_data)
                     if time.time() - last_tick > stall:
                         raise _QuietStall(
                             f"the venue pushed no market data for "

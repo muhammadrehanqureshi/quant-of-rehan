@@ -922,6 +922,13 @@ const FEED_WATCHDOG_COOLDOWN_MS = 5 * 60 * 1000;
 // same cron wake and the new band has not published a frame yet, so without
 // this guard it read yesterday's frame as stale and forced a second loop.
 const FEED_WATCHDOG_OPEN_GUARD_MINUTES = 3;
+// Owner report 2026-12-24: from the 09:32 open eClear sends index and status
+// frames while its first MKT-FEED stock sweep can arrive minutes later
+// (measured 09:34:54 on 2026-12-22, 09:35:48 on 2026-12-23 and 09:38:08 on
+// 2026-12-24). Cancelling a live recorder in that gap restarts it and can
+// lose the day's baseline. While frames are fresh, wait this many minutes
+// after the live open before forcing a stock quote rescue.
+const FEED_WATCHDOG_STOCK_START_GRACE_MINUTES = 8;
 // A dispatch younger than this is still starting. The pre-open auction can
 // be quiet, so a stale frame alone is not evidence that the band is dead
 // until this grace has passed.
@@ -1199,6 +1206,18 @@ async function ensureFeedAlive(env, now) {
     return { dispatched: false, reason: "feed is live",
       age_seconds: Math.round(watchAge / 1000),
       quote_age_seconds: quoteAge === null ? null : Math.round(quoteAge / 1000) };
+  }
+  // The recorder is alive and publishing index/status frames, but the first
+  // priced stock row has not arrived yet. Do not cancel it during eClear's
+  // normal start delay at the open; the rescue still runs after this grace.
+  if (live && !postClose && frameAge !== null && frameAge < staleMs) {
+    const liveOpen = live[0][0] * 60 + live[0][1];
+    if (mins - liveOpen <= FEED_WATCHDOG_STOCK_START_GRACE_MINUTES) {
+      return { dispatched: false, reason: "stock feed is starting",
+        frame_age_seconds: Math.round(frameAge / 1000),
+        quote_age_seconds: quoteAge === null ? null
+          : Math.round(quoteAge / 1000) };
+    }
   }
   // A dispatch that is ten minutes old has had time to start its recorder.
   // Do not queue a second loop on top of it; an old dispatch with a stale
@@ -2961,7 +2980,7 @@ function largeStatsBySymbol(prints, day) {
 // The complete KMIALL order-flow answer. This is a pure read of the durable
 // snapshot: no portal fetch, no ACK write, no app poll can spend the day's
 // Durable Objects write budget by asking for the whole table.
-async function flowAnswer(env, now) {
+async function flowAnswer(env, now, options = {}) {
   const snapshot = await readQuoteSnapshot(env);
   const k = karachiView(now.getTime());
   const tradingToday = isTradingDay(k);
@@ -3010,7 +3029,31 @@ async function flowAnswer(env, now) {
     const symbol = String(quote && quote.symbol || "").toUpperCase();
     if (symbol) seenSymbols.add(symbol);
     if (!quote || !Number.isFinite(Number(quote.price)) ||
-        Number(quote.price) <= 0) continue;
+        Number(quote.price) <= 0) {
+      if (options && options.includeBaselines && quote &&
+          quote.flow_only === true && Number(quote.volume) === 0) {
+        const stamp = quote.observed_at || null;
+        rows.push({
+          symbol,
+          price: 0,
+          volume: 0,
+          buy_volume: 0,
+          sell_volume: 0,
+          classified_volume: 0,
+          unclassified_volume: 0,
+          flow_baseline: 0,
+          flow_baseline_at: quote.flow_baseline_at || stamp,
+          flow_first_seen_at: quote.flow_first_seen_at || stamp,
+          flow_baseline_reason: quote.flow_baseline_reason ||
+            "preopen_zero_seed",
+          split_method: "quote_rule",
+          split_source:
+            "pre-open zero baseline: the day's first print is sided",
+          observed_at: stamp,
+        });
+      }
+      continue;
+    }
     // Owner order 2026-12-02: a scrip outside KMIALLSHR membership is not this
     // owner's market, so it is not a row, and neither is one trading under the
     // 17 PKR floor. The owner was clear twice: nothing below 17 belongs on his
@@ -3833,7 +3876,8 @@ export default {
     if (request.method === "OPTIONS" &&
         (path === "/quotes" || path === "/quotes/stream" ||
          path === "/history" || path === "/bars" ||
-         path === "/flow" || path === "/orderflow")) {
+         path === "/flow" || path === "/orderflow" ||
+         path === "/flow/seeds")) {
       return new Response(null, { status: 204, headers: {
         "access-control-allow-origin": "*",
         "access-control-allow-methods": "GET, OPTIONS",
@@ -3862,6 +3906,17 @@ export default {
           "cache-control": "no-store",
         },
       });
+    }
+
+    if (request.method === "GET" && path === "/flow/seeds") {
+      // The capture's restart seed also reads the zero baselines the pre-open
+      // gate sent before any stock frame arrived. They stay out of the public
+      // /flow rows; only this recorder seed answer carries them.
+      return json(await flowAnswer(env, new Date(), { includeBaselines: true }),
+        200, {
+          "access-control-allow-origin": "*",
+          "cache-control": "no-store",
+        });
     }
 
     if (request.method === "GET" &&

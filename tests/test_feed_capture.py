@@ -21,6 +21,7 @@ import os
 import socket
 import sys
 import tempfile
+import threading
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -369,6 +370,45 @@ class CaptureFlowSeedTest(unittest.TestCase):
                       "self._seeded_symbols)", source)
         self.assertIn("self._seeded_symbols: set[str] = set()", source)
 
+    def test_preopen_zero_seeds_are_queued_even_with_no_stock_frames(self):
+        """Owner report 2026-12-24: a silent pre-open wire left the relay
+        without a same-day pair, and a mid-session restart marked the whole
+        morning prefix as U. The gate's zero baselines must reach the relay
+        when the pre-open window opens, without waiting for MKT-FEED frames.
+        """
+        tz = feed_capture.KARACHI
+        publisher = feed_capture.RelayQuotePublisher.__new__(
+            feed_capture.RelayQuotePublisher)
+        publisher._source = "eclear"
+        publisher._flow = quote_flow.QuoteFlow()
+        publisher._flow.seed_preopen(["KEL"], "2026-12-24T08:55:00+05:00")
+        publisher._preopen_seed_symbols = {"KEL"}
+        publisher._preopen_seeds_sent = False
+        publisher._seeded_symbols = set()
+        publisher._thread = object()
+        publisher._pending_quotes = {}
+        publisher._lock = threading.Lock()
+        publisher._latest_captured_at = None
+        publisher._wake = threading.Event()
+
+        before = datetime(2026, 12, 24, 8, 55, tzinfo=tz)
+        self.assertEqual(publisher.publish_preopen_seeds(before), 0,
+                         "08:55 is outside the exchange pre-open window")
+        during = datetime(2026, 12, 24, 9, 15, 1, tzinfo=tz)
+        self.assertEqual(publisher.publish_preopen_seeds(during), 1)
+        row = publisher._pending_quotes["KEL"]
+        self.assertTrue(row["flow_only"])
+        self.assertEqual(row["volume"], 0)
+        self.assertEqual(row["flow_baseline"], 0)
+        self.assertEqual(row["flow_baseline_reason"], "preopen_zero_seed")
+        self.assertEqual(row["observed_at"], during.isoformat())
+        self.assertEqual(row["source"], "eClear MKT-FEED REG")
+        self.assertEqual(publisher.publish_preopen_seeds(during), 0,
+                         "the baselines are sent once per day")
+        source = Path(feed_capture.__file__).read_text(encoding="utf-8")
+        self.assertIn("publish_preopen_seeds()", source)
+        self.assertIn('"/flow/seeds"', source)
+
     def test_the_restart_seed_is_required_once_the_preopen_starts(self):
         tz = feed_capture.KARACHI
         self.assertFalse(feed_capture.session_has_opened(
@@ -522,7 +562,8 @@ class StallWatchdogTest(unittest.TestCase):
         # Production reads stall_limit(): the config's tight limit inside a
         # scan window and a quiet limit outside it. Pin that function so this
         # test does not depend on the clock the suite happens to run at.
-        stall = mock.patch.object(feed_capture, "stall_limit", lambda: limit)
+        stall = mock.patch.object(feed_capture, "stall_limit",
+                                  lambda *_: limit)
         stall.start()
         made: list[_FakeSocket] = []
 
@@ -610,12 +651,37 @@ class StallWatchdogTest(unittest.TestCase):
         with mock.patch("src.data.sessions.now_karachi", lambda: morning):
             with mock.patch("src.data.sessions.market_state_at",
                             lambda _moment: live):
-                self.assertEqual(feed_capture.stall_limit(),
-                                 feed_capture.SWEEP_STALL_SECONDS)
+                            self.assertEqual(feed_capture.stall_limit(),
+                             feed_capture.SWEEP_STALL_SECONDS)
             with mock.patch("src.data.sessions.market_state_at",
                             lambda _moment: quiet):
                 self.assertEqual(feed_capture.stall_limit(),
                                  feed_capture.QUIET_STALL_SECONDS)
+
+    def test_the_first_sweep_gets_grace_until_stock_data_arrives(self):
+        """Owner report 2026-12-24: eClear sends no MKT-FEED stock frame
+        before about 09:35-09:38, so the five second limit rebuilt the socket
+        every seven seconds through the pre-open and the opening delay. Until
+        one stock frame arrives the pre-open stays quiet and a live band gets
+        the first-sweep grace; after that the five second limit returns.
+        """
+        from src.data.sessions import MarketState
+
+        live = type("State", (), {"is_scan_window": True})()
+        morning = datetime(2026, 12, 24, 9, 33)
+        with mock.patch("src.data.sessions.now_karachi", lambda: morning), \
+                mock.patch("src.data.sessions.market_state_at",
+                           lambda _moment: live):
+            self.assertEqual(feed_capture.stall_limit(False),
+                             feed_capture.FIRST_SWEEP_STALL_SECONDS)
+            self.assertEqual(feed_capture.stall_limit(True),
+                             feed_capture.SWEEP_STALL_SECONDS)
+        premarket = MarketState.PRE_MARKET
+        with mock.patch("src.data.sessions.now_karachi", lambda: morning), \
+                mock.patch("src.data.sessions.market_state_at",
+                           lambda _moment: premarket):
+            self.assertEqual(feed_capture.stall_limit(False),
+                             feed_capture.QUIET_STALL_SECONDS)
 
     def test_a_silent_venue_reconnects_and_names_the_stall(self):
         session, made = self.run_session([self.BANNER, self.SWEEP])
@@ -660,7 +726,8 @@ class StallWatchdogTest(unittest.TestCase):
 
         with mock.patch.object(feed_capture.socket, "create_connection",
                                side_effect=connect), \
-                mock.patch.object(feed_capture, "stall_limit", lambda: 0.05):
+                mock.patch.object(feed_capture, "stall_limit",
+                                  lambda *_: 0.05):
             session = feed_capture.CaptureSession(["SAZEW"], duration=0.25)
             session.run()
         self.assertGreaterEqual(len(hosts), 2, "the recorder never reconnected")

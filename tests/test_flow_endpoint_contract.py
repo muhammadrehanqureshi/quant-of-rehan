@@ -27,6 +27,15 @@ class FlowEndpointContractTest(unittest.TestCase):
         self.assertIn("await flowAnswer(env, new Date())", self.source)
         self.assertIn('"access-control-allow-origin": "*"', self.source)
 
+    def test_the_restart_seed_reads_the_hidden_zero_baselines(self):
+        """Owner report 2026-12-24: zero baselines stay out of the public
+        rows, but the capture restart seed must see them in its own answer.
+        """
+        self.assertIn('path === "/flow/seeds"', self.source)
+        self.assertIn("options.includeBaselines", self.source)
+        self.assertIn('quote.flow_baseline_reason ||\n            "preopen_zero_seed"',
+                      self.source)
+
     def test_the_quote_view_runs_on_its_own_fresh_hub_instance(self):
         """A deployed class change does not restart a never-idle object.
 
@@ -50,7 +59,7 @@ class FlowEndpointContractTest(unittest.TestCase):
         self.assertIn("quote.sell_volume", body)
 
     def test_the_flow_answer_is_a_pure_snapshot_read(self):
-        start = self.source.index("async function flowAnswer(env, now)")
+        start = self.source.index("async function flowAnswer(env, now, options = {})")
         end = self.source.index("async function applyLiveQuotes", start)
         body = self.source[start:end]
         self.assertIn("await readQuoteSnapshot(env)", body)
@@ -71,7 +80,7 @@ class FlowEndpointContractTest(unittest.TestCase):
         self.assertIn("Math.max(0, volume - classified)", self.source)
 
     def test_a_row_without_a_measured_pair_reports_the_total_as_unclassified(self):
-        start = self.source.index("async function flowAnswer(env, now)")
+        start = self.source.index("async function flowAnswer(env, now, options = {})")
         end = self.source.index("async function applyLiveQuotes", start)
         body = self.source[start:end]
         self.assertIn(
@@ -92,7 +101,7 @@ class FlowEndpointContractTest(unittest.TestCase):
         that had traded since the open on the page. Its session B, S, U and T
         are zero, so the carried number never enters a total.
         """
-        start = self.source.index("async function flowAnswer(env, now)")
+        start = self.source.index("async function flowAnswer(env, now, options = {})")
         end = self.source.index("async function applyLiveQuotes", start)
         body = self.source[start:end]
         self.assertIn("const sessionOpenMs = tradingToday && firstBandOpen",
