@@ -438,6 +438,16 @@ class RelayWorkerContractTest(unittest.TestCase):
         # a second loop before the first band has published a frame.
         self.assertIn("const FEED_WATCHDOG_OPEN_GUARD_MINUTES = 3;", self.source)
         self.assertIn("const FEED_WATCHDOG_DISPATCH_GRACE_MS", self.source)
+        # Owner report 2026-12-24: index and status frames began at the open,
+        # but the first MKT-FEED stock sweep arrived at 09:38; cancelling the
+        # live recorder in that gap restarted it and lost the baseline.
+        self.assertIn(
+            "const FEED_WATCHDOG_STOCK_START_GRACE_MINUTES = 8;", self.source)
+        self.assertIn('reason: "stock feed is starting"', self.source)
+        self.assertLess(
+            self.source.index('reason: "stock feed is starting"'),
+            self.source.index('dispatchBandScan(env, now, window, "watchdog"'),
+            "the stock start grace must sit before the rescue dispatch")
         # Owner order 2026-11-21: the guard follows the LIVE band's open, not
         # only the runnable window's. Friday's window opens at 14:10 for the
         # 14:32 band, so the window guard could not see the band's first
@@ -512,8 +522,9 @@ class RelayWorkerContractTest(unittest.TestCase):
         start = self.source.index("async function ensureFeedAlive(env, now)")
         # The slice must reach the end of the watchdog, including the forced
         # dispatch it ends with; the scan window guard of 2026-11-23 sits
-        # inside it too.
-        body = self.source[start:start + 7000]
+        # inside it too. Read to the next top-level function, not a fixed
+        # character count that a new guard can outgrow.
+        body = self.source[start:self.source.index("function marketPhase", start)]
         # Owner audit 2026-11-23: measured live, the watchdog forced a second
         # band dispatch at 09:15 PKT while the 08:55 loop was still running.
         # The pre-open recorder had printed nothing yet, so the newest frame
