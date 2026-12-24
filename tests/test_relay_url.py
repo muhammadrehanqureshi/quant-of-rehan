@@ -158,7 +158,7 @@ class TestDailyPushPreflight(unittest.TestCase):
              mock.patch.object(sd, "fetch_window",
                                lambda kdate: order.append("fetch")), \
              mock.patch.object(sd, "filter_to_universe",
-                               lambda: order.append("filter")), \
+                               lambda safety_net=False: order.append("filter") or True), \
              mock.patch("src.signals.signal_push.main",
                         lambda argv=None: order.append("push") or 0):
             rc = sd.main([])
@@ -184,7 +184,7 @@ class TestDailyPushPreflight(unittest.TestCase):
              mock.patch.object(sd, "fetch_window",
                                lambda kdate: called.append("fetch")), \
              mock.patch.object(sd, "filter_to_universe",
-                               lambda: called.append("filter")):
+                               lambda safety_net=False: called.append("filter")):
             rc = sd.main([])
         self.assertEqual(rc, 0)
         self.assertEqual(called, [], "a holiday must not fetch or push")
