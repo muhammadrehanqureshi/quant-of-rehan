@@ -17,8 +17,8 @@ import (
 // today, so the next build moves it and the number can never stand still.
 func TestBuild233TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.2" {
-		t.Fatalf("hudBuild is %q, want 5.2.2", hudBuild)
+	if hudBuild != "5.2.3" {
+		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
 	}
 }
 
@@ -44,7 +44,7 @@ func TestBuild233TheKseTileSaysWith(t *testing.T) {
 	a := netApp(t, map[string]int64{"OGDC": 900_000})
 	a.screen = scrHome
 	page := plain(a)
-	if !strings.Contains(page, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA") {
+	if !strings.Contains(page, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
 		t.Fatalf("the tile is not headed WITH POSITIVE NET DELTA:\n%s", page)
 	}
 	if strings.Contains(page, "SCRIPS OF POSITIVE NET DELTA") {

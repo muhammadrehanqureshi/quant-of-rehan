@@ -16,8 +16,8 @@ import (
 
 func TestBuild279TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.2" {
-		t.Fatalf("hudBuild is %q, want 5.2.2", hudBuild)
+	if hudBuild != "5.2.3" {
+		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
 	}
 }
 
@@ -229,8 +229,8 @@ func TestBuild279LoggedLineStandsOneLineAboveTheArrowHint(t *testing.T) {
 		t.Fatalf("the front has no arrow key hint:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
-	if py+1 != ly {
-		t.Fatalf("the arrow hint stands on row %d and the logged line on row %d, want the hint one line above",
+	if py+2 != ly {
+		t.Fatalf("the arrow hint stands on row %d and the logged line on row %d, want the hint two lines above",
 			py, ly)
 	}
 	a.onKey(Key{Kind: KEnter})
@@ -247,8 +247,8 @@ func TestBuild279LoggedLineStandsOneLineAboveTheArrowHint(t *testing.T) {
 		t.Fatalf("the month view is missing the logged line or the action line:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
-	if ky+1 != ly {
-		t.Fatalf("the action line stands on row %d and the logged line on row %d, want the action line one line above",
+	if ky+2 != ly {
+		t.Fatalf("the action line stands on row %d and the logged line on row %d, want the action line two lines above",
 			ky, ly)
 	}
 }

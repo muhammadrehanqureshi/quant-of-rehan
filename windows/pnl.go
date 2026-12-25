@@ -35,13 +35,14 @@ const (
 // line above where the tile ends. Owner order 2026-12-20 (build 274).
 const pnlLoggedLine = "COMPLETE P&L HISTORY WOULD ALWAYS BE LOGGED HERE."
 
-// pnlMoveHint is the arrow key line on the front of the tile, one line above
-// the bold always-logged line. Owner order 2026-12-22 (build 278) and
-// 2026-12-25 (build 280).
+// pnlMoveHint is the arrow key line on the front of the tile, two lines above
+// the bold always-logged line. Owner order 2026-12-22 (build 278),
+// 2026-12-25 (build 280) and 2026-12-25 (build 281).
 const pnlMoveHint = `Press "LEFT, RIGHT, DOWN & UP" arrow keys to move.`
 
-// pnlKeysHint is the action line in the month view, one line above the bold
-// always-logged line. Owner order 2026-12-25 (build 280).
+// pnlKeysHint is the action line in the month view, two lines above the bold
+// always-logged line. Owner order 2026-12-25 (build 280) and 2026-12-25
+// (build 281).
 const pnlKeysHint = `Press "del" to clear and "esc" to go back.`
 
 // pnlTrade is one closed trade: the quantity bought at Buy and sold at Sell.
@@ -645,10 +646,10 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 		return
 	}
 	// The always-logged line sits on the tile's last inner row, one line
-	// above the tile's bottom frame. The instruction line stands one line
+	// above the tile's bottom frame. The instruction line stands two lines
 	// above it: the arrow key hint on the front and the action line in the
-	// month view. Owner order 2026-12-20 (build 274), 2026-12-24 (build 279)
-	// and 2026-12-25 (build 280).
+	// month view. Owner order 2026-12-20 (build 274), 2026-12-24 (build 279),
+	// 2026-12-25 (build 280) and 2026-12-25 (build 281).
 	lineRow := iy + ih - 1
 	if a.pnlOpen && a.pnlStep == 3 {
 		centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
@@ -656,15 +657,15 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 		return
 	}
 	if a.pnlOpen {
-		if ih >= 2 {
-			a.drawPnLKeys(c, ix, iy+ih-2, iw)
-			a.drawPnLMonth(c, ix, iy, iw, ih-2)
+		if ih >= 3 {
+			a.drawPnLKeys(c, ix, iy+ih-3, iw)
+			a.drawPnLMonth(c, ix, iy, iw, ih-3)
 		}
 		centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
 		return
 	}
-	if ih >= 4 {
-		centerText(c, ix, iy+ih-2, iw, fit(pnlMoveHint, iw), th.Soft, false)
+	if ih >= 5 {
+		centerText(c, ix, iy+ih-3, iw, fit(pnlMoveHint, iw), th.Soft, false)
 	}
 	centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
 	a.drawPnLFront(c, ix, iy, iw, ih-1)
@@ -672,8 +673,8 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 
 // drawPnLFront is the front of the tile: the YEAR and MONTH rows with their
 // arrows. No trade list and no P&L or charge line stands here. The arrow key
-// hint stands one line above the logged line, placed by drawPnL. Owner order
-// 2026-12-22 (build 278) and 2026-12-25 (build 280).
+// hint stands two lines above the logged line, placed by drawPnL. Owner order
+// 2026-12-22 (build 278), 2026-12-25 (build 280) and 2026-12-25 (build 281).
 func (a *App) drawPnLFront(c *Canvas, ix, iy, iw, b int) {
 	if b <= 0 {
 		return
@@ -771,7 +772,10 @@ func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 	th := a.th
 	a.pnlVisible = max(0, rows)
 	bx := ix + 5
-	qtyX := bx + portfolioSymMax + 2
+	// The four value columns stand two cells further right than the SCRIP
+	// column's end, so QTY starts clear of MARKET CLOSED. Owner order
+	// 2026-12-25 (build 281).
+	qtyX := bx + portfolioSymMax + 4
 	buyX := qtyX + 8 + 2
 	sellX := buyX + 10 + 2
 	netX := sellX + 10 + 2

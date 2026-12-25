@@ -15,8 +15,8 @@ import (
 
 func TestBuild280TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.2" {
-		t.Fatalf("hudBuild is %q, want 5.2.2", hudBuild)
+	if hudBuild != "5.2.3" {
+		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
 	}
 }
 
@@ -41,8 +41,8 @@ func TestBuild280FrontHintWearsQuotesAndStandsAboveTheLoggedLine(t *testing.T) {
 		t.Fatalf("the front is missing the logged line or the hint:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
-	if ly != hy+1 {
-		t.Fatalf("the hint stands on row %d and the logged line on row %d, want the hint one line above", hy, ly)
+	if ly != hy+2 {
+		t.Fatalf("the hint stands on row %d and the logged line on row %d, want the hint two lines above", hy, ly)
 	}
 }
 
@@ -73,8 +73,8 @@ func TestBuild280MonthViewDropsTheOldLinesAndShowsTheActionLine(t *testing.T) {
 	if ly < 0 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
 		t.Fatalf("the month view does not show the logged line inside the tile:\n%s", text)
 	}
-	if ly != hy+1 {
-		t.Fatalf("the action line stands on row %d and the logged line on row %d, want the action line one line above", hy, ly)
+	if ly != hy+2 {
+		t.Fatalf("the action line stands on row %d and the logged line on row %d, want the action line two lines above", hy, ly)
 	}
 }
 

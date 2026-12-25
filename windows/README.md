@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 280
+# Quant of Rehan for Windows (console edition), build 281
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 281
+
+* **Build 281 (version 5.2.3).** The owner's order of 2026-12-25: the P&L HISTORY instruction line moves one line higher on the front tile and in the month view, the QTY, BUY, SELL and NET columns move two cells to the right so QTY stands clear of MARKET CLOSED, and the KSE100 tile carries three scrips instead of four, which shortens it by two rows and gives the P&L HISTORY tile two more rows. The exe's file version reads `5.2.3`.
 
 ## What is new in build 280
 
@@ -684,7 +688,7 @@ One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of 
 
 | Screen | Keys | What it shows |
 |---|---|---|
-| 1 HOME | 1, F1 | Greeting, ONLINE or OFFLINE pill with its sentence, KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA with live prices on the volume's own line, B, S, U & T and a short green and red bar each |
+| 1 HOME | 1, F1 | Greeting, ONLINE or OFFLINE pill with its sentence, KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA with live prices on the volume's own line, B, S, U & T and a short green and red bar each |
 | 2 ALERTS | 2, F2 | BUYING and SELLING, side by side (stacked when narrow), each naming its `QTY 20k to 50k` band, the PRICE ALERTS tile between them and the ALERTS LOG with times, BUY or SELL and the sentence, its `QTY 50k and above` floor and its search box, and the page's own SEARCH tile. LEFT and RIGHT pick the list the keys scroll |
 | 3 ORDER FLOW | 3, F3 | Every relay KMIALLSHR scrip with price, change, high, low, bid, ask, B, S, U and T, one bold dash in a column the feed has no value for, B's dash green and S's red. Only members, and no scrip under 17 PKR. `MEASURED:` and `SCRIPS:` counts stand above the table, ORDER BY chips under it, and 25 scrips stand at once with the rest a scroll away. `/` focuses the search box, ESC clears it, O (or a click on the chips) changes the order, and UP, DOWN, PAGE UP, PAGE DOWN and the wheel move the highlighted number |
 | 4 SCANNER | 4, F4 | The SEARCH tile, the numbered SECTORS tile, then POSITION CALCULATOR and PRICE DIFFERENCE. Every group and every scrip carries its number; the sector tile grows to show every group it can and the wheel scrolls the rest. Type to search, UP and DOWN choose a match, ENTER opens it. A clicked sector lists five of its scrips in place with their prices; BACKSPACE brings all sectors back. C opens POSITION CALCULATOR and D opens PRICE DIFFERENCE |

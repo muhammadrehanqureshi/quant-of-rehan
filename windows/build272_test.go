@@ -9,15 +9,15 @@ import (
 )
 
 // Owner order 2026-12-20 (build 272): the FEED value sits under UTC+5 on every
-// page, the KSE100 footer sits two lines under the fourth scrip's volume line
+// page, the KSE100 footer sits two lines under the last scrip's volume line
 // with one blank line before the P&L HISTORY tile on DASHBOARD, P&L HISTORY
 // records trades from JAN 2027 after commission, CDC, SST and CGT, and the
 // WATCH LIST page is named WATCHLIST.
 
 func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.2" {
-		t.Fatalf("hudBuild is %q, want 5.2.2", hudBuild)
+	if hudBuild != "5.2.3" {
+		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
 	}
 }
 
@@ -73,7 +73,7 @@ func TestBuild272KseFooterAndPnlTileOnDashboard(t *testing.T) {
 	rows := c.PlainRows()
 	kse := -1
 	for y, row := range rows {
-		if strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA") {
+		if strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
 			kse = y
 			break
 		}
@@ -81,26 +81,26 @@ func TestBuild272KseFooterAndPnlTileOnDashboard(t *testing.T) {
 	if kse < 0 {
 		t.Fatalf("the KSE100 tile is missing:\n%s", strings.Join(rows, "\n"))
 	}
-	name4 := -1
+	name3 := -1
 	for y := kse + 1; y < len(rows); y++ {
-		if strings.Contains(rows[y], " 4. ") {
-			name4 = y
+		if strings.Contains(rows[y], " 3. ") {
+			name3 = y
 			break
 		}
 	}
-	if name4 < 0 {
-		t.Fatalf("the fourth scrip is missing:\n%s", strings.Join(rows, "\n"))
+	if name3 < 0 {
+		t.Fatalf("the third scrip is missing:\n%s", strings.Join(rows, "\n"))
 	}
-	volRow := name4 + 1
+	volRow := name3 + 1
 	if !strings.Contains(rows[volRow], "B=") || !strings.Contains(rows[volRow], "&") {
-		t.Fatalf("row %d is not the fourth scrip's volume line: %q", volRow, rows[volRow])
+		t.Fatalf("row %d is not the third scrip's volume line: %q", volRow, rows[volRow])
 	}
 	footRow, _ := findCells(c, note)
 	if footRow < 0 {
 		t.Fatalf("the footer note is missing:\n%s", strings.Join(rows, "\n"))
 	}
 	if footRow-volRow != 3 {
-		t.Fatalf("the footer stands %d rows after the fourth scrip's volume line, want 3:\n%s",
+		t.Fatalf("the footer stands %d rows after the third scrip's volume line, want 3:\n%s",
 			footRow-volRow, strings.Join(rows, "\n"))
 	}
 	if !strings.Contains(rows[footRow+1], "┗") || !strings.Contains(rows[footRow+1], "┛") {

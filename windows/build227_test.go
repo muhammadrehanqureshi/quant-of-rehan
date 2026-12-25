@@ -42,23 +42,24 @@ func netApp(t *testing.T, nets map[string]int64) *App {
 	return a
 }
 
-// The tile names four scrips by their positive net delta, in descending order,
-// and never one whose net is behind.
+// The tile names three scrips by their positive net delta, in descending
+// order, and never one whose net is behind. Build 281 drops the tile from four
+// scrips to three.
 func TestBuild227TheKseTileNamesTheFourBestPositiveNets(t *testing.T) {
 	a := netApp(t, map[string]int64{
 		"OGDC": 900_000, "PRL": 400_000, "MEBL": 700_000,
 		"FFC": 100_000, "PPL": 250_000, "HUBC": -600_000,
 	})
 	leaders := a.netLeaders()
-	if len(leaders) != 4 {
-		t.Fatalf("the tile names %d scrips, want four", len(leaders))
+	if len(leaders) != 3 {
+		t.Fatalf("the tile names %d scrips, want three", len(leaders))
 	}
 	var got []string
 	for _, l := range leaders {
 		got = append(got, l.Symbol)
 	}
-	if strings.Join(got, ",") != "OGDC,MEBL,PRL,PPL" {
-		t.Fatalf("the four read %v, want OGDC, MEBL, PRL and PPL", got)
+	if strings.Join(got, ",") != "OGDC,MEBL,PRL" {
+		t.Fatalf("the three read %v, want OGDC, MEBL and PRL", got)
 	}
 	for _, l := range leaders {
 		if *l.Buy <= *l.Sell {
@@ -79,7 +80,7 @@ func TestBuild227TheKseTileNamesTheFourBestPositiveNets(t *testing.T) {
 	}
 	a.screen = scrHome
 	page := plain(a)
-	if !strings.Contains(page, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA") {
+	if !strings.Contains(page, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
 		t.Fatalf("the tile is not headed in the four positive nets:\n%s", page)
 	}
 	if strings.Contains(page, "HUBC") {

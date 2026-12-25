@@ -823,7 +823,11 @@ const appVersion = "4.0.21"
 // drops the arrow key hint and the ENTER/DEL/ESC line and reads Press "del" to
 // clear and "esc" to go back. above the logged line, and single digit day
 // numbers start at the tile's own column with no leading space.
-const hudBuild = "5.2.2"
+// Build 281 is 5.2.3, the owner's order of 2026-12-25: the P&L instruction
+// line moves one more line up on the front and in the month view, the QTY, BUY,
+// SELL and NET columns stand right of MARKET CLOSED, and the KSE100 tile
+// carries three scrips so the P&L tile gets two more rows.
+const hudBuild = "5.2.3"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
