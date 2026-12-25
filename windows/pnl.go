@@ -35,9 +35,14 @@ const (
 // line above where the tile ends. Owner order 2026-12-20 (build 274).
 const pnlLoggedLine = "COMPLETE P&L HISTORY WOULD ALWAYS BE LOGGED HERE."
 
-// pnlMoveHint is the arrow key line under the YEAR and MONTH rows. Owner order
-// 2026-12-22 (build 278).
-const pnlMoveHint = `Press LEFT, RIGHT, DOWN & UP arrow keys to move.`
+// pnlMoveHint is the arrow key line on the front of the tile, one line above
+// the bold always-logged line. Owner order 2026-12-22 (build 278) and
+// 2026-12-25 (build 280).
+const pnlMoveHint = `Press "LEFT, RIGHT, DOWN & UP" arrow keys to move.`
+
+// pnlKeysHint is the action line in the month view, one line above the bold
+// always-logged line. Owner order 2026-12-25 (build 280).
+const pnlKeysHint = `Press "del" to clear and "esc" to go back.`
 
 // pnlTrade is one closed trade: the quantity bought at Buy and sold at Sell.
 // Day is the calendar day of the month the row stands on; older records that
@@ -614,7 +619,9 @@ func (a *App) removeSelectedPnLTrade() {
 // opens the month's whole P&L view with its details and its list of trade
 // rows, and the trade form opens on the picked row inside the tile. The bold
 // always-logged line stays on the tile's own last inner row, one line above
-// where the tile ends. Owner order 2026-12-20 (build 277).
+// where the tile ends, and the instruction line stands one line above it:
+// the arrow key hint on the front and the action line in the month view.
+// Owner order 2026-12-20 (build 277) and 2026-12-25 (build 280).
 func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 	th := a.th
 	if h < 3 || w < 24 {
@@ -638,9 +645,10 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 		return
 	}
 	// The always-logged line sits on the tile's last inner row, one line
-	// above the tile's bottom frame, except in the month view: there it
-	// stands one line above the arrow key line, which closes the tile.
-	// Owner order 2026-12-20 (build 274) and 2026-12-24 (build 279).
+	// above the tile's bottom frame. The instruction line stands one line
+	// above it: the arrow key hint on the front and the action line in the
+	// month view. Owner order 2026-12-20 (build 274), 2026-12-24 (build 279)
+	// and 2026-12-25 (build 280).
 	lineRow := iy + ih - 1
 	if a.pnlOpen && a.pnlStep == 3 {
 		centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
@@ -649,23 +657,24 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 	}
 	if a.pnlOpen {
 		if ih >= 2 {
-			centerText(c, ix, iy+ih-2, iw, fit(pnlLoggedLine, iw), th.Soft, true)
+			a.drawPnLKeys(c, ix, iy+ih-2, iw)
 			a.drawPnLMonth(c, ix, iy, iw, ih-2)
-			a.drawPnLKeys(c, ix, iy+ih-1, iw)
-		} else if ih == 1 {
-			a.drawPnLKeys(c, ix, iy, iw)
 		}
+		centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
 		return
+	}
+	if ih >= 4 {
+		centerText(c, ix, iy+ih-2, iw, fit(pnlMoveHint, iw), th.Soft, false)
 	}
 	centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
 	a.drawPnLFront(c, ix, iy, iw, ih-1)
 }
 
 // drawPnLFront is the front of the tile: the YEAR and MONTH rows with their
-// arrows and the arrow key hint. No trade list and no P&L or charge line
-// stands here. Owner order 2026-12-22 (build 278).
+// arrows. No trade list and no P&L or charge line stands here. The arrow key
+// hint stands one line above the logged line, placed by drawPnL. Owner order
+// 2026-12-22 (build 278) and 2026-12-25 (build 280).
 func (a *App) drawPnLFront(c *Canvas, ix, iy, iw, b int) {
-	th := a.th
 	if b <= 0 {
 		return
 	}
@@ -675,9 +684,6 @@ func (a *App) drawPnLFront(c *Canvas, ix, iy, iw, b int) {
 	}
 	a.drawPnLPickRow(c, ix, iy, iw, "YEAR ", strconv.Itoa(a.pnlYear), "  ", "  ", a.pnlField == 0)
 	a.drawPnLPickRow(c, ix, iy+1, iw, "MONTH", pnlMonthNames[a.pnlMonth-1], "  ", "   ", a.pnlField == 1)
-	if b >= 3 {
-		centerText(c, ix, iy+2, iw, fit(pnlMoveHint, iw), th.Soft, false)
-	}
 }
 
 // drawPnLCompact is the one-row board of a very short tile: the month and the
@@ -793,7 +799,7 @@ func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 		if cur {
 			numInk = th.Hot
 		}
-		c.Text(ix, ry, 3, fmt.Sprintf("%2d.", day), numInk, cur)
+		c.Text(ix, ry, 3, fmt.Sprintf("%d.", day), numInk, cur)
 		if !enabled {
 			w := max(1, iw-5)
 			c.Text(bx, ry, w, fit("MARKET CLOSED", w), th.Soft, false)
@@ -823,11 +829,7 @@ func (a *App) drawPnLKeys(c *Canvas, ix, y, iw int) {
 		centerText(c, ix, y, iw, fit(a.pnlMsg, iw), th.Warn, false)
 		return
 	}
-	line := "Press LEFT, RIGHT, DOWN & UP arrow keys to move.   ENTER add/edit   DEL remove   ESC close"
-	if runeLen(line) > iw {
-		line = "Press LEFT, RIGHT, DOWN & UP arrow keys to move.   ESC close"
-	}
-	centerText(c, ix, y, iw, fit(line, iw), th.Soft, false)
+	centerText(c, ix, y, iw, fit(pnlKeysHint, iw), th.Soft, false)
 }
 
 // drawPnLTradeForm takes the four fields of one closed trade inside the tile:

@@ -817,7 +817,13 @@ const appVersion = "4.0.21"
 // non-market days read MARKET CLOSED; its rows wear the PORTFOLIO tile's
 // alternating shades; and in the month view the always-logged line stands one
 // line above the arrow key hint.
-const hudBuild = "5.2.1"
+// Build 280 is 5.2.2, the owner's order of 2026-12-25: the P&L HISTORY
+// instruction line stands one line above the bold always-logged line, the
+// front hint wears double quotes before LEFT and after UP, the month view
+// drops the arrow key hint and the ENTER/DEL/ESC line and reads Press "del" to
+// clear and "esc" to go back. above the logged line, and single digit day
+// numbers start at the tile's own column with no leading space.
+const hudBuild = "5.2.2"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
