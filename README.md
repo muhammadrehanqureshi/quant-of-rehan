@@ -65,8 +65,10 @@ Seven things:
    [windows-desktop.yml](.github/workflows/windows-desktop.yml).
    DASHBOARD carries the KSE100 tile with the three scrips with positive net
    delta under QUANT STATUS, and the P&L HISTORY tile under it down to the
-   page's bottom edge. ALERTS lists the BUYING and SELLING transactions from
-   20k to 50k shares, and the ALERTS LOG records every print from 50,001 up.
+   page's bottom edge. The P&L HISTORY month view runs from JAN 2027 through
+   DEC 2030 and marks non-market days MARKET CLOSED. ALERTS lists the BUYING
+   and SELLING transactions from 20k to 50k shares, and the ALERTS LOG records
+   every print from 50,001 up.
 6. **The research archive.** [intraday-history.yml](.github/workflows/intraday-history.yml)
    builds 5m, 15m, 30m, 1h and 1D bars for the KMIALL universe back to
    2021-11-15 from the SCS Trade chart feed, one year per job, into gitignored
@@ -128,6 +130,12 @@ rather than inventing a fresher number.
   `/flow`, `/orderflow`, `/market`, `/prices`, `/sectors`, `/health`,
   `/history` and `/ack-upsert`, keeps the newest acknowledged frame per scrip
   and refuses a total that walks backwards.
+- **Feed recovery**: the recorder keeps each day's pre-open zero baselines,
+  holds the opening feed sweep until the live band opens, and returns to the
+  five second live retry after the first eight minutes of a live band. Once a
+  live band's opening grace has passed, the relay rescues the band when its
+  stock quotes are stale for two minutes (owner orders 2026-12-24 and
+  2026-12-25).
 - **One intraday scan**: owner order 2026-12-09 brought back one reader of the
   recorder's frames, inside the same job, and owner order 2026-12-22 set the
   z-score gate. [src/signals/live_scan.py](src/signals/live_scan.py) builds 1m,
@@ -170,8 +178,11 @@ rather than inventing a fresher number.
   buying-versus-selling bar of ten boxes on
   every page that carries a split. DASHBOARD carries the KSE100 tile under
   QUANT STATUS and the P&L HISTORY tile under it down to the page's bottom
-  edge. ALERTS lists the BUYING and SELLING transactions from 20k to 50k
-  shares, the ALERTS LOG records every print from 50,001 up, and no
+  edge. The P&L HISTORY tile opens a month view with its calendar from JAN
+  2027 through DEC 2030, MARKET CLOSED on non-market days, QTY, BUY, SELL and
+  NET columns, and the instruction line two lines above the bold logged line.
+  ALERTS lists the BUYING and SELLING transactions from 20k to 50k shares,
+  the ALERTS LOG records every print from 50,001 up, and no
   scrip under 17 PKR a share is kept anywhere. It shows LINK, the FEED's age,
   PHASE and NEXT, and it never draws a number it was not given. The
   `windows-desktop` workflow builds it on a Windows runner;
@@ -360,7 +371,7 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
 - [charts/README.md](charts/README.md), [cloud/README.md](cloud/README.md):
   the two components in full.
 
-## Status, 2026-12-23
+## Status, 2026-12-25
 
 - **The intraday scan is live**: inside the quote capture job with
   `INTRADAY_SCAN=1`. It uses 1m, 3m and 5m frames only, calls no scrip priced
@@ -377,9 +388,14 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
 - **Last minute bar**: the relay writes the ended minute bar when a frame
   arrives after the post-market close, so the last minute of the session is
   kept in the stored tape.
+- **Feed recovery**: the recorder keeps the pre-open zero baselines and holds
+  the opening sweep. After a live band's opening grace, the relay rescues the
+  band when stock quotes go stale for two minutes, and the recorder returns to
+  the five second live retry after the first eight minutes of the band.
 - **The console**: build 281, version 5.2.3. Six screens (DASHBOARD, ALERTS,
   ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the KSE100 tile with the three
-  scrips with positive net delta, the P&L HISTORY tile under it on DASHBOARD,
+  scrips with positive net delta, the P&L HISTORY tile under it on DASHBOARD
+  with its JAN 2027 to DEC 2030 month view and MARKET CLOSED non-market days,
   the one ALERTS LOG FOR BUYING & SELLING from 20k up, the 17 to 1200 PKR band
   everywhere, no REFRESH key, ALERTS LOG book words from the bid/ask book, and
   PORTFOLIO lines that read EMPTY like PRICE ALERTS until selected, when a
