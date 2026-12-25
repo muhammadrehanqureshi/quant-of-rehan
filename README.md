@@ -64,10 +64,9 @@ Seven things:
    ORDER FLOW, WATCHLIST, SETTINGS), built by
    [windows-desktop.yml](.github/workflows/windows-desktop.yml).
    DASHBOARD carries the KSE100 tile with the three scrips with positive net
-   delta, filled
-   from under QUANT STATUS down to the page's bottom edge. ALERTS lists the
-   BUYING and SELLING transactions from 20k to 50k shares, and the ALERTS LOG
-   records every print from 50,001 up.
+   delta under QUANT STATUS, and the P&L HISTORY tile under it down to the
+   page's bottom edge. ALERTS lists the BUYING and SELLING transactions from
+   20k to 50k shares, and the ALERTS LOG records every print from 50,001 up.
 6. **The research archive.** [intraday-history.yml](.github/workflows/intraday-history.yml)
    builds 5m, 15m, 30m, 1h and 1D bars for the KMIALL universe back to
    2021-11-15 from the SCS Trade chart feed, one year per job, into gitignored
@@ -169,11 +168,10 @@ rather than inventing a fresher number.
   screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the
   KSE100 tile with the three scrips with positive net delta, the Orb mark, and a
   buying-versus-selling bar of ten boxes on
-  every page that carries a split. DASHBOARD carries the KSE100 tile with the
-  three scrips
-  with positive net delta, filled from under QUANT STATUS down to the page's
-  bottom edge. ALERTS lists the BUYING and SELLING transactions from 20k
-  to 50k shares, the ALERTS LOG records every print from 50,001 up, and no
+  every page that carries a split. DASHBOARD carries the KSE100 tile under
+  QUANT STATUS and the P&L HISTORY tile under it down to the page's bottom
+  edge. ALERTS lists the BUYING and SELLING transactions from 20k to 50k
+  shares, the ALERTS LOG records every print from 50,001 up, and no
   scrip under 17 PKR a share is kept anywhere. It shows LINK, the FEED's age,
   PHASE and NEXT, and it never draws a number it was not given. The
   `windows-desktop` workflow builds it on a Windows runner;

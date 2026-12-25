@@ -11,7 +11,8 @@ import (
 // quotes before LEFT and after UP; the month view drops the arrow key hint and
 // the ENTER/DEL/ESC line and reads Press "del" to clear and "esc" to go back.
 // above the logged line; and single digit day numbers start at the tile's own
-// column with no leading space.
+// column with no leading space. Build 281 moved both instruction lines one
+// line higher, two lines above the logged line.
 
 func TestBuild280TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
