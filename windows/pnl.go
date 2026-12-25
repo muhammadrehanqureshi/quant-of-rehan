@@ -620,9 +620,10 @@ func (a *App) removeSelectedPnLTrade() {
 // opens the month's whole P&L view with its details and its list of trade
 // rows, and the trade form opens on the picked row inside the tile. The bold
 // always-logged line stays on the tile's own last inner row, one line above
-// where the tile ends, and the instruction line stands one line above it:
+// where the tile ends, and the instruction line stands two lines above it:
 // the arrow key hint on the front and the action line in the month view.
-// Owner order 2026-12-20 (build 277) and 2026-12-25 (build 280).
+// Owner order 2026-12-20 (build 277), 2026-12-25 (build 280) and 2026-12-25
+// (build 281).
 func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 	th := a.th
 	if h < 3 || w < 24 {

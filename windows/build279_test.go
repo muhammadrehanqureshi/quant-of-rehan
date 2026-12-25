@@ -205,9 +205,10 @@ func TestBuild279PnlRowsWearPortfolioAlternatingShades(t *testing.T) {
 }
 
 func TestBuild279LoggedLineStandsOneLineAboveTheArrowHint(t *testing.T) {
-	// Build 280 moved the instruction line above the logged line: on the
-	// front the arrow hint stands one line above the bold logged line, and
-	// in the month view the action line stands one line above it instead.
+	// Build 280 moved the instruction line above the logged line, and Build
+	// 281 moved it one line higher: on the front the arrow hint stands two
+	// lines above the bold logged line, and in the month view the action line
+	// stands two lines above it instead.
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
 	a.w, a.h = 140, 44
