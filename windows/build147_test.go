@@ -16,7 +16,7 @@ func TestBuild147KSE100QuoteSharesTheTLine(t *testing.T) {
 	priced, barred := 0, 0
 	for i, row := range rows {
 		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA"):
+		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA"):
 			inside = true
 			left = runeAt(row, "KSE100 INDEX &") - 4
 			continue

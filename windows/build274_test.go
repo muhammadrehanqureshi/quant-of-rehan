@@ -13,8 +13,8 @@ import (
 
 func TestBuild274TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.2" {
-		t.Fatalf("hudBuild is %q, want 5.2.2", hudBuild)
+	if hudBuild != "5.2.3" {
+		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
 	}
 }
 
@@ -183,9 +183,11 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	b.screen = scrHome
 	c = b.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	cy, cx := findCells(c, "YEAR 2027")
-	if cy < 0 || !insideTileOnRow(c, cy, cx, len("YEAR 2027")) {
-		t.Fatalf("at 120x34 the closed tile does not show its month and year row:\n%s", text)
+	for _, want := range []string{"YEAR", "2027", "MONTH", "JAN"} {
+		wy, wx := findCells(c, want)
+		if wy < 0 || !insideTileOnRow(c, wy, wx, len(want)) {
+			t.Fatalf("at 120x34 the closed tile does not show %q:\n%s", want, text)
+		}
 	}
 	if strings.Contains(text, "NET P&L") || strings.Contains(text, "GROSS") {
 		t.Fatalf("at 120x34 the closed tile shows the P&L details:\n%s", text)

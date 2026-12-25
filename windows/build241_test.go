@@ -182,8 +182,9 @@ func TestBuild241TheSectorValuesStepTwoCellsLeft(t *testing.T) {
 	}
 }
 
-// The KSE100 tile keeps the last session's four leaders after the close, so
-// Friday's scrips stand on Saturday and Sunday.
+// The KSE100 tile keeps the last session's three leaders after the close, so
+// Friday's scrips stand on Saturday and Sunday. Build 281 drops the tile from
+// four leaders to three.
 func TestBuild241TheKSE100KeepsTheLastSessionsLeaders(t *testing.T) {
 	a := newTestApp(t)
 	a.w, a.h = 140, 40
@@ -199,8 +200,8 @@ func TestBuild241TheKSE100KeepsTheLastSessionsLeaders(t *testing.T) {
 	}
 	a.quotes = &Quotes{Items: items}
 	leaders := a.netLeaders()
-	if len(leaders) != 4 {
-		t.Fatalf("the shut exchange lists %d leaders, want Friday's four", len(leaders))
+	if len(leaders) != 3 {
+		t.Fatalf("the shut exchange lists %d leaders, want Friday's three", len(leaders))
 	}
 	if leaders[0].Symbol != "AAA" {
 		t.Fatalf("the leaders start with %q, want the largest net delta AAA", leaders[0].Symbol)

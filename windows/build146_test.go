@@ -111,7 +111,7 @@ func TestBuild146KSE100NetDeltaClosesTheQuote(t *testing.T) {
 	inside, found := false, 0
 	for _, row := range rowsOf(a) {
 		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA"):
+		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA"):
 			inside = true
 			continue
 		case strings.Contains(row, "BUYING NOW"), strings.Contains(row, "P&L HISTORY"):

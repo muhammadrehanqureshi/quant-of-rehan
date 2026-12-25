@@ -670,7 +670,8 @@ func (a *App) effectiveLeaders() []Leader {
 // delta in descending order and that order will keep changing as the NET DELTA
 // changes." A scrip is eligible when the feed has sided its volume, so the pair
 // is measured, its price is above the build's floor, and its net delta, buy
-// minus sell, is in front. The four largest stand in that order, recomputed on
+// minus sell, is in front. Owner order 2026-12-25 (build 281): the tile names
+// three scrips now, so the three largest stand in that order, recomputed on
 // every frame the desk holds. With no measured pair anywhere (a demo run, or a
 // feed that has not sided a share) the relay's own list stands, so the tile is
 // never blank while it has news.
@@ -678,7 +679,7 @@ func (a *App) netLeaders() []Leader {
 	// Owner order 2026-12-13: "On the KSE100 tile, I am not seeing 4 top scrips
 	// with the positive net delta from friday's session, while I am seeing all
 	// the other data from friday. KSE100 tile just says no scrips to show, sir!"
-	// The last session's frame keeps its four leaders after the close, exactly
+	// The last session's frame keeps its three leaders after the close, exactly
 	// as the rest of the tiles keep their Friday figures, so a shut exchange no
 	// longer blanks the list. Only a frame with no sided scrip reads NO SCRIPS
 	// TO SHOW, SIR!.
@@ -726,7 +727,11 @@ func (a *App) netLeaders() []Leader {
 		out = append(out, l)
 	}
 	if len(out) == 0 {
-		return a.effectiveLeaders()
+		out = a.effectiveLeaders()
+		if len(out) > 3 {
+			out = out[:3]
+		}
+		return out
 	}
 	sort.Slice(out, func(i, j int) bool {
 		di := *out[i].Buy - *out[i].Sell
@@ -736,8 +741,8 @@ func (a *App) netLeaders() []Leader {
 		}
 		return out[i].Symbol < out[j].Symbol
 	})
-	if len(out) > 4 {
-		out = out[:4]
+	if len(out) > 3 {
+		out = out[:3]
 	}
 	return out
 }

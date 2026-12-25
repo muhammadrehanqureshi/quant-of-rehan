@@ -911,12 +911,13 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	a.drawStatus(c, x, sy, w, statusH)
 	gy := sy + statusH + gap
 
-		// Owner order 2026-12-20 (build 275): the KSE100 tile keeps its footer two
-	// blank lines under the fourth scrip's volume line, then one blank line,
-	// then the P&L HISTORY tile takes the rest of the dashboard down to the
-	// nav row. The tile shows its month board all the time and its bold
-	// always-logged line lives inside it. While the new trade form is open the
-	// tile takes enough rows for the form itself.
+		// Owner order 2026-12-20 (build 275) and 2026-12-25 (build 281): the KSE100
+	// tile carries three scrips and keeps its footer two blank lines under the
+	// third scrip's volume line, then one blank line, then the P&L HISTORY tile
+	// takes the rest of the dashboard down to the nav row. The tile shows its
+	// month board all the time and its bold always-logged line lives inside it.
+	// While the new trade form is open the tile takes enough rows for the form
+	// itself.
 	bottom := y + h
 	avail := bottom - gy
 	if avail < 4 {
@@ -926,7 +927,7 @@ func (a *App) drawHome(c *Canvas, x, y, w, h int) {
 	if a.pnlOpen {
 		need = pnlOpenMinH
 	}
-	kh := 16
+	kh := 14
 	if avail-kh-1-need < 0 {
 		kh = max(4, avail-1-need)
 	}
@@ -1516,9 +1517,10 @@ func (a *App) putBSTCols(c *Canvas, x, y int, buy, sell, total *int64, cols bstC
 
 func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 	th := a.th
-	// Owner order 2026-12-10: the tile names four scrips by their positive net
-	// delta instead of three by their volume.
-	ix, iy, iw, ih := a.panel(c, x, y, w, h, "KSE100 INDEX & THE TOP 4 SCRIPS WITH POSITIVE NET DELTA", "")
+	// Owner order 2026-12-10: the tile names scrips by their positive net delta
+	// instead of by their volume. Owner order 2026-12-25 (build 281): the tile
+	// names three scrips.
+	ix, iy, iw, ih := a.panel(c, x, y, w, h, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA", "")
 	row := iy
 	end := iy + ih
 	sparkW := 0
@@ -1601,7 +1603,7 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 			pxW = max(pxW, runeLen(commaFloat(*l.Price, 2)))
 		}
 	}
-	nL := min(len(leaders), 4)
+	nL := min(len(leaders), 3)
 	// Owner order 2026-11-13: the three leaders share one set of columns. The
 	// widest volume line sets the cell PKR starts on, the widest price sets the
 	// price field, and the change is right aligned at the tile's inner edge, so
@@ -1616,10 +1618,10 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 	// form, and the packed form with its thousands commas withdrawn. The last
 	// one still writes every digit, so nothing is rounded and no value is cut;
 	// only the punctuation gives way, and only on a tile this narrow.
-	// Owner order 2026-12-10: the tile carries four scrips now, so a fourth
-	// form stands behind the bare one, the same fields written in the compact
-	// k and M the rest of the build uses, so the price group still closes the
-	// line that carries T on a tile as narrow as the owner's.
+	// Owner order 2026-12-10: a compact form stands behind the bare one, the
+	// same fields written in the compact k and M the rest of the build uses,
+	// so the price group still closes the line that carries T on a tile as
+	// narrow as the owner's.
 	usedWide, usedPacked, usedBare, usedCompact := 0, 0, 0, 0
 	for _, l := range leaders[:nL] {
 		usedWide = max(usedWide, leaderBSTWidth(l, cols, true))
@@ -1680,7 +1682,7 @@ func (a *App) drawMarket(c *Canvas, x, y, w, h int) {
 	// above it. Owner order 2026-12-20 (build 273): the footer takes two blank
 	// rows above it, so the leaders stay under the index and the gap before
 	// the note is the room the tile is given. The gap gives way only when the
-	// window is too short to keep the four scrips and the note.
+	// window is too short to keep the three scrips and the note.
 	// Owner order 2026-12-01: the BUYING NOW line under the three leaders is
 	// withdrawn, so those two rows go with it.
 	bottom := len(notes)
