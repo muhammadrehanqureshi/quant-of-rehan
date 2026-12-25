@@ -16,8 +16,8 @@ import (
 
 func TestBuild279TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.1" {
-		t.Fatalf("hudBuild is %q, want 5.2.1", hudBuild)
+	if hudBuild != "5.2.2" {
+		t.Fatalf("hudBuild is %q, want 5.2.2", hudBuild)
 	}
 }
 
@@ -205,15 +205,17 @@ func TestBuild279PnlRowsWearPortfolioAlternatingShades(t *testing.T) {
 }
 
 func TestBuild279LoggedLineStandsOneLineAboveTheArrowHint(t *testing.T) {
+	// Build 280 moved the instruction line above the logged line: on the
+	// front the arrow hint stands one line above the bold logged line, and
+	// in the month view the action line stands one line above it instead.
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
 	a.w, a.h = 140, 44
 	a.screen = scrHome
-	a.onKey(Key{Kind: KEnter})
 	c := a.render()
 	ly, _ := findCells(c, pnlLoggedLine)
 	if ly < 0 {
-		t.Fatalf("the month view has no logged line:\n%s",
+		t.Fatalf("the front has no logged line:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
 	py := -1
@@ -224,11 +226,29 @@ func TestBuild279LoggedLineStandsOneLineAboveTheArrowHint(t *testing.T) {
 		}
 	}
 	if py < 0 {
-		t.Fatalf("the month view has no arrow key hint:\n%s",
+		t.Fatalf("the front has no arrow key hint:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
-	if ly+1 != py {
-		t.Fatalf("the logged line stands on row %d and the arrow hint on row %d, want them on neighbouring rows",
-			ly, py)
+	if py+1 != ly {
+		t.Fatalf("the arrow hint stands on row %d and the logged line on row %d, want the hint one line above",
+			py, ly)
+	}
+	a.onKey(Key{Kind: KEnter})
+	c = a.render()
+	ly, _ = findCells(c, pnlLoggedLine)
+	ky := -1
+	for y := 0; y < c.H; y++ {
+		if rowWord(c, y, pnlKeysHint) >= 0 {
+			ky = y
+			break
+		}
+	}
+	if ly < 0 || ky < 0 {
+		t.Fatalf("the month view is missing the logged line or the action line:\n%s",
+			strings.Join(c.PlainRows(), "\n"))
+	}
+	if ky+1 != ly {
+		t.Fatalf("the action line stands on row %d and the logged line on row %d, want the action line one line above",
+			ky, ly)
 	}
 }

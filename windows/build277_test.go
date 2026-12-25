@@ -15,8 +15,8 @@ import (
 
 func TestBuild277VersionAndFront(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.1" {
-		t.Fatalf("hudBuild is %q, want 5.2.1", hudBuild)
+	if hudBuild != "5.2.2" {
+		t.Fatalf("hudBuild is %q, want 5.2.2", hudBuild)
 	}
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
@@ -91,7 +91,7 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 	}
 	for _, want := range []string{"JAN 2027", "NET P&L AFTER CHARGES", "TOTAL P&L",
 		"GROSS", "COMMISSION", "CDC", "SST", "CGT", "SCRIP", "QTY", "BUY", "SELL",
-		" 1.", "OGDC", " 2.", "CLOSED", " 4.", "PRL", " 5.", "EMPTY"} {
+		"1.", "OGDC", "2.", "CLOSED", "4.", "PRL", "5.", "EMPTY"} {
 		if !inTile(want) {
 			t.Fatalf("the month view does not show %q inside the tile:\n%s", want, text)
 		}
@@ -274,7 +274,7 @@ func TestBuild277MonthViewFitsSmallTerminal(t *testing.T) {
 	}
 	keys := false
 	for y := ty + 1; y < c.H; y++ {
-		if x := rowWord(c, y, "ESC close"); x >= 0 && insideTileOnRow(c, y, x, len("ESC close")) {
+		if x := rowWord(c, y, pnlKeysHint); x >= 0 && insideTileOnRow(c, y, x, len(pnlKeysHint)) {
 			keys = true
 			break
 		}

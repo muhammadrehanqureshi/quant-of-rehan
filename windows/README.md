@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 279
+# Quant of Rehan for Windows (console edition), build 280
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 280
+
+* **Build 280 (version 5.2.2).** The owner's order of 2026-12-25: the P&L HISTORY instruction line stands one line above the bold always-logged line; the front hint reads `Press "LEFT, RIGHT, DOWN & UP" arrow keys to move.`; the month view drops the arrow key hint and the ENTER/DEL/ESC line, and reads `Press "del" to clear and "esc" to go back.` one line above the bold always-logged line; and single digit day numbers start at the tile's own column with no leading space. The exe's file version reads `5.2.2`.
 
 ## What is new in build 279
 

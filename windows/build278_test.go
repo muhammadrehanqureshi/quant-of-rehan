@@ -19,8 +19,8 @@ import (
 
 func TestBuild278TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.1" {
-		t.Fatalf("hudBuild is %q, want 5.2.1", hudBuild)
+	if hudBuild != "5.2.2" {
+		t.Fatalf("hudBuild is %q, want 5.2.2", hudBuild)
 	}
 }
 
@@ -116,7 +116,7 @@ func TestBuild278HeaderFeedColors(t *testing.T) {
 }
 
 func TestBuild278PnlHintAndNoPickLine(t *testing.T) {
-	if pnlMoveHint != "Press LEFT, RIGHT, DOWN & UP arrow keys to move." {
+	if pnlMoveHint != `Press "LEFT, RIGHT, DOWN & UP" arrow keys to move.` {
 		t.Fatalf("pnlMoveHint is %q", pnlMoveHint)
 	}
 	a := newTestApp(t)
@@ -199,11 +199,11 @@ func TestBuild278PnlCalendarDaysDisabledDaysAndRowShade(t *testing.T) {
 	if hy < 0 {
 		t.Fatalf("the P&L month list has no DAY heading:\n%s", text)
 	}
-	if rowWord(c, hy+1, " 1.") < 0 || rowWord(c, hy+1, "OGDC") < 0 {
+	if rowWord(c, hy+1, "1.") < 0 || rowWord(c, hy+1, "OGDC") < 0 {
 		t.Fatalf("day 1 does not carry its trade:\n%s", text)
 	}
 	weekendY := hy + 5
-	if rowWord(c, weekendY, " 5.") < 0 || rowWord(c, weekendY, "CLOSED") < 0 {
+	if rowWord(c, weekendY, "5.") < 0 || rowWord(c, weekendY, "CLOSED") < 0 {
 		t.Fatalf("Saturday 5 February does not read CLOSED:\n%s", text)
 	}
 	// The rows wear the PORTFOLIO tile's alternating shades: no full-row
