@@ -159,13 +159,13 @@ MSG_MARKET_CLOSED = "Market is closed. Quant is sleeping now."
 MSG_CONDITION_BREAK = "Market is on a break right now."
 MSG_CONDITION_CLOSED = "Market is closed right now."
 
-# PSX trading holidays for 2026 (published by PSX; salvaged from the
-# sentinel's maintained list, data/legacy_sentinel/data/psx_holidays.json).
+# PSX fixed-date public holidays for 2026, from the exchange's calendar page
+# (https://www.psx.com.pk/psx/exchange/general/calendar-holidays). Owner order
+# 2026-12-27: the moon-dependent entries are left out.
 # Refresh every January when PSX publishes the new calendar.
 PSX_HOLIDAYS_2026 = frozenset({
-    "2026-02-05", "2026-03-21", "2026-03-23", "2026-05-01", "2026-05-27",
-    "2026-05-28", "2026-06-25", "2026-06-26", "2026-08-14", "2026-08-25",
-    "2026-11-09", "2026-12-25",
+    "2026-02-05", "2026-03-23", "2026-05-01", "2026-05-28",
+    "2026-08-14", "2026-11-09", "2026-12-25",
 })
 
 # Owner order 2026-10-24, hardcoded into the system: every 9th of November
