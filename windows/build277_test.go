@@ -15,8 +15,8 @@ import (
 
 func TestBuild277VersionAndFront(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.3" {
-		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
+	if hudBuild != "5.2.4" {
+		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
 	}
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
@@ -89,24 +89,42 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 		}
 		return false
 	}
-	for _, want := range []string{"JAN 2027", "NET P&L AFTER CHARGES", "TOTAL P&L",
-		"GROSS", "COMMISSION", "CDC", "SST", "CGT", "SCRIP", "QTY", "BUY", "SELL",
-		"1.", "OGDC", "2.", "CLOSED", "4.", "PRL", "5.", "EMPTY"} {
+	for _, want := range []string{"DAY", "1.", "2.", "MARKET CLOSED", "4.", "5."} {
 		if !inTile(want) {
-			t.Fatalf("the month view does not show %q inside the tile:\n%s", want, text)
+			t.Fatalf("the month day list does not show %q inside the tile:\n%s", want, text)
+		}
+	}
+	ly, _ := findCells(c, pnlLoggedLine)
+	tileText := text
+	if ly > ty {
+		tileText = strings.Join(c.PlainRows()[ty:ly], "\n")
+	}
+	for _, hidden := range []string{"JAN 2027", "NET P&L AFTER CHARGES", "TOTAL P&L",
+		"GROSS", "COMMISSION", "CDC", "SST", "CGT", "SCRIP", "QTY", "BUY", "SELL", "OGDC", "PRL", "EMPTY"} {
+		if strings.Contains(tileText, hidden) {
+			t.Fatalf("the month day list shows %q:\n%s", hidden, tileText)
 		}
 	}
 
-	// DOWN moves the cursor past the weekend to day 5, an EMPTY day, and
-	// ENTER opens a blank form there.
+	// DOWN moves the cursor past the weekend to day 5, an EMPTY day. ENTER
+	// opens its day view and ENTER again opens a blank form in slot 1.
 	a.onKey(Key{Kind: KDown})
 	a.onKey(Key{Kind: KDown})
 	if a.pnlRow != 4 {
 		t.Fatalf("the cursor stands on row %d, want day 5 at row 4", a.pnlRow)
 	}
 	a.onKey(Key{Kind: KEnter})
+	if a.pnlStep != 1 {
+		t.Fatalf("ENTER on the day opened step=%d, want the day view", a.pnlStep)
+	}
+	c = a.render()
+	text = strings.Join(c.PlainRows(), "\n")
+	if !strings.Contains(text, "DAY 5") || !strings.Contains(text, "EMPTY") {
+		t.Fatalf("the day view does not show day 5 and its empty slots:\n%s", text)
+	}
+	a.onKey(Key{Kind: KEnter})
 	if a.pnlStep != 3 || a.pnlEdit != -1 {
-		t.Fatalf("ENTER on the EMPTY row opened step=%d edit=%d, want a new trade form", a.pnlStep, a.pnlEdit)
+		t.Fatalf("ENTER on the empty day opened step=%d edit=%d, want a new trade form", a.pnlStep, a.pnlEdit)
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
@@ -126,21 +144,22 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 	a.onKey(Key{Kind: KEnter})
 	typeIn("12")
 	a.onKey(Key{Kind: KEnter})
-	if a.pnlStep != 0 {
-		t.Fatalf("saving the new trade left step=%d, want the month view", a.pnlStep)
+	if a.pnlStep != 1 {
+		t.Fatalf("saving the new trade left step=%d, want the day view", a.pnlStep)
 	}
 	list := a.pnl.Months["2027-01"]
 	if len(list) != 3 || list[2].Symbol != "TREET" || list[2].Qty != 50 ||
 		list[2].Buy != 10 || list[2].Sell != 12 {
 		t.Fatalf("the stored JAN 2027 list reads %+v", list)
 	}
-	if a.pnlRow != 4 {
-		t.Fatalf("after the save the cursor stands on row %d, want day 5 at row 4", a.pnlRow)
+	if a.pnlRow != 4 || a.pnlSlot != 0 {
+		t.Fatalf("after the save the cursor stands on row %d slot %d, want day 5 slot 0",
+			a.pnlRow, a.pnlSlot)
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
 	if !strings.Contains(text, "TREET") {
-		t.Fatalf("the month view does not show the new trade:\n%s", text)
+		t.Fatalf("the day view does not show the new trade:\n%s", text)
 	}
 }
 
@@ -158,10 +177,15 @@ func TestBuild277EditAndRemoveSelectedTrade(t *testing.T) {
 	a.screen = scrHome
 	a.onKey(Key{Kind: KEnter})
 
-	// ENTER on a filled row opens the form with that trade in it.
+	// ENTER opens the day view, and ENTER on a filled slot opens the form with
+	// that trade in it.
+	a.onKey(Key{Kind: KEnter})
+	if a.pnlStep != 1 {
+		t.Fatalf("ENTER on the month day list opened step=%d, want the day view", a.pnlStep)
+	}
 	a.onKey(Key{Kind: KEnter})
 	if a.pnlStep != 3 || a.pnlEdit != 0 || a.pnlTrade[0] != "OGDC" {
-		t.Fatalf("ENTER on row 1 opened step=%d edit=%d fields=%v", a.pnlStep, a.pnlEdit, a.pnlTrade)
+		t.Fatalf("ENTER on day 1 opened step=%d edit=%d fields=%v", a.pnlStep, a.pnlEdit, a.pnlTrade)
 	}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
@@ -177,52 +201,60 @@ func TestBuild277EditAndRemoveSelectedTrade(t *testing.T) {
 		a.onKey(Key{Kind: KRune, R: r})
 	}
 	a.onKey(Key{Kind: KEnter})
-	if a.pnlStep != 0 {
-		t.Fatalf("saving the edit left step=%d, want the month view", a.pnlStep)
+	if a.pnlStep != 1 {
+		t.Fatalf("saving the edit left step=%d, want the day view", a.pnlStep)
 	}
 	list := a.pnl.Months["2027-01"]
 	if len(list) != 2 || list[0].Symbol != "OGDC" || list[0].Sell != 30 || list[1].Symbol != "PRL" {
 		t.Fatalf("the edited list reads %+v", list)
 	}
 
-	// DOWN picks PRL on day 4 (the weekend is skipped) and DEL removes PRL,
-	// not the newest trade.
+	// Both trades stand on day 1. Move to the second slot and DEL removes
+	// PRL, not the newest trade.
 	a.onKey(Key{Kind: KDown})
-	if a.pnlRow != 3 {
-		t.Fatalf("the cursor stands on row %d, want day 4 at row 3", a.pnlRow)
-	}
 	a.onKey(Key{Kind: KDel})
 	list = a.pnl.Months["2027-01"]
 	if len(list) != 1 || list[0].Symbol != "OGDC" {
-		t.Fatalf("DEL on row 2 left %+v, want only OGDC", list)
+		t.Fatalf("DEL on slot 2 left %+v, want only OGDC", list)
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
 	if !strings.Contains(text, "Removed the trade.") {
-		t.Fatalf("the month view does not say the trade was removed:\n%s", text)
+		t.Fatalf("the day view does not say the trade was removed:\n%s", text)
 	}
 	if strings.Contains(text, "PRL") {
 		t.Fatalf("the removed trade is still on show:\n%s", text)
 	}
 
-	// The cursor now stands on the emptied day 4 row and DEL there removes nothing.
-	if a.pnlRow != 3 {
-		t.Fatalf("the cursor stands on row %d, want the emptied day 4 at row 3", a.pnlRow)
-	}
+	// DEL on the now empty second slot removes nothing and says so.
 	a.onKey(Key{Kind: KDel})
 	if got := a.pnl.Months["2027-01"]; len(got) != 1 || got[0].Symbol != "OGDC" {
-		t.Fatalf("DEL on the EMPTY row changed the list to %+v", got)
+		t.Fatalf("DEL on the EMPTY slot changed the list to %+v", got)
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
 	if !strings.Contains(text, "Select a trade to remove.") {
-		t.Fatalf("DEL on the EMPTY row gave no message:\n%s", text)
+		t.Fatalf("DEL on the EMPTY slot gave no message:\n%s", text)
 	}
 
-	// ESC closes the month view and the front keeps only YEAR and MONTH.
+	// ESC goes back to the month day list; DOWN lands on the empty day 4 row
+	// and DEL there leaves the list alone. ESC then closes the month view.
+	a.onKey(Key{Kind: KEsc})
+	if !a.pnlOpen || a.pnlStep != 0 {
+		t.Fatalf("ESC from the day view left pnlOpen=%v step=%d, want the month day list",
+			a.pnlOpen, a.pnlStep)
+	}
+	a.onKey(Key{Kind: KDown})
+	if a.pnlRow != 3 {
+		t.Fatalf("the cursor stands on row %d, want day 4 at row 3", a.pnlRow)
+	}
+	a.onKey(Key{Kind: KDel})
+	if got := a.pnl.Months["2027-01"]; len(got) != 1 || got[0].Symbol != "OGDC" {
+		t.Fatalf("DEL on the EMPTY day row changed the list to %+v", got)
+	}
 	a.onKey(Key{Kind: KEsc})
 	if a.pnlOpen {
-		t.Fatalf("ESC left the month view open")
+		t.Fatalf("ESC left the month day list open")
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
@@ -260,7 +292,7 @@ func TestBuild277MonthViewFitsSmallTerminal(t *testing.T) {
 	if ty < 0 {
 		t.Fatalf("the P&L tile title is missing:\n%s", text)
 	}
-	for _, want := range []string{"NET P&L AFTER CHARGES", "GROSS", "SCRIP", "OGDC", "EMPTY"} {
+	for _, want := range []string{"DAY", "1.", "MARKET CLOSED"} {
 		found := false
 		for y := ty + 1; y < c.H; y++ {
 			if x := rowWord(c, y, want); x >= 0 && insideTileOnRow(c, y, x, len([]rune(want))) {
@@ -269,10 +301,36 @@ func TestBuild277MonthViewFitsSmallTerminal(t *testing.T) {
 			}
 		}
 		if !found {
-			t.Fatalf("the small month view does not show %q inside the tile:\n%s", want, text)
+			t.Fatalf("the small month day list does not show %q inside the tile:\n%s", want, text)
 		}
 	}
 	keys := false
+	for y := ty + 1; y < c.H; y++ {
+		if x := rowWord(c, y, pnlMoveHint); x >= 0 && insideTileOnRow(c, y, x, len(pnlMoveHint)) {
+			keys = true
+			break
+		}
+	}
+	if !keys {
+		t.Fatalf("the small month day list does not show the instruction line inside the tile:\n%s", text)
+	}
+	a.onKey(Key{Kind: KEnter})
+	c = a.render()
+	text = strings.Join(c.PlainRows(), "\n")
+	ty, _ = findCells(c, "◆─P&L HISTORY")
+	for _, want := range []string{"COMMISSION", "CGT", "P&L", "OGDC", "EMPTY"} {
+		found := false
+		for y := ty + 1; y < c.H; y++ {
+			if x := rowWord(c, y, want); x >= 0 && insideTileOnRow(c, y, x, len([]rune(want))) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("the small day view does not show %q inside the tile:\n%s", want, text)
+		}
+	}
+	keys = false
 	for y := ty + 1; y < c.H; y++ {
 		if x := rowWord(c, y, pnlKeysHint); x >= 0 && insideTileOnRow(c, y, x, len(pnlKeysHint)) {
 			keys = true
@@ -280,6 +338,6 @@ func TestBuild277MonthViewFitsSmallTerminal(t *testing.T) {
 		}
 	}
 	if !keys {
-		t.Fatalf("the small month view does not show the action line inside the tile:\n%s", text)
+		t.Fatalf("the small day view does not show the action line inside the tile:\n%s", text)
 	}
 }

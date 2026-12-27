@@ -13,8 +13,8 @@ import (
 
 func TestBuild281TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.3" {
-		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
+	if hudBuild != "5.2.4" {
+		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
 	}
 }
 
@@ -45,18 +45,33 @@ func TestBuild281PnlInstructionsStandTwoLinesAboveTheLoggedLine(t *testing.T) {
 	ly, _ = findCells(c, pnlLoggedLine)
 	ky := -1
 	for y := 0; y < c.H; y++ {
-		if rowWord(c, y, pnlKeysHint) >= 0 {
+		if rowWord(c, y, pnlMoveHint) >= 0 {
 			ky = y
 			break
 		}
 	}
 	if ly < 0 || ky < 0 {
-		t.Fatalf("the month view is missing the logged line or the action line:\n%s",
+		t.Fatalf("the month day list is missing the logged line or the instruction line:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
 	if ly != ky+2 {
-		t.Fatalf("the month action line stands on row %d and the logged line on row %d, want the action line two lines above",
+		t.Fatalf("the month instruction line stands on row %d and the logged line on row %d, want the instruction line two lines above",
 			ky, ly)
+	}
+	// Entering a day keeps the action line at that same distance.
+	a.onKey(Key{Kind: KEnter})
+	c = a.render()
+	ly, _ = findCells(c, pnlLoggedLine)
+	ky = -1
+	for y := 0; y < c.H; y++ {
+		if rowWord(c, y, pnlKeysHint) >= 0 {
+			ky = y
+			break
+		}
+	}
+	if ly < 0 || ky < 0 || ly != ky+2 {
+		t.Fatalf("the day action line and logged line stand on rows %d and %d, want two apart:\n%s",
+			ky, ly, strings.Join(c.PlainRows(), "\n"))
 	}
 }
 
@@ -81,17 +96,15 @@ func TestBuild281PnlValueColumnsStandClearOfMarketClosed(t *testing.T) {
 	if hy < 0 {
 		t.Fatalf("the P&L month list has no DAY heading:\n%s", strings.Join(c.PlainRows(), "\n"))
 	}
-	qty := rowWord(c, hy, "QTY")
-	buy := rowWord(c, hy, "BUY")
-	sell := rowWord(c, hy, "SELL")
-	net := rowWord(c, hy, "NET")
-	if qty < 0 || buy < 0 || sell < 0 || net < 0 {
-		t.Fatalf("the value headings are missing: QTY %d BUY %d SELL %d NET %d:\n%s",
-			qty, buy, sell, net, strings.Join(c.PlainRows(), "\n"))
+	ly, _ := findCells(c, pnlLoggedLine)
+	tileText := strings.Join(c.PlainRows(), "\n")
+	if ty > 0 && ly > ty {
+		tileText = strings.Join(c.PlainRows()[ty:ly], "\n")
 	}
-	if !(qty < buy && buy < sell && sell < net) {
-		t.Fatalf("the value columns stand out of order: QTY %d BUY %d SELL %d NET %d",
-			qty, buy, sell, net)
+	for _, gone := range []string{"SCRIP", "QTY", "BUY", "SELL", "CDC", "SST"} {
+		if strings.Contains(tileText, gone) {
+			t.Fatalf("the month day list still writes %q:\n%s", gone, tileText)
+		}
 	}
 	mx := -1
 	for y := hy + 1; y <= hy+5 && y < c.H; y++ {
@@ -101,15 +114,10 @@ func TestBuild281PnlValueColumnsStandClearOfMarketClosed(t *testing.T) {
 		}
 	}
 	if mx < 0 {
-		t.Fatalf("no closed day is visible in the month list:\n%s", strings.Join(c.PlainRows(), "\n"))
+		t.Fatalf("no closed day is visible in the month day list:\n%s", strings.Join(c.PlainRows(), "\n"))
 	}
-	sx := rowWord(c, hy, "SCRIP")
-	if sx < 0 || mx != sx {
-		t.Fatalf("MARKET CLOSED starts at col %d and the SCRIP heading at col %d, want the same column", mx, sx)
-	}
-	if qty < mx+len("MARKET CLOSED")+1 {
-		t.Fatalf("QTY stands at col %d, over MARKET CLOSED which ends at col %d, want at least one cell clear",
-			qty, mx+len("MARKET CLOSED")-1)
+	if dx := rowWord(c, hy, "DAY"); mx != dx+5 {
+		t.Fatalf("MARKET CLOSED starts at col %d and the DAY heading at col %d, want it five cells right", mx, dx)
 	}
 }
 

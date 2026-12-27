@@ -16,13 +16,13 @@ import (
 
 func TestBuild280TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.3" {
-		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
+	if hudBuild != "5.2.4" {
+		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
 	}
 }
 
 func TestBuild280FrontHintWearsQuotesAndStandsAboveTheLoggedLine(t *testing.T) {
-	if pnlMoveHint != `Press "LEFT, RIGHT, DOWN & UP" arrow keys to move.` {
+	if pnlMoveHint != `Press "LEFT, RIGHT, DOWN & UP" arrow keys and "enter" to move.` {
 		t.Fatalf("pnlMoveHint is %q", pnlMoveHint)
 	}
 	a := newTestApp(t)
@@ -58,24 +58,35 @@ func TestBuild280MonthViewDropsTheOldLinesAndShowsTheActionLine(t *testing.T) {
 	a.onKey(Key{Kind: KEnter})
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	if strings.Contains(text, pnlMoveHint) {
-		t.Fatalf("the month view still shows the arrow key hint:\n%s", text)
+	if strings.Contains(text, pnlKeysHint) {
+		t.Fatalf("the month day list shows the day-view action line:\n%s", text)
 	}
 	for _, gone := range []string{"ENTER add/edit", "DEL remove", "ESC close"} {
 		if strings.Contains(text, gone) {
-			t.Fatalf("the month view still shows %q:\n%s", gone, text)
+			t.Fatalf("the month day list still shows %q:\n%s", gone, text)
 		}
 	}
-	hy, hx := findCells(c, pnlKeysHint)
+	hy, hx := findCells(c, pnlMoveHint)
 	ly, lx := findCells(c, pnlLoggedLine)
-	if hy < 0 || !insideTileOnRow(c, hy, hx, len([]rune(pnlKeysHint))) {
-		t.Fatalf("the month view does not show the action line inside the tile:\n%s", text)
+	if hy < 0 || !insideTileOnRow(c, hy, hx, len([]rune(pnlMoveHint))) {
+		t.Fatalf("the month day list does not show the instruction line inside the tile:\n%s", text)
 	}
 	if ly < 0 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
-		t.Fatalf("the month view does not show the logged line inside the tile:\n%s", text)
+		t.Fatalf("the month day list does not show the logged line inside the tile:\n%s", text)
 	}
 	if ly != hy+2 {
-		t.Fatalf("the action line stands on row %d and the logged line on row %d, want the action line two lines above", hy, ly)
+		t.Fatalf("the instruction line stands on row %d and the logged line on row %d, want the instruction line two lines above", hy, ly)
+	}
+	a.onKey(Key{Kind: KEnter})
+	c = a.render()
+	text = strings.Join(c.PlainRows(), "\n")
+	hy, hx = findCells(c, pnlKeysHint)
+	ly, lx = findCells(c, pnlLoggedLine)
+	if hy < 0 || !insideTileOnRow(c, hy, hx, len([]rune(pnlKeysHint))) {
+		t.Fatalf("the day view does not show the action line inside the tile:\n%s", text)
+	}
+	if ly < 0 || ly != hy+2 {
+		t.Fatalf("the day action line stands on row %d and the logged line on row %d, want the action line two lines above", hy, ly)
 	}
 }
 

@@ -224,12 +224,13 @@ type App struct {
 	portfolioRowsW int
 	portfolioRowsH int
 
-	// the P&L HISTORY tile and its trade list, owner order 2026-12-20: the
-	// front of the tile shows only the YEAR and MONTH rows; pnlOpen is true
-	// while the month's whole P&L view with its trade rows and charges is open,
-	// and pnlStep is 3 while the trade form is open inside it. pnlRow is the
-	// selected list row, pnlTop the first row on show and pnlEdit the trade the
-	// form changes, or -1 for a new trade.
+	// the P&L HISTORY tile and its day and trade views, owner order
+	// 2026-12-20 and 2026-12-25: the front of the tile shows only the YEAR and
+	// MONTH rows, the month view shows only the calendar days, the day view
+	// holds two trade slots, and pnlStep is 3 while the trade form is open.
+	// pnlRow is the selected day row, pnlSlot the selected trade slot on that
+	// day, pnlTop the first day row on show and pnlEdit the trade the form
+	// changes, or -1 for a new trade.
 	pnl        pnlBook
 	pnlOpen    bool
 	pnlStep    int
@@ -237,6 +238,7 @@ type App struct {
 	pnlMonth   int
 	pnlField   int
 	pnlRow     int
+	pnlSlot    int
 	pnlTop     int
 	pnlVisible int
 	pnlEdit    int
@@ -1414,6 +1416,7 @@ func (a *App) setScreen(s screenID) {
 	a.pnlStep = 0
 	a.pnlField = 0
 	a.pnlRow = 0
+	a.pnlSlot = 0
 	a.pnlTop = 0
 	a.pnlEdit = -1
 	a.pnlMsg = ""

@@ -14,8 +14,8 @@ import (
 
 func TestBuild276TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.3" {
-		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
+	if hudBuild != "5.2.4" {
+		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
 	}
 }
 
@@ -44,17 +44,19 @@ func TestBuild276HeadingCarriesNoMonthOrYear(t *testing.T) {
 		}
 	}
 	check("closed")
-	a.onKey(Key{Kind: KEnter}) // the month record
-	check("month record")
+	a.onKey(Key{Kind: KEnter}) // the month day list
+	check("month day list")
+	a.onKey(Key{Kind: KEnter}) // the day view
+	check("day view")
 	a.onKey(Key{Kind: KEnter}) // the new trade form
 	if a.pnlStep != 3 {
-		t.Fatalf("ENTER on the month record left step %d, want the trade form", a.pnlStep)
+		t.Fatalf("ENTER on the day view left step %d, want the trade form", a.pnlStep)
 	}
 	c := a.render()
 	if n := countWord(c, "◆─P&L HISTORY  EDIT TRADE"); n != 1 {
 		t.Fatalf("the trade form heading appears %d times:\n%s", n, strings.Join(c.PlainRows(), "\n"))
 	}
-	a.onKey(Key{Kind: KEsc}) // back to the month record
+	a.onKey(Key{Kind: KEsc}) // back to the day view
 	check("trade form closed")
 }
 
@@ -78,28 +80,42 @@ func TestBuild276DetailsShowOnlyWhenTheRecordIsOpen(t *testing.T) {
 			t.Fatalf("the closed tile shows %q:\n%s", hidden, text)
 		}
 	}
-	// ENTER opens the month record and its P&L, total and charges stand
-	// inside the tile.
+	// ENTER opens the month day list, which shows only days. ENTER on the day
+	// shows its commission, CGT and P&L inside the tile.
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "COMMISSION", "CGT"} {
-		y, x := findCells(c, want)
-		if y < 0 || !insideTileOnRow(c, y, x, len(want)) {
-			t.Fatalf("the open record does not show %q inside the tile:\n%s", want, text)
+	for _, hidden := range []string{"COMMISSION", "CGT", "OGDC"} {
+		if strings.Contains(text, hidden) {
+			t.Fatalf("the month day list shows %q:\n%s", hidden, text)
 		}
 	}
-	// ESC closes the record and the details go away again.
+	a.onKey(Key{Kind: KEnter})
+	c = a.render()
+	text = strings.Join(c.PlainRows(), "\n")
+	for _, want := range []string{"COMMISSION", "CGT", "OGDC"} {
+		y, x := findCells(c, want)
+		if y < 0 || !insideTileOnRow(c, y, x, len(want)) {
+			t.Fatalf("the day view does not show %q inside the tile:\n%s", want, text)
+		}
+	}
+	for _, stale := range []string{"CDC", "SST", "GROSS", "NET P&L AFTER CHARGES"} {
+		if strings.Contains(text, stale) {
+			t.Fatalf("the day view shows %q:\n%s", stale, text)
+		}
+	}
+	// ESC goes back to the month day list, then closes it.
+	a.onKey(Key{Kind: KEsc})
 	a.onKey(Key{Kind: KEsc})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, hidden := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS"} {
+	for _, hidden := range []string{"COMMISSION", "CGT", "P&L HISTORY  "} {
 		if strings.Contains(text, hidden) {
 			t.Fatalf("after ESC the closed tile shows %q:\n%s", hidden, text)
 		}
 	}
 	if strings.Contains(text, "OGDC") {
-		t.Fatalf("after ESC the front of the tile shows the month list:\n%s", text)
+		t.Fatalf("after ESC the front of the tile shows a trade:\n%s", text)
 	}
 }
 

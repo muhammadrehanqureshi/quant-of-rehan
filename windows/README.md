@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 281
+# Quant of Rehan for Windows (console edition), build 282
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 282
+
+* **Build 282 (version 5.2.4).** The owner's order of 2026-12-25: the P&L HISTORY instruction reads `Press "LEFT, RIGHT, DOWN & UP" arrow keys and "enter" to move.`; the YEAR and MONTH rows stand two lines lower; a month opens on its days alone; ENTER on a day opens that day's view with two trade slots; ENTER on a slot opens the trade form, DEL clears the selected trade and ESC goes back one step; and the day view shows one COMMISSION line, CGT on its own and P&L, without CDC and SST written separately. The exe's file version reads `5.2.4`.
 
 ## What is new in build 281
 
@@ -688,14 +692,14 @@ One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of 
 
 | Screen | Keys | What it shows |
 |---|---|---|
-| 1 HOME | 1, F1 | Greeting, ONLINE or OFFLINE pill with its sentence, KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA with live prices on the volume's own line, B, S, U & T and a short green and red bar each, then the P&L HISTORY tile with YEAR and MONTH rows, a JAN 2027 to DEC 2030 month view that reads MARKET CLOSED on non-market days, trade rows with QTY, BUY, SELL and NET, and the bold logged line on its last inner row |
+| 1 HOME | 1, F1 | Greeting, ONLINE or OFFLINE pill with its sentence, KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA with live prices on the volume's own line, B, S, U & T and a short green and red bar each, then the P&L HISTORY tile with YEAR and MONTH rows, a JAN 2027 to DEC 2030 month day list that reads MARKET CLOSED on non-market days, a day view with two trade slots and COMMISSION, CGT and P&L, and the bold logged line on its last inner row |
 | 2 ALERTS | 2, F2 | BUYING and SELLING, side by side (stacked when narrow), each naming its `QTY 20k to 50k` band, the PRICE ALERTS tile between them and the ALERTS LOG with times, BUY or SELL and the sentence, its `QTY 50k and above` floor and its search box, and the page's own SEARCH tile. LEFT and RIGHT pick the list the keys scroll |
 | 3 ORDER FLOW | 3, F3 | Every relay KMIALLSHR scrip with price, change, high, low, bid, ask, B, S, U and T, one bold dash in a column the feed has no value for, B's dash green and S's red. Only members, and no scrip under 17 PKR. `MEASURED:` and `SCRIPS:` counts stand above the table, ORDER BY chips under it, and 25 scrips stand at once with the rest a scroll away. `/` focuses the search box, ESC clears it, O (or a click on the chips) changes the order, and UP, DOWN, PAGE UP, PAGE DOWN and the wheel move the highlighted number |
 | 4 SCANNER | 4, F4 | The SEARCH tile, the numbered SECTORS tile, then POSITION CALCULATOR and PRICE DIFFERENCE. Every group and every scrip carries its number; the sector tile grows to show every group it can and the wheel scrolls the rest. Type to search, UP and DOWN choose a match, ENTER opens it. A clicked sector lists five of its scrips in place with their prices; BACKSPACE brings all sectors back. C opens POSITION CALCULATOR and D opens PRICE DIFFERENCE |
 | 5 WATCH LIST | 5, F5 | The owner's own scrips, with the page's ORDER BY chips, the average change of the list, one dash in a column with no value, and the scrolled scrip's number in the hot ink. UP and DOWN walk the list and wrap at its ends |
 | 6 SETTINGS | 6, F6 | Relay status, notifications, big buying flag, big selling flag, sound, big order size, test buying alert, test selling alert, three themes, version, request counter |
 
-Other keys: 1 to 6 and F1 to F6 open a screen, TAB and SHIFT+TAB switch screens, `[` and `]` mark roundness, ESC clears the search or goes Home, Q quits, CTRL+C quits anywhere. The sound and alert flags are changed only on SETTINGS. On the Scanner letters and digits go into the search box; with the box empty a digit still jumps to that tab, and CTRL+C always quits. On ALERTS, ENTER plays a test. DEL clears only the price-alert slot in hand. On DASHBOARD the arrow keys move around the P&L HISTORY tile, ENTER opens the month view or the trade form, DEL clears the selected trade, and ESC goes back.
+Other keys: 1 to 6 and F1 to F6 open a screen, TAB and SHIFT+TAB switch screens, `[` and `]` mark roundness, ESC clears the search or goes Home, Q quits, CTRL+C quits anywhere. The sound and alert flags are changed only on SETTINGS. On the Scanner letters and digits go into the search box; with the box empty a digit still jumps to that tab, and CTRL+C always quits. On ALERTS, ENTER plays a test. DEL clears only the price-alert slot in hand. On DASHBOARD the arrows move the YEAR and MONTH rows, ENTER opens the month day list, then the day view, then the trade form; UP and DOWN pick one of the day's two trade slots, DEL clears the selected trade, and ESC goes back one step.
 
 ## ORDER FLOW, and why every number can be trusted
 

@@ -16,8 +16,8 @@ import (
 
 func TestBuild279TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.3" {
-		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
+	if hudBuild != "5.2.4" {
+		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
 	}
 }
 
@@ -160,8 +160,15 @@ func TestBuild279PnlCalendarRunsThroughDecember2030AndShowsAllOfJanuary2027(t *t
 		t.Fatalf("%d closed rows are shown for the JAN 2027 weekend, want 2:\n%s",
 			closedRows, text)
 	}
-	if !strings.Contains(text, "EMPTY") {
-		t.Fatalf("an empty trading day no longer reads EMPTY:\n%s", text)
+	ly, _ := findCells(c, pnlLoggedLine)
+	tileText := text
+	if hy > 0 && ly > hy {
+		tileText = strings.Join(c.PlainRows()[hy-1:ly], "\n")
+	}
+	for _, hidden := range []string{"EMPTY", "SCRIP", "QTY", "COMMISSION"} {
+		if strings.Contains(tileText, hidden) {
+			t.Fatalf("the month day list shows %q:\n%s", hidden, tileText)
+		}
 	}
 	if dx < 0 {
 		t.Fatal("the DAY heading moved outside the P&L tile")
@@ -239,17 +246,17 @@ func TestBuild279LoggedLineStandsOneLineAboveTheArrowHint(t *testing.T) {
 	ly, _ = findCells(c, pnlLoggedLine)
 	ky := -1
 	for y := 0; y < c.H; y++ {
-		if rowWord(c, y, pnlKeysHint) >= 0 {
+		if rowWord(c, y, pnlMoveHint) >= 0 {
 			ky = y
 			break
 		}
 	}
 	if ly < 0 || ky < 0 {
-		t.Fatalf("the month view is missing the logged line or the action line:\n%s",
+		t.Fatalf("the month view is missing the logged line or the instruction line:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
 	if ky+2 != ly {
-		t.Fatalf("the action line stands on row %d and the logged line on row %d, want the action line two lines above",
+		t.Fatalf("the instruction line stands on row %d and the logged line on row %d, want the instruction line two lines above",
 			ky, ly)
 	}
 }

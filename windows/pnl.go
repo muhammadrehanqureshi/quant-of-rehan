@@ -13,34 +13,38 @@ import (
 )
 
 // Owner order 2026-12-20: the P&L HISTORY tile on DASHBOARD. Records start
-// from JAN 2027. The tile asks the year first, then the month, and shows the
-// month's record with the profit or loss after every charge. The charges are:
-// commission of 0.15 percent of the trade value for a scrip from 20.1 to 1200
-// PKR and PKR 0.03 per share for a scrip from 17 to 20 PKR, a flat CDC charge
-// of PKR 5 on every trade, SST of 16 percent of the broker's commission, and
-// CGT of 15 percent on the profit of a profitable trade only, never on a loss
-// and never on the trade value.
+// from JAN 2027. The tile asks the year first, then the month, then the day,
+// and each day holds two trades. The charges are: commission of 0.15 percent
+// of the trade value for a scrip from 20.1 to 1200 PKR and PKR 0.03 per share
+// for a scrip from 17 to 20 PKR, a flat CDC charge of PKR 5 on every trade, SST
+// of 16 percent of the broker's commission, and CGT of 15 percent on the profit
+// of a profitable trade only, never on a loss and never on the trade value. The
+// day view shows one total commission line, CGT on its own and the P&L after
+// every charge, so CDC and SST are not written separately (owner order
+// 2026-12-25, build 282).
 
 const (
-	pnlFirstYear = 2027
-	pnlLastYear  = 2030
-	pnlVer       = 1
-	pnlMinH      = 3
-	pnlOpenMinH  = 12
-	pnlFields    = 4
-	pnlSpots     = 5
+	pnlFirstYear     = 2027
+	pnlLastYear      = 2030
+	pnlVer           = 1
+	pnlMinH          = 3
+	pnlOpenMinH      = 12
+	pnlFields        = 4
+	pnlSpots         = 5
+	pnlTradesPerDay  = 2
 )
 
 // pnlLoggedLine is the bold line on the P&L HISTORY tile's last inner row, one
 // line above where the tile ends. Owner order 2026-12-20 (build 274).
 const pnlLoggedLine = "COMPLETE P&L HISTORY WOULD ALWAYS BE LOGGED HERE."
 
-// pnlMoveHint is the arrow key line on the front of the tile, two lines above
-// the bold always-logged line. Owner order 2026-12-22 (build 278),
-// 2026-12-25 (build 280) and 2026-12-25 (build 281).
-const pnlMoveHint = `Press "LEFT, RIGHT, DOWN & UP" arrow keys to move.`
+// pnlMoveHint is the instruction line on the front of the tile and in the
+// month's day list, two lines above the bold always-logged line. Owner order
+// 2026-12-22 (build 278), 2026-12-25 (build 280), 2026-12-25 (build 281) and
+// 2026-12-25 (build 282).
+const pnlMoveHint = `Press "LEFT, RIGHT, DOWN & UP" arrow keys and "enter" to move.`
 
-// pnlKeysHint is the action line in the month view, two lines above the bold
+// pnlKeysHint is the action line in the day view, two lines above the bold
 // always-logged line. Owner order 2026-12-25 (build 280) and 2026-12-25
 // (build 281).
 const pnlKeysHint = `Press "del" to clear and "esc" to go back.`
@@ -125,16 +129,17 @@ func pnlDayEnabled(year, month, day int) bool {
 	return isMarketDay(time.Date(year, time.Month(month), day, 12, 0, 0, 0, pkt))
 }
 
-// pnlNormalizeList places every trade of a month on an enabled day. A trade
-// that already carries a valid day keeps it; one without a day, or one whose
-// day is disabled or already used, takes the next free trading day.
+// pnlNormalizeList places every trade of a month on an enabled day, with at
+// most two trades on one day. A trade that already carries a valid day with a
+// free slot keeps it; one without a day, or one whose day is disabled or full,
+// takes the next trading day with a free slot.
 func pnlNormalizeList(list []pnlTrade, year, month int) []pnlTrade {
 	days := pnlDaysInMonth(year, month)
-	used := make(map[int]bool, days)
+	used := make(map[int]int, days)
 	for i := range list {
 		d := list[i].Day
-		if d >= 1 && d <= days && pnlDayEnabled(year, month, d) && !used[d] {
-			used[d] = true
+		if d >= 1 && d <= days && pnlDayEnabled(year, month, d) && used[d] < pnlTradesPerDay {
+			used[d]++
 			continue
 		}
 		list[i].Day = 0
@@ -144,9 +149,9 @@ func pnlNormalizeList(list []pnlTrade, year, month int) []pnlTrade {
 			continue
 		}
 		for d := 1; d <= days; d++ {
-			if pnlDayEnabled(year, month, d) && !used[d] {
+			if pnlDayEnabled(year, month, d) && used[d] < pnlTradesPerDay {
 				list[i].Day = d
-				used[d] = true
+				used[d]++
 				break
 			}
 		}
@@ -298,15 +303,14 @@ func (a *App) savePnL() {
 	_ = savePnLFile(pnlPath(a.cfgPath), a.pnl)
 }
 
-// openPnL opens the month's whole P&L view inside the tile: the chosen month's
-// net and total, its charges, and one entry for every calendar day of the
-// month. Weekends and PSX holidays are disabled entries. Owner order
-// 2026-12-22 (build 278).
+// openPnL opens the month's view inside the tile: only its calendar days.
+// Weekends and PSX holidays are disabled entries. Owner order 2026-12-22
+// (build 278) and 2026-12-25 (build 282).
 func (a *App) openPnL() {
 	a.pnlNormalizeMonth()
 	a.pnlOpen, a.pnlStep = true, 0
 	a.pnlField, a.pnlMsg = 0, ""
-	a.pnlRow, a.pnlTop, a.pnlEdit = a.pnlFirstEnabledRow(), 0, -1
+	a.pnlRow, a.pnlSlot, a.pnlTop, a.pnlEdit = a.pnlFirstEnabledRow(), 0, 0, -1
 	a.pnlTrade = [pnlFields]string{}
 }
 
@@ -364,13 +368,31 @@ func (a *App) pnlNextEnabledRow(row, d int) int {
 	return row
 }
 
-// pnlTradeAtRow returns the trade stored on the day at row, and its list index.
-func (a *App) pnlTradeAtRow(row int) (int, pnlTrade, bool) {
+// pnlDayTrades returns every trade stored on the day at row, in slot order.
+func (a *App) pnlDayTrades(row int) []pnlTrade {
 	day := row + 1
-	for i, t := range a.pnlTrades() {
+	var out []pnlTrade
+	for _, t := range a.pnlTrades() {
 		if t.Day == day {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// pnlTradeAtSlot returns the trade in the chosen slot of the day at row, and
+// its list index.
+func (a *App) pnlTradeAtSlot(row, slot int) (int, pnlTrade, bool) {
+	day := row + 1
+	seen := 0
+	for i, t := range a.pnlTrades() {
+		if t.Day != day {
+			continue
+		}
+		if seen == slot {
 			return i, t, true
 		}
+		seen++
 	}
 	return -1, pnlTrade{}, false
 }
@@ -420,17 +442,32 @@ func (a *App) pnlAdjust() {
 	}
 }
 
-// openPnLTrade opens the trade form on a trading day row. A day that holds a
-// trade changes that trade; an EMPTY day starts a new one. A disabled day
-// does nothing. Owner order 2026-12-22 (build 278).
-func (a *App) openPnLTrade(row int) {
+// openPnLDay opens the chosen trading day inside the tile and shows its two
+// trade slots. A disabled day does nothing. Owner order 2026-12-25 (build 282).
+func (a *App) openPnLDay(row int) {
 	a.pnlNormalizeMonth()
 	if !a.pnlRowEnabled(row) {
 		return
 	}
-	a.pnlRow, a.pnlStep = row, 3
+	a.pnlRow, a.pnlStep, a.pnlSlot = row, 1, 0
+	a.pnlField, a.pnlMsg, a.pnlEdit = 0, "", -1
+	a.pnlTrade = [pnlFields]string{}
+}
+
+// openPnLTrade opens the trade form on one slot of the day at row. A slot that
+// holds a trade changes that trade; an EMPTY slot starts a new one. A disabled
+// day does nothing. Owner order 2026-12-22 (build 278), 2026-12-25 (build 282).
+func (a *App) openPnLTrade(row, slot int) {
+	a.pnlNormalizeMonth()
+	if !a.pnlRowEnabled(row) {
+		return
+	}
+	if slot < 0 || slot >= pnlTradesPerDay {
+		slot = 0
+	}
+	a.pnlRow, a.pnlSlot, a.pnlStep = row, slot, 3
 	a.pnlField, a.pnlMsg = 0, ""
-	if i, t, ok := a.pnlTradeAtRow(row); ok {
+	if i, t, ok := a.pnlTradeAtSlot(row, slot); ok {
 		a.pnlEdit = i
 		a.pnlTrade = [pnlFields]string{t.Symbol, strconv.Itoa(t.Qty),
 			strconv.FormatFloat(t.Buy, 'f', -1, 64), strconv.FormatFloat(t.Sell, 'f', -1, 64)}
@@ -457,14 +494,32 @@ func (a *App) pnlStepMonth(d int) {
 	a.pnlYear, a.pnlMonth = y, m
 }
 
-// keyPnL acts on the P&L HISTORY tile. On the front of the tile UP and DOWN
-// pick the YEAR or MONTH row, LEFT and RIGHT change its value, and ENTER opens
-// the month's whole P&L view. In that view UP and DOWN walk the trade rows,
-// ENTER opens the trade form on the selected row, DEL removes the selected
-// trade and ESC closes the view. Owner order 2026-12-20 (build 277).
+// keyPnL acts on the P&L HISTORY tile. On the front UP and DOWN pick the YEAR
+// or MONTH row, LEFT and RIGHT change its value, and ENTER opens the month's
+// day list. In the day list the arrows walk the trading days and ENTER opens
+// the day. In the day view UP and DOWN pick one of the two trade slots, ENTER
+// opens the trade form, DEL removes the selected trade and ESC goes back. ESC
+// closes a view one step at a time. Owner order 2026-12-20 (build 277) and
+// 2026-12-25 (build 282).
 func (a *App) keyPnL(k Key) {
-	if a.pnlOpen && a.pnlStep == 3 {
+	if a.pnlStep == 3 {
 		a.keyPnLTrade(k)
+		return
+	}
+	if a.pnlOpen && a.pnlStep == 1 {
+		switch k.Kind {
+		case KEsc:
+			a.pnlStep, a.pnlSlot = 0, 0
+			a.pnlField, a.pnlMsg, a.pnlEdit = 0, "", -1
+		case KUp, KLeft:
+			a.pnlSlot, a.pnlMsg = 0, ""
+		case KDown, KRight:
+			a.pnlSlot, a.pnlMsg = 1, ""
+		case KEnter:
+			a.openPnLTrade(a.pnlRow, a.pnlSlot)
+		case KDel:
+			a.removeSelectedPnLTrade()
+		}
 		return
 	}
 	if a.pnlOpen {
@@ -472,6 +527,7 @@ func (a *App) keyPnL(k Key) {
 		case KEsc:
 			a.pnlOpen, a.pnlStep = false, 0
 			a.pnlField, a.pnlMsg, a.pnlEdit = 0, "", -1
+			a.pnlSlot = 0
 		case KUp, KLeft:
 			a.pnlMsg = ""
 			a.pnlRow = a.pnlNextEnabledRow(a.pnlRow, -1)
@@ -481,11 +537,7 @@ func (a *App) keyPnL(k Key) {
 			a.pnlRow = a.pnlNextEnabledRow(a.pnlRow, 1)
 			a.pnlAdjust()
 		case KEnter:
-			a.openPnLTrade(a.pnlRow)
-		case KDel:
-			if a.pnlRowEnabled(a.pnlRow) {
-				a.removeSelectedPnLTrade()
-			}
+			a.openPnLDay(a.pnlRow)
 		}
 		return
 	}
@@ -519,7 +571,7 @@ func (a *App) keyPnL(k Key) {
 func (a *App) keyPnLTrade(k Key) {
 	switch k.Kind {
 	case KEsc:
-		a.pnlStep = 0
+		a.pnlStep = 1
 		a.pnlField = 0
 		a.pnlMsg = ""
 		a.pnlEdit = -1
@@ -575,6 +627,12 @@ func (a *App) submitPnLTrade() {
 		a.pnlMsg = "Enter a scrip, qty, buy price and sell price."
 		return
 	}
+	days := a.pnlDayTrades(a.pnlRow)
+	slot := a.pnlSlot
+	if a.pnlEdit < 0 && len(days) >= pnlTradesPerDay {
+		a.pnlMsg = "Two trades stand on this day already."
+		return
+	}
 	if a.pnl.Months == nil {
 		a.pnl.Months = map[string][]pnlTrade{}
 	}
@@ -583,28 +641,33 @@ func (a *App) submitPnLTrade() {
 	if a.pnlEdit >= 0 && a.pnlEdit < len(a.pnl.Months[key]) {
 		a.pnl.Months[key][a.pnlEdit] = trade
 	} else {
+		slot = len(days)
 		if a.pnl.Months == nil {
 			a.pnl.Months = map[string][]pnlTrade{}
 		}
 		a.pnl.Months[key] = append(a.pnl.Months[key], trade)
 	}
+	if slot < 0 || slot >= pnlTradesPerDay {
+		slot = 0
+	}
 	a.pnlRow = trade.Day - 1
+	a.pnlSlot = slot
 	a.pnlAdjust()
 	a.savePnL()
-	a.pnlStep = 0
+	a.pnlStep = 1
 	a.pnlField = 0
 	a.pnlEdit = -1
 	a.pnlTrade = [pnlFields]string{}
 	a.pnlMsg = ""
 }
 
-// removeSelectedPnLTrade takes the trade on the selected row out of the month,
-// so the owner removes the trade he picks instead of the newest one. Owner
-// order 2026-12-20 (build 277).
+// removeSelectedPnLTrade takes the selected trade slot out of the day, so the
+// owner removes the trade he picks instead of the newest one. Owner order
+// 2026-12-20 (build 277), 2026-12-25 (build 282).
 func (a *App) removeSelectedPnLTrade() {
 	key := pnlKey(a.pnlYear, a.pnlMonth)
 	list := a.pnl.Months[key]
-	i, _, ok := a.pnlTradeAtRow(a.pnlRow)
+	i, _, ok := a.pnlTradeAtSlot(a.pnlRow, a.pnlSlot)
 	if !ok || i < 0 || i >= len(list) {
 		a.pnlMsg = "Select a trade to remove."
 		return
@@ -617,13 +680,12 @@ func (a *App) removeSelectedPnLTrade() {
 
 // drawPnL is the P&L HISTORY tile on DASHBOARD. The heading carries no month
 // and no year. The front of the tile shows only the YEAR and MONTH rows; ENTER
-// opens the month's whole P&L view with its details and its list of trade
-// rows, and the trade form opens on the picked row inside the tile. The bold
+// opens the month's day list, ENTER on a day opens that day's two trade slots,
+// and ENTER on a slot opens the trade form inside the tile. The bold
 // always-logged line stays on the tile's own last inner row, one line above
-// where the tile ends, and the instruction line stands two lines above it:
-// the arrow key hint on the front and the action line in the month view.
-// Owner order 2026-12-20 (build 277), 2026-12-25 (build 280) and 2026-12-25
-// (build 281).
+// where the tile ends, and the instruction line stands two lines above it.
+// Owner order 2026-12-20 (build 277), 2026-12-25 (build 280), 2026-12-25
+// (build 281) and 2026-12-25 (build 282).
 func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 	th := a.th
 	if h < 3 || w < 24 {
@@ -648,9 +710,8 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 	}
 	// The always-logged line sits on the tile's last inner row, one line
 	// above the tile's bottom frame. The instruction line stands two lines
-	// above it: the arrow key hint on the front and the action line in the
-	// month view. Owner order 2026-12-20 (build 274), 2026-12-24 (build 279),
-	// 2026-12-25 (build 280) and 2026-12-25 (build 281).
+	// above it. Owner order 2026-12-20 (build 274), 2026-12-24 (build 279),
+	// 2026-12-25 (build 280), 2026-12-25 (build 281) and 2026-12-25 (build 282).
 	lineRow := iy + ih - 1
 	if a.pnlOpen && a.pnlStep == 3 {
 		centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
@@ -660,7 +721,11 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 	if a.pnlOpen {
 		if ih >= 3 {
 			a.drawPnLKeys(c, ix, iy+ih-3, iw)
-			a.drawPnLMonth(c, ix, iy, iw, ih-3)
+			if a.pnlStep == 1 {
+				a.drawPnLDay(c, ix, iy, iw, ih-3)
+			} else {
+				a.drawPnLMonth(c, ix, iy, iw, ih-3)
+			}
 		}
 		centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
 		return
@@ -673,19 +738,22 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 }
 
 // drawPnLFront is the front of the tile: the YEAR and MONTH rows with their
-// arrows. No trade list and no P&L or charge line stands here. The arrow key
-// hint stands two lines above the logged line, placed by drawPnL. Owner order
-// 2026-12-22 (build 278), 2026-12-25 (build 280) and 2026-12-25 (build 281).
+// arrows, two lines lower than the tile's inner top (build 282). No trade list
+// and no P&L or charge line stands here. The instruction line stands two
+// lines above the logged line, placed by drawPnL. A very short tile keeps the
+// compact one-row board so both values still show. Owner order 2026-12-22
+// (build 278), 2026-12-25 (build 280), 2026-12-25 (build 281) and 2026-12-25
+// (build 282).
 func (a *App) drawPnLFront(c *Canvas, ix, iy, iw, b int) {
 	if b <= 0 {
 		return
 	}
-	if b == 1 {
+	if b < 4 {
 		a.drawPnLCompact(c, ix, iy, iw)
 		return
 	}
-	a.drawPnLPickRow(c, ix, iy, iw, "YEAR ", strconv.Itoa(a.pnlYear), "  ", "  ", a.pnlField == 0)
-	a.drawPnLPickRow(c, ix, iy+1, iw, "MONTH", pnlMonthNames[a.pnlMonth-1], "  ", "   ", a.pnlField == 1)
+	a.drawPnLPickRow(c, ix, iy+2, iw, "YEAR ", strconv.Itoa(a.pnlYear), "  ", "  ", a.pnlField == 0)
+	a.drawPnLPickRow(c, ix, iy+3, iw, "MONTH", pnlMonthNames[a.pnlMonth-1], "  ", "   ", a.pnlField == 1)
 }
 
 // drawPnLCompact is the one-row board of a very short tile: the month and the
@@ -718,76 +786,28 @@ func (a *App) drawPnLPickRow(c *Canvas, ix, y, iw int, label, value, leftGap, ri
 	})
 }
 
-// drawPnLMonthSummary writes the open month's label, its net after charges and
-// the total P&L of every stored month. Owner order 2026-12-20 (build 277).
-func (a *App) drawPnLMonthSummary(c *Canvas, ix, y, iw int) {
-	th := a.th
-	key := pnlKey(a.pnlYear, a.pnlMonth)
-	net := pnlTotals(a.pnl.Months[key]).Net
-	total := 0.0
-	for _, m := range a.pnlSavedMonths() {
-		total += pnlTotals(a.pnl.Months[m]).Net
-	}
-	centerSpans(c, ix, y, iw, []Span{
-		{fmt.Sprintf("%s %d", pnlMonthNames[a.pnlMonth-1], a.pnlYear), th.Hot, true},
-		{"   NET P&L AFTER CHARGES ", th.Soft, false},
-		{"PKR ", th.Soft, false},
-		{pnlMoney(net), pnlNetInk(th, net), true},
-		{"   TOTAL P&L ", th.Soft, false},
-		{"PKR ", th.Soft, false},
-		{pnlMoney(total), pnlNetInk(th, total), true},
-	})
-}
-
-func (a *App) drawPnLCharges(c *Canvas, ix, y, iw int) {
-	th := a.th
-	tot := pnlTotals(a.pnl.Months[pnlKey(a.pnlYear, a.pnlMonth)])
-	centerText(c, ix, y, iw, fmt.Sprintf("GROSS %s   COMMISSION %s   CDC %s   SST %s   CGT %s",
-		pnlMoney(tot.Gross), commaFloat(tot.Commission, 2), commaFloat(tot.CDC, 2),
-		commaFloat(tot.SST, 2), commaFloat(tot.CGT, 2)), th.Soft, false)
-}
-
-// drawPnLMonth is the month's whole P&L view inside the tile: its label, net,
-// total and charges, then the list of the month's trade rows like the PORTFOLIO
-// tile and the action line. Owner order 2026-12-20 (build 277).
+// drawPnLMonth is the month's view inside the tile: only the calendar days,
+// with the DAY heading and the MARKET CLOSED note on non-market days. Owner
+// order 2026-12-20 (build 277), 2026-12-24 (build 279) and 2026-12-25
+// (build 282).
 func (a *App) drawPnLMonth(c *Canvas, ix, iy, iw, b int) {
 	if b <= 0 {
 		return
 	}
-	a.drawPnLMonthSummary(c, ix, iy, iw)
-	if b >= 2 {
-		a.drawPnLCharges(c, ix, iy+1, iw)
-	}
-	if b >= 3 {
-		rows := max(0, min(pnlSpots, b-3))
-		a.drawPnLMonthRows(c, ix, iy+2, iw, rows)
-	}
+	rows := max(0, b-1)
+	a.drawPnLMonthRows(c, ix, iy, iw, rows)
 }
 
-// drawPnLMonthRows writes the column heading and one entry for every calendar
-// day of the month. Weekends and PSX holidays read MARKET CLOSED and cannot
-// be opened; a trading day reads its trade or EMPTY. The rows wear the
-// PORTFOLIO tile's alternating shades, with the selected day marked by its
-// own ink. Owner order 2026-12-24 (build 279).
+// drawPnLMonthRows writes the DAY heading and one entry for every calendar day
+// of the month. Weekends and PSX holidays read MARKET CLOSED and cannot be
+// opened; a trading day carries only its day number. The rows wear the
+// PORTFOLIO tile's alternating shades, with the selected day marked by its own
+// ink. Owner order 2026-12-24 (build 279) and 2026-12-25 (build 282).
 func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 	th := a.th
 	a.pnlVisible = max(0, rows)
 	bx := ix + 5
-	// The four value columns stand two cells further right than the SCRIP
-	// column's end, so QTY starts clear of MARKET CLOSED. Owner order
-	// 2026-12-25 (build 281).
-	qtyX := bx + portfolioSymMax + 4
-	buyX := qtyX + 8 + 2
-	sellX := buyX + 10 + 2
-	netX := sellX + 10 + 2
 	c.Text(ix, headY, 3, "DAY", th.Soft, false)
-	c.Text(bx, headY, portfolioSymMax, "SCRIP", th.Soft, false)
-	c.Text(qtyX, headY, 3, "QTY", th.Soft, false)
-	c.Text(buyX, headY, 3, "BUY", th.Soft, false)
-	c.Text(sellX, headY, 4, "SELL", th.Soft, false)
-	if ix+iw-netX >= 9 {
-		c.Text(netX, headY, 3, "NET", th.Soft, false)
-	}
 	listY := headY + 1
 	n := a.pnlRowCount()
 	for i := 0; i < rows; i++ {
@@ -810,21 +830,51 @@ func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 			c.Text(bx, ry, w, fit("MARKET CLOSED", w), th.Soft, false)
 			continue
 		}
-		a.addHit(ix, ry, iw, 1, func() { a.openPnLTrade(idx) })
-		_, t, ok := a.pnlTradeAtRow(idx)
+		a.addHit(ix, ry, iw, 1, func() { a.openPnLDay(idx) })
+	}
+}
+
+// drawPnLDay writes one day inside the tile: its month and day, one commission
+// line, CGT on its own and the P&L after every charge, then its two trade
+// slots. Owner order 2026-12-25 (build 282).
+func (a *App) drawPnLDay(c *Canvas, ix, iy, iw, b int) {
+	if b <= 0 {
+		return
+	}
+	th := a.th
+	day := a.pnlRow + 1
+	centerText(c, ix, iy, iw, fit(fmt.Sprintf("%s %d   DAY %d",
+		pnlMonthNames[a.pnlMonth-1], a.pnlYear, day), iw), th.Hot, true)
+	if b < 2 {
+		return
+	}
+	tot := pnlTotals(a.pnlDayTrades(a.pnlRow))
+	comm := tot.Commission + tot.CDC + tot.SST
+	centerText(c, ix, iy+1, iw, fit(fmt.Sprintf("COMMISSION %s   CGT %s   P&L %s",
+		commaFloat(comm, 2), commaFloat(tot.CGT, 2), pnlMoney(tot.Net)), iw), th.Soft, false)
+	for slot := 0; slot < pnlTradesPerDay; slot++ {
+		ry := iy + 3 + slot
+		if ry >= iy+b {
+			break
+		}
+		cur := slot == a.pnlSlot
+		numInk := th.Soft
+		if cur {
+			numInk = th.Hot
+		}
+		c.Text(ix, ry, 3, fmt.Sprintf("%d.", slot+1), numInk, cur)
+		a.addHit(ix, ry, iw, 1, func() { a.openPnLTrade(a.pnlRow, slot) })
+		_, t, ok := a.pnlTradeAtSlot(a.pnlRow, slot)
 		if !ok {
 			w := max(1, iw-5)
-			c.Text(bx, ry, w, fit("EMPTY", w), th.Soft, false)
+			c.Text(ix+5, ry, w, fit("EMPTY", w), th.Soft, false)
 			continue
 		}
-		c.Text(bx, ry, portfolioSymMax, fit(t.Symbol, portfolioSymMax), inkWhite, true)
-		c.Text(qtyX, ry, 8, fit(strconv.Itoa(t.Qty), 8), th.Text, true)
-		c.Text(buyX, ry, 10, fit(commaFloat(t.Buy, 2), 10), th.Text, true)
-		c.Text(sellX, ry, 10, fit(commaFloat(t.Sell, 2), 10), th.Text, true)
-		if nw := ix + iw - netX; nw >= 9 {
-			n := pnlTradeCharge(t).Net
-			c.Text(netX, ry, nw, fit(pnlMoney(n), nw), pnlNetInk(th, n), true)
-		}
+		charge := pnlTradeCharge(t)
+		line := fmt.Sprintf("%s   QTY %d   BUY %s   SELL %s   P&L %s",
+			t.Symbol, t.Qty, commaFloat(t.Buy, 2), commaFloat(t.Sell, 2), pnlMoney(charge.Net))
+		w := max(1, iw-5)
+		c.Text(ix+5, ry, w, fit(line, w), th.Text, true)
 	}
 }
 
@@ -834,7 +884,11 @@ func (a *App) drawPnLKeys(c *Canvas, ix, y, iw int) {
 		centerText(c, ix, y, iw, fit(a.pnlMsg, iw), th.Warn, false)
 		return
 	}
-	centerText(c, ix, y, iw, fit(pnlKeysHint, iw), th.Soft, false)
+	hint := pnlKeysHint
+	if a.pnlStep == 0 {
+		hint = pnlMoveHint
+	}
+	centerText(c, ix, y, iw, fit(hint, iw), th.Soft, false)
 }
 
 // drawPnLTradeForm takes the four fields of one closed trade inside the tile:

@@ -13,8 +13,8 @@ import (
 
 func TestBuild274TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.3" {
-		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
+	if hudBuild != "5.2.4" {
+		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
 	}
 }
 
@@ -133,23 +133,37 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 			t.Fatalf("%q is not inside the P&L tile:\n%s", want, text)
 		}
 	}
-	// ENTER opens the month record inside the tile; ENTER again opens the
-	// new trade form inside the tile for the month on show.
+	// ENTER opens the month day list inside the tile; ENTER on the first day
+	// opens the day view, and ENTER again opens the new trade form inside the
+	// tile for the month on show.
 	a.onKey(Key{Kind: KEnter})
 	if !a.pnlOpen || a.pnlStep != 0 {
-		t.Fatalf("ENTER opened pnlOpen=%v step=%d, want the month record", a.pnlOpen, a.pnlStep)
+		t.Fatalf("ENTER opened pnlOpen=%v step=%d, want the month day list", a.pnlOpen, a.pnlStep)
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "EMPTY"} {
+	for _, want := range []string{"DAY", "1.", "MARKET CLOSED"} {
 		wy, wx := findCells(c, want)
 		if wy < 0 || !insideTileOnRow(c, wy, wx, len([]rune(want))) {
-			t.Fatalf("the month record does not show %q inside the P&L tile:\n%s", want, text)
+			t.Fatalf("the month day list does not show %q inside the P&L tile:\n%s", want, text)
+		}
+	}
+	a.onKey(Key{Kind: KEnter})
+	if !a.pnlOpen || a.pnlStep != 1 {
+		t.Fatalf("ENTER on the month day list opened pnlOpen=%v step=%d, want the day view",
+			a.pnlOpen, a.pnlStep)
+	}
+	c = a.render()
+	text = strings.Join(c.PlainRows(), "\n")
+	for _, want := range []string{"COMMISSION", "CGT", "P&L +0.00", "EMPTY"} {
+		wy, wx := findCells(c, want)
+		if wy < 0 || !insideTileOnRow(c, wy, wx, len([]rune(want))) {
+			t.Fatalf("the day view does not show %q inside the P&L tile:\n%s", want, text)
 		}
 	}
 	a.onKey(Key{Kind: KEnter})
 	if !a.pnlOpen || a.pnlStep != 3 || a.pnlField != 0 {
-		t.Fatalf("ENTER on the month record opened pnlOpen=%v step=%d field=%d, want the trade form",
+		t.Fatalf("ENTER on the day view opened pnlOpen=%v step=%d field=%d, want the trade form",
 			a.pnlOpen, a.pnlStep, a.pnlField)
 	}
 	c = a.render()
@@ -196,6 +210,7 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	if ly < 0 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
 		t.Fatalf("at 120x34 the logged line left the tile:\n%s", text)
 	}
+	b.onKey(Key{Kind: KEnter})
 	b.onKey(Key{Kind: KEnter})
 	b.onKey(Key{Kind: KEnter})
 	c = b.render()

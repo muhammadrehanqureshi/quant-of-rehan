@@ -827,7 +827,12 @@ const appVersion = "4.0.21"
 // line moves one more line up on the front and in the month view, the QTY, BUY,
 // SELL and NET columns stand right of MARKET CLOSED, and the KSE100 tile
 // carries three scrips so the P&L tile gets two more rows.
-const hudBuild = "5.2.3"
+// Build 282 is 5.2.4, the owner's order of 2026-12-25: the P&L instruction
+// reads Press "LEFT, RIGHT, DOWN & UP" arrow keys and "enter" to move, the
+// YEAR and MONTH rows stand two lines lower, the month view shows only the
+// days, each day opens its own two trade slots, and its totals show commission,
+// CGT and P&L without CDC and SST written separately.
+const hudBuild = "5.2.4"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
