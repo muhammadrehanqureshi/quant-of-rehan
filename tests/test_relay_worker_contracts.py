@@ -820,12 +820,16 @@ class RelayWorkerContractTest(unittest.TestCase):
         # rollup rows a closed minute (5m, 15m, 30m, 1h, 1D), about 1,875 a
         # session, with a hard 3,000 row ceiling.
         rollup_rows = 3_000
+        # Owner order 2026-12-27: the ALERTS LOG row flushes at most once
+        # every ten seconds while it is dirty, at most 2,160 rows over the
+        # six hour session, with a 2,500 row ceiling.
+        alert_rows = 2_500
         total = (snapshot_rows + flow_rows + ack_rows + stats_rows +
-                 diagnostics + bar_rows + rollup_rows)
+                 diagnostics + bar_rows + rollup_rows + alert_rows)
         self.assertLess(total, 100_000, total)
         self.assertEqual((snapshot_rows, flow_rows, ack_rows, bar_rows,
-                          rollup_rows, total),
-                         (21600, 40000, 25000, 1000, 3000, 90996))
+                          rollup_rows, alert_rows, total),
+                         (21600, 40000, 25000, 1000, 3000, 2500, 93496))
 
     def test_the_chart_bars_cover_every_frame_the_desk_draws(self):
         """Owner order 2026-11-07: ten frames for KSE100 and every scrip.
