@@ -478,11 +478,11 @@ const LIVE_FEED_LABEL = "eClear REG market feed";
 const QUOTE_MAX_SYMBOLS = 600;
 const QUOTE_MAX_BODY_BYTES = 256 * 1024;
 
-// PSX trading holidays 2026; mirrors src/data/sessions.py. Refresh yearly.
+// PSX fixed-date public holidays 2026; mirrors src/data/sessions.py. The
+// moon-dependent entries are left out by owner order 2026-12-27. Refresh yearly.
 const PSX_HOLIDAYS_2026 = new Set([
-  "2026-02-05", "2026-03-21", "2026-03-23", "2026-05-01", "2026-05-27",
-  "2026-05-28", "2026-06-25", "2026-06-26", "2026-08-14", "2026-08-25",
-  "2026-11-09", "2026-12-25",
+  "2026-02-05", "2026-03-23", "2026-05-01", "2026-05-28",
+  "2026-08-14", "2026-11-09", "2026-12-25",
 ]);
 
 function pad(n) {
