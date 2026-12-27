@@ -38,6 +38,13 @@ status surface, on the Cloudflare edge off your PC.
   read of the durable quote snapshot: no portal fetch
   and no ACK write, so a desktop poll cannot spend the Durable Objects
   write budget.
+- `GET /alerts-log?day=YYYY-MM-DD` (admin token): the day's complete
+  ALERTS LOG, one record for every measured relay increment of 20,000 shares
+  or more inside a regular-session band, with time, symbol, side, shares,
+  price, change, rule and net delta. `DELETE /alerts-log?day=YYYY-MM-DD`
+  (admin token) deletes that day's stored log; the daily email job calls it
+  only after the owner email is delivered. The relay keeps only the current
+  day's log.
 - `GET /history`: minute OHLC bars for one symbol and one Karachi day,
   built by the relay from the accepted one-second feed, with a coverage
   answer when no symbol is given. See "Minute bars" below.

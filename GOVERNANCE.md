@@ -152,9 +152,14 @@ repo and project."
   github actions during market days from now on": the market event
   emails (pre, open, morning break, midday break, close, post, post close)
   are retired entirely. The ONLY owner emails an Actions job may send are
-  the actual intraday signals (the trade entry and the call watch) and
-  the deduped ops alerts. The market phases still ride the HUD's tiles and
-  the run summaries.
+  the actual intraday signals (the trade entry and the call watch), the
+  deduped ops alerts, and the daily ALERTS LOG record email ordered on
+  2026-12-27. The market phases still ride the HUD's tiles and the run
+  summaries.
+- Owner order 2026-12-27: the daily ALERTS LOG record is emailed at 15:35
+  PKT Monday to Thursday and 16:35 PKT Friday from GitHub Actions. The record
+  covers the regular session, keeps only the current day in the relay store,
+  and is deleted there only after the email is delivered.
 - Delivery is exactly once per event per day through the comment ledger's
   markers, and it fails closed with a clear log line when the send is
   impossible. No signal is ever silently dropped and none is ever fabricated.

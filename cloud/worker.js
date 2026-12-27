@@ -1394,6 +1394,15 @@ const LARGE_PRINT_SHARES = 100_000;
 // accumulated, so the board now keeps the whole day's 2,000 print window.
 const LARGE_PRINT_MAX = 2000;
 
+// Owner order 2026-12-27: keep the day's complete ALERTS LOG for the daily
+// email. Every measured relay increment of at least 20,000 shares in a regular
+// session band is one record. The current day sits in relay_state under
+// ALERT:<day> and the Actions job deletes it after the email is delivered, so
+// the store never keeps more than the day's own log.
+const ALERT_LOG_SHARES = 20_000;
+const ALERT_LOG_FLUSH_MS = 10 * 1000;
+const ALERT_LOG_ROWS_PER_DAY = 2500;
+
 // The KMIALL universe the session captures (297 names today, refreshed to the exchange list under the owner order of 2026-12-01). The live
 // snapshot only carries symbols that published a frame, so the complete
 // answer names the rest as missing instead of shrinking the universe to
@@ -1622,6 +1631,49 @@ function largePrintFrom(quote, measured) {
     at: quote.observed_at,
     tick: quote.source_tick_time || null,
     rule: measured.rule || null,
+  };
+}
+
+function alertLogFrom(quote, measured) {
+  if (!quote || !measured) return null;
+  const shares = Math.round(Number(measured.delta));
+  if (!Number.isFinite(shares) || shares < ALERT_LOG_SHARES) return null;
+  if (measured.side !== "B" && measured.side !== "S") return null;
+  const price = Number(quote.price);
+  if (!Number.isFinite(price) || price <= 0) return null;
+  const at = Date.parse(quote.observed_at || "");
+  if (!Number.isFinite(at)) return null;
+  const k = karachiView(at);
+  if (!isTradingDay(k)) return null;
+  const tickAt = tickInstantInDay(k, quote.source_tick_time, at);
+  if (tickAt === null) return null;
+  const tick = karachiView(tickAt);
+  const second = tick.getUTCHours() * 3600 + tick.getUTCMinutes() * 60 +
+    tick.getUTCSeconds();
+  let inBand = false;
+  for (const band of bandsFor(k)) {
+    const open = band[0][0] * 3600 + band[0][1] * 60;
+    const close = band[1][0] * 3600 + band[1][1] * 60;
+    if (second >= open && second <= close) { inBand = true; break; }
+  }
+  if (!inBand) return null;
+  const rawChange = quote.change_pct;
+  const changePct = rawChange === null || rawChange === undefined ||
+    rawChange === "" || !Number.isFinite(Number(rawChange))
+    ? null : Number(rawChange);
+  const buy = Math.round(Number(measured.buy_volume) || 0);
+  const sell = Math.round(Number(measured.sell_volume) || 0);
+  return {
+    day: dayStamp(k),
+    at: quote.observed_at,
+    tick: quote.source_tick_time || null,
+    symbol: String(quote.symbol || "").toUpperCase(),
+    side: measured.side,
+    shares,
+    price,
+    change_pct: changePct,
+    rule: measured.rule || null,
+    net: buy - sell,
   };
 }
 
@@ -4148,6 +4200,27 @@ export default {
       });
     }
 
+    if ((request.method === "GET" || request.method === "DELETE") &&
+        path === "/alerts-log") {
+      if (!adminOk(request, env)) {
+        return json({ ok: false, error: "admin token required" }, 403);
+      }
+      const day = String(url.searchParams.get("day") || "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        return json({ ok: false, error: "day required" }, 400);
+      }
+      const hub = quoteHub(env);
+      if (!hub) return json({ ok: false, error: "quote hub not configured" }, 503);
+      const response = await hub.fetch(
+        "https://quote-hub/alerts-log?day=" + encodeURIComponent(day),
+        { method: request.method });
+      const answer = await response.json().catch(() => null);
+      if (!answer) {
+        return json({ ok: false, error: "alert log answer unreadable" }, 502);
+      }
+      return json(answer, response.status);
+    }
+
     if (request.method === "GET" && path === "/dashboard") {
       if (!adminOk(request, env)) {
         return json({ ok: false, error: "admin token required" }, 403);
@@ -4885,6 +4958,14 @@ export class QuoteHub {
     this.flowRowsDay = "";
     this.flowRowsToday = 0;
     this.flowStatsLoaded = false;
+    // Owner order 2026-12-27: the current day's ALERTS LOG is kept in memory
+    // between flushes to its one relay_state row. The 10 second flush ceiling
+    // keeps the row writes inside the daily free-plan budget.
+    this.alertLogDay = "";
+    this.alertLog = [];
+    this.alertLogLoaded = false;
+    this.alertLogDirty = false;
+    this.alertLogFlushedAt = 0;
     // Minute bars (owner order 2026-11-07). Only the CURRENT minute is held
     // here; closed minutes are already rows. The day cache holds the one day
     // a chart is being read for, so paging a session costs one SQL read and
@@ -5835,6 +5916,95 @@ export class QuoteHub {
     }
   }
 
+  async loadAlertLog(day) {
+    await this.ready;
+    if (this.alertLogDay === day && this.alertLogLoaded) return this.alertLog;
+    if (this.alertLogDay && this.alertLogDay !== day) {
+      if (this.alertLogDirty) {
+        try { await this.persistAlertLog(); } catch (_) { /* retried by GET */ }
+      }
+      try { await this.stateDelete("ALERT:" + this.alertLogDay); }
+      catch (_) { /* old day cleanup is best effort */ }
+    }
+    let records = [];
+    try {
+      const raw = await this.stateGet("ALERT:" + day);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) records = parsed;
+      }
+    } catch (_) { records = []; }
+    this.alertLogDay = day;
+    this.alertLog = records;
+    this.alertLogLoaded = true;
+    this.alertLogDirty = false;
+    this.alertLogFlushedAt = 0;
+    return this.alertLog;
+  }
+
+  async persistAlertLog() {
+    if (!this.alertLogDay || !this.alertLogLoaded) return;
+    await this.statePut("ALERT:" + this.alertLogDay,
+      JSON.stringify(this.alertLog), 0);
+    this.alertLogDirty = false;
+    this.alertLogFlushedAt = Date.now();
+  }
+
+  async recordAlertLog(quote, measured) {
+    const entry = alertLogFrom(quote, measured);
+    if (!entry) return;
+    await this.loadAlertLog(entry.day);
+    this.alertLog.push(entry);
+    this.alertLogDirty = true;
+  }
+
+  async flushAlertLogIfDue(nowMs) {
+    if (!this.alertLogDirty || !this.alertLogLoaded || !this.alertLogDay) return;
+    if (this.alertLogFlushedAt &&
+        nowMs - this.alertLogFlushedAt < ALERT_LOG_FLUSH_MS) return;
+    try { await this.persistAlertLog(); } catch (_) { /* next push retries */ }
+  }
+
+  async readAlertLog(day) {
+    await this.ready;
+    if (this.alertLogDay === day && this.alertLogLoaded) {
+      if (this.alertLogDirty) {
+        try { await this.persistAlertLog(); } catch (_) { /* memory stands */ }
+      }
+      return this.alertLog.slice();
+    }
+    let records = [];
+    try {
+      const raw = await this.stateGet("ALERT:" + day);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) records = parsed;
+      }
+    } catch (_) { records = []; }
+    return records;
+  }
+
+  async deleteAlertLog(day) {
+    await this.ready;
+    let deleted = 0;
+    if (this.alertLogDay === day && this.alertLogLoaded) {
+      deleted = this.alertLog.length;
+      this.alertLog = [];
+      this.alertLogDirty = false;
+      this.alertLogFlushedAt = 0;
+    } else {
+      try {
+        const raw = await this.stateGet("ALERT:" + day);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) deleted = parsed.length;
+        }
+      } catch (_) { deleted = 0; }
+    }
+    await this.stateDelete("ALERT:" + day);
+    return deleted;
+  }
+
   async stateGet(key) {
     await this.ready;
     const row = this.ctx.storage.sql.exec(
@@ -6176,6 +6346,23 @@ export class QuoteHub {
       return json({ ok: true, rows });
     }
 
+    if (request.method === "GET" && url.pathname === "/alerts-log") {
+      const day = String(url.searchParams.get("day") || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        return json({ ok: false, error: "day required" }, 400);
+      }
+      const records = await this.readAlertLog(day);
+      return json({ ok: true, day, count: records.length, records });
+    }
+    if (request.method === "DELETE" && url.pathname === "/alerts-log") {
+      const day = String(url.searchParams.get("day") || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        return json({ ok: false, error: "day required" }, 400);
+      }
+      const deleted = await this.deleteAlertLog(day);
+      return json({ ok: true, day, deleted });
+    }
+
     if (url.pathname === "/ack-splits" && request.method === "GET") {
       await this.ready;
       const day = String(url.searchParams.get("day") || "");
@@ -6356,6 +6543,7 @@ export class QuoteHub {
               largePrints.push(large);
               largePrintsTotal += 1;
             }
+            await this.recordAlertLog(quote, measured);
           }
         } catch (error) {
           // The range pair still answers. The reason is kept for /health so
@@ -6440,6 +6628,7 @@ export class QuoteHub {
             observed_at: body.index.as_of, volume: 0 });
         }
       }
+      await this.flushAlertLogIfDue(Date.now());
       // Owner order 2026-12-22: the forming minute is written as soon as its
       // own minute has ended, even when every frame in this push was refused
       // as an after-hours tail. Without this the day's last minute of prices
