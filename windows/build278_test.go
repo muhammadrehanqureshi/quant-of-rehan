@@ -19,8 +19,8 @@ import (
 
 func TestBuild278TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.3" {
-		t.Fatalf("hudBuild is %q, want 5.2.3", hudBuild)
+	if hudBuild != "5.2.4" {
+		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
 	}
 }
 
@@ -116,7 +116,7 @@ func TestBuild278HeaderFeedColors(t *testing.T) {
 }
 
 func TestBuild278PnlHintAndNoPickLine(t *testing.T) {
-	if pnlMoveHint != `Press "LEFT, RIGHT, DOWN & UP" arrow keys to move.` {
+	if pnlMoveHint != `Press "LEFT, RIGHT, DOWN & UP" arrow keys and "enter" to move.` {
 		t.Fatalf("pnlMoveHint is %q", pnlMoveHint)
 	}
 	a := newTestApp(t)
@@ -181,9 +181,9 @@ func TestBuild278PnlCalendarDaysDisabledDaysAndRowShade(t *testing.T) {
 	if a.pnlRowEnabled(4) {
 		t.Fatal("Saturday 5 February 2028 is selectable")
 	}
-	a.openPnLTrade(4)
-	if a.pnlStep == 3 {
-		t.Fatal("ENTER opened the trade form on a disabled day")
+	a.openPnLDay(4)
+	if a.pnlStep != 0 {
+		t.Fatal("ENTER opened a disabled day")
 	}
 
 	c := a.render()
@@ -199,8 +199,8 @@ func TestBuild278PnlCalendarDaysDisabledDaysAndRowShade(t *testing.T) {
 	if hy < 0 {
 		t.Fatalf("the P&L month list has no DAY heading:\n%s", text)
 	}
-	if rowWord(c, hy+1, "1.") < 0 || rowWord(c, hy+1, "OGDC") < 0 {
-		t.Fatalf("day 1 does not carry its trade:\n%s", text)
+	if rowWord(c, hy+1, "1.") < 0 || rowWord(c, hy+1, "OGDC") >= 0 {
+		t.Fatalf("the month day list does not show day 1 alone:\n%s", text)
 	}
 	weekendY := hy + 5
 	if rowWord(c, weekendY, "5.") < 0 || rowWord(c, weekendY, "CLOSED") < 0 {
@@ -228,16 +228,17 @@ func TestBuild278PnlCalendarDaysDisabledDaysAndRowShade(t *testing.T) {
 			a.pnlRow, a.pnlRow+1)
 	}
 	// The trade on day 1 opens its edit form with OGDC in it.
-	a.pnlRow = 0
-	a.openPnLTrade(0)
+	a.openPnLDay(0)
+	a.openPnLTrade(0, 0)
 	if a.pnlStep != 3 || a.pnlEdit != 0 || a.pnlTrade[0] != "OGDC" {
 		t.Fatalf("ENTER on day 1 opened step=%d edit=%d fields=%v",
 			a.pnlStep, a.pnlEdit, a.pnlTrade)
 	}
 
 	// A new trade saves on the day the cursor stands on.
-	a.pnlStep = 0
+	a.pnlStep = 1
 	a.pnlRow = 6 // day 7, Monday
+	a.pnlSlot = 0
 	a.pnlEdit = -1
 	a.pnlTrade = [pnlFields]string{"PRL", "10", "100", "110"}
 	a.submitPnLTrade()
