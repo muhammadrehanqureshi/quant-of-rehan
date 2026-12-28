@@ -418,6 +418,15 @@ recorder in seconds. It is opt-in and fail-open:
   second limit; a 401, 403 or 404 answers the same way next time and is
   reported at once.
 
+Owner order 2026-12-28: the daily ALERTS LOG email uses the same edge clock.
+A wake inside the post-close window (15:35 to 15:50 Monday to Thursday, 16:35
+to 16:50 Friday) calls `workflow_dispatch` for `alerts-log-email.yml` once per
+trading day (`ALERT:EMAIL:<day>`, two day TTL); the last attempt is recorded
+in `ALERT:EMAIL:LAST` and carried on `/health` as
+`last_alert_email_dispatch`. The email script's own `alerts-log:<day>` marker
+makes a late GitHub schedule run a no-op, and the manual `dry_run` input
+prints today's log without emailing or deleting it.
+
 To turn it on, mint a fine grained personal access token limited to this one
 repository with **Actions: write**, then set it as a Worker secret. Never put
 it in this repository (SO-5):

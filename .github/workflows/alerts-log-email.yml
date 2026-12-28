@@ -10,6 +10,11 @@ on:
     - cron: "35 10 * * 1-4"    # 15:35 PKT, Monday to Thursday
     - cron: "35 11 * * 5"      # 16:35 PKT, Friday
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print today's ALERTS LOG without emailing or deleting it"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,4 +43,7 @@ jobs:
         run: pip install -r requirements.txt --retries 5 --timeout 60
 
       - name: Email today's ALERTS LOG and delete it after delivery
-        run: python scripts/alerts_log_email.py
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
+          python scripts/alerts_log_email.py $ARGS

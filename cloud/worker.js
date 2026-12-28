@@ -620,6 +620,10 @@ function bandsText(k) {
 // kept because every caller in this file already speaks it, and the job it
 // dispatches now writes quotes and does no relay read of any kind.
 const SCAN_WORKFLOW_FILE = "quote-capture.yml";
+// Owner order 2026-12-28: the daily ALERTS LOG email is dispatched by the
+// same edge clock as the recorder. GitHub's schedule queue can arrive hours
+// late, and the owner's log must land at 15:35 PKT (16:35 PKT Friday).
+const ALERT_EMAIL_WORKFLOW_FILE = "alerts-log-email.yml";
 const SCAN_REPO_DEFAULT = "muhammadrehanqureshi/quant-of-rehan";
 const SCAN_DISPATCH_GRACE_MINUTES = 3;
 const SCAN_DISPATCH_TIMEOUT_MS = 10000;
@@ -900,6 +904,92 @@ async function dispatchBandScan(env, now, band = null, source = "cron", options 
     }
   }
   await recordDispatch(env, note);
+  return { dispatched: note.ok, reason: note.ok ? "dispatched" : note.detail,
+    status: note.status };
+}
+
+// Owner order 2026-12-28: the daily ALERTS LOG email uses the same punctual
+// path as the recorder. GitHub's scheduled queue is hours late in busy
+// periods (measured 2026-12-24 and 2026-12-28), so the edge wake inside the
+// post-close window (15:35-15:50 Mon-Thu, 16:35-16:50 Friday) dispatches
+// alerts-log-email.yml once per trading day. The email script's own
+// alerts-log:<day> marker makes a late GitHub schedule a no-op.
+function alertEmailEdgeMinutes(k) {
+  if (!isTradingDay(k)) return null;
+  return k.getUTCDay() === 5 ? 16 * 60 + 35 : 15 * 60 + 35;
+}
+
+async function postAlertEmailDispatch(repo, token, note) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SCAN_DISPATCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/`
+        + `${ALERT_EMAIL_WORKFLOW_FILE}/dispatches`,
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: "application/vnd.github+json",
+          "x-github-api-version": "2022-11-28",
+          "user-agent": "quant-of-rehan-relay",
+        },
+        body: JSON.stringify({ ref: "master" }),
+      },
+    );
+    note.status = response.status;
+    note.ok = response.status === 204 || response.status === 200;
+    if (!note.ok) {
+      note.detail = (await response.text().catch(() => "")).slice(0, 300);
+    }
+  } catch (error) {
+    note.status = 0;
+    note.ok = false;
+    note.detail = String((error && error.name) || error).slice(0, 120);
+  } finally {
+    clearTimeout(timer);
+  }
+  return note;
+}
+
+async function dispatchAlertsEmail(env, now) {
+  const k = karachiView(now.getTime());
+  const edge = alertEmailEdgeMinutes(k);
+  if (edge === null) return { dispatched: false, reason: "not a trading day" };
+  const mins = minutesOf(k);
+  if (mins < edge || mins >= edge + 15) {
+    return { dispatched: false, reason: "not an alert email window" };
+  }
+  const token = String(env.GH_DISPATCH_TOKEN || "").trim();
+  if (!token) {
+    return { dispatched: false, reason: "GH_DISPATCH_TOKEN is not set" };
+  }
+  const key = `ALERT:EMAIL:${dayStamp(k)}`;
+  if (await readOrNull(env, key)) {
+    return { dispatched: false, reason: "already dispatched" };
+  }
+  const repo = String(env.GH_REPO || SCAN_REPO_DEFAULT).trim();
+  const note = { at: new Date().toISOString(),
+    workflow: ALERT_EMAIL_WORKFLOW_FILE, source: "cron", repo,
+    ok: false, status: 0, detail: "", attempts: 0 };
+  for (let attempt = 1; attempt <= SCAN_DISPATCH_ATTEMPTS; attempt += 1) {
+    note.attempts = attempt;
+    await postAlertEmailDispatch(repo, token, note);
+    if (note.ok || !dispatchRetryable(note)) break;
+    if (attempt < SCAN_DISPATCH_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, SCAN_DISPATCH_RETRY_MS));
+    }
+  }
+  if (note.ok) {
+    await kvPut(env, key, note.at, { expirationTtl: 2 * 86400 });
+  }
+  try {
+    await kvPut(env, "ALERT:EMAIL:LAST", JSON.stringify(note),
+      { expirationTtl: 7 * 86400 });
+  } catch (_) {
+    // Dispatch visibility is best effort and never fails a cron wake.
+  }
   return { dispatched: note.ok, reason: note.ok ? "dispatched" : note.detail,
     status: note.status };
 }
@@ -3850,6 +3940,23 @@ async function healthPayload(env) {
   } catch (_) {
     lastDispatch = null;
   }
+  let lastAlertEmailDispatch = null;
+  try {
+    const rawAlertEmail = await kvGet(env, "ALERT:EMAIL:LAST");
+    if (rawAlertEmail) {
+      const note = JSON.parse(rawAlertEmail);
+      lastAlertEmailDispatch = {
+        at: note.at || null,
+        workflow: note.workflow || ALERT_EMAIL_WORKFLOW_FILE,
+        source: note.source || "cron",
+        ok: Boolean(note.ok),
+        status: note.status || 0,
+        detail: String(note.detail || "").slice(0, 200),
+      };
+    }
+  } catch (_) {
+    lastAlertEmailDispatch = null;
+  }
   // Owner report 2026-11-27 (the 90 percent day): these three diagnostics
   // change on a ten minute flush, so one thirty second read serves every
   // /health poll on this isolate instead of three store requests per poll.
@@ -3891,6 +3998,7 @@ async function healthPayload(env) {
     // latest card push; null/unknown never means the session clock is halted.
     market_feed: refreshMarketFeed({ market_feed: marketFeed }, now).market_feed,
     last_dispatch: lastDispatch,
+    last_alert_email_dispatch: lastAlertEmailDispatch,
     next_event: next.event
       ? { event: next.event, at_pk: `${dayStamp(karachiView(next.at.getTime()))} ${hhmm(karachiView(next.at.getTime()))}` }
       : null,
@@ -4805,6 +4913,9 @@ export default {
   async scheduled(controller, env, ctx) {
     const now = new Date();
     const k = karachiView(now.getTime());
+    // Owner order 2026-12-28: the daily ALERTS LOG email is dispatched at
+    // 15:35 PKT (16:35 Friday) even when GitHub's own schedule is late.
+    ctx.waitUntil(dispatchAlertsEmail(env, now));
     if (!bandsFor(k).length) {
       // Owner order 2026-12-14: "make sure post market gets scanned properly
       // from 15:35-15:50 today". The post-close window (15:35 to 15:50

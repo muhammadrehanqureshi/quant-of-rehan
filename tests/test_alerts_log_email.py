@@ -232,6 +232,31 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn("issues: write", text)
         self.assertIn("GH_TOKEN: ${{ github.token }}", text)
 
+    def test_the_relay_dispatches_the_email_punctually(self):
+        worker = (ROOT / "cloud" / "worker.js").read_text(encoding="utf-8")
+        self.assertIn(
+            'const ALERT_EMAIL_WORKFLOW_FILE = "alerts-log-email.yml";', worker)
+        self.assertIn("function alertEmailEdgeMinutes(k) {", worker)
+        self.assertIn(
+            "return k.getUTCDay() === 5 ? 16 * 60 + 35 : 15 * 60 + 35;",
+            worker)
+        self.assertIn("async function dispatchAlertsEmail(env, now) {", worker)
+        self.assertIn("ALERT:EMAIL:${dayStamp(k)}", worker)
+        self.assertIn('kvPut(env, "ALERT:EMAIL:LAST"', worker)
+        self.assertIn("last_alert_email_dispatch: lastAlertEmailDispatch,",
+                      worker)
+        scheduled = worker[
+            worker.index("async scheduled(controller, env, ctx)"):]
+        self.assertIn("ctx.waitUntil(dispatchAlertsEmail(env, now));",
+                      scheduled[:2600])
+
+    def test_the_manual_dry_run_is_safe(self):
+        text = (ROOT / ".github" / "workflows" /
+                "alerts-log-email.yml").read_text(encoding="utf-8")
+        self.assertIn("dry_run:", text)
+        self.assertIn('ARGS="--dry-run"', text)
+        self.assertIn("python scripts/alerts_log_email.py $ARGS", text)
+
 
 if __name__ == "__main__":
     unittest.main()
