@@ -22,7 +22,10 @@ name: KMIALL quote capture
 # 1.00 over the last 20 one-minute closes, shared by all three frames (owner
 # order 2026-12-22), then sends the owner one email per signal, at most three
 # signals each trading day, counted from the watched issue across all recorder
-# windows (owner order 2026-12-29). It reads no bars back from the
+# windows (owner order 2026-12-29). The same scan emails the owner once when
+# the live price reaches a signal's take profit or stop loss, using the frames
+# it already receives and the same issue ledger across windows. It reads no
+# bars back from the
 # relay, so the Durable Object rows budget stays untouched, and it is off
 # unless INTRADAY_SCAN=1.
 #

@@ -115,6 +115,20 @@ def already_sent(issue_no: str, marker: str) -> bool:
     return False
 
 
+def _field_number(lines: list[str], label: str) -> float | None:
+    """The positive number after ``label`` on a signal message line."""
+    for line in lines:
+        text = line.strip()
+        if text.startswith(label) and ":" in text:
+            raw = text.rsplit(":", 1)[1].strip()
+            try:
+                value = float(raw)
+            except ValueError:
+                return None
+            return value if value > 0 else None
+    return None
+
+
 def delivered_intraday_signals(day: str) -> list[dict]:
     """The intraday signals already delivered for one Karachi day.
 
@@ -122,10 +136,11 @@ def delivered_intraday_signals(day: str) -> list[dict]:
     ``intraday-signal:<day>:`` is one delivered signal. Both the old marker
     (day:symbol:count) and the slot marker (day:slot) are read, so the daily
     cap survives a new recorder process and the older days stay countable.
-    The scrip is read from the message's own ``Scrip:`` line.
+    The scrip and the TP/SL levels are read from the message's own lines.
     """
     issue_no = owner_email_issue()
-    prefix = f"owner-email: intraday-signal:{day}:"
+    base = f"intraday-signal:{day}:"
+    prefix = f"owner-email: {base}"
     found = []
     for row in _comment_rows(issue_no):
         body = str(row.get("body", ""))
@@ -136,14 +151,50 @@ def delivered_intraday_signals(day: str) -> list[dict]:
             continue
         marker = header[len("owner-email: "):].strip()
         symbol = ""
+        signal_time = ""
         for line in lines:
             label = line.strip()
             if label.startswith("Scrip: "):
                 symbol = label[len("Scrip: "):].strip().upper()
-                break
+            elif label.startswith("Signal time:"):
+                signal_time = label.split(":", 1)[1].strip().split(" ", 1)[0]
         found.append({
             "marker": marker,
+            "key": marker[len(base):],
             "symbol": symbol,
+            "signal_time": signal_time,
+            "entry": _field_number(lines, "Entry"),
+            "take_profit": _field_number(lines, "Take profit"),
+            "stop_loss": _field_number(lines, "Stop loss"),
+            "created_at": str(row.get("created_at") or ""),
+        })
+    return found
+
+
+def delivered_intraday_exits(day: str) -> list[dict]:
+    """The intraday take-profit and stop-loss alerts already delivered today.
+
+    An exit marker is ``intraday-exit:<day>:<signal-key>:<TP|SL>``. The
+    signal key matches the marker of the signal that opened the trade.
+    """
+    issue_no = owner_email_issue()
+    base = f"intraday-exit:{day}:"
+    prefix = f"owner-email: {base}"
+    found = []
+    for row in _comment_rows(issue_no):
+        body = str(row.get("body", ""))
+        header = next((line.strip() for line in body.splitlines()
+                       if line.strip().startswith(prefix)), None)
+        if header is None:
+            continue
+        marker = header[len("owner-email: "):].strip()
+        key, sep, kind = marker[len(base):].rpartition(":")
+        if not sep or not key:
+            continue
+        found.append({
+            "marker": marker,
+            "key": key,
+            "kind": kind.strip().upper(),
             "created_at": str(row.get("created_at") or ""),
         })
     return found

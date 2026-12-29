@@ -646,6 +646,147 @@ class LedgerTest(unittest.TestCase):
                          ["intraday-signal:2026-12-28:PRL:1",
                           "intraday-signal:2026-12-28:2"])
 
+    def test_delivered_signals_carry_entry_and_levels(self):
+        rows = [{"body":
+                 "owner-email: intraday-signal:2026-12-29:1\n\n"
+                 "QUANT OF REHAN - INTRADAY LONG SIGNAL 2026-12-29\n\n"
+                 "Scrip: SSGC\n"
+                 "Signal time: 10:07 PKT (1m bar close)\n"
+                 "Entry: 22.23\n"
+                 "Take profit (+1.6%): 22.59\n"
+                 "Stop loss (-0.8%): 22.05\n",
+                 "created_at": "2026-12-29T05:07:01Z"}]
+        with mock.patch.object(owner_email, "owner_email_issue",
+                               return_value="19"), \
+                mock.patch.object(owner_email, "_comment_rows",
+                                  return_value=iter(rows)):
+            got = owner_email.delivered_intraday_signals("2026-12-29")
+        self.assertEqual(got[0]["key"], "1")
+        self.assertEqual(got[0]["signal_time"], "10:07")
+        self.assertEqual(got[0]["entry"], 22.23)
+        self.assertEqual(got[0]["take_profit"], 22.59)
+        self.assertEqual(got[0]["stop_loss"], 22.05)
+
+    def test_delivered_exits_read_slot_and_old_keys(self):
+        rows = [
+            {"body": "owner-email: intraday-exit:2026-12-29:1:TP\n",
+             "created_at": "2026-12-29T05:20:00Z"},
+            {"body": "owner-email: intraday-exit:2026-12-29:SSGC:1:SL\n",
+             "created_at": "2026-12-29T05:25:00Z"},
+            {"body": "owner-email: intraday-exit:2026-12-28:1:TP\n",
+             "created_at": "2026-12-28T05:20:00Z"},
+        ]
+        with mock.patch.object(owner_email, "owner_email_issue",
+                               return_value="19"), \
+                mock.patch.object(owner_email, "_comment_rows",
+                                  return_value=iter(rows)):
+            got = owner_email.delivered_intraday_exits("2026-12-29")
+        self.assertEqual([(row["key"], row["kind"]) for row in got],
+                         [("1", "TP"), ("SSGC:1", "SL")])
+
+
+class ExitAlertTest(unittest.TestCase):
+    """Owner order 2026-12-29: email when TP or SL gets hit."""
+
+    DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
+
+    def at(self, hour, minute):
+        return self.DAY.replace(hour=hour, minute=minute)
+
+    def signal_row(self, **overrides):
+        row = {
+            "marker": "intraday-signal:2026-12-09:1",
+            "key": "1",
+            "symbol": "OGDC",
+            "signal_time": "10:00",
+            "entry": 100.0,
+            "take_profit": 101.6,
+            "stop_loss": 99.2,
+            "created_at": "2026-12-09T05:00:00Z",
+        }
+        row.update(overrides)
+        return row
+
+    def scanner(self, exits=None):
+        return live_scan.LiveScanner(
+            ["OGDC"], now=self.DAY,
+            ledger=lambda day: [self.signal_row()],
+            exit_ledger=lambda day: list(exits or []))
+
+    def test_previous_window_signal_is_monitored_after_ledger_load(self):
+        scanner = self.scanner()
+        scanner._load_day_ledger(self.DAY)
+        self.assertIn("2026-12-09:1", scanner._active)
+
+    def test_a_tp_hit_queues_one_alert_and_sends_it(self):
+        scanner = self.scanner()
+        scanner._load_day_ledger(self.DAY)
+        scanner.add_price("OGDC", self.at(10, 2), 101.6)
+        event = scanner._queue.get_nowait()
+        self.assertEqual(event["_kind"], "exit")
+        self.assertEqual(event["exit_kind"], "TP")
+        with mock.patch.object(owner_email, "send", return_value=True) as send:
+            scanner._send_exit(event)
+        send.assert_called_once()
+        self.assertEqual(send.call_args[0][1],
+                         "intraday-exit:2026-12-09:1:TP")
+        text = send.call_args[0][0]
+        self.assertIn("TAKE PROFIT HIT", text)
+        self.assertIn("Scrip: OGDC", text)
+        self.assertEqual(scanner._active, {})
+
+    def test_a_sl_hit_queues_one_alert_and_sends_it(self):
+        scanner = self.scanner()
+        scanner._load_day_ledger(self.DAY)
+        scanner.add_price("OGDC", self.at(10, 2), 99.2)
+        event = scanner._queue.get_nowait()
+        self.assertEqual(event["exit_kind"], "SL")
+        with mock.patch.object(owner_email, "send", return_value=True) as send:
+            scanner._send_exit(event)
+        self.assertEqual(send.call_args[0][1],
+                         "intraday-exit:2026-12-09:1:SL")
+        self.assertIn("STOP LOSS HIT", send.call_args[0][0])
+
+    def test_no_alert_before_the_level_and_no_second_alert_after_it(self):
+        scanner = self.scanner()
+        scanner._load_day_ledger(self.DAY)
+        scanner.add_price("OGDC", self.at(10, 1), 101.0)
+        self.assertTrue(scanner._queue.empty())
+        scanner.add_price("OGDC", self.at(10, 2), 101.7)
+        scanner._queue.get_nowait()
+        scanner.add_price("OGDC", self.at(10, 3), 102.0)
+        self.assertTrue(scanner._queue.empty())
+
+    def test_ledger_exit_skips_a_signal_already_closed(self):
+        scanner = self.scanner(
+            exits=[{"key": "1", "kind": "TP"}])
+        scanner._load_day_ledger(self.DAY)
+        self.assertEqual(scanner._active, {})
+        scanner.add_price("OGDC", self.at(10, 2), 102.0)
+        self.assertTrue(scanner._queue.empty())
+
+    def test_a_failed_exit_send_can_be_monitored_again(self):
+        scanner = self.scanner()
+        scanner._load_day_ledger(self.DAY)
+        scanner.add_price("OGDC", self.at(10, 2), 101.6)
+        event = scanner._queue.get_nowait()
+        with mock.patch.object(owner_email, "send",
+                               side_effect=RuntimeError("offline")):
+            with self.assertRaises(RuntimeError):
+                scanner._send_exit(event)
+        scanner._cancel_exit(event)
+        self.assertIsNone(scanner._active["2026-12-09:1"]["pending"])
+
+    def test_a_new_signal_starts_monitoring_when_registered(self):
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.DAY)
+        scanner._register_signal(
+            {"symbol": "OGDC", "entry": 100.0, "take_profit": 101.6,
+             "stop_loss": 99.2, "bar_time": self.at(10, 0)},
+            "2026-12-09", "intraday-signal:2026-12-09:1")
+        scanner.add_price("OGDC", self.at(10, 2), 99.2)
+        event = scanner._queue.get_nowait()
+        self.assertEqual(event["exit_kind"], "SL")
+
 
 class OptInTest(unittest.TestCase):
     """Owner limit order: the scan is per-workflow, never automatic."""
