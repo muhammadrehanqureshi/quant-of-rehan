@@ -84,8 +84,8 @@ def _headers() -> dict:
     }
 
 
-def _comment_pages(issue_no: str):
-    """Yield every comment body on the watched issue, newest page first."""
+def _comment_rows(issue_no: str):
+    """Yield every comment row on the watched issue."""
     for page in range(1, MAX_COMMENT_PAGES + 1):
         response = requests.get(
             f"{API_BASE}/repos/{repository()}/issues/{issue_no}/comments",
@@ -97,7 +97,13 @@ def _comment_pages(issue_no: str):
         if not rows:
             return
         for row in rows:
-            yield str(row.get("body", ""))
+            yield row
+
+
+def _comment_pages(issue_no: str):
+    """Yield every comment body on the watched issue."""
+    for row in _comment_rows(issue_no):
+        yield str(row.get("body", ""))
 
 
 def already_sent(issue_no: str, marker: str) -> bool:
@@ -107,6 +113,40 @@ def already_sent(issue_no: str, marker: str) -> bool:
         if needle in body:
             return True
     return False
+
+
+def delivered_intraday_signals(day: str) -> list[dict]:
+    """The intraday signals already delivered for one Karachi day.
+
+    Every comment on the watched issue whose marker starts
+    ``intraday-signal:<day>:`` is one delivered signal. Both the old marker
+    (day:symbol:count) and the slot marker (day:slot) are read, so the daily
+    cap survives a new recorder process and the older days stay countable.
+    The scrip is read from the message's own ``Scrip:`` line.
+    """
+    issue_no = owner_email_issue()
+    prefix = f"owner-email: intraday-signal:{day}:"
+    found = []
+    for row in _comment_rows(issue_no):
+        body = str(row.get("body", ""))
+        lines = body.splitlines()
+        header = next((line.strip() for line in lines
+                       if line.strip().startswith(prefix)), None)
+        if header is None:
+            continue
+        marker = header[len("owner-email: "):].strip()
+        symbol = ""
+        for line in lines:
+            label = line.strip()
+            if label.startswith("Scrip: "):
+                symbol = label[len("Scrip: "):].strip().upper()
+                break
+        found.append({
+            "marker": marker,
+            "symbol": symbol,
+            "created_at": str(row.get("created_at") or ""),
+        })
+    return found
 
 
 def send(text: str, marker: str) -> bool:

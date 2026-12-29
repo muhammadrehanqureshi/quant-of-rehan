@@ -6,7 +6,9 @@ src/signals/kalman_ema.py. Owner order 2026-12-16: the 15m frame is removed
 from the strategy, so only 1m, 3m and 5m remain. Owner order 2026-12-22: the
 signal also needs one z-score above 1.00 over the last 20 one-minute closes,
 shared by all three frames. Owner order 2026-12-23: each frame must sit above
-its EMA 200, and the day is capped at two signals in total. It runs inside
+its EMA 200. Owner order 2026-12-29: the day is capped at three signals in
+total across all recorder windows, counted from the owner-email ledger so a
+new window does not start a fresh allowance. It runs inside
 the recorder
 job, on the frames the recorder already receives, and it reads nothing from
 the relay: no Durable Object request is added by this scan, which is the
@@ -52,10 +54,12 @@ from src.data.sessions import (KARACHI, band_bounds, is_trading_day,
 from src.signals import kalman_ema
 from src.signals.bars import Frame
 
-#: Owner order 2026-12-23: at most two long signals each trading day, across
-#: every scrip. A second signal on the same scrip inside thirty minutes is
-#: still refused, and no scrip may call more than twice a day.
-MAX_SIGNALS_PER_DAY = 2
+#: Owner order 2026-12-29: at most three long signals each trading day, across
+#: every scrip and every recorder window. The count comes from the owner-email
+#: ledger because each window is its own process. A second signal on the same
+#: scrip inside thirty minutes is still refused, and no scrip may call more
+#: than twice a day.
+MAX_SIGNALS_PER_DAY = 3
 
 #: The least number of shares a scrip must trade today before the scan may
 #: call it. Owner order 2026-12-11: "the total volume for each scrip to be
@@ -123,10 +127,14 @@ class LiveScanner:
 
     def __init__(self, symbols, now: datetime | None = None,
                  max_signals_per_symbol: int = kalman_ema.MAX_SIGNALS_PER_SYMBOL,
-                 max_signals_per_day: int = MAX_SIGNALS_PER_DAY) -> None:
+                 max_signals_per_day: int = MAX_SIGNALS_PER_DAY,
+                 ledger=None) -> None:
         self._symbols = {str(symbol).upper() for symbol in symbols}
         self._max_per_symbol = max_signals_per_symbol
         self._max_per_day = max_signals_per_day
+        #: Callable(day) returning the owner-email ledger rows already
+        #: delivered that day. None keeps a unit scanner local only.
+        self._ledger = ledger
         self._bars: dict[str, list[Frame]] = {}
         self._forming: dict[str, Frame] = {}
         #: The venue's own day total per scrip, the highest reading seen. It is
@@ -310,7 +318,13 @@ class LiveScanner:
             return []
         bars = self._closed_bars(minute)
         found = []
+        # Owner order 2026-12-29: reserve the remaining slots while walking
+        # the symbols, so more scrips agreeing in one minute cannot overflow
+        # the day cap.
+        slots = max(0, self._max_per_day - self._signals_today)
         for symbol in sorted(bars):
+            if slots <= 0:
+                break
             verdict = kalman_ema.evaluate(bars[symbol], session_open, minute)
             if verdict is None:
                 continue
@@ -325,6 +339,7 @@ class LiveScanner:
             if not self.allow_signal(symbol, now):
                 continue
             found.append({"symbol": symbol, **verdict})
+            slots -= 1
         return found
 
     def allow_signal(self, symbol: str, now: datetime) -> bool:
@@ -374,9 +389,73 @@ class LiveScanner:
         self._signals_today = 0
 
     # ------------------------------------------------------------- senders
-    def _sender(self) -> None:
+    @staticmethod
+    def _ledger_time(row: dict) -> datetime | None:
+        raw = str(row.get("created_at") or "").strip()
+        if not raw:
+            return None
+        try:
+            moment = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=KARACHI)
+        return moment.astimezone(KARACHI)
+
+    def _send_signal(self, signal: dict) -> bool:
+        """Send one queued signal once, honouring the day and scrip caps.
+
+        With an owner-email ledger, the day's delivered comments are read
+        before every send, so a new recorder window cannot start a fresh
+        allowance. The marker carries the next slot (day:slot), so two
+        overlapping windows choosing the same slot dedupe in the one issue.
+        """
         from src.notify import owner_email
 
+        symbol = str(signal["symbol"]).upper()
+        bar_time = signal["bar_time"]
+        if bar_time.tzinfo is None:
+            bar_time = bar_time.replace(tzinfo=KARACHI)
+        else:
+            bar_time = bar_time.astimezone(KARACHI)
+        day = str(bar_time.date())
+        text = kalman_ema.signal_text(signal, symbol, day)
+        delivered = None if self._ledger is None else self._ledger(day)
+        if delivered is None:
+            marker = (f"intraday-signal:{day}:{symbol}:"
+                      f"{self._counted.get(symbol, 1)}")
+        else:
+            if len(delivered) >= self._max_per_day:
+                print(f"intraday signal NOT sent for {symbol}: the day already "
+                      f"has {len(delivered)} of {self._max_per_day} signals",
+                      flush=True)
+                return False
+            symbol_rows = [row for row in delivered
+                           if str(row.get("symbol") or "").upper() == symbol]
+            if len(symbol_rows) >= self._max_per_symbol:
+                print(f"intraday signal NOT sent for {symbol}: the scrip "
+                      f"already has {len(symbol_rows)} of "
+                      f"{self._max_per_symbol} signals", flush=True)
+                return False
+            last_times = [self._ledger_time(row) for row in symbol_rows]
+            last_times = [moment for moment in last_times if moment is not None]
+            if last_times and bar_time - max(last_times) < timedelta(
+                    minutes=kalman_ema.MIN_MINUTES_BETWEEN_SIGNALS):
+                print(f"intraday signal NOT sent for {symbol}: inside the "
+                      f"{kalman_ema.MIN_MINUTES_BETWEEN_SIGNALS} minute gap",
+                      flush=True)
+                return False
+            marker = f"intraday-signal:{day}:{len(delivered) + 1}"
+        landed = owner_email.send(text, marker)
+        if not landed:
+            print(f"intraday signal already delivered for {symbol}; not resent",
+                  flush=True)
+            return False
+        print(f"intraday signal sent: {symbol} at "
+              f"{bar_time:%H:%M} entry {signal['entry']:.2f}", flush=True)
+        return True
+
+    def _sender(self) -> None:
         while not self._stop.is_set():
             try:
                 signal = self._queue.get(timeout=1.0)
@@ -384,19 +463,11 @@ class LiveScanner:
                 continue
             if signal is None:
                 return
-            day = str(signal["bar_time"].date())
-            marker = (f"intraday-signal:{day}:{signal['symbol']}:"
-                      f"{self._counted.get(signal['symbol'], 1)}")
-            text = kalman_ema.signal_text(signal, signal["symbol"], day)
             try:
-                owner_email.send(text, marker)
-                print(f"intraday signal sent: {signal['symbol']} at "
-                      f"{signal['bar_time']:%H:%M} entry {signal['entry']:.2f}",
-                      flush=True)
+                self._send_signal(signal)
             except Exception as exc:  # noqa: BLE001 - never kill the scan
                 print(f"intraday signal NOT sent for {signal['symbol']}: "
                       f"{type(exc).__name__}: {exc}", flush=True)
-
     def _clock(self, interval: float) -> None:
         while not self._stop.is_set():
             try:
@@ -442,6 +513,8 @@ def build_live_scanner(symbols) -> LiveScanner | None:
         print("intraday scan: no GitHub token in this job, so signals cannot "
               "be emailed; the scan is off", flush=True)
         return None
-    scanner = LiveScanner(symbols)
+    from src.notify import owner_email
+    scanner = LiveScanner(
+        symbols, ledger=owner_email.delivered_intraday_signals)
     scanner.start()
     return scanner
