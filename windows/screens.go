@@ -133,6 +133,9 @@ func (a *App) render() *Canvas {
 	if a.portfolioEdit >= 0 {
 		a.drawPortfolioEditor(c)
 	}
+	if a.pnlOpen && a.pnlStep == 3 {
+		a.drawPnLTradeForm(c)
+	}
 	a.drawNav(c, a.h-1)
 	a.drawHeader(c) // last, so the banner sits on top and wins the click
 	return c

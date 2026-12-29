@@ -15,8 +15,8 @@ import (
 
 func TestBuild277VersionAndFront(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.4" {
-		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
+	if hudBuild != "5.2.5" {
+		t.Fatalf("hudBuild is %q, want 5.2.5", hudBuild)
 	}
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
@@ -100,7 +100,7 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 		tileText = strings.Join(c.PlainRows()[ty:ly], "\n")
 	}
 	for _, hidden := range []string{"JAN 2027", "NET P&L AFTER CHARGES", "TOTAL P&L",
-		"GROSS", "COMMISSION", "CDC", "SST", "CGT", "SCRIP", "QTY", "BUY", "SELL", "OGDC", "PRL", "EMPTY"} {
+		"GROSS", "Broker charges:", "CDC", "SST", "CGT", "SCRIP", "QTY", "BUY", "SELL", "OGDC", "PRL", "EMPTY"} {
 		if strings.Contains(tileText, hidden) {
 			t.Fatalf("the month day list shows %q:\n%s", hidden, tileText)
 		}
@@ -136,6 +136,7 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 			a.onKey(Key{Kind: KRune, R: r})
 		}
 	}
+	choosePnlType(a, pnlTypeIntraday)
 	typeIn("treet")
 	a.onKey(Key{Kind: KEnter})
 	typeIn("50")
@@ -184,7 +185,7 @@ func TestBuild277EditAndRemoveSelectedTrade(t *testing.T) {
 		t.Fatalf("ENTER on the month day list opened step=%d, want the day view", a.pnlStep)
 	}
 	a.onKey(Key{Kind: KEnter})
-	if a.pnlStep != 3 || a.pnlEdit != 0 || a.pnlTrade[0] != "OGDC" {
+	if a.pnlStep != 3 || a.pnlEdit != 0 || a.pnlTrade[1] != "OGDC" {
 		t.Fatalf("ENTER on day 1 opened step=%d edit=%d fields=%v", a.pnlStep, a.pnlEdit, a.pnlTrade)
 	}
 	c := a.render()
@@ -193,7 +194,7 @@ func TestBuild277EditAndRemoveSelectedTrade(t *testing.T) {
 		t.Fatalf("the edit heading appears %d times:\n%s", n, text)
 	}
 	// Change only the sell price from 27.5 to 30.
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 4; i++ {
 		a.onKey(Key{Kind: KEnter})
 	}
 	a.onKey(Key{Kind: KDel})
@@ -318,7 +319,7 @@ func TestBuild277MonthViewFitsSmallTerminal(t *testing.T) {
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
 	ty, _ = findCells(c, "◆─P&L HISTORY")
-	for _, want := range []string{"COMMISSION", "CGT", "P&L", "OGDC", "EMPTY"} {
+	for _, want := range []string{"Broker charges:", "CGT 15%:", "P&L", "OGDC", "EMPTY"} {
 		found := false
 		for y := ty + 1; y < c.H; y++ {
 			if x := rowWord(c, y, want); x >= 0 && insideTileOnRow(c, y, x, len([]rune(want))) {

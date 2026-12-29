@@ -19,8 +19,8 @@ import (
 
 func TestBuild278TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.4" {
-		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
+	if hudBuild != "5.2.5" {
+		t.Fatalf("hudBuild is %q, want 5.2.5", hudBuild)
 	}
 }
 
@@ -230,7 +230,7 @@ func TestBuild278PnlCalendarDaysDisabledDaysAndRowShade(t *testing.T) {
 	// The trade on day 1 opens its edit form with OGDC in it.
 	a.openPnLDay(0)
 	a.openPnLTrade(0, 0)
-	if a.pnlStep != 3 || a.pnlEdit != 0 || a.pnlTrade[0] != "OGDC" {
+	if a.pnlStep != 3 || a.pnlEdit != 0 || a.pnlTrade[1] != "OGDC" {
 		t.Fatalf("ENTER on day 1 opened step=%d edit=%d fields=%v",
 			a.pnlStep, a.pnlEdit, a.pnlTrade)
 	}
@@ -240,7 +240,7 @@ func TestBuild278PnlCalendarDaysDisabledDaysAndRowShade(t *testing.T) {
 	a.pnlRow = 6 // day 7, Monday
 	a.pnlSlot = 0
 	a.pnlEdit = -1
-	a.pnlTrade = [pnlFields]string{"PRL", "10", "100", "110"}
+	a.pnlTrade = [pnlFields]string{pnlTypeIntraday, "PRL", "10", "100", "110"}
 	a.submitPnLTrade()
 	list := a.pnl.Months["2028-02"]
 	if len(list) != 2 || list[1].Symbol != "PRL" || list[1].Day != 7 {

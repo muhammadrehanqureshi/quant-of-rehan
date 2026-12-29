@@ -12,16 +12,19 @@ import (
 	"time"
 )
 
-// Owner order 2026-12-20: the P&L HISTORY tile on DASHBOARD. Records start
+// Owner order 2026-12-29: the P&L HISTORY tile on DASHBOARD. Records start
 // from JAN 2027. The tile asks the year first, then the month, then the day,
-// and each day holds two trades. The charges are: commission of 0.15 percent
-// of the trade value for a scrip from 20.1 to 1200 PKR and PKR 0.03 per share
-// for a scrip from 17 to 20 PKR, a flat CDC charge of PKR 5 on every trade, SST
-// of 16 percent of the broker's commission, and CGT of 15 percent on the profit
-// of a profitable trade only, never on a loss and never on the trade value. The
-// day view shows one total commission line, CGT on its own and the P&L after
-// every charge, so CDC and SST are not written separately (owner order
-// 2026-12-25, build 282).
+// and each day holds three trades. Each trade is INTRADAY or SWING, chosen
+// every time in the entry form with no default. The charges follow the PSX
+// trading charges report: commission is 0.15 percent of the price a share,
+// rounded to four decimals, or PKR 0.03 a share at 20 PKR or below; intraday
+// sells carry commission and swing buys and sells both carry it; SST is 15
+// percent of commission; CDC is 0.0036 percent of the trade value on swing
+// sides only; LAGA is 0.00417 percent, SECP 0.00065 percent and NCS 0.00322
+// percent on every side; CGT is 15 percent of the profit left after broker
+// charges and only while that profit is positive. The day view shows one
+// Broker charges line, CGT on its own and the P&L after every charge. Owner
+// order 2026-12-29 (build 283).
 
 const (
 	pnlFirstYear     = 2027
@@ -29,9 +32,9 @@ const (
 	pnlVer           = 1
 	pnlMinH          = 3
 	pnlOpenMinH      = 12
-	pnlFields        = 4
+	pnlFields        = 5
 	pnlSpots         = 5
-	pnlTradesPerDay  = 2
+	pnlTradesPerDay  = 3
 )
 
 // pnlLoggedLine is the bold line on the P&L HISTORY tile's last inner row, one
@@ -49,11 +52,21 @@ const pnlMoveHint = `Press "LEFT, RIGHT, DOWN & UP" arrow keys and "enter" to mo
 // (build 281).
 const pnlKeysHint = `Press "del" to clear and "esc" to go back.`
 
+// pnlTypeIntraday and pnlTypeSwing are the two trade types the entry form asks
+// for every time, with no default. Owner order 2026-12-29 (build 283).
+const (
+	pnlTypeIntraday = "INTRADAY"
+	pnlTypeSwing    = "SWING"
+	pnlFormHint     = "LEFT/RIGHT pick type, TAB next box, ENTER save, ESC back"
+)
+
 // pnlTrade is one closed trade: the quantity bought at Buy and sold at Sell.
-// Day is the calendar day of the month the row stands on; older records that
-// carry no day are placed on the month's trading days in order.
+// Day is the calendar day of the month the row stands on; Type is INTRADAY or
+// SWING; older records that carry no day are placed on the month's trading
+// days in order.
 type pnlTrade struct {
 	Day    int     `json:"day,omitempty"`
+	Type   string  `json:"type,omitempty"`
 	Symbol string  `json:"symbol"`
 	Qty    int     `json:"qty"`
 	Buy    float64 `json:"buy"`
@@ -67,22 +80,22 @@ type pnlBook struct {
 	Months map[string][]pnlTrade `json:"months"`
 }
 
-// pnlCharge is the money of one trade or one month after the charges.
+// pnlCharge is the money of one trade or one month after the charges. Broker
+// holds every broker and statutory charge except CGT, so the day view can name
+// it with one Broker charges figure. Owner order 2026-12-29 (build 283).
 type pnlCharge struct {
-	Gross      float64
-	Commission float64
-	CDC        float64
-	SST        float64
-	CGT        float64
-	Net        float64
+	Gross  float64
+	Broker float64
+	CGT    float64
+	Net    float64
 }
 
 var pnlMonthNames = [12]string{"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
 	"JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}
 
 var (
-	pnlFieldNames = [pnlFields]string{"SCRIP", "QTY", "BUY PRICE", "SELL PRICE"}
-	pnlFieldHints = [pnlFields]string{"Enter scrip", "Enter qty", "Enter buy price", "Enter sell price"}
+	pnlFieldNames = [pnlFields]string{"TRADE TYPE", "SCRIP", "QTY", "BUY PRICE", "SELL PRICE"}
+	pnlFieldHints = [pnlFields]string{"Intraday or Swing", "Enter scrip", "Enter qty", "Enter buy price", "Enter sell price"}
 )
 
 func pnlPath(cfgPath string) string {
@@ -180,6 +193,7 @@ func loadPnL(path string) pnlBook {
 		kept := make([]pnlTrade, 0, len(list))
 		for _, t := range list {
 			t.Symbol = strings.ToUpper(strings.TrimSpace(t.Symbol))
+			t.Type = pnlTradeType(t)
 			if t.Symbol != "" && t.Qty > 0 && t.Buy > 0 && t.Sell > 0 {
 				kept = append(kept, t)
 			}
@@ -210,38 +224,87 @@ func savePnLFile(path string, book pnlBook) error {
 	return os.Rename(tmp, path)
 }
 
+// pnlRound rounds a charge to the given decimal places, with a small nudge so
+// a half paisa or a half tenth of a paisa rounds up as the slips do.
+func pnlRound(v float64, places int) float64 {
+	p := math.Pow10(places)
+	return math.Round((v+1e-9)*p) / p
+}
+
+// pnlTradeType returns the stored trade type in its canonical form. A record
+// saved before the type field existed counts as INTRADAY.
+func pnlTradeType(t pnlTrade) string {
+	if strings.EqualFold(strings.TrimSpace(t.Type), pnlTypeSwing) {
+		return pnlTypeSwing
+	}
+	return pnlTypeIntraday
+}
+
 // pnlLegCommission is the broker's commission on one side of a trade. A scrip
-// priced up to 20 PKR pays PKR 0.03 a share, and every scrip above that pays
-// 0.15 percent of the side's trade value.
+// priced at 20 PKR or below pays PKR 0.03 a share. Above that the 0.15 percent
+// of the price a share is rounded to four decimals before it meets the shares,
+// as the PSX slips show. Owner order 2026-12-29 (build 283).
 func pnlLegCommission(price float64, qty int) float64 {
 	if price <= 0 || qty <= 0 {
 		return 0
 	}
 	if price <= 20 {
-		return 0.03 * float64(qty)
+		return pnlRound(0.03*float64(qty), 2)
 	}
-	return 0.0015 * price * float64(qty)
+	perShare := pnlRound(0.0015*price, 4)
+	return pnlRound(perShare*float64(qty), 2)
 }
 
-// pnlTradeCharge works out one closed trade. The buy side and the sell side
-// each carry commission, 16 percent SST of that commission and PKR 5 CDC. CGT
-// is 15 percent of the profit and is charged only when the trade made money.
+// pnlOtherCharges is LAGA, SECP and NCS on one side of a trade. Each charge is
+// rounded to paisa on its own, like the slips. Owner order 2026-12-29 (build 283).
+func pnlOtherCharges(value float64) float64 {
+	if value <= 0 {
+		return 0
+	}
+	laga := pnlRound(0.0000417*value, 2)
+	secp := pnlRound(0.0000065*value, 2)
+	ncs := pnlRound(0.0000322*value, 2)
+	return pnlRound(laga+secp+ncs, 2)
+}
+
+// pnlSideBroker adds the charges of one side of a trade: the three small
+// statutory charges on every side, commission and 15 percent SST when that
+// side carries commission, and 0.0036 percent CDC on a swing side.
+func pnlSideBroker(value, price float64, qty int, commission, cdc bool) float64 {
+	total := pnlOtherCharges(value)
+	if commission {
+		comm := pnlLegCommission(price, qty)
+		total += comm + pnlRound(0.15*comm, 2)
+	}
+	if cdc {
+		total += pnlRound(0.000036*value, 2)
+	}
+	return pnlRound(total, 2)
+}
+
+// pnlTradeCharge works out one closed trade with the PSX intraday or swing
+// charges. Intraday sells alone carry commission and SST and neither side
+// carries CDC; swing buys and sells both carry commission, SST and CDC. CGT is
+// 15 percent of the profit left after all broker charges, and only while that
+// profit is positive. Owner order 2026-12-29 (build 283).
 func pnlTradeCharge(t pnlTrade) pnlCharge {
-	gross := (t.Sell - t.Buy) * float64(t.Qty)
-	comm := pnlLegCommission(t.Buy, t.Qty) + pnlLegCommission(t.Sell, t.Qty)
-	sst := 0.16 * comm
-	cdc := 10.0
+	buyVal := pnlRound(t.Buy*float64(t.Qty), 2)
+	sellVal := pnlRound(t.Sell*float64(t.Qty), 2)
+	gross := pnlRound(sellVal-buyVal, 2)
+	swing := pnlTradeType(t) == pnlTypeSwing
+	buyBroker := pnlSideBroker(buyVal, t.Buy, t.Qty, swing, swing)
+	sellBroker := pnlSideBroker(sellVal, t.Sell, t.Qty, true, swing)
+	broker := pnlRound(buyBroker+sellBroker, 2)
+	profit := gross - broker
 	cgt := 0.0
-	if gross > 0 {
-		cgt = 0.15 * gross
+	if profit > 0 {
+		cgt = pnlRound(0.15*profit, 2)
 	}
 	return pnlCharge{
-		Gross:      gross,
-		Commission: comm,
-		CDC:        cdc,
-		SST:        sst,
-		CGT:        cgt,
-		Net:        gross - comm - cdc - sst - cgt,
+		Gross:  gross,
+		Broker: broker,
+		CGT:    cgt,
+		Net:    pnlRound(gross-broker-cgt, 2),
 	}
 }
 
@@ -250,12 +313,13 @@ func pnlTotals(trades []pnlTrade) pnlCharge {
 	for _, t := range trades {
 		c := pnlTradeCharge(t)
 		sum.Gross += c.Gross
-		sum.Commission += c.Commission
-		sum.CDC += c.CDC
-		sum.SST += c.SST
+		sum.Broker += c.Broker
 		sum.CGT += c.CGT
 	}
-	sum.Net = sum.Gross - sum.Commission - sum.CDC - sum.SST - sum.CGT
+	sum.Gross = pnlRound(sum.Gross, 2)
+	sum.Broker = pnlRound(sum.Broker, 2)
+	sum.CGT = pnlRound(sum.CGT, 2)
+	sum.Net = pnlRound(sum.Gross-sum.Broker-sum.CGT, 2)
 	return sum
 }
 
@@ -442,8 +506,9 @@ func (a *App) pnlAdjust() {
 	}
 }
 
-// openPnLDay opens the chosen trading day inside the tile and shows its two
-// trade slots. A disabled day does nothing. Owner order 2026-12-25 (build 282).
+// openPnLDay opens the chosen trading day inside the tile and shows its three
+// trade slots. A disabled day does nothing. Owner order 2026-12-25 (build 282),
+// 2026-12-29 (build 283).
 func (a *App) openPnLDay(row int) {
 	a.pnlNormalizeMonth()
 	if !a.pnlRowEnabled(row) {
@@ -469,7 +534,7 @@ func (a *App) openPnLTrade(row, slot int) {
 	a.pnlField, a.pnlMsg = 0, ""
 	if i, t, ok := a.pnlTradeAtSlot(row, slot); ok {
 		a.pnlEdit = i
-		a.pnlTrade = [pnlFields]string{t.Symbol, strconv.Itoa(t.Qty),
+		a.pnlTrade = [pnlFields]string{pnlTradeType(t), t.Symbol, strconv.Itoa(t.Qty),
 			strconv.FormatFloat(t.Buy, 'f', -1, 64), strconv.FormatFloat(t.Sell, 'f', -1, 64)}
 		return
 	}
@@ -512,9 +577,15 @@ func (a *App) keyPnL(k Key) {
 			a.pnlStep, a.pnlSlot = 0, 0
 			a.pnlField, a.pnlMsg, a.pnlEdit = 0, "", -1
 		case KUp, KLeft:
-			a.pnlSlot, a.pnlMsg = 0, ""
+			if a.pnlSlot > 0 {
+				a.pnlSlot--
+			}
+			a.pnlMsg = ""
 		case KDown, KRight:
-			a.pnlSlot, a.pnlMsg = 1, ""
+			if a.pnlSlot < pnlTradesPerDay-1 {
+				a.pnlSlot++
+			}
+			a.pnlMsg = ""
 		case KEnter:
 			a.openPnLTrade(a.pnlRow, a.pnlSlot)
 		case KDel:
@@ -576,39 +647,76 @@ func (a *App) keyPnLTrade(k Key) {
 		a.pnlMsg = ""
 		a.pnlEdit = -1
 		a.pnlTrade = [pnlFields]string{}
-	case KEnter:
+	case KEnter, KTab:
+		if a.pnlField == 0 && a.pnlTrade[0] == "" {
+			a.pnlMsg = "Select Intraday or Swing."
+			return
+		}
+		if k.Kind == KTab {
+			a.pnlField = (a.pnlField + 1) % pnlFields
+			a.pnlMsg = ""
+			return
+		}
 		if a.pnlField < pnlFields-1 {
 			a.pnlField++
 			a.pnlMsg = ""
 		} else {
 			a.submitPnLTrade()
 		}
-	case KTab:
-		a.pnlField = (a.pnlField + 1) % pnlFields
+	case KLeft, KRight:
+		if a.pnlField == 0 {
+			a.pnlMsg = ""
+			if k.Kind == KRight {
+				if a.pnlTrade[0] == pnlTypeIntraday {
+					a.pnlTrade[0] = pnlTypeSwing
+				} else {
+					a.pnlTrade[0] = pnlTypeIntraday
+				}
+			} else {
+				if a.pnlTrade[0] == pnlTypeSwing {
+					a.pnlTrade[0] = pnlTypeIntraday
+				} else {
+					a.pnlTrade[0] = pnlTypeSwing
+				}
+			}
+		}
+	case KBackspace, KDel:
 		a.pnlMsg = ""
-	case KBackspace:
-		a.pnlMsg = ""
+		if a.pnlField == 0 {
+			a.pnlTrade[0] = ""
+			return
+		}
+		if k.Kind == KDel {
+			a.pnlTrade[a.pnlField] = ""
+			return
+		}
 		if r := []rune(a.pnlTrade[a.pnlField]); len(r) > 0 {
 			a.pnlTrade[a.pnlField] = string(r[:len(r)-1])
 		}
-	case KDel:
-		a.pnlMsg = ""
-		a.pnlTrade[a.pnlField] = ""
 	case KRune:
 		a.pnlMsg = ""
 		r := k.R
 		if a.pnlField == 0 {
-			if r >= 'a' && r <= 'z' {
-				r -= 'a' - 'A'
-			}
-			if ((r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')) && runeLen(a.pnlTrade[0]) < portfolioSymMax {
-				a.pnlTrade[0] += string(r)
+			switch r {
+			case 'i', 'I', '1':
+				a.pnlTrade[0] = pnlTypeIntraday
+			case 's', 'S', '2':
+				a.pnlTrade[0] = pnlTypeSwing
 			}
 			return
 		}
 		if a.pnlField == 1 {
-			if r >= '0' && r <= '9' && runeLen(a.pnlTrade[1]) < portfolioQtyMax {
+			if r >= 'a' && r <= 'z' {
+				r -= 'a' - 'A'
+			}
+			if ((r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')) && runeLen(a.pnlTrade[1]) < portfolioSymMax {
 				a.pnlTrade[1] += string(r)
+			}
+			return
+		}
+		if a.pnlField == 2 {
+			if r >= '0' && r <= '9' && runeLen(a.pnlTrade[2]) < portfolioQtyMax {
+				a.pnlTrade[2] += string(r)
 			}
 			return
 		}
@@ -619,10 +727,15 @@ func (a *App) keyPnLTrade(k Key) {
 }
 
 func (a *App) submitPnLTrade() {
-	sym := strings.ToUpper(strings.TrimSpace(a.pnlTrade[0]))
-	qty, errQ := strconv.Atoi(strings.TrimSpace(a.pnlTrade[1]))
-	buy, errB := strconv.ParseFloat(strings.TrimSpace(a.pnlTrade[2]), 64)
-	sell, errS := strconv.ParseFloat(strings.TrimSpace(a.pnlTrade[3]), 64)
+	kind := strings.TrimSpace(a.pnlTrade[0])
+	if kind != pnlTypeIntraday && kind != pnlTypeSwing {
+		a.pnlMsg = "Select Intraday or Swing."
+		return
+	}
+	sym := strings.ToUpper(strings.TrimSpace(a.pnlTrade[1]))
+	qty, errQ := strconv.Atoi(strings.TrimSpace(a.pnlTrade[2]))
+	buy, errB := strconv.ParseFloat(strings.TrimSpace(a.pnlTrade[3]), 64)
+	sell, errS := strconv.ParseFloat(strings.TrimSpace(a.pnlTrade[4]), 64)
 	if sym == "" || errQ != nil || qty <= 0 || errB != nil || buy <= 0 || errS != nil || sell <= 0 {
 		a.pnlMsg = "Enter a scrip, qty, buy price and sell price."
 		return
@@ -630,13 +743,13 @@ func (a *App) submitPnLTrade() {
 	days := a.pnlDayTrades(a.pnlRow)
 	slot := a.pnlSlot
 	if a.pnlEdit < 0 && len(days) >= pnlTradesPerDay {
-		a.pnlMsg = "Two trades stand on this day already."
+		a.pnlMsg = "Three trades stand on this day already."
 		return
 	}
 	if a.pnl.Months == nil {
 		a.pnl.Months = map[string][]pnlTrade{}
 	}
-	trade := pnlTrade{Day: a.pnlRow + 1, Symbol: sym, Qty: qty, Buy: buy, Sell: sell}
+	trade := pnlTrade{Day: a.pnlRow + 1, Type: kind, Symbol: sym, Qty: qty, Buy: buy, Sell: sell}
 	key := pnlKey(a.pnlYear, a.pnlMonth)
 	if a.pnlEdit >= 0 && a.pnlEdit < len(a.pnl.Months[key]) {
 		a.pnl.Months[key][a.pnlEdit] = trade
@@ -692,13 +805,6 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 		return
 	}
 	title := "P&L HISTORY"
-	if a.pnlOpen && a.pnlStep == 3 {
-		if a.pnlEdit >= 0 {
-			title += "  EDIT TRADE"
-		} else {
-			title += "  NEW TRADE"
-		}
-	}
 	ix, iy, iw, ih := a.panel(c, x, y, w, h, title, "")
 	a.addHit(x, y, w, h, func() {
 		if !a.pnlOpen {
@@ -713,18 +819,13 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 	// above it. Owner order 2026-12-20 (build 274), 2026-12-24 (build 279),
 	// 2026-12-25 (build 280), 2026-12-25 (build 281) and 2026-12-25 (build 282).
 	lineRow := iy + ih - 1
-	if a.pnlOpen && a.pnlStep == 3 {
-		centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
-		a.drawPnLTradeForm(c, ix, iy, iw, ih-1)
-		return
-	}
 	if a.pnlOpen {
 		if ih >= 3 {
 			a.drawPnLKeys(c, ix, iy+ih-3, iw)
-			if a.pnlStep == 1 {
-				a.drawPnLDay(c, ix, iy, iw, ih-3)
-			} else {
+			if a.pnlStep == 0 {
 				a.drawPnLMonth(c, ix, iy, iw, ih-3)
+			} else {
+				a.drawPnLDay(c, ix, iy, iw, ih-3)
 			}
 		}
 		centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
@@ -834,9 +935,9 @@ func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 	}
 }
 
-// drawPnLDay writes one day inside the tile: its month and day, one commission
-// line, CGT on its own and the P&L after every charge, then its two trade
-// slots. Owner order 2026-12-25 (build 282).
+// drawPnLDay writes one day inside the tile: its month and day, one Broker
+// charges line, CGT on its own and the P&L after every charge, then its three
+// trade slots. Owner order 2026-12-25 (build 282), 2026-12-29 (build 283).
 func (a *App) drawPnLDay(c *Canvas, ix, iy, iw, b int) {
 	if b <= 0 {
 		return
@@ -849,9 +950,8 @@ func (a *App) drawPnLDay(c *Canvas, ix, iy, iw, b int) {
 		return
 	}
 	tot := pnlTotals(a.pnlDayTrades(a.pnlRow))
-	comm := tot.Commission + tot.CDC + tot.SST
-	centerText(c, ix, iy+1, iw, fit(fmt.Sprintf("COMMISSION %s   CGT %s   P&L %s",
-		commaFloat(comm, 2), commaFloat(tot.CGT, 2), pnlMoney(tot.Net)), iw), th.Soft, false)
+	centerText(c, ix, iy+1, iw, fit(fmt.Sprintf("Broker charges: %s   CGT 15%%: %s   P&L %s",
+		commaFloat(tot.Broker, 2), commaFloat(tot.CGT, 2), pnlMoney(tot.Net)), iw), th.Soft, false)
 	for slot := 0; slot < pnlTradesPerDay; slot++ {
 		ry := iy + 3 + slot
 		if ry >= iy+b {
@@ -871,8 +971,8 @@ func (a *App) drawPnLDay(c *Canvas, ix, iy, iw, b int) {
 			continue
 		}
 		charge := pnlTradeCharge(t)
-		line := fmt.Sprintf("%s   QTY %d   BUY %s   SELL %s   P&L %s",
-			t.Symbol, t.Qty, commaFloat(t.Buy, 2), commaFloat(t.Sell, 2), pnlMoney(charge.Net))
+		line := fmt.Sprintf("%s   QTY %d   BUY %s   SELL %s   %s   P&L %s",
+			t.Symbol, t.Qty, commaFloat(t.Buy, 2), commaFloat(t.Sell, 2), pnlTradeType(t), pnlMoney(charge.Net))
 		w := max(1, iw-5)
 		c.Text(ix+5, ry, w, fit(line, w), th.Text, true)
 	}
@@ -891,21 +991,37 @@ func (a *App) drawPnLKeys(c *Canvas, ix, y, iw int) {
 	centerText(c, ix, y, iw, fit(hint, iw), th.Soft, false)
 }
 
-// drawPnLTradeForm takes the four fields of one closed trade inside the tile:
-// the scrip, the quantity, the buy price and the sell price.
-func (a *App) drawPnLTradeForm(c *Canvas, ix, iy, iw, ih int) {
-	th := a.th
-	if ih < 9 {
+// drawPnLTradeForm is the floating trade form: the trade type, the scrip, the
+// quantity, the buy price and the sell price. It floats in the centre of the
+// page, like the PORTFOLIO and PRICE ALERTS forms, so it has room for every
+// field on every window size. Owner order 2026-12-29 (build 283).
+func (a *App) drawPnLTradeForm(c *Canvas) {
+	if !a.pnlOpen || a.pnlStep != 3 {
 		return
 	}
-	boxW := runeLen(pnlFieldHints[pnlFields-1]) + 2
+	w := min(64, a.w-4)
+	h := 13
+	if w < 24 || h > a.h-2 {
+		return
+	}
+	x, y := (a.w-w)/2, (a.h-h)/2
+	title := "P&L HISTORY  NEW TRADE"
+	if a.pnlEdit >= 0 {
+		title = "P&L HISTORY  EDIT TRADE"
+	}
+	ix, iy, iw, ih := a.panel(c, x, y, w, h, title, "")
+	if ih < 11 {
+		return
+	}
+	boxW := 24
 	for i := 0; i < pnlFields; i++ {
 		a.inputRowSized(c, ix, iy+i*2, iw, pnlFieldNames[i], a.pnlTrade[i],
 			pnlFieldHints[i], a.pnlField == i, false, boxW)
 	}
+	msgRow := iy + ih - 1
 	if a.pnlMsg != "" {
-		centerText(c, ix, iy+8, iw, fit(a.pnlMsg, iw), th.Warn, false)
+		centerText(c, ix, msgRow, iw, fit(a.pnlMsg, iw), a.th.Warn, false)
 		return
 	}
-	centerText(c, ix, iy+8, iw, `TAB next box, ENTER save, ESC back`, th.Soft, false)
+	centerText(c, ix, msgRow, iw, fit(pnlFormHint, iw), a.th.Soft, false)
 }

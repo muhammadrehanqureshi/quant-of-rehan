@@ -225,9 +225,10 @@ type App struct {
 	portfolioRowsH int
 
 	// the P&L HISTORY tile and its day and trade views, owner order
-	// 2026-12-20 and 2026-12-25: the front of the tile shows only the YEAR and
-	// MONTH rows, the month view shows only the calendar days, the day view
-	// holds two trade slots, and pnlStep is 3 while the trade form is open.
+	// 2026-12-20, 2026-12-25 and 2026-12-29: the front of the tile shows only
+	// the YEAR and MONTH rows, the month view shows only the calendar days, the
+	// day view holds three trade slots, and pnlStep is 3 while the trade form
+	// floats over the page.
 	// pnlRow is the selected day row, pnlSlot the selected trade slot on that
 	// day, pnlTop the first day row on show and pnlEdit the trade the form
 	// changes, or -1 for a new trade.
