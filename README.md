@@ -61,7 +61,7 @@ Seven things:
    `/health`, `/history` and `/ack-upsert`. It is deployed by
    [deploy-relay.yml](.github/workflows/deploy-relay.yml).
 5. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
-   exe, build 283, version 5.2.5: six screens (DASHBOARD, ALERTS, ANALYTICS,
+   exe, build 284, version 5.2.6: six screens (DASHBOARD, ALERTS, ANALYTICS,
    ORDER FLOW, WATCHLIST, SETTINGS), built by
    [windows-desktop.yml](.github/workflows/windows-desktop.yml).
    DASHBOARD carries the KSE100 tile with the three scrips with positive net
@@ -178,7 +178,7 @@ rather than inventing a fresher number.
 - **Honest data states**: a broken, thin, stale or volume-less source reports
   DATA BLOCKED with measured coverage, never a market verdict.
 - **The Windows console**: [windows/](windows/) is the owner's own console,
-  one Go binary with no runtime dependency, build 283, version 5.2.5. Six
+  one Go binary with no runtime dependency, build 284, version 5.2.6. Six
   screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the
   KSE100 tile with the three scrips with positive net delta, the Orb mark, and a
   buying-versus-selling bar of ten boxes on
@@ -402,7 +402,7 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   the opening sweep. After a live band's opening grace, the relay rescues the
   band when stock quotes go stale for two minutes, and the recorder returns to
   the five second live retry after the first eight minutes of the band.
-- **The console**: build 283, version 5.2.5. Six screens (DASHBOARD, ALERTS,
+- **The console**: build 284, version 5.2.6. Six screens (DASHBOARD, ALERTS,
   ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the KSE100 tile with the three
   scrips with positive net delta, the P&L HISTORY tile under it on DASHBOARD
   with its JAN 2027 to DEC 2030 month day list, three trade slots on each day,
@@ -427,5 +427,5 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   on the checks and squash merges it, so PR N is commit N. The owner's approval
   is standing (SO-24); the checks are never waived.
 - **Signal-only**: there is no order path anywhere.
-- **Versions**: the HUD is build 283, version 5.2.5, and every Windows build
+- **Versions**: the HUD is build 284, version 5.2.6, and every Windows build
   takes the next MAJOR.MINOR.PATCH number.

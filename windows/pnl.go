@@ -16,8 +16,8 @@ import (
 // from JAN 2027. The tile asks the year first, then the month, then the day,
 // and each day holds three trades. Each trade is INTRADAY or SWING, chosen
 // every time in the entry form with no default. The charges follow the PSX
-// trading charges report: commission is 0.15 percent of the price a share,
-// rounded to four decimals, or PKR 0.03 a share at 20 PKR or below; intraday
+// trading charges report: commission is PKR 0.03 a share from 0.10 to 20 PKR,
+// or 0.15 percent of the whole trade value from 20.01 PKR up; intraday
 // sells carry commission and swing buys and sells both carry it; SST is 15
 // percent of commission; CDC is 0.0036 percent of the trade value on swing
 // sides only; LAGA is 0.00417 percent, SECP 0.00065 percent and NCS 0.00322
@@ -241,18 +241,17 @@ func pnlTradeType(t pnlTrade) string {
 }
 
 // pnlLegCommission is the broker's commission on one side of a trade. A scrip
-// priced at 20 PKR or below pays PKR 0.03 a share. Above that the 0.15 percent
-// of the price a share is rounded to four decimals before it meets the shares,
-// as the PSX slips show. Owner order 2026-12-29 (build 283).
+// priced from 0.10 to 20 PKR pays PKR 0.03 a share. From 20.01 PKR up it pays
+// 0.15 percent of the whole trade value, one side on intraday and both sides
+// on swing. Owner order 2026-12-29 (build 283), corrected in build 284.
 func pnlLegCommission(price float64, qty int) float64 {
 	if price <= 0 || qty <= 0 {
 		return 0
 	}
-	if price <= 20 {
+	if price < 20.01 {
 		return pnlRound(0.03*float64(qty), 2)
 	}
-	perShare := pnlRound(0.0015*price, 4)
-	return pnlRound(perShare*float64(qty), 2)
+	return pnlRound(0.0015*price*float64(qty), 2)
 }
 
 // pnlOtherCharges is LAGA, SECP and NCS on one side of a trade. Each charge is

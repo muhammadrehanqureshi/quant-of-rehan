@@ -6,8 +6,9 @@ import (
 	"testing"
 )
 
-// Owner order 2026-12-29 (build 283): the P&L HISTORY tile follows the PSX
-// intraday and swing charge structure, asks INTRADAY or SWING every time in a
+// Owner order 2026-12-29 (build 283, commission corrected in build 284): the
+// P&L HISTORY tile follows the PSX intraday and swing charge structure, asks
+// INTRADAY or SWING every time in a
 // floating entry form, holds three trades on each day, and shows one Broker
 // charges figure with CGT 15% and P&L.
 
@@ -27,14 +28,14 @@ func choosePnlType(a *App, kind string) {
 
 func TestBuild283TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.5" {
-		t.Fatalf("hudBuild is %q, want 5.2.5", hudBuild)
+	if hudBuild != "5.2.6" {
+		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
 	}
 }
 
 func TestBuild283FeeRatesMatchThePSXReport(t *testing.T) {
-	if got := pnlLegCommission(67.5, 100001); !closeFloat(got, 10130.10) {
-		t.Fatalf("commission at 67.50 x 100,001 is %.4f, want 10130.10", got)
+	if got := pnlLegCommission(67.5, 100001); !closeFloat(got, 10125.10) {
+		t.Fatalf("commission at 67.50 x 100,001 is %.4f, want 10125.10", got)
 	}
 	if got := pnlLegCommission(25.43, 100); !closeFloat(got, 3.81) {
 		t.Fatalf("commission at 25.43 x 100 is %.4f, want 3.81", got)

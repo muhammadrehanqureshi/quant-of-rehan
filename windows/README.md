@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 283
+# Quant of Rehan for Windows (console edition), build 284
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 284
+
+* **Build 284 (version 5.2.6).** The owner's order of 2026-12-29: the broker commission is PKR 0.03 a share for scrips from PKR 0.10 to 20, and 0.15% of the whole trade value for scrips from PKR 20.01 up. Intraday charges commission on the sell side only; swing charges both sides. The exe's file version reads `5.2.6`.
 
 ## What is new in build 283
 
