@@ -191,9 +191,10 @@ grid search, no full test suite, and no local validation of a pull request.
   order 2026-12-23) with the Kalman trend up and one z-score above 1.00 over
   the last 20 one-minute closes, shared by all three frames (owner order
   2026-12-22), and sends the owner one email per signal (TP +1.6%,
-  SL -0.8%, at most two signals each trading day). It reads nothing back from the
-  relay, so the Durable Object budget is untouched, and it is off unless the
-  job sets `INTRADAY_SCAN=1`.
+  SL -0.8%, at most three signals each trading day, counted from the owner-email
+  ledger across all recorder windows). It reads nothing back from the relay, so
+  the Durable Object budget is untouched, and it is off unless the job sets
+  `INTRADAY_SCAN=1`.
 - A defect that has to be reproduced is reproduced in Actions, on a fixture,
   or not at all. If a bug genuinely cannot be seen without this machine, ask
   the owner first and quote this line; do not decide it alone.

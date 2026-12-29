@@ -43,7 +43,7 @@ Seven things:
    1.00 over the last 20 one-minute closes. It calls no
    scrip priced under 17 PKR or over 1200 PKR and no scrip with less than
    250,000 shares traded today. It sends the owner one email per signal (take
-   profit +1.6%, stop loss -0.8%, at most two signals each trading day) and
+   profit +1.6%, stop loss -0.8%, at most three signals each trading day) and
    reads nothing back from the relay.
 3. **The daily EOD update.**
    [signal-push.yml](.github/workflows/signal-push.yml) fetches the day's
@@ -149,7 +149,8 @@ rather than inventing a fresher number.
   after 200 bars and the 3m and 5m frames stay indicative inside one session.
   It calls no scrip priced under 17 PKR or over 1200 PKR, needs at least
   250,000 shares traded today, sends the owner one email per signal with take
-  profit +1.6% and stop loss -0.8%, and caps signals at two each trading day. It
+  profit +1.6% and stop loss -0.8%, and caps signals at three each trading day
+  across all recorder windows from the owner-email ledger. It
   reads nothing back from the relay and runs only when `INTRADAY_SCAN=1`.
   The old opening-range strategy is retired; [src/signals/](src/signals/) keeps
   its modules as frozen research, and nothing schedules them.
@@ -385,7 +386,7 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   EMA 200, the Kalman trend up and one z-score above 1.00 over the last 20
   one-minute closes, shared by all three frames. It
   sends the owner one email per signal: take profit +1.6%, stop loss -0.8%,
-  at most two signals each trading day.
+  at most three signals each trading day.
 - **Daily EOD prices and volume**: fetched after the post-market close every
   trading day (16:15 PKT Monday to Thursday, 17:15 PKT Friday, 08:45 PKT safety
   net). It skips weekends and PSX holidays, and after the close it refuses a

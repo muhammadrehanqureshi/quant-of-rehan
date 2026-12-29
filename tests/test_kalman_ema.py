@@ -1,4 +1,4 @@
-"""The owner's intraday law: three frames, close above EMA 200, two a day.
+"""The owner's intraday law: three frames, close above EMA 200, three a day.
 
 Owner order 2026-12-09: the bot watches 1m, 3m and 5m bars of every KMIALLSHR
 scrip and calls a long only when all three frames agree. Owner order
@@ -6,7 +6,7 @@ scrip and calls a long only when all three frames agree. Owner order
 the signal must also carry one z-score above 1.00 over the last 20 one-minute
 closes, shared by all three frames. Owner order 2026-12-23: the EMA 9 / EMA 21
 up-cross is replaced by one EMA 200 per frame; each frame's newest close must
-sit above its own EMA 200. TP +1.6%, SL -0.8%, at most two signals each
+sit above its own EMA 200. TP +1.6%, SL -0.8%, at most three signals each
 trading day in total, and no signal at all when a frame is missing.
 
 These tests are offline: no socket, no relay, no GitHub call. They pin the
@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.data.sessions import KARACHI  # noqa: E402
+from src.notify import owner_email  # noqa: E402
 from src.signals import kalman_ema, live_scan  # noqa: E402
 
 #: Hand-checked series: four flat, four rising, then one sharp rise. The
@@ -507,29 +508,51 @@ class PriceBandTest(unittest.TestCase):
 
 
 class CapTest(unittest.TestCase):
-    """Owner order 2026-12-23: at most two long signals each trading day.
+    """Owner order 2026-12-29: at most three long signals each trading day.
 
-    The day cap of two counts every scrip together. A single scrip also keeps
-    its own cap of two, and a second call inside thirty minutes is the same
-    move and is refused (owner answer 2026-12-09).
+    The day cap of three counts every scrip together and every recorder window
+    together, using the owner-email ledger. A single scrip also keeps its own
+    cap of two, and a second call inside thirty minutes is the same move and is
+    refused (owner answer 2026-12-09).
     """
+
+    DAY = datetime(2026, 12, 9, tzinfo=KARACHI)
+    OPEN_AT = PreOpenFrameTest.OPEN_AT
+    TAPE = PreOpenFrameTest.TAPE
 
     def setUp(self):
         self.now = datetime(2026, 12, 9, 10, 0, tzinfo=KARACHI)
         self.scanner = live_scan.LiveScanner(["OGDC", "TREET"], now=self.now)
 
-    def test_the_day_cap_is_two(self):
-        self.assertEqual(live_scan.MAX_SIGNALS_PER_DAY, 2)
-        self.assertEqual(self.scanner._max_per_day, 2)
+    def at(self, hour, minute):
+        return self.DAY.replace(hour=hour, minute=minute)
+
+    def minute_at(self, step):
+        return self.OPEN_AT + timedelta(minutes=step)
+
+    def signal(self, symbol, at):
+        vote = {"minutes": 1, "bars": 30, "close": 103.0,
+                "ema200": 100.0, "kalman": 1, "zscore": 1.5}
+        return {
+            "symbol": symbol,
+            "entry": 103.0,
+            "take_profit": 104.65,
+            "stop_loss": 102.18,
+            "bar_time": at,
+            "votes": {minutes: dict(vote, minutes=minutes)
+                      for minutes in kalman_ema.TIMEFRAMES},
+        }
+
+    def test_the_day_cap_is_three(self):
+        self.assertEqual(live_scan.MAX_SIGNALS_PER_DAY, 3)
+        self.assertEqual(self.scanner._max_per_day, 3)
         self.assertEqual(kalman_ema.MAX_SIGNALS_PER_SYMBOL, 2)
 
-    def test_two_signals_a_day_are_allowed_and_the_third_is_not(self):
-        self.assertTrue(self.scanner.allow_signal("OGDC", self.now))
-        self.scanner.note_signal("OGDC", self.now)
-        self.assertTrue(self.scanner.allow_signal("TREET", self.now))
-        self.scanner.note_signal("TREET", self.now)
-        self.assertFalse(self.scanner.allow_signal(
-            "OGDC", self.now + timedelta(minutes=40)))
+    def test_three_signals_a_day_are_allowed_and_the_fourth_is_not(self):
+        for symbol in ("OGDC", "TREET", "LUCK"):
+            self.assertTrue(self.scanner.allow_signal(symbol, self.now))
+            self.scanner.note_signal(symbol, self.now)
+        self.assertFalse(self.scanner.allow_signal("MCB", self.now))
 
     def test_a_third_call_on_one_scrip_is_not_allowed(self):
         scanner = live_scan.LiveScanner(["OGDC"], now=self.now,
@@ -554,6 +577,74 @@ class CapTest(unittest.TestCase):
                                         max_signals_per_day=1)
         scanner.note_signal("A", self.now)
         self.assertFalse(scanner.allow_signal("B", self.now))
+
+    def test_one_scan_minute_calls_no_more_than_the_day_cap(self):
+        symbols = ["AAA", "BBB", "CCC", "DDD", "EEE"]
+        scanner = live_scan.LiveScanner(symbols, now=self.DAY)
+        for symbol in symbols:
+            for step, price in enumerate(self.TAPE):
+                scanner.add_price(symbol, self.minute_at(step), price,
+                                  volume=250_000)
+        found = scanner.scan(self.at(10, 55))
+        self.assertEqual([s["symbol"] for s in found],
+                         ["AAA", "BBB", "CCC"])
+
+    def test_the_ledger_counts_signals_from_earlier_windows(self):
+        rows = [
+            {"symbol": "SSGC",
+             "created_at": "2026-12-09T04:00:00Z"},
+            {"symbol": "GCIL",
+             "created_at": "2026-12-09T04:10:00Z"},
+        ]
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.now,
+                                        ledger=lambda day: list(rows))
+        with mock.patch.object(owner_email, "send", return_value=True) as send:
+            self.assertTrue(scanner._send_signal(self.signal("OGDC", self.now)))
+        send.assert_called_once()
+        self.assertEqual(send.call_args[0][1],
+                         "intraday-signal:2026-12-09:3")
+
+    def test_the_ledger_refuses_a_fourth_signal(self):
+        rows = [
+            {"symbol": "SSGC", "created_at": "2026-12-09T04:00:00Z"},
+            {"symbol": "GCIL", "created_at": "2026-12-09T04:10:00Z"},
+            {"symbol": "PRL", "created_at": "2026-12-09T04:20:00Z"},
+        ]
+        scanner = live_scan.LiveScanner(["OGDC"], now=self.now,
+                                        ledger=lambda day: list(rows))
+        with mock.patch.object(owner_email, "send", return_value=True) as send:
+            self.assertFalse(
+                scanner._send_signal(self.signal("OGDC", self.now)))
+        send.assert_not_called()
+
+
+class LedgerTest(unittest.TestCase):
+    """The watched issue counts the day across every recorder window."""
+
+    def test_delivered_signals_read_old_and_slot_markers(self):
+        rows = [
+            {"body": "owner-email: intraday-signal:2026-12-28:PRL:1\n\n"
+                     "QUANT OF REHAN - INTRADAY LONG SIGNAL 2026-12-28\n"
+                     "Scrip: PRL\n",
+             "created_at": "2026-12-28T04:51:03Z"},
+            {"body": "owner-email: intraday-signal:2026-12-28:2\n\n"
+                     "Scrip: OGDC\n",
+             "created_at": "2026-12-28T05:10:00Z"},
+            {"body": "owner-email: intraday-signal:2026-12-27:1\n\n"
+                     "Scrip: SSGC\n",
+             "created_at": "2026-12-27T04:00:00Z"},
+            {"body": "owner-email: other:2026-12-28\n",
+             "created_at": "2026-12-28T04:00:00Z"},
+        ]
+        with mock.patch.object(owner_email, "owner_email_issue",
+                               return_value="19"), \
+                mock.patch.object(owner_email, "_comment_rows",
+                                  return_value=iter(rows)):
+            got = owner_email.delivered_intraday_signals("2026-12-28")
+        self.assertEqual([row["symbol"] for row in got], ["PRL", "OGDC"])
+        self.assertEqual([row["marker"] for row in got],
+                         ["intraday-signal:2026-12-28:PRL:1",
+                          "intraday-signal:2026-12-28:2"])
 
 
 class OptInTest(unittest.TestCase):
