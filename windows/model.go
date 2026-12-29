@@ -837,7 +837,11 @@ const appVersion = "4.0.21"
 // every time in a floating entry form, holds three trades on each day, shows
 // one Broker charges figure with CGT 15 percent and P&L, and hides the single
 // LAGA, SECP, NCS, CDC and SST figures.
-const hudBuild = "5.2.5"
+// Build 284 is 5.2.6, the owner's order of 2026-12-29: the broker commission
+// is PKR 0.03 a share for scrips from 0.10 to 20 PKR and 0.15 percent of the
+// whole trade value for scrips from 20.01 PKR up, charged on the sell side only
+// for intraday and on both sides for swing.
+const hudBuild = "5.2.6"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
