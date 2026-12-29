@@ -8,12 +8,15 @@ signal also needs one z-score above 1.00 over the last 20 one-minute closes,
 shared by all three frames. Owner order 2026-12-23: each frame must sit above
 its EMA 200. Owner order 2026-12-29: the day is capped at three signals in
 total across all recorder windows, counted from the owner-email ledger so a
-new window does not start a fresh allowance. It runs inside
-the recorder
-job, on the frames the recorder already receives, and it reads nothing from
-the relay: no Durable Object request is added by this scan, which is the
-owner's standing limit order. The only network calls are the owner-email
-comment on GitHub, which carries one message per signal.
+new window does not start a fresh allowance. Owner order 2026-12-29 (second):
+the owner is also emailed when the live price reaches a signal's take profit
+or stop loss. The monitor uses the frames the recorder already receives and
+the owner-email ledger to carry open signals across recorder windows, and it
+sends one exit alert for whichever level is hit first. It runs inside
+the recorder job, on the frames the recorder already receives, and it reads
+nothing from the relay: no Durable Object request is added by this scan, which
+is the owner's standing limit order. The only network calls are the
+owner-email comment on GitHub, which carries one message per signal or exit.
 
 The scan never places an order and never talks to a broker.
 
@@ -128,13 +131,19 @@ class LiveScanner:
     def __init__(self, symbols, now: datetime | None = None,
                  max_signals_per_symbol: int = kalman_ema.MAX_SIGNALS_PER_SYMBOL,
                  max_signals_per_day: int = MAX_SIGNALS_PER_DAY,
-                 ledger=None) -> None:
+                 ledger=None, exit_ledger=None) -> None:
         self._symbols = {str(symbol).upper() for symbol in symbols}
         self._max_per_symbol = max_signals_per_symbol
         self._max_per_day = max_signals_per_day
         #: Callable(day) returning the owner-email ledger rows already
         #: delivered that day. None keeps a unit scanner local only.
         self._ledger = ledger
+        #: Callable(day) returning the day's delivered TP/SL exit alerts.
+        self._exit_ledger = exit_ledger
+        self._active: dict[str, dict] = {}
+        self._last_price: dict[str, tuple[float, datetime]] = {}
+        self._ledger_day = None
+        self._ledger_error_day = None
         self._bars: dict[str, list[Frame]] = {}
         self._forming: dict[str, Frame] = {}
         #: The venue's own day total per scrip, the highest reading seen. It is
@@ -211,6 +220,9 @@ class LiveScanner:
                     minute, current.open, max(current.high, price),
                     min(current.low, price), price, 0.0,
                 )
+            if current is None or minute >= current.timestamp:
+                self._last_price[symbol] = (float(price), moment)
+                self._note_exit_locked(symbol, float(price), moment)
             # A frame stamped in an earlier minute is late data, not a new
             # bar: it is never folded backwards into a closed candle.
 
@@ -370,6 +382,7 @@ class LiveScanner:
         self._last_minute = minute
         if now.date() != self._day:
             self._reset_day(now)
+        self._load_day_ledger(now)
         signals = self.scan(now)
         for signal in signals:
             self.note_signal(signal["symbol"], now)
@@ -387,6 +400,200 @@ class LiveScanner:
         self._counted.clear()
         self._last_signal_at.clear()
         self._signals_today = 0
+        with self._lock:
+            self._active.clear()
+            self._last_price.clear()
+        self._ledger_day = None
+        self._ledger_error_day = None
+
+    # --------------------------------------------------------- exit monitor
+    def _load_day_ledger(self, now: datetime) -> None:
+        """Adopt today's delivered signals and exits from the owner email.
+
+        Called on the scanner's own clock thread, never on the recorder's
+        socket loop. Signals from an earlier window stay monitored here.
+        """
+        day = now.date()
+        if self._ledger is None or not is_trading_day(day):
+            return
+        if self._ledger_day == day:
+            return
+        try:
+            rows = self._ledger(str(day)) or []
+            exits = (self._exit_ledger(str(day)) if self._exit_ledger
+                     else [])
+        except Exception as exc:  # noqa: BLE001 - retry on the next tick
+            if self._ledger_error_day != day:
+                self._ledger_error_day = day
+                print(f"intraday exit monitor could not read the owner-email "
+                      f"ledger: {type(exc).__name__}: {exc}", flush=True)
+            return
+        self._ledger_day = day
+        self._ledger_error_day = None
+        closed = {str(row.get("key") or "") for row in exits}
+        adopted = []
+        for row in rows:
+            key = str(row.get("key") or "")
+            symbol = str(row.get("symbol") or "").upper()
+            if not key or not symbol or key in closed:
+                continue
+            try:
+                entry = float(row.get("entry"))
+                take_profit = float(row.get("take_profit"))
+                stop_loss = float(row.get("stop_loss"))
+            except (TypeError, ValueError):
+                continue
+            if not (0 < stop_loss < entry < take_profit):
+                continue
+            adopted.append({
+                "key": f"{day}:{key}",
+                "day": str(day),
+                "signal_key": key,
+                "symbol": symbol,
+                "entry": entry,
+                "take_profit": take_profit,
+                "stop_loss": stop_loss,
+                "signal_time": str(row.get("signal_time") or ""),
+                "pending": None,
+            })
+        with self._lock:
+            for record in adopted:
+                self._active.setdefault(record["key"], record)
+            latest = list(self._last_price.items())
+            for symbol, (price, moment) in latest:
+                self._note_exit_locked(symbol, price, moment)
+
+    def _register_signal(self, signal: dict, day: str,
+                         marker: str) -> None:
+        """Start monitoring a signal that has just been emailed."""
+        base = f"intraday-signal:{day}:"
+        key = marker[len(base):] if marker.startswith(base) else marker
+        try:
+            entry = float(signal["entry"])
+            take_profit = float(signal["take_profit"])
+            stop_loss = float(signal["stop_loss"])
+        except (KeyError, TypeError, ValueError):
+            return
+        if not (0 < stop_loss < entry < take_profit):
+            return
+        bar_time = signal.get("bar_time")
+        signal_time = (bar_time.strftime("%H:%M")
+                       if isinstance(bar_time, datetime) else "")
+        record = {
+            "key": f"{day}:{key}",
+            "day": day,
+            "signal_key": key,
+            "symbol": str(signal["symbol"]).upper(),
+            "entry": entry,
+            "take_profit": take_profit,
+            "stop_loss": stop_loss,
+            "signal_time": signal_time,
+            "pending": None,
+        }
+        with self._lock:
+            self._active[record["key"]] = record
+
+    def _note_exit_locked(self, symbol: str, price: float,
+                          moment: datetime) -> None:
+        """Queue one TP or SL alert for a level crossed by a live price.
+
+        The caller holds self._lock. A signal already queued or delivered is
+        not queued again; whichever level is reached first ends monitoring.
+        """
+        if price <= 0:
+            return
+        for record in list(self._active.values()):
+            if record["symbol"] != symbol or record.get("pending"):
+                continue
+            kind = ""
+            level = 0.0
+            if price >= record["take_profit"]:
+                kind, level = "TP", record["take_profit"]
+            elif price <= record["stop_loss"]:
+                kind, level = "SL", record["stop_loss"]
+            if not kind:
+                continue
+            record["pending"] = kind
+            self._queue.put({
+                "_kind": "exit",
+                "key": record["key"],
+                "day": record["day"],
+                "signal_key": record["signal_key"],
+                "symbol": symbol,
+                "entry": record["entry"],
+                "take_profit": record["take_profit"],
+                "stop_loss": record["stop_loss"],
+                "signal_time": record["signal_time"],
+                "exit_kind": kind,
+                "level": level,
+                "price": float(price),
+                "hit_at": moment,
+                "marker": (f"intraday-exit:{record['day']}:"
+                           f"{record['signal_key']}:{kind}"),
+            })
+
+    def _finish_exit(self, event: dict) -> None:
+        with self._lock:
+            self._active.pop(event["key"], None)
+
+    def _cancel_exit(self, event: dict) -> None:
+        with self._lock:
+            record = self._active.get(event["key"])
+            if record is not None and record.get("pending") == event["exit_kind"]:
+                record["pending"] = None
+
+    @staticmethod
+    def _exit_text(event: dict) -> str:
+        kind = event["exit_kind"]
+        hit_at = event["hit_at"]
+        if hit_at.tzinfo is None:
+            hit_at = hit_at.replace(tzinfo=KARACHI)
+        else:
+            hit_at = hit_at.astimezone(KARACHI)
+        label = "TAKE PROFIT" if kind == "TP" else "STOP LOSS"
+        lines = [
+            f"QUANT OF REHAN - INTRADAY {label} HIT {event['day']}",
+            "",
+            f"Scrip: {event['symbol']}",
+        ]
+        if event.get("signal_time"):
+            lines.append(f"Signal time: {event['signal_time']} PKT")
+        lines += [
+            f"Entry: {event['entry']:.2f}",
+            f"Take profit (+1.6%): {event['take_profit']:.2f}",
+            f"Stop loss (-0.8%): {event['stop_loss']:.2f}",
+            f"{'Take profit' if kind == 'TP' else 'Stop loss'} hit: "
+            f"{event['level']:.2f}",
+            f"Exit price: {event['price']:.2f}",
+            f"Hit time: {hit_at:%H:%M} PKT",
+            "",
+            ("The price reached the take profit level."
+             if kind == "TP" else
+             "The price reached the stop loss level."),
+            "This is a signal only. No order is placed by the repository, "
+            "the recorder or any workflow.",
+        ]
+        return "\n".join(lines)
+
+    def _send_exit(self, event: dict) -> None:
+        """Email one TP or SL hit alert, then stop monitoring that signal."""
+        from src.notify import owner_email
+
+        landed = owner_email.send(self._exit_text(event), event["marker"])
+        hit_at = event["hit_at"]
+        if hit_at.tzinfo is None:
+            hit_at = hit_at.replace(tzinfo=KARACHI)
+        else:
+            hit_at = hit_at.astimezone(KARACHI)
+        kind = ("take profit" if event["exit_kind"] == "TP"
+                else "stop loss")
+        if landed:
+            print(f"intraday {kind} alert sent: {event['symbol']} at "
+                  f"{hit_at:%H:%M} price {event['price']:.2f}", flush=True)
+        else:
+            print(f"intraday {kind} alert already delivered for "
+                  f"{event['symbol']}; not resent", flush=True)
+        self._finish_exit(event)
 
     # ------------------------------------------------------------- senders
     @staticmethod
@@ -453,6 +660,7 @@ class LiveScanner:
             return False
         print(f"intraday signal sent: {symbol} at "
               f"{bar_time:%H:%M} entry {signal['entry']:.2f}", flush=True)
+        self._register_signal(signal, day, marker)
         return True
 
     def _sender(self) -> None:
@@ -464,10 +672,19 @@ class LiveScanner:
             if signal is None:
                 return
             try:
-                self._send_signal(signal)
+                if signal.get("_kind") == "exit":
+                    self._send_exit(signal)
+                else:
+                    self._send_signal(signal)
             except Exception as exc:  # noqa: BLE001 - never kill the scan
-                print(f"intraday signal NOT sent for {signal['symbol']}: "
-                      f"{type(exc).__name__}: {exc}", flush=True)
+                if signal.get("_kind") == "exit":
+                    self._cancel_exit(signal)
+                    print(f"intraday exit alert NOT sent for "
+                          f"{signal['symbol']}: {type(exc).__name__}: {exc}",
+                          flush=True)
+                else:
+                    print(f"intraday signal NOT sent for {signal['symbol']}: "
+                          f"{type(exc).__name__}: {exc}", flush=True)
     def _clock(self, interval: float) -> None:
         while not self._stop.is_set():
             try:
@@ -515,6 +732,9 @@ def build_live_scanner(symbols) -> LiveScanner | None:
         return None
     from src.notify import owner_email
     scanner = LiveScanner(
-        symbols, ledger=owner_email.delivered_intraday_signals)
+        symbols,
+        ledger=owner_email.delivered_intraday_signals,
+        exit_ledger=owner_email.delivered_intraday_exits,
+    )
     scanner.start()
     return scanner

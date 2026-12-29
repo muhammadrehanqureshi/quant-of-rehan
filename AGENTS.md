@@ -192,8 +192,10 @@ grid search, no full test suite, and no local validation of a pull request.
   the last 20 one-minute closes, shared by all three frames (owner order
   2026-12-22), and sends the owner one email per signal (TP +1.6%,
   SL -0.8%, at most three signals each trading day, counted from the owner-email
-  ledger across all recorder windows). It reads nothing back from the relay, so
-  the Durable Object budget is untouched, and it is off unless the job sets
+  ledger across all recorder windows). It also emails the owner when the live
+  price reaches a signal's take profit or stop loss, once for whichever level
+  is hit first, through the same ledger. It reads nothing back from the relay,
+  so the Durable Object budget is untouched, and it is off unless the job sets
   `INTRADAY_SCAN=1`.
 - A defect that has to be reproduced is reproduced in Actions, on a fixture,
   or not at all. If a bug genuinely cannot be seen without this machine, ask
