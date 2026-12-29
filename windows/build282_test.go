@@ -16,8 +16,8 @@ import (
 
 func TestBuild282TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.4" {
-		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
+	if hudBuild != "5.2.5" {
+		t.Fatalf("hudBuild is %q, want 5.2.5", hudBuild)
 	}
 }
 
@@ -98,7 +98,7 @@ func TestBuild282PnlMonthShowsOnlyDays(t *testing.T) {
 		tileText = strings.Join(c.PlainRows()[ty:ly], "\n")
 	}
 	for _, hidden := range []string{"OGDC", "SCRIP", "QTY", "BUY", "SELL", "EMPTY",
-		"GROSS", "COMMISSION", "CDC", "SST", "CGT", "NET P&L", "TOTAL P&L", pnlKeysHint} {
+		"GROSS", "Broker charges:", "COMMISSION", "LAGA", "SECP", "NCS", "CDC", "SST", "CGT", "NET P&L", "TOTAL P&L", pnlKeysHint} {
 		if strings.Contains(tileText, hidden) {
 			t.Fatalf("the month day list shows %q:\n%s", hidden, tileText)
 		}
@@ -107,8 +107,8 @@ func TestBuild282PnlMonthShowsOnlyDays(t *testing.T) {
 
 func TestBuild282DayViewShowsTwoTradesAndSimpleCharges(t *testing.T) {
 	trades := []pnlTrade{
-		{Day: 1, Symbol: "OGDC", Qty: 100, Buy: 25, Sell: 27.5},
-		{Day: 1, Symbol: "PRL", Qty: 10, Buy: 100, Sell: 90},
+		{Day: 1, Type: pnlTypeIntraday, Symbol: "OGDC", Qty: 100, Buy: 25, Sell: 27.5},
+		{Day: 1, Type: pnlTypeSwing, Symbol: "PRL", Qty: 10, Buy: 100, Sell: 90},
 	}
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
@@ -123,15 +123,14 @@ func TestBuild282DayViewShowsTwoTradesAndSimpleCharges(t *testing.T) {
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
 	tot := pnlTotals(trades)
-	comm := tot.Commission + tot.CDC + tot.SST
-	wantLine := fmt.Sprintf("COMMISSION %s   CGT %s   P&L %s",
-		commaFloat(comm, 2), commaFloat(tot.CGT, 2), pnlMoney(tot.Net))
-	for _, want := range []string{"JAN 2027   DAY 1", wantLine, "1.", "2.", "OGDC", "PRL", pnlKeysHint} {
+	wantLine := fmt.Sprintf("Broker charges: %s   CGT 15%%: %s   P&L %s",
+		commaFloat(tot.Broker, 2), commaFloat(tot.CGT, 2), pnlMoney(tot.Net))
+	for _, want := range []string{"JAN 2027   DAY 1", wantLine, "1.", "2.", "3.", "OGDC", "PRL", "INTRADAY", "SWING", pnlKeysHint} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the day view is missing %q:\n%s", want, text)
 		}
 	}
-	for _, hidden := range []string{"CDC", "SST", "GROSS", "NET P&L AFTER CHARGES", "TOTAL P&L"} {
+	for _, hidden := range []string{"COMMISSION", "LAGA", "SECP", "NCS", "CDC", "SST", "GROSS", "NET P&L AFTER CHARGES", "TOTAL P&L"} {
 		if strings.Contains(text, hidden) {
 			t.Fatalf("the day view shows %q:\n%s", hidden, text)
 		}
@@ -155,7 +154,7 @@ func TestBuild282DayViewShowsTwoTradesAndSimpleCharges(t *testing.T) {
 	}
 }
 
-func TestBuild282EachDayHoldsTwoTradesAndRefusesAThird(t *testing.T) {
+func TestBuild282EachDayHoldsThreeTradesAndRefusesAFourth(t *testing.T) {
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
 	a.pnl = pnlBook{Ver: pnlVer, Months: map[string][]pnlTrade{}}
@@ -170,6 +169,7 @@ func TestBuild282EachDayHoldsTwoTradesAndRefusesAThird(t *testing.T) {
 	}
 	fill := func(sym, qty, buy, sell string) {
 		t.Helper()
+		choosePnlType(a, pnlTypeIntraday)
 		typeIn(sym)
 		a.onKey(Key{Kind: KEnter})
 		typeIn(qty)
@@ -201,34 +201,47 @@ func TestBuild282EachDayHoldsTwoTradesAndRefusesAThird(t *testing.T) {
 	if a.pnlStep != 1 || a.pnlSlot != 1 {
 		t.Fatalf("after slot 2 saved step=%d slot=%d, want day view slot 1", a.pnlStep, a.pnlSlot)
 	}
+	// Third trade in slot 3 of the same day.
+	a.onKey(Key{Kind: KDown})
+	a.onKey(Key{Kind: KEnter})
+	if a.pnlStep != 3 || a.pnlEdit != -1 {
+		t.Fatalf("ENTER on empty slot 3 opened step=%d edit=%d, want a new trade form",
+			a.pnlStep, a.pnlEdit)
+	}
+	fill("ffc", "20", "50", "55")
+	if a.pnlStep != 1 || a.pnlSlot != 2 {
+		t.Fatalf("after slot 3 saved step=%d slot=%d, want day view slot 2", a.pnlStep, a.pnlSlot)
+	}
 	list := a.pnl.Months["2027-01"]
-	if len(list) != 2 || list[0].Day != 1 || list[1].Day != 1 ||
-		list[0].Symbol != "OGDC" || list[1].Symbol != "PRL" {
-		t.Fatalf("the stored JAN 2027 list reads %+v, want two trades on day 1", list)
+	if len(list) != 3 || list[0].Day != 1 || list[1].Day != 1 || list[2].Day != 1 ||
+		list[0].Symbol != "OGDC" || list[1].Symbol != "PRL" || list[2].Symbol != "FFC" {
+		t.Fatalf("the stored JAN 2027 list reads %+v, want three trades on day 1", list)
 	}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	if strings.Count(text, "OGDC") == 0 || strings.Count(text, "PRL") == 0 {
-		t.Fatalf("the day view does not show both trades:\n%s", text)
+	for _, want := range []string{"OGDC", "PRL", "FFC", "3."} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("the day view does not show %q:\n%s", want, text)
+		}
 	}
-	// A third trade on the same day is refused.
+	// A fourth trade on the same day is refused.
 	a.pnlEdit = -1
 	a.pnlSlot = 0
-	a.pnlTrade = [pnlFields]string{"FFC", "10", "100", "110"}
+	a.pnlTrade = [pnlFields]string{pnlTypeIntraday, "FFC", "10", "100", "110"}
 	a.submitPnLTrade()
-	if len(a.pnl.Months["2027-01"]) != 2 {
-		t.Fatalf("a third trade was added: %+v", a.pnl.Months["2027-01"])
+	if len(a.pnl.Months["2027-01"]) != 3 {
+		t.Fatalf("a fourth trade was added: %+v", a.pnl.Months["2027-01"])
 	}
-	if !strings.Contains(a.pnlMsg, "Two trades stand on this day already.") {
-		t.Fatalf("a third trade gave message %q", a.pnlMsg)
+	if !strings.Contains(a.pnlMsg, "Three trades stand on this day already.") {
+		t.Fatalf("a fourth trade gave message %q", a.pnlMsg)
 	}
 	loaded := loadPnL(pnlPath(a.cfgPath))
-	if got := loaded.Months["2027-01"]; len(got) != 2 || got[0].Day != 1 || got[1].Day != 1 {
-		t.Fatalf("the stored P&L file reads %+v, want two trades on day 1", got)
+	if got := loaded.Months["2027-01"]; len(got) != 3 || got[0].Day != 1 || got[1].Day != 1 || got[2].Day != 1 {
+		t.Fatalf("the stored P&L file reads %+v, want three trades on day 1", got)
 	}
 }
 
-func TestBuild282NormalizeKeepsTwoPerDayAndMovesTheThird(t *testing.T) {
+func TestBuild282NormalizeKeepsThreePerDayAndMovesTheFourth(t *testing.T) {
 	list := pnlNormalizeList([]pnlTrade{
 		{Day: 1, Symbol: "A", Qty: 1, Buy: 1, Sell: 1},
 		{Day: 1, Symbol: "B", Qty: 1, Buy: 1, Sell: 1},
@@ -238,15 +251,13 @@ func TestBuild282NormalizeKeepsTwoPerDayAndMovesTheThird(t *testing.T) {
 	if len(list) != 4 {
 		t.Fatalf("normalize kept %d trades, want 4", len(list))
 	}
-	if list[0].Day != 1 || list[1].Day != 1 {
-		t.Fatalf("the first two trades stand on days %d and %d, want day 1", list[0].Day, list[1].Day)
+	if list[0].Day != 1 || list[1].Day != 1 || list[2].Day != 1 {
+		t.Fatalf("the first three trades stand on days %d, %d and %d, want day 1",
+			list[0].Day, list[1].Day, list[2].Day)
 	}
-	next := list[2].Day
+	next := list[3].Day
 	if next <= 1 || !pnlDayEnabled(2027, 1, next) {
-		t.Fatalf("the third trade landed on disabled or day 1: %d", next)
-	}
-	if list[3].Day != next {
-		t.Fatalf("the fourth trade landed on day %d, want the same free day %d", list[3].Day, next)
+		t.Fatalf("the fourth trade landed on disabled or day 1: %d", next)
 	}
 }
 

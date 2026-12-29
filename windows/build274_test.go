@@ -13,8 +13,8 @@ import (
 
 func TestBuild274TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.4" {
-		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
+	if hudBuild != "5.2.5" {
+		t.Fatalf("hudBuild is %q, want 5.2.5", hudBuild)
 	}
 }
 
@@ -155,7 +155,7 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"COMMISSION", "CGT", "P&L +0.00", "EMPTY"} {
+	for _, want := range []string{"Broker charges:", "CGT 15%:", "P&L +0.00", "EMPTY"} {
 		wy, wx := findCells(c, want)
 		if wy < 0 || !insideTileOnRow(c, wy, wx, len([]rune(want))) {
 			t.Fatalf("the day view does not show %q inside the P&L tile:\n%s", want, text)
@@ -173,16 +173,16 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 		t.Fatalf("the trade form opened a second window; its title appears %d times:\n%s", n, text)
 	}
 	tty, _ := findCells(c, title)
-	for _, field := range []string{"SCRIP", "QTY", "BUY PRICE", "SELL PRICE"} {
-		fy, fx := -1, -1
+	for _, field := range []string{"TRADE TYPE", "SCRIP", "QTY", "BUY PRICE", "SELL PRICE"} {
+		fy := -1
 		for y := tty + 1; y < len(c.PlainRows()); y++ {
-			if x := rowWord(c, y, field); x >= 0 {
-				fy, fx = y, x
+			if rowWord(c, y, field) >= 0 {
+				fy = y
 				break
 			}
 		}
-		if fy < 0 || !insideTileOnRow(c, fy, fx, len(field)) {
-			t.Fatalf("field %q is not inside the P&L tile:\n%s", field, text)
+		if fy < 0 {
+			t.Fatalf("field %q is missing from the floating trade form:\n%s", field, text)
 		}
 	}
 	ly, lx := findCells(c, pnlLoggedLine)
@@ -220,16 +220,16 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	if bty < 0 {
 		t.Fatalf("at 120x34 the trade form title is missing:\n%s", text)
 	}
-	for _, field := range []string{"SCRIP", "QTY", "BUY PRICE", "SELL PRICE"} {
-		fy, fx := -1, -1
+	for _, field := range []string{"TRADE TYPE", "SCRIP", "QTY", "BUY PRICE", "SELL PRICE"} {
+		fy := -1
 		for y := bty + 1; y < len(c.PlainRows()); y++ {
-			if x := rowWord(c, y, field); x >= 0 {
-				fy, fx = y, x
+			if rowWord(c, y, field) >= 0 {
+				fy = y
 				break
 			}
 		}
-		if fy < 0 || !insideTileOnRow(c, fy, fx, len(field)) {
-			t.Fatalf("at 120x34 field %q is not inside the P&L tile:\n%s", field, text)
+		if fy < 0 {
+			t.Fatalf("at 120x34 field %q is missing from the floating trade form:\n%s", field, text)
 		}
 	}
 	ly, lx = findCells(c, pnlLoggedLine)

@@ -60,14 +60,15 @@ Seven things:
    `/health`, `/history` and `/ack-upsert`. It is deployed by
    [deploy-relay.yml](.github/workflows/deploy-relay.yml).
 5. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
-   exe, build 282, version 5.2.4: six screens (DASHBOARD, ALERTS, ANALYTICS,
+   exe, build 283, version 5.2.5: six screens (DASHBOARD, ALERTS, ANALYTICS,
    ORDER FLOW, WATCHLIST, SETTINGS), built by
    [windows-desktop.yml](.github/workflows/windows-desktop.yml).
    DASHBOARD carries the KSE100 tile with the three scrips with positive net
    delta under QUANT STATUS, and the P&L HISTORY tile under it down to the
    page's bottom edge. The P&L HISTORY tile runs from JAN 2027 through DEC
-   2030; a month shows only its days, ENTER on a day shows two trade slots, and
-   the day view lists COMMISSION, CGT and P&L. ALERTS lists the BUYING and
+   2030; a month shows only its days, ENTER on a day shows three trade slots,
+   and the day view lists Broker charges, CGT and P&L. Each trade asks for
+   INTRADAY or SWING in a floating form. ALERTS lists the BUYING and
    SELLING transactions from 20k to 50k shares, and the ALERTS LOG records
    every print from 50,001 up.
 6. **The research archive.** [intraday-history.yml](.github/workflows/intraday-history.yml)
@@ -173,7 +174,7 @@ rather than inventing a fresher number.
 - **Honest data states**: a broken, thin, stale or volume-less source reports
   DATA BLOCKED with measured coverage, never a market verdict.
 - **The Windows console**: [windows/](windows/) is the owner's own console,
-  one Go binary with no runtime dependency, build 282, version 5.2.4. Six
+  one Go binary with no runtime dependency, build 283, version 5.2.5. Six
   screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the
   KSE100 tile with the three scrips with positive net delta, the Orb mark, and a
   buying-versus-selling bar of ten boxes on
@@ -181,8 +182,9 @@ rather than inventing a fresher number.
   QUANT STATUS and the P&L HISTORY tile under it down to the page's bottom
   edge. The P&L HISTORY tile runs from JAN 2027 through DEC 2030 with MARKET
   CLOSED on non-market days. A month shows only its days, ENTER on a day opens
-  its two trade slots, and the day view shows COMMISSION, CGT and P&L without
-  CDC and SST written separately. Its instruction line stands two lines above
+  its three trade slots, asks INTRADAY or SWING in a floating form, and the day
+  view shows Broker charges, CGT and P&L without the single CDC, SST, LAGA,
+  SECP and NCS lines. Its instruction line stands two lines above
   the bold logged line. ALERTS lists the BUYING and SELLING transactions from
   20k to 50k shares,
   the ALERTS LOG records every print from 50,001 up, and no
@@ -395,11 +397,12 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   the opening sweep. After a live band's opening grace, the relay rescues the
   band when stock quotes go stale for two minutes, and the recorder returns to
   the five second live retry after the first eight minutes of the band.
-- **The console**: build 282, version 5.2.4. Six screens (DASHBOARD, ALERTS,
+- **The console**: build 283, version 5.2.5. Six screens (DASHBOARD, ALERTS,
   ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the KSE100 tile with the three
   scrips with positive net delta, the P&L HISTORY tile under it on DASHBOARD
-  with its JAN 2027 to DEC 2030 month day list, two trade slots on each day,
-  and day totals for COMMISSION, CGT and P&L, the one ALERTS LOG FOR BUYING &
+  with its JAN 2027 to DEC 2030 month day list, three trade slots on each day,
+  a floating form that asks INTRADAY or SWING, and day totals for Broker
+  charges, CGT 15% and P&L, the one ALERTS LOG FOR BUYING &
   SELLING from 20k up, the 17 to 1200 PKR band
   everywhere, no REFRESH key, ALERTS LOG book words from the bid/ask book, and
   PORTFOLIO lines that read EMPTY like PRICE ALERTS until selected, when a
@@ -419,5 +422,5 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   on the checks and squash merges it, so PR N is commit N. The owner's approval
   is standing (SO-24); the checks are never waived.
 - **Signal-only**: there is no order path anywhere.
-- **Versions**: the HUD is build 282, version 5.2.4, and every Windows build
+- **Versions**: the HUD is build 283, version 5.2.5, and every Windows build
   takes the next MAJOR.MINOR.PATCH number.

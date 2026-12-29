@@ -16,8 +16,8 @@ import (
 
 func TestBuild279TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.4" {
-		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
+	if hudBuild != "5.2.5" {
+		t.Fatalf("hudBuild is %q, want 5.2.5", hudBuild)
 	}
 }
 
@@ -165,7 +165,7 @@ func TestBuild279PnlCalendarRunsThroughDecember2030AndShowsAllOfJanuary2027(t *t
 	if hy > 0 && ly > hy {
 		tileText = strings.Join(c.PlainRows()[hy-1:ly], "\n")
 	}
-	for _, hidden := range []string{"EMPTY", "SCRIP", "QTY", "COMMISSION"} {
+	for _, hidden := range []string{"EMPTY", "SCRIP", "QTY", "Broker charges:"} {
 		if strings.Contains(tileText, hidden) {
 			t.Fatalf("the month day list shows %q:\n%s", hidden, tileText)
 		}

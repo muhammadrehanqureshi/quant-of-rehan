@@ -14,8 +14,8 @@ import (
 
 func TestBuild276TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.4" {
-		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
+	if hudBuild != "5.2.5" {
+		t.Fatalf("hudBuild is %q, want 5.2.5", hudBuild)
 	}
 }
 
@@ -75,7 +75,7 @@ func TestBuild276DetailsShowOnlyWhenTheRecordIsOpen(t *testing.T) {
 			t.Fatalf("the closed tile is missing %q:\n%s", want, text)
 		}
 	}
-	for _, hidden := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "COMMISSION", "CGT", "OGDC"} {
+	for _, hidden := range []string{"NET P&L AFTER CHARGES", "TOTAL P&L", "GROSS", "Broker charges:", "CGT", "OGDC"} {
 		if strings.Contains(text, hidden) {
 			t.Fatalf("the closed tile shows %q:\n%s", hidden, text)
 		}
@@ -85,7 +85,7 @@ func TestBuild276DetailsShowOnlyWhenTheRecordIsOpen(t *testing.T) {
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, hidden := range []string{"COMMISSION", "CGT", "OGDC"} {
+	for _, hidden := range []string{"Broker charges:", "CGT", "OGDC"} {
 		if strings.Contains(text, hidden) {
 			t.Fatalf("the month day list shows %q:\n%s", hidden, text)
 		}
@@ -93,7 +93,7 @@ func TestBuild276DetailsShowOnlyWhenTheRecordIsOpen(t *testing.T) {
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"COMMISSION", "CGT", "OGDC"} {
+	for _, want := range []string{"Broker charges:", "CGT 15%:", "OGDC"} {
 		y, x := findCells(c, want)
 		if y < 0 || !insideTileOnRow(c, y, x, len(want)) {
 			t.Fatalf("the day view does not show %q inside the tile:\n%s", want, text)
@@ -109,7 +109,7 @@ func TestBuild276DetailsShowOnlyWhenTheRecordIsOpen(t *testing.T) {
 	a.onKey(Key{Kind: KEsc})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, hidden := range []string{"COMMISSION", "CGT", "P&L HISTORY  "} {
+	for _, hidden := range []string{"Broker charges:", "CGT", "P&L HISTORY  "} {
 		if strings.Contains(text, hidden) {
 			t.Fatalf("after ESC the closed tile shows %q:\n%s", hidden, text)
 		}

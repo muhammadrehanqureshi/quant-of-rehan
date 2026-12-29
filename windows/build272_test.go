@@ -16,8 +16,8 @@ import (
 
 func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.4" {
-		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
+	if hudBuild != "5.2.5" {
+		t.Fatalf("hudBuild is %q, want 5.2.5", hudBuild)
 	}
 }
 
@@ -146,35 +146,41 @@ func TestBuild272PnlCharges(t *testing.T) {
 		want  pnlCharge
 	}{
 		{
-			// 20.1 PKR and above pays 0.15 percent a side, PKR 10 CDC a
-			// round trip and 16 percent SST of the commission.
-			name:  "commission percent and flat round trip",
-			trade: pnlTrade{Symbol: "OGDC", Qty: 100, Buy: 20.1, Sell: 20.1},
-			want:  pnlCharge{Gross: 0, Commission: 6.03, CDC: 10, SST: 0.9648, CGT: 0, Net: -16.9948},
+			// Intraday charges commission, 15 percent SST and the small
+			// charges on the sell side only, then LAGA, SECP and NCS on
+			// both sides, with no CDC.
+			name:  "intraday flat trade",
+			trade: pnlTrade{Type: pnlTypeIntraday, Symbol: "OGDC", Qty: 100, Buy: 20.1, Sell: 20.1},
+			want:  pnlCharge{Gross: 0, Broker: 3.77, CGT: 0, Net: -3.77},
 		},
 		{
-			// 17 to 20 PKR pays PKR 0.03 a share a side, and CGT is 15
-			// percent of the profit alone.
-			name:  "commission per share and CGT on profit",
-			trade: pnlTrade{Symbol: "KEL", Qty: 1000, Buy: 17, Sell: 20},
-			want:  pnlCharge{Gross: 3000, Commission: 60, CDC: 10, SST: 9.6, CGT: 450, Net: 2470.4},
+			// Swing charges commission, 15 percent SST and 0.0036 percent
+			// CDC on both sides. At 20 PKR or below commission is PKR 0.03
+			// a share, and CGT is 15 percent of profit after broker charges.
+			name:  "swing per share commission and CGT on profit",
+			trade: pnlTrade{Type: pnlTypeSwing, Symbol: "KEL", Qty: 1000, Buy: 17, Sell: 20},
+			want:  pnlCharge{Gross: 3000, Broker: 73.30, CGT: 439.01, Net: 2487.69},
 		},
 		{
-			name:  "profitable trade",
-			trade: pnlTrade{Symbol: "TREET", Qty: 100, Buy: 25, Sell: 27.5},
-			want:  pnlCharge{Gross: 250, Commission: 7.875, CDC: 10, SST: 1.26, CGT: 37.5, Net: 193.365},
+			name:  "intraday profitable trade",
+			trade: pnlTrade{Type: pnlTypeIntraday, Symbol: "TREET", Qty: 100, Buy: 25, Sell: 27.5},
+			want:  pnlCharge{Gross: 250, Broker: 5.17, CGT: 36.72, Net: 208.11},
+		},
+		{
+			name:  "swing profitable trade",
+			trade: pnlTrade{Type: pnlTypeSwing, Symbol: "TREET", Qty: 100, Buy: 25, Sell: 27.5},
+			want:  pnlCharge{Gross: 250, Broker: 9.67, CGT: 36.05, Net: 204.28},
 		},
 		{
 			// A losing trade carries no CGT.
 			name:  "losing trade has no CGT",
-			trade: pnlTrade{Symbol: "PRL", Qty: 10, Buy: 100, Sell: 90},
-			want:  pnlCharge{Gross: -100, Commission: 2.85, CDC: 10, SST: 0.456, CGT: 0, Net: -113.306},
+			trade: pnlTrade{Type: pnlTypeIntraday, Symbol: "PRL", Qty: 10, Buy: 100, Sell: 90},
+			want:  pnlCharge{Gross: -100, Broker: 1.71, CGT: 0, Net: -101.71},
 		},
 	}
 	for _, c := range cases {
 		got := pnlTradeCharge(c.trade)
-		if !closeFloat(got.Gross, c.want.Gross) || !closeFloat(got.Commission, c.want.Commission) ||
-			!closeFloat(got.CDC, c.want.CDC) || !closeFloat(got.SST, c.want.SST) ||
+		if !closeFloat(got.Gross, c.want.Gross) || !closeFloat(got.Broker, c.want.Broker) ||
 			!closeFloat(got.CGT, c.want.CGT) || !closeFloat(got.Net, c.want.Net) {
 			t.Errorf("%s: got %+v, want %+v", c.name, got, c.want)
 		}
@@ -250,7 +256,7 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 			t.Fatalf("the month day list is missing %q:\n%s", want, text)
 		}
 	}
-	for _, hidden := range []string{"NET P&L", "TOTAL P&L", "GROSS", "COMMISSION", "CDC", "SST", "CGT", "EMPTY"} {
+	for _, hidden := range []string{"NET P&L", "TOTAL P&L", "GROSS", "Broker charges:", "CDC", "SST", "CGT", "EMPTY"} {
 		if strings.Contains(text, hidden) {
 			t.Fatalf("the month day list shows %q:\n%s", hidden, text)
 		}
@@ -269,6 +275,7 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 			a.onKey(Key{Kind: KRune, R: r})
 		}
 	}
+	choosePnlType(a, pnlTypeIntraday)
 	typeIn("ogdc")
 	a.onKey(Key{Kind: KEnter})
 	typeIn("100")
@@ -288,7 +295,7 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	want := pnlTradeCharge(list[0]).Net
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, s := range []string{"P&L HISTORY", "FEB 2027", "DAY 1", "COMMISSION", "CGT", "P&L", "OGDC", pnlMoney(want)} {
+	for _, s := range []string{"P&L HISTORY", "FEB 2027", "DAY 1", "Broker charges:", "CGT 15%:", "P&L", "OGDC", "INTRADAY", pnlMoney(want)} {
 		if y, _ := findCells(c, s); y < 0 {
 			t.Fatalf("the day view does not show %q:\n%s", s, text)
 		}
@@ -361,7 +368,7 @@ func TestBuild272PnlMonthRemoveAndHistoryTotal(t *testing.T) {
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, hidden := range []string{"OGDC", "PRL", "NET P&L", "TOTAL P&L", "GROSS", "COMMISSION", "CGT"} {
+	for _, hidden := range []string{"OGDC", "PRL", "NET P&L", "TOTAL P&L", "GROSS", "Broker charges:", "CGT 15%:"} {
 		if strings.Contains(text, hidden) {
 			t.Fatalf("the month day list shows %q:\n%s", hidden, text)
 		}
@@ -369,7 +376,7 @@ func TestBuild272PnlMonthRemoveAndHistoryTotal(t *testing.T) {
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"JAN 2027", "DAY 1", "COMMISSION", "CGT", "P&L", "OGDC", pnlMoney(jan)} {
+	for _, want := range []string{"JAN 2027", "DAY 1", "Broker charges:", "CGT 15%:", "P&L", "OGDC", pnlMoney(jan)} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the JAN 2027 day view is missing %q:\n%s", want, text)
 		}

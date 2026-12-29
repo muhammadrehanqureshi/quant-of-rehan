@@ -832,7 +832,12 @@ const appVersion = "4.0.21"
 // YEAR and MONTH rows stand two lines lower, the month view shows only the
 // days, each day opens its own two trade slots, and its totals show commission,
 // CGT and P&L without CDC and SST written separately.
-const hudBuild = "5.2.4"
+// Build 283 is 5.2.5, the owner's order of 2026-12-29: the P&L HISTORY tile
+// follows the PSX intraday and swing charge structure, asks INTRADAY or SWING
+// every time in a floating entry form, holds three trades on each day, shows
+// one Broker charges figure with CGT 15 percent and P&L, and hides the single
+// LAGA, SECP, NCS, CDC and SST figures.
+const hudBuild = "5.2.5"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

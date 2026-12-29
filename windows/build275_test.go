@@ -15,8 +15,8 @@ import (
 
 func TestBuild275TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.4" {
-		t.Fatalf("hudBuild is %q, want 5.2.4", hudBuild)
+	if hudBuild != "5.2.5" {
+		t.Fatalf("hudBuild is %q, want 5.2.5", hudBuild)
 	}
 }
 
@@ -183,16 +183,16 @@ func TestBuild275EntryFromDashboardWithNoOpenStep(t *testing.T) {
 		t.Fatalf("the trade form title appears %d times:\n%s", n, text)
 	}
 	tty, _ := findCells(c, title)
-	for _, field := range []string{"SCRIP", "QTY", "BUY PRICE", "SELL PRICE"} {
-		fy, fx := -1, -1
+	for _, field := range []string{"TRADE TYPE", "SCRIP", "QTY", "BUY PRICE", "SELL PRICE"} {
+		fy := -1
 		for y := tty + 1; y < len(c.PlainRows()); y++ {
-			if x := rowWord(c, y, field); x >= 0 {
-				fy, fx = y, x
+			if rowWord(c, y, field) >= 0 {
+				fy = y
 				break
 			}
 		}
-		if fy < 0 || !insideTileOnRow(c, fy, fx, len(field)) {
-			t.Fatalf("field %q is not inside the P&L tile:\n%s", field, text)
+		if fy < 0 {
+			t.Fatalf("field %q is missing from the floating trade form:\n%s", field, text)
 		}
 	}
 	typeIn := func(s string) {
@@ -200,6 +200,7 @@ func TestBuild275EntryFromDashboardWithNoOpenStep(t *testing.T) {
 			a.onKey(Key{Kind: KRune, R: r})
 		}
 	}
+	choosePnlType(a, pnlTypeIntraday)
 	typeIn("ogdc")
 	a.onKey(Key{Kind: KEnter})
 	typeIn("100")
@@ -219,7 +220,7 @@ func TestBuild275EntryFromDashboardWithNoOpenStep(t *testing.T) {
 	net := pnlTradeCharge(list[0]).Net
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"OGDC", pnlMoney(net), "COMMISSION", "CGT", "P&L"} {
+	for _, want := range []string{"OGDC", pnlMoney(net), "Broker charges:", "CGT 15%:", "P&L", "INTRADAY"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the day view does not show %q after the save:\n%s", want, text)
 		}
@@ -240,7 +241,7 @@ func TestBuild275EntryFromDashboardWithNoOpenStep(t *testing.T) {
 	if strings.Contains(text, "OGDC") {
 		t.Fatalf("the front of the tile shows a trade again:\n%s", text)
 	}
-	if strings.Contains(text, "COMMISSION") || strings.Contains(text, "CGT") {
+	if strings.Contains(text, "Broker charges:") || strings.Contains(text, "CGT") {
 		t.Fatalf("the closed tile shows the P&L details again:\n%s", text)
 	}
 	if y, x := findCells(c, pnlLoggedLine); y != a.h-3 || !insideTileOnRow(c, y, x, len([]rune(pnlLoggedLine))) {
