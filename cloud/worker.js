@@ -620,10 +620,6 @@ function bandsText(k) {
 // kept because every caller in this file already speaks it, and the job it
 // dispatches now writes quotes and does no relay read of any kind.
 const SCAN_WORKFLOW_FILE = "quote-capture.yml";
-// Owner order 2026-12-28: the daily ALERTS LOG email is dispatched by the
-// same edge clock as the recorder. GitHub's schedule queue can arrive hours
-// late, and the owner's log must land at 15:35 PKT (16:35 PKT Friday).
-const ALERT_EMAIL_WORKFLOW_FILE = "alerts-log-email.yml";
 const SCAN_REPO_DEFAULT = "muhammadrehanqureshi/quant-of-rehan";
 const SCAN_DISPATCH_GRACE_MINUTES = 3;
 const SCAN_DISPATCH_TIMEOUT_MS = 10000;
@@ -904,92 +900,6 @@ async function dispatchBandScan(env, now, band = null, source = "cron", options 
     }
   }
   await recordDispatch(env, note);
-  return { dispatched: note.ok, reason: note.ok ? "dispatched" : note.detail,
-    status: note.status };
-}
-
-// Owner order 2026-12-28: the daily ALERTS LOG email uses the same punctual
-// path as the recorder. GitHub's scheduled queue is hours late in busy
-// periods (measured 2026-12-24 and 2026-12-28), so the edge wake inside the
-// post-close window (15:35-15:50 Mon-Thu, 16:35-16:50 Friday) dispatches
-// alerts-log-email.yml once per trading day. The email script's own
-// alerts-log:<day> marker makes a late GitHub schedule a no-op.
-function alertEmailEdgeMinutes(k) {
-  if (!isTradingDay(k)) return null;
-  return k.getUTCDay() === 5 ? 16 * 60 + 35 : 15 * 60 + 35;
-}
-
-async function postAlertEmailDispatch(repo, token, note) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), SCAN_DISPATCH_TIMEOUT_MS);
-  try {
-    const response = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/`
-        + `${ALERT_EMAIL_WORKFLOW_FILE}/dispatches`,
-      {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          authorization: `Bearer ${token}`,
-          accept: "application/vnd.github+json",
-          "x-github-api-version": "2022-11-28",
-          "user-agent": "quant-of-rehan-relay",
-        },
-        body: JSON.stringify({ ref: "master" }),
-      },
-    );
-    note.status = response.status;
-    note.ok = response.status === 204 || response.status === 200;
-    if (!note.ok) {
-      note.detail = (await response.text().catch(() => "")).slice(0, 300);
-    }
-  } catch (error) {
-    note.status = 0;
-    note.ok = false;
-    note.detail = String((error && error.name) || error).slice(0, 120);
-  } finally {
-    clearTimeout(timer);
-  }
-  return note;
-}
-
-async function dispatchAlertsEmail(env, now) {
-  const k = karachiView(now.getTime());
-  const edge = alertEmailEdgeMinutes(k);
-  if (edge === null) return { dispatched: false, reason: "not a trading day" };
-  const mins = minutesOf(k);
-  if (mins < edge || mins >= edge + 15) {
-    return { dispatched: false, reason: "not an alert email window" };
-  }
-  const token = String(env.GH_DISPATCH_TOKEN || "").trim();
-  if (!token) {
-    return { dispatched: false, reason: "GH_DISPATCH_TOKEN is not set" };
-  }
-  const key = `ALERT:EMAIL:${dayStamp(k)}`;
-  if (await readOrNull(env, key)) {
-    return { dispatched: false, reason: "already dispatched" };
-  }
-  const repo = String(env.GH_REPO || SCAN_REPO_DEFAULT).trim();
-  const note = { at: new Date().toISOString(),
-    workflow: ALERT_EMAIL_WORKFLOW_FILE, source: "cron", repo,
-    ok: false, status: 0, detail: "", attempts: 0 };
-  for (let attempt = 1; attempt <= SCAN_DISPATCH_ATTEMPTS; attempt += 1) {
-    note.attempts = attempt;
-    await postAlertEmailDispatch(repo, token, note);
-    if (note.ok || !dispatchRetryable(note)) break;
-    if (attempt < SCAN_DISPATCH_ATTEMPTS) {
-      await new Promise((resolve) => setTimeout(resolve, SCAN_DISPATCH_RETRY_MS));
-    }
-  }
-  if (note.ok) {
-    await kvPut(env, key, note.at, { expirationTtl: 2 * 86400 });
-  }
-  try {
-    await kvPut(env, "ALERT:EMAIL:LAST", JSON.stringify(note),
-      { expirationTtl: 7 * 86400 });
-  } catch (_) {
-    // Dispatch visibility is best effort and never fails a cron wake.
-  }
   return { dispatched: note.ok, reason: note.ok ? "dispatched" : note.detail,
     status: note.status };
 }
@@ -1484,15 +1394,6 @@ const LARGE_PRINT_SHARES = 100_000;
 // accumulated, so the board now keeps the whole day's 2,000 print window.
 const LARGE_PRINT_MAX = 2000;
 
-// Owner order 2026-12-27: keep the day's complete ALERTS LOG for the daily
-// email. Every measured relay increment of at least 20,000 shares in a regular
-// session band is one record. The current day sits in relay_state under
-// ALERT:<day> and the Actions job deletes it after the email is delivered, so
-// the store never keeps more than the day's own log.
-const ALERT_LOG_SHARES = 20_000;
-const ALERT_LOG_FLUSH_MS = 10 * 1000;
-const ALERT_LOG_ROWS_PER_DAY = 2500;
-
 // The KMIALL universe the session captures (297 names today, refreshed to the exchange list under the owner order of 2026-12-01). The live
 // snapshot only carries symbols that published a frame, so the complete
 // answer names the rest as missing instead of shrinking the universe to
@@ -1721,49 +1622,6 @@ function largePrintFrom(quote, measured) {
     at: quote.observed_at,
     tick: quote.source_tick_time || null,
     rule: measured.rule || null,
-  };
-}
-
-function alertLogFrom(quote, measured) {
-  if (!quote || !measured) return null;
-  const shares = Math.round(Number(measured.delta));
-  if (!Number.isFinite(shares) || shares < ALERT_LOG_SHARES) return null;
-  if (measured.side !== "B" && measured.side !== "S") return null;
-  const price = Number(quote.price);
-  if (!Number.isFinite(price) || price <= 0) return null;
-  const at = Date.parse(quote.observed_at || "");
-  if (!Number.isFinite(at)) return null;
-  const k = karachiView(at);
-  if (!isTradingDay(k)) return null;
-  const tickAt = tickInstantInDay(k, quote.source_tick_time, at);
-  if (tickAt === null) return null;
-  const tick = karachiView(tickAt);
-  const second = tick.getUTCHours() * 3600 + tick.getUTCMinutes() * 60 +
-    tick.getUTCSeconds();
-  let inBand = false;
-  for (const band of bandsFor(k)) {
-    const open = band[0][0] * 3600 + band[0][1] * 60;
-    const close = band[1][0] * 3600 + band[1][1] * 60;
-    if (second >= open && second <= close) { inBand = true; break; }
-  }
-  if (!inBand) return null;
-  const rawChange = quote.change_pct;
-  const changePct = rawChange === null || rawChange === undefined ||
-    rawChange === "" || !Number.isFinite(Number(rawChange))
-    ? null : Number(rawChange);
-  const buy = Math.round(Number(measured.buy_volume) || 0);
-  const sell = Math.round(Number(measured.sell_volume) || 0);
-  return {
-    day: dayStamp(k),
-    at: quote.observed_at,
-    tick: quote.source_tick_time || null,
-    symbol: String(quote.symbol || "").toUpperCase(),
-    side: measured.side,
-    shares,
-    price,
-    change_pct: changePct,
-    rule: measured.rule || null,
-    net: buy - sell,
   };
 }
 
@@ -3940,23 +3798,6 @@ async function healthPayload(env) {
   } catch (_) {
     lastDispatch = null;
   }
-  let lastAlertEmailDispatch = null;
-  try {
-    const rawAlertEmail = await kvGet(env, "ALERT:EMAIL:LAST");
-    if (rawAlertEmail) {
-      const note = JSON.parse(rawAlertEmail);
-      lastAlertEmailDispatch = {
-        at: note.at || null,
-        workflow: note.workflow || ALERT_EMAIL_WORKFLOW_FILE,
-        source: note.source || "cron",
-        ok: Boolean(note.ok),
-        status: note.status || 0,
-        detail: String(note.detail || "").slice(0, 200),
-      };
-    }
-  } catch (_) {
-    lastAlertEmailDispatch = null;
-  }
   // Owner report 2026-11-27 (the 90 percent day): these three diagnostics
   // change on a ten minute flush, so one thirty second read serves every
   // /health poll on this isolate instead of three store requests per poll.
@@ -3998,7 +3839,6 @@ async function healthPayload(env) {
     // latest card push; null/unknown never means the session clock is halted.
     market_feed: refreshMarketFeed({ market_feed: marketFeed }, now).market_feed,
     last_dispatch: lastDispatch,
-    last_alert_email_dispatch: lastAlertEmailDispatch,
     next_event: next.event
       ? { event: next.event, at_pk: `${dayStamp(karachiView(next.at.getTime()))} ${hhmm(karachiView(next.at.getTime()))}` }
       : null,
@@ -4306,27 +4146,6 @@ export default {
         "access-control-allow-origin": "*",
         "cache-control": "no-store",
       });
-    }
-
-    if ((request.method === "GET" || request.method === "DELETE") &&
-        path === "/alerts-log") {
-      if (!adminOk(request, env)) {
-        return json({ ok: false, error: "admin token required" }, 403);
-      }
-      const day = String(url.searchParams.get("day") || "").trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-        return json({ ok: false, error: "day required" }, 400);
-      }
-      const hub = quoteHub(env);
-      if (!hub) return json({ ok: false, error: "quote hub not configured" }, 503);
-      const response = await hub.fetch(
-        "https://quote-hub/alerts-log?day=" + encodeURIComponent(day),
-        { method: request.method });
-      const answer = await response.json().catch(() => null);
-      if (!answer) {
-        return json({ ok: false, error: "alert log answer unreadable" }, 502);
-      }
-      return json(answer, response.status);
     }
 
     if (request.method === "GET" && path === "/dashboard") {
@@ -4913,9 +4732,6 @@ export default {
   async scheduled(controller, env, ctx) {
     const now = new Date();
     const k = karachiView(now.getTime());
-    // Owner order 2026-12-28: the daily ALERTS LOG email is dispatched at
-    // 15:35 PKT (16:35 Friday) even when GitHub's own schedule is late.
-    ctx.waitUntil(dispatchAlertsEmail(env, now));
     if (!bandsFor(k).length) {
       // Owner order 2026-12-14: "make sure post market gets scanned properly
       // from 15:35-15:50 today". The post-close window (15:35 to 15:50
@@ -5069,14 +4885,6 @@ export class QuoteHub {
     this.flowRowsDay = "";
     this.flowRowsToday = 0;
     this.flowStatsLoaded = false;
-    // Owner order 2026-12-27: the current day's ALERTS LOG is kept in memory
-    // between flushes to its one relay_state row. The 10 second flush ceiling
-    // keeps the row writes inside the daily free-plan budget.
-    this.alertLogDay = "";
-    this.alertLog = [];
-    this.alertLogLoaded = false;
-    this.alertLogDirty = false;
-    this.alertLogFlushedAt = 0;
     // Minute bars (owner order 2026-11-07). Only the CURRENT minute is held
     // here; closed minutes are already rows. The day cache holds the one day
     // a chart is being read for, so paging a session costs one SQL read and
@@ -5106,6 +4914,22 @@ export class QuoteHub {
       ctx.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS relay_state (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER NOT NULL DEFAULT 0)",
       );
+      // Owner order 2026-12-29: the daily ALERTS LOG email and its stored log
+      // are retired. Clear any rows the retired feature left in the store,
+      // once, so no day's alert record survives in the relay.
+      const alertLogCleanup = ctx.storage.sql.exec(
+        "SELECT value FROM relay_state WHERE key = ?", "RETIRED:ALERTS_LOG",
+      ).toArray()[0];
+      if (!alertLogCleanup) {
+        ctx.storage.sql.exec(
+          "DELETE FROM relay_state WHERE key >= ? AND key < ?",
+          "ALERT:", "ALERT:" + "\uffff",
+        );
+        ctx.storage.sql.exec(
+          "INSERT INTO relay_state (key, value, expires_at) VALUES (?, ?, 0)",
+          "RETIRED:ALERTS_LOG", "2026-12-29",
+        );
+      }
       // Owner order 2026-11-03: the day's order flow, sided at the hub. The
       // capture pushes snapshots; this object sees every push for the whole
       // session and survives restarts, so it is the one place a pair can
@@ -6027,95 +5851,6 @@ export class QuoteHub {
     }
   }
 
-  async loadAlertLog(day) {
-    await this.ready;
-    if (this.alertLogDay === day && this.alertLogLoaded) return this.alertLog;
-    if (this.alertLogDay && this.alertLogDay !== day) {
-      if (this.alertLogDirty) {
-        try { await this.persistAlertLog(); } catch (_) { /* retried by GET */ }
-      }
-      try { await this.stateDelete("ALERT:" + this.alertLogDay); }
-      catch (_) { /* old day cleanup is best effort */ }
-    }
-    let records = [];
-    try {
-      const raw = await this.stateGet("ALERT:" + day);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) records = parsed;
-      }
-    } catch (_) { records = []; }
-    this.alertLogDay = day;
-    this.alertLog = records;
-    this.alertLogLoaded = true;
-    this.alertLogDirty = false;
-    this.alertLogFlushedAt = 0;
-    return this.alertLog;
-  }
-
-  async persistAlertLog() {
-    if (!this.alertLogDay || !this.alertLogLoaded) return;
-    await this.statePut("ALERT:" + this.alertLogDay,
-      JSON.stringify(this.alertLog), 0);
-    this.alertLogDirty = false;
-    this.alertLogFlushedAt = Date.now();
-  }
-
-  async recordAlertLog(quote, measured) {
-    const entry = alertLogFrom(quote, measured);
-    if (!entry) return;
-    await this.loadAlertLog(entry.day);
-    this.alertLog.push(entry);
-    this.alertLogDirty = true;
-  }
-
-  async flushAlertLogIfDue(nowMs) {
-    if (!this.alertLogDirty || !this.alertLogLoaded || !this.alertLogDay) return;
-    if (this.alertLogFlushedAt &&
-        nowMs - this.alertLogFlushedAt < ALERT_LOG_FLUSH_MS) return;
-    try { await this.persistAlertLog(); } catch (_) { /* next push retries */ }
-  }
-
-  async readAlertLog(day) {
-    await this.ready;
-    if (this.alertLogDay === day && this.alertLogLoaded) {
-      if (this.alertLogDirty) {
-        try { await this.persistAlertLog(); } catch (_) { /* memory stands */ }
-      }
-      return this.alertLog.slice();
-    }
-    let records = [];
-    try {
-      const raw = await this.stateGet("ALERT:" + day);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) records = parsed;
-      }
-    } catch (_) { records = []; }
-    return records;
-  }
-
-  async deleteAlertLog(day) {
-    await this.ready;
-    let deleted = 0;
-    if (this.alertLogDay === day && this.alertLogLoaded) {
-      deleted = this.alertLog.length;
-      this.alertLog = [];
-      this.alertLogDirty = false;
-      this.alertLogFlushedAt = 0;
-    } else {
-      try {
-        const raw = await this.stateGet("ALERT:" + day);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) deleted = parsed.length;
-        }
-      } catch (_) { deleted = 0; }
-    }
-    await this.stateDelete("ALERT:" + day);
-    return deleted;
-  }
-
   async stateGet(key) {
     await this.ready;
     const row = this.ctx.storage.sql.exec(
@@ -6457,23 +6192,6 @@ export class QuoteHub {
       return json({ ok: true, rows });
     }
 
-    if (request.method === "GET" && url.pathname === "/alerts-log") {
-      const day = String(url.searchParams.get("day") || "");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-        return json({ ok: false, error: "day required" }, 400);
-      }
-      const records = await this.readAlertLog(day);
-      return json({ ok: true, day, count: records.length, records });
-    }
-    if (request.method === "DELETE" && url.pathname === "/alerts-log") {
-      const day = String(url.searchParams.get("day") || "");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-        return json({ ok: false, error: "day required" }, 400);
-      }
-      const deleted = await this.deleteAlertLog(day);
-      return json({ ok: true, day, deleted });
-    }
-
     if (url.pathname === "/ack-splits" && request.method === "GET") {
       await this.ready;
       const day = String(url.searchParams.get("day") || "");
@@ -6654,7 +6372,6 @@ export class QuoteHub {
               largePrints.push(large);
               largePrintsTotal += 1;
             }
-            await this.recordAlertLog(quote, measured);
           }
         } catch (error) {
           // The range pair still answers. The reason is kept for /health so
@@ -6739,7 +6456,6 @@ export class QuoteHub {
             observed_at: body.index.as_of, volume: 0 });
         }
       }
-      await this.flushAlertLogIfDue(Date.now());
       // Owner order 2026-12-22: the forming minute is written as soon as its
       // own minute has ended, even when every frame in this push was refused
       // as an after-hours tail. Without this the day's last minute of prices
