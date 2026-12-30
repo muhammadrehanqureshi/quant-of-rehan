@@ -61,7 +61,7 @@ Seven things:
    `/health`, `/history`, `/intraday-signals` and `/ack-upsert`. It is deployed by
    [deploy-relay.yml](.github/workflows/deploy-relay.yml).
 5. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
-   exe, build 285, version 5.2.7: six screens (DASHBOARD, ALERTS, ANALYTICS,
+   exe, build 286, version 5.2.8: six screens (DASHBOARD, ALERTS, ANALYTICS,
    ORDER FLOW, WATCHLIST, SETTINGS), built by
    [windows-desktop.yml](.github/workflows/windows-desktop.yml).
    DASHBOARD carries the INTRADAY SIGNALS tile under QUANT STATUS, with three
@@ -72,7 +72,9 @@ Seven things:
    day. The Broker charges, CGT and P&L line waits for the first trade on the
    day, and a profit wears green while a loss wears red. Each trade asks for
    INTRADAY or SWING in a floating form titled `NEW TRADE` or `EDIT TRADE`.
-   ALERTS lists the BUYING and
+   The app alerts once for each new signal and once for each take profit or
+   stop loss hit, with a banner, the signal tone when SOUND is on and a Windows
+   toast when NOTIFICATIONS is on. ALERTS lists the BUYING and
    SELLING transactions from 20k to 50k shares, and the ALERTS LOG records
    every print from 50,001 up.
 6. **The research archive.** [intraday-history.yml](.github/workflows/intraday-history.yml)
@@ -181,7 +183,7 @@ rather than inventing a fresher number.
 - **Honest data states**: a broken, thin, stale or volume-less source reports
   DATA BLOCKED with measured coverage, never a market verdict.
 - **The Windows console**: [windows/](windows/) is the owner's own console,
-  one Go binary with no runtime dependency, build 285, version 5.2.7. Six
+  one Go binary with no runtime dependency, build 286, version 5.2.8. Six
   screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the
   INTRADAY SIGNALS tile with three signal slots and the `W/L` record, the Orb
   mark, and a buying-versus-selling bar of ten boxes on
@@ -406,7 +408,7 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   the opening sweep. After a live band's opening grace, the relay rescues the
   band when stock quotes go stale for two minutes, and the recorder returns to
   the five second live retry after the first eight minutes of the band.
-- **The console**: build 285, version 5.2.7. Six screens (DASHBOARD, ALERTS,
+- **The console**: build 286, version 5.2.8. Six screens (DASHBOARD, ALERTS,
   ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the INTRADAY SIGNALS tile with
   three signal slots and the `W/L` record, the P&L HISTORY tile under it on
   DASHBOARD with its JAN 2027 to DEC 2030 month day list, three trade slots on
@@ -432,5 +434,5 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   on the checks and squash merges it, so PR N is commit N. The owner's approval
   is standing (SO-24); the checks are never waived.
 - **Signal-only**: there is no order path anywhere.
-- **Versions**: the HUD is build 285, version 5.2.7, and every Windows build
+- **Versions**: the HUD is build 286, version 5.2.8, and every Windows build
   takes the next MAJOR.MINOR.PATCH number.

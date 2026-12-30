@@ -103,8 +103,13 @@ type App struct {
 	signals      string
 	signalsOK    bool
 	// intraday is the relay's INTRADAY SIGNALS tile ledger. Owner order
-	// 2026-12-30.
-	intraday *IntradayDay
+	// 2026-12-30. intradayKnown holds the exit state last seen for each
+	// day and signal key, and intradaySeen says the first answer set the
+	// baseline, so the app alerts once per new signal and once per TP or SL
+	// hit. Owner order 2026-12-30 (build 286).
+	intraday      *IntradayDay
+	intradayKnown map[string]string
+	intradaySeen  bool
 	quotes       *Quotes
 	prices       map[string]Quote
 	symbols      []string
@@ -1125,6 +1130,7 @@ func (a *App) onMsg(m any) {
 		a.done("intraday", v.err == nil)
 		if v.err == nil && v.d != nil {
 			a.intraday = v.d
+			a.noteIntraday(v.d)
 		}
 	case msgQuotes:
 		ok := v.err == nil
@@ -1277,7 +1283,7 @@ func (a *App) alertFor(title, body string, d time.Duration) {
 	a.bannerTitle, a.bannerBody = title, body
 	a.bannerUntil = a.now.Add(d)
 	a.bannerKind = "event"
-	if strings.HasPrefix(title, "Quant of Rehan signal") {
+	if isSignalAlertTitle(title) {
 		a.tone(toneSignal)
 	} else {
 		a.tone(toneEvent)
