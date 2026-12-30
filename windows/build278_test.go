@@ -19,8 +19,8 @@ import (
 
 func TestBuild278TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.8" {
-		t.Fatalf("hudBuild is %q, want 5.2.8", hudBuild)
+	if hudBuild != "5.2.9" {
+		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
 	}
 }
 
@@ -189,28 +189,22 @@ func TestBuild278PnlCalendarDaysDisabledDaysAndRowShade(t *testing.T) {
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
 	ty, _ := findCells(c, "◆─P&L HISTORY")
-	hy, dx := -1, -1
-	for y := ty + 1; y < ty+12 && y < c.H; y++ {
-		if x := rowWord(c, y, "DAY"); x >= 0 && insideTileOnRow(c, y, x, 3) {
-			hy, dx = y, x
-			break
-		}
+	hy, dx := findCells(c, "1st")
+	if hy < 0 || !insideTileOnRow(c, hy, dx, 3) || hy <= ty {
+		t.Fatalf("the P&L month list has no first day row:\n%s", text)
 	}
-	if hy < 0 {
-		t.Fatalf("the P&L month list has no DAY heading:\n%s", text)
-	}
-	if rowWord(c, hy+1, "1.") < 0 || rowWord(c, hy+1, "OGDC") >= 0 {
+	if rowWord(c, hy, "OGDC") >= 0 {
 		t.Fatalf("the month day list does not show day 1 alone:\n%s", text)
 	}
-	weekendY := hy + 5
-	if rowWord(c, weekendY, "5.") < 0 || rowWord(c, weekendY, "CLOSED") < 0 {
+	weekendY := hy + 4
+	if rowWord(c, weekendY, "5th") < 0 || rowWord(c, weekendY, "CLOSED") < 0 {
 		t.Fatalf("Saturday 5 February does not read CLOSED:\n%s", text)
 	}
 	// The rows wear the PORTFOLIO tile's alternating shades: no full-row
 	// cursor ground. Build 279 brought the zebra band back.
 	bgs := make([]RGB, 5)
 	for i := 0; i < 5; i++ {
-		y := hy + 1 + i
+		y := hy + i
 		if !insideTileOnRow(c, y, dx, 3) {
 			t.Fatalf("row %d is not inside the P&L tile: %q", y, c.PlainRows()[y])
 		}

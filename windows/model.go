@@ -855,7 +855,13 @@ const appVersion = "4.0.21"
 // Build 286 is 5.2.8, the owner's order of 2026-12-30: the app alerts once
 // for each new intraday signal and once for each take profit or stop loss hit,
 // with the banner, tone and Windows toast of its existing alerts.
-const hudBuild = "5.2.8"
+// Build 287 is 5.2.9, the owner's order of 2026-12-30: the P&L month day list
+// drops the DAY heading and numbers its days 1st, 2nd, 3rd and so on, and the
+// YEAR and MONTH rows stand in the vertical centre of the tile. The INTRADAY
+// SIGNALS tile writes its empty sentence bold and vertically centred, and its
+// W/L record and = sign are bold. The intraday signal log starts on
+// 2027-01-01, so today's three signals and 31 December stay off the tile.
+const hudBuild = "5.2.9"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

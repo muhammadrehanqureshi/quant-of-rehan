@@ -16,8 +16,8 @@ import (
 
 func TestBuild279TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.8" {
-		t.Fatalf("hudBuild is %q, want 5.2.8", hudBuild)
+	if hudBuild != "5.2.9" {
+		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
 	}
 }
 
@@ -126,20 +126,20 @@ func TestBuild279PnlCalendarRunsThroughDecember2030AndShowsAllOfJanuary2027(t *t
 	text := strings.Join(c.PlainRows(), "\n")
 	hy, dx := -1, -1
 	for y := 0; y < c.H; y++ {
-		x := rowWord(c, y, "DAY")
-		if x >= 1 && c.Cells[y*c.W+x-1].Ch == ' ' && insideTileOnRow(c, y, x, 3) {
+		x := rowWord(c, y, "27th")
+		if x >= 1 && c.Cells[y*c.W+x-1].Ch == ' ' && insideTileOnRow(c, y, x, 4) {
 			hy, dx = y, x
 			break
 		}
 	}
 	if hy < 0 {
-		t.Fatalf("the P&L month list has no DAY heading:\n%s", text)
+		t.Fatalf("the P&L month list has no first visible day row:\n%s", text)
 	}
 	seen := map[string]bool{}
 	closedRows := 0
-	for y := hy + 1; y <= hy+5; y++ {
+	for y := hy; y <= hy+4; y++ {
 		row := c.PlainRows()[y]
-		for _, day := range []string{"27.", "28.", "29.", "30.", "31."} {
+		for _, day := range []string{"27th", "28th", "29th", "30th", "31st"} {
 			if rowWord(c, y, day) >= 0 {
 				seen[day] = true
 			}
@@ -151,7 +151,7 @@ func TestBuild279PnlCalendarRunsThroughDecember2030AndShowsAllOfJanuary2027(t *t
 			}
 		}
 	}
-	for _, day := range []string{"27.", "28.", "29.", "30.", "31."} {
+	for _, day := range []string{"27th", "28th", "29th", "30th", "31st"} {
 		if !seen[day] {
 			t.Fatalf("JAN 2027 does not show day %s after the cursor reaches the 29th:\n%s",
 				day, text)
@@ -166,13 +166,13 @@ func TestBuild279PnlCalendarRunsThroughDecember2030AndShowsAllOfJanuary2027(t *t
 	if hy > 0 && ly > hy {
 		tileText = strings.Join(c.PlainRows()[hy-1:ly], "\n")
 	}
-	for _, hidden := range []string{"EMPTY", "SCRIP", "QTY", "Broker charges:"} {
+	for _, hidden := range []string{"DAY", "EMPTY", "SCRIP", "QTY", "Broker charges:"} {
 		if strings.Contains(tileText, hidden) {
 			t.Fatalf("the month day list shows %q:\n%s", hidden, tileText)
 		}
 	}
 	if dx < 0 {
-		t.Fatal("the DAY heading moved outside the P&L tile")
+		t.Fatal("the first day row moved outside the P&L tile")
 	}
 }
 
@@ -185,19 +185,19 @@ func TestBuild279PnlRowsWearPortfolioAlternatingShades(t *testing.T) {
 	c := a.render()
 	hy, dx := -1, -1
 	for y := 0; y < c.H; y++ {
-		x := rowWord(c, y, "DAY")
+		x := rowWord(c, y, "1st")
 		if x >= 1 && c.Cells[y*c.W+x-1].Ch == ' ' && insideTileOnRow(c, y, x, 3) {
 			hy, dx = y, x
 			break
 		}
 	}
 	if hy < 0 {
-		t.Fatalf("the P&L month list has no DAY heading:\n%s",
+		t.Fatalf("the P&L month list has no first day row:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
 	bgs := make([]RGB, 5)
 	for i := 0; i < 5; i++ {
-		y := hy + 1 + i
+		y := hy + i
 		if !insideTileOnRow(c, y, dx, 3) {
 			t.Fatalf("row %d is not inside the P&L tile: %q", y, c.PlainRows()[y])
 		}

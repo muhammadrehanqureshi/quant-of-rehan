@@ -311,6 +311,11 @@ function withRememberedEntry(text, entry) {
 // list under one key and answers it with the wins and losses counted from the
 // exits. No read from the recorder is added by this ledger.
 const INTRADAY_KEY_PREFIX = "INTRADAY:SIGNALS:";
+// Owner order 2026-12-30 (build 287): the intraday signal log starts on
+// 2027-01-01. Earlier days, including today's three signals and 31 December,
+// stay off the tile, and the tile reads empty until the first signal of 2027
+// lands.
+const INTRADAY_LOG_START_DAY = "2027-01-01";
 
 function intradayDayRecord(raw) {
   try {
@@ -4758,8 +4763,12 @@ export default {
       // A day with no stored list answers an empty one, never yesterday's.
       const k = karachiView(Date.now());
       const today = dayStamp(k);
-      const raw = await kvGet(env, INTRADAY_KEY_PREFIX + today);
-      return json(intradayAnswer(intradayDayRecord(raw), today), 200, {
+      let record = { day: today, signals: [] };
+      if (today >= INTRADAY_LOG_START_DAY) {
+        const raw = await kvGet(env, INTRADAY_KEY_PREFIX + today);
+        record = intradayDayRecord(raw);
+      }
+      return json(intradayAnswer(record, today), 200, {
         "access-control-allow-origin": "*",
         "cache-control": "no-store",
       });
@@ -4777,6 +4786,9 @@ export default {
       const day = String(body.day || "").trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
         return json({ ok: false, error: "day must be YYYY-MM-DD" }, 400);
+      }
+      if (day < INTRADAY_LOG_START_DAY) {
+        return json(intradayAnswer({ day, signals: [] }, day));
       }
       const key = INTRADAY_KEY_PREFIX + day;
       const raw = await kvGet(env, key, 0);

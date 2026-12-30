@@ -841,29 +841,39 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 }
 
 // drawPnLFront is the front of the tile: the YEAR and MONTH rows with their
-// arrows, two lines lower than the tile's inner top (build 282). No trade list
-// and no P&L or charge line stands here. The instruction line stands two
-// lines above the logged line, placed by drawPnL. A very short tile keeps the
-// compact one-row board so both values still show. Owner order 2026-12-22
-// (build 278), 2026-12-25 (build 280), 2026-12-25 (build 281) and 2026-12-25
-// (build 282).
+// arrows, centred vertically in the tile (build 287). No trade list and no P&L
+// or charge line stands here. The instruction line stands two lines above the
+// logged line, placed by drawPnL. A very short tile keeps the compact one-row
+// board so both values still show. Owner order 2026-12-22 (build 278),
+// 2026-12-25 (build 280), 2026-12-25 (build 281), 2026-12-25 (build 282) and
+// 2026-12-30 (build 287).
 func (a *App) drawPnLFront(c *Canvas, ix, iy, iw, b int) {
 	if b <= 0 {
 		return
 	}
 	if b < 4 {
-		a.drawPnLCompact(c, ix, iy, iw)
+		a.drawPnLCompact(c, ix, iy, iw, b)
 		return
 	}
-	a.drawPnLPickRow(c, ix, iy+2, iw, "YEAR ", strconv.Itoa(a.pnlYear), "  ", "  ", a.pnlField == 0)
-	a.drawPnLPickRow(c, ix, iy+3, iw, "MONTH", pnlMonthNames[a.pnlMonth-1], "  ", "   ", a.pnlField == 1)
+	// Owner order 2026-12-30 (build 287): the YEAR and MONTH rows stand in
+	// the vertical centre of the tile, clear of the hint and the logged line.
+	start := (b - 2) / 2
+	if start > b-4 {
+		start = b - 4
+	}
+	if start < 0 {
+		start = 0
+	}
+	a.drawPnLPickRow(c, ix, iy+start, iw, "YEAR ", strconv.Itoa(a.pnlYear), "  ", "  ", a.pnlField == 0)
+	a.drawPnLPickRow(c, ix, iy+start+1, iw, "MONTH", pnlMonthNames[a.pnlMonth-1], "  ", "   ", a.pnlField == 1)
 }
 
 // drawPnLCompact is the one-row board of a very short tile: the month and the
 // year alone, with no P&L or charge line.
-func (a *App) drawPnLCompact(c *Canvas, ix, iy, iw int) {
+func (a *App) drawPnLCompact(c *Canvas, ix, iy, iw, b int) {
 	th := a.th
-	centerText(c, ix, iy, iw, fit(fmt.Sprintf("YEAR %d   MONTH %s", a.pnlYear, pnlMonthNames[a.pnlMonth-1]), iw), th.Soft, false)
+	row := iy + max(0, (b-1)/2)
+	centerText(c, ix, row, iw, fit(fmt.Sprintf("YEAR %d   MONTH %s", a.pnlYear, pnlMonthNames[a.pnlMonth-1]), iw), th.Soft, false)
 }
 
 // pnlPickRowW is the width both picker rows share, so the YEAR and MONTH
@@ -890,32 +900,29 @@ func (a *App) drawPnLPickRow(c *Canvas, ix, y, iw int, label, value, leftGap, ri
 }
 
 // drawPnLMonth is the month's view inside the tile: only the calendar days,
-// with the DAY heading and the MARKET CLOSED note on non-market days. Owner
-// order 2026-12-20 (build 277), 2026-12-24 (build 279) and 2026-12-25
-// (build 282).
+// with no DAY heading and the MARKET CLOSED note on non-market days. Owner
+// order 2026-12-20 (build 277), 2026-12-24 (build 279), 2026-12-25 (build 282)
+// and 2026-12-30 (build 287).
 func (a *App) drawPnLMonth(c *Canvas, ix, iy, iw, b int) {
 	if b <= 0 {
 		return
 	}
-	rows := max(0, b-1)
-	a.drawPnLMonthRows(c, ix, iy, iw, rows)
+	a.drawPnLMonthRows(c, ix, iy, iw, b)
 }
 
-// drawPnLMonthRows writes the DAY heading and one entry for every calendar day
-// of the month. Weekends and PSX holidays read MARKET CLOSED and cannot be
-// opened; a trading day carries only its day number. The rows wear the
-// PORTFOLIO tile's alternating shades, with the selected day marked by its own
-// ink. Owner order 2026-12-24 (build 279) and 2026-12-25 (build 282).
+// drawPnLMonthRows writes one entry for every calendar day of the month with
+// its ordinal number, such as 1st or 22nd. Weekends and PSX holidays read
+// MARKET CLOSED and cannot be opened. The rows wear the PORTFOLIO tile's
+// alternating shades, with the selected day marked by its own ink. Owner order
+// 2026-12-24 (build 279), 2026-12-25 (build 282) and 2026-12-30 (build 287).
 func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 	th := a.th
 	a.pnlVisible = max(0, rows)
 	bx := ix + 5
-	c.Text(ix, headY, 3, "DAY", th.Soft, false)
-	listY := headY + 1
 	n := a.pnlRowCount()
 	for i := 0; i < rows; i++ {
 		idx := a.pnlTop + i
-		ry := listY + i
+		ry := headY + i
 		if idx >= n {
 			continue
 		}
@@ -927,7 +934,7 @@ func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 		if cur {
 			numInk = th.Hot
 		}
-		c.Text(ix, ry, 3, fmt.Sprintf("%d.", day), numInk, cur)
+		c.Text(ix, ry, 4, pnlOrdinal(day), numInk, cur)
 		if !enabled {
 			w := max(1, iw-5)
 			c.Text(bx, ry, w, fit("MARKET CLOSED", w), th.Soft, false)
@@ -937,9 +944,9 @@ func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 	}
 }
 
-// pnlDayLabel is the day view's heading: the day with its ordinal, the month
-// and the year, such as 1st JAN 2027. Owner order 2026-12-30.
-func pnlDayLabel(year, month, day int) string {
+// pnlOrdinal writes a day with its ordinal suffix, such as 1st, 2nd and 22nd.
+// Owner order 2026-12-30 (build 287).
+func pnlOrdinal(day int) string {
 	suffix := "th"
 	switch {
 	case day%100 >= 11 && day%100 <= 13:
@@ -951,7 +958,13 @@ func pnlDayLabel(year, month, day int) string {
 	case day%10 == 3:
 		suffix = "rd"
 	}
-	return fmt.Sprintf("%d%s %s %d", day, suffix, pnlMonthNames[month-1], year)
+	return fmt.Sprintf("%d%s", day, suffix)
+}
+
+// pnlDayLabel is the day view's heading: the day with its ordinal, the month
+// and the year, such as 1st JAN 2027. Owner order 2026-12-30.
+func pnlDayLabel(year, month, day int) string {
+	return fmt.Sprintf("%s %s %d", pnlOrdinal(day), pnlMonthNames[month-1], year)
 }
 
 // pnlCenteredSpans centres one coloured line inside width cells.

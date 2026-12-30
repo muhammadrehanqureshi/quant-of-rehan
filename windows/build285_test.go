@@ -18,8 +18,8 @@ import (
 // profit wears green while a loss wears red.
 
 func TestBuild285TheIntradayTileReplacesTheKseTile(t *testing.T) {
-	if hudBuild != "5.2.8" {
-		t.Fatalf("hudBuild is %q, want 5.2.8", hudBuild)
+	if hudBuild != "5.2.9" {
+		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
 	}
 	assertHudVersion(t)
 	a := demoApp(t, 140, 44)
@@ -205,7 +205,7 @@ func TestBuild285ProfitIsGreenAndLossIsRed(t *testing.T) {
 
 func TestBuild285FetchIntradayReadsTheDayRecord(t *testing.T) {
 	m := newMock(t, map[string]func(w http.ResponseWriter, r *http.Request){
-		"/intraday-signals": jsonBody(`{"ok":true,"day":"2026-12-30","wins":1,"losses":1,"signals":[` +
+		"/intraday-signals": jsonBody(`{"ok":true,"day":"2027-01-01","wins":1,"losses":1,"signals":[` +
 			`{"key":"k1","symbol":"OGDC","entry_time":"10:15","entry_price":45.5,"target_price":46.23,"stop_loss":45.14,"exit":"TP"},` +
 			`{"key":"k2","symbol":"PRL","entry_time":"11:02","entry_price":30,"target_price":30.48,"stop_loss":29.76,"exit":"SL"}]}`),
 	})
@@ -213,7 +213,7 @@ func TestBuild285FetchIntradayReadsTheDayRecord(t *testing.T) {
 	if err != nil || d == nil || !d.OK {
 		t.Fatalf("FetchIntraday: %v %+v", err, d)
 	}
-	if d.Day != "2026-12-30" || d.Wins != 1 || d.Losses != 1 || len(d.Signals) != 2 {
+	if d.Day != "2027-01-01" || d.Wins != 1 || d.Losses != 1 || len(d.Signals) != 2 {
 		t.Fatalf("FetchIntraday read %+v", d)
 	}
 	first := d.Signals[0]

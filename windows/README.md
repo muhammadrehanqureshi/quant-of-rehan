@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 286
+# Quant of Rehan for Windows (console edition), build 287
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 287
+
+* **Build 287 (version 5.2.9).** The owner's order of 2026-12-30: the P&L HISTORY month day list drops the DAY heading and numbers its days 1st, 2nd, 3rd and so on. The YEAR and MONTH rows stand in the vertical centre of the P&L tile. The INTRADAY SIGNALS tile writes `NO INTRADAY SIGNALS FOR NOW, SIR!` in bold and in the vertical centre of the tile, and its `W/L = w/l` record is bold, including the = sign. The intraday signal log starts on 2027-01-01, so today's three signals and 31 December stay off the tile and the list begins with 1 January's first signal. The exe's file version reads `5.2.9`.
 
 ## What is new in build 286
 
