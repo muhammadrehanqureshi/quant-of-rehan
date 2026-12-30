@@ -16,8 +16,8 @@ import (
 
 func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -71,43 +71,29 @@ func TestBuild272KseFooterAndPnlTileOnDashboard(t *testing.T) {
 	}
 	c := a.render()
 	rows := c.PlainRows()
-	kse := -1
+	tile := -1
 	for y, row := range rows {
-		if strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
-			kse = y
+		if strings.Contains(row, "INTRADAY SIGNALS") {
+			tile = y
 			break
 		}
 	}
-	if kse < 0 {
-		t.Fatalf("the KSE100 tile is missing:\n%s", strings.Join(rows, "\n"))
+	if tile < 0 {
+		t.Fatalf("the INTRADAY SIGNALS tile is missing:\n%s", strings.Join(rows, "\n"))
 	}
-	name3 := -1
-	for y := kse + 1; y < len(rows); y++ {
-		if strings.Contains(rows[y], " 3. ") {
-			name3 = y
-			break
-		}
+	if strings.Contains(strings.Join(rows, "\n"), "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
+		t.Fatalf("the KSE100 tile is still on DASHBOARD:\n%s", strings.Join(rows, "\n"))
 	}
-	if name3 < 0 {
-		t.Fatalf("the third scrip is missing:\n%s", strings.Join(rows, "\n"))
+	if !strings.Contains(rows[tile+1], "NO INTRADAY SIGNALS FOR NOW, SIR!") {
+		t.Fatalf("row %d is not the no-signal line: %q", tile+1, rows[tile+1])
 	}
-	volRow := name3 + 1
-	if !strings.Contains(rows[volRow], "B=") || !strings.Contains(rows[volRow], "&") {
-		t.Fatalf("row %d is not the third scrip's volume line: %q", volRow, rows[volRow])
+	if !strings.Contains(rows[tile+intradayTileH-1], "┗") || !strings.Contains(rows[tile+intradayTileH-1], "┛") {
+		t.Fatalf("row %d is not the INTRADAY SIGNALS tile's bottom frame: %q",
+			tile+intradayTileH-1, rows[tile+intradayTileH-1])
 	}
-	footRow, _ := findCells(c, note)
-	if footRow < 0 {
-		t.Fatalf("the footer note is missing:\n%s", strings.Join(rows, "\n"))
-	}
-	if footRow-volRow != 3 {
-		t.Fatalf("the footer stands %d rows after the third scrip's volume line, want 3:\n%s",
-			footRow-volRow, strings.Join(rows, "\n"))
-	}
-	if !strings.Contains(rows[footRow+1], "┗") || !strings.Contains(rows[footRow+1], "┛") {
-		t.Fatalf("row %d is not the KSE100 tile's bottom frame: %q", footRow+1, rows[footRow+1])
-	}
-	if !strings.Contains(rows[footRow+3], "P&L HISTORY") {
-		t.Fatalf("the P&L HISTORY tile does not start one blank line under the KSE100 tile: %q", rows[footRow+3])
+	if !strings.Contains(rows[tile+intradayTileH+1], "P&L HISTORY") {
+		t.Fatalf("the P&L HISTORY tile does not start one blank line under the INTRADAY SIGNALS tile: %q",
+			rows[tile+intradayTileH+1])
 	}
 	if !strings.Contains(rows[a.h-2], "┗") || !strings.Contains(rows[a.h-2], "┛") {
 		t.Fatalf("the P&L HISTORY tile does not close on the row above the tabs: %q", rows[a.h-2])
@@ -295,7 +281,7 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	want := pnlTradeCharge(list[0]).Net
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, s := range []string{"P&L HISTORY", "FEB 2027", "DAY 1", "Broker charges:", "CGT 15%:", "P&L", "OGDC", "INTRADAY", pnlMoney(want)} {
+	for _, s := range []string{"P&L HISTORY", "1st FEB 2027", "Broker charges:", "CGT 15%:", "P&L", "OGDC", "INTRADAY", pnlMoney(want)} {
 		if y, _ := findCells(c, s); y < 0 {
 			t.Fatalf("the day view does not show %q:\n%s", s, text)
 		}
@@ -376,7 +362,7 @@ func TestBuild272PnlMonthRemoveAndHistoryTotal(t *testing.T) {
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"JAN 2027", "DAY 1", "Broker charges:", "CGT 15%:", "P&L", "OGDC", pnlMoney(jan)} {
+	for _, want := range []string{"1st JAN 2027", "Broker charges:", "CGT 15%:", "P&L", "OGDC", pnlMoney(jan)} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the JAN 2027 day view is missing %q:\n%s", want, text)
 		}
@@ -390,7 +376,7 @@ func TestBuild272PnlMonthRemoveAndHistoryTotal(t *testing.T) {
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"FEB 2027", "DAY 1", "PRL", pnlMoney(feb)} {
+	for _, want := range []string{"1st FEB 2027", "PRL", pnlMoney(feb)} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the FEB 2027 day view is missing %q:\n%s", want, text)
 		}

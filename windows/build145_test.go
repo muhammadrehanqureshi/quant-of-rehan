@@ -6,36 +6,6 @@ import (
 	"time"
 )
 
-// Owner order 2026-11-19 (latest): the KSE100 leader's price, bar, percentage
-// and NET DELTA stand together on the tile's right edge instead of floating to
-// the left after the volumes.
-func TestBuild145KSE100QuotesStandOnTheRightEdge(t *testing.T) {
-	a := busyApp(t, 158, 41, 3)
-	c := NewCanvas(120, 26, a.th.Panel)
-	a.drawMarket(c, 0, 0, 120, 26)
-	found := 0
-	for _, row := range c.PlainRows() {
-		at := col(row, "PKR ")
-		if at < 0 || !strings.Contains(row[at:], "%") {
-			continue
-		}
-		found++
-		last := len([]rune(strings.TrimRight(row, " "))) - 1
-		// The tile's inner right edge is cell 116 on a 120 wide frame. Owner
-		// order 2026-11-20: the figure follows its equals sign instead of taking
-		// a fixed field, so the row may end up to five cells inside the edge.
-		if last < 111 {
-			t.Errorf("the leader quote ends on cell %d, short of the tile's right edge: %q", last, row)
-		}
-		if at < 70 {
-			t.Errorf("PKR starts on cell %d, so the group is not on the right: %q", at, row)
-		}
-	}
-	if found < 2 {
-		t.Fatalf("only %d leader quote lines were found:\n%s", found, strings.Join(c.PlainRows(), "\n"))
-	}
-}
-
 // Owner order 2026-12-05: an opened sector shows five scrips whatever height
 // the tile is given, so the fifth is never a scroll away and the sixth is.
 func TestBuild145OpenSectorShowsFiveScripsAtEveryHeight(t *testing.T) {

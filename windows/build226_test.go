@@ -133,8 +133,8 @@ func TestBuild226TheBuildSaysScripEverywhere(t *testing.T) {
 		}
 	}
 	a.screen = scrHome
-	if s := plain(a); !strings.Contains(s, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
-		t.Errorf("the KSE100 tile is not headed in scrips:\n%s", s)
+	if s := plain(a); !strings.Contains(s, "INTRADAY SIGNALS") {
+		t.Errorf("the intraday tile is missing on DASHBOARD:\n%s", s)
 	}
 	if flowSymHeading != "SCRIP" {
 		t.Errorf("the ORDER FLOW column is headed %q, want SCRIP", flowSymHeading)

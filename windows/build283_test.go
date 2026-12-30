@@ -28,8 +28,8 @@ func choosePnlType(a *App, kind string) {
 
 func TestBuild283TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -103,7 +103,7 @@ func TestBuild283TradeFormAsksTypeEveryTimeAndFloats(t *testing.T) {
 	}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"◆─P&L HISTORY  NEW TRADE", "TRADE TYPE", "Intraday or Swing",
+	for _, want := range []string{"◆─NEW TRADE", "TRADE TYPE", "Intraday or Swing",
 		"SCRIP", "QTY", "BUY PRICE", "SELL PRICE", pnlFormHint} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the floating trade form is missing %q:\n%s", want, text)
@@ -174,7 +174,7 @@ func TestBuild283FloatingTradeFormFitsSmallWindow(t *testing.T) {
 	b.onKey(Key{Kind: KEnter})
 	c := b.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"◆─P&L HISTORY  NEW TRADE", "TRADE TYPE", "Intraday or Swing",
+	for _, want := range []string{"◆─NEW TRADE", "TRADE TYPE", "Intraday or Swing",
 		"SCRIP", "QTY", "BUY PRICE", "SELL PRICE", pnlFormHint} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("at 120x34 the floating trade form is missing %q:\n%s", want, text)

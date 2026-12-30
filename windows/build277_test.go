@@ -15,8 +15,8 @@ import (
 
 func TestBuild277VersionAndFront(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
@@ -119,7 +119,7 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	if !strings.Contains(text, "DAY 5") || !strings.Contains(text, "EMPTY") {
+	if !strings.Contains(text, "5th JAN 2027") || !strings.Contains(text, "EMPTY") {
 		t.Fatalf("the day view does not show day 5 and its empty slots:\n%s", text)
 	}
 	a.onKey(Key{Kind: KEnter})
@@ -128,7 +128,7 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	if n := countWord(c, "◆─P&L HISTORY  NEW TRADE"); n != 1 {
+	if n := countWord(c, "◆─NEW TRADE"); n != 1 {
 		t.Fatalf("the new trade heading appears %d times:\n%s", n, text)
 	}
 	typeIn := func(s string) {
@@ -190,7 +190,7 @@ func TestBuild277EditAndRemoveSelectedTrade(t *testing.T) {
 	}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	if n := countWord(c, "◆─P&L HISTORY  EDIT TRADE"); n != 1 {
+	if n := countWord(c, "◆─EDIT TRADE"); n != 1 {
 		t.Fatalf("the edit heading appears %d times:\n%s", n, text)
 	}
 	// Change only the sell price from 27.5 to 30.

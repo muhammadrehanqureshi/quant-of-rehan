@@ -16,8 +16,8 @@ import (
 
 func TestBuild279TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -126,7 +126,8 @@ func TestBuild279PnlCalendarRunsThroughDecember2030AndShowsAllOfJanuary2027(t *t
 	text := strings.Join(c.PlainRows(), "\n")
 	hy, dx := -1, -1
 	for y := 0; y < c.H; y++ {
-		if x := rowWord(c, y, "DAY"); x >= 0 && insideTileOnRow(c, y, x, 3) {
+		x := rowWord(c, y, "DAY")
+		if x >= 1 && c.Cells[y*c.W+x-1].Ch == ' ' && insideTileOnRow(c, y, x, 3) {
 			hy, dx = y, x
 			break
 		}
@@ -184,7 +185,8 @@ func TestBuild279PnlRowsWearPortfolioAlternatingShades(t *testing.T) {
 	c := a.render()
 	hy, dx := -1, -1
 	for y := 0; y < c.H; y++ {
-		if x := rowWord(c, y, "DAY"); x >= 0 && insideTileOnRow(c, y, x, 3) {
+		x := rowWord(c, y, "DAY")
+		if x >= 1 && c.Cells[y*c.W+x-1].Ch == ' ' && insideTileOnRow(c, y, x, 3) {
 			hy, dx = y, x
 			break
 		}

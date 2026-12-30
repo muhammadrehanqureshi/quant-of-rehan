@@ -13,8 +13,8 @@ import (
 
 func TestBuild274TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -66,6 +66,30 @@ func rowWord(c *Canvas, y int, word string) int {
 		}
 	}
 	return -1
+}
+
+// findStandalone finds word where the cell before it is a space, so DAY inside
+// INTRADAY does not match the P&L month heading.
+func findStandalone(c *Canvas, word string) (int, int) {
+	target := []rune(word)
+	for y := 0; y < c.H; y++ {
+		for x := 0; x+len(target) <= c.W; x++ {
+			if x > 0 && c.Cells[y*c.W+x-1].Ch != ' ' {
+				continue
+			}
+			hit := true
+			for i, r := range target {
+				if c.Cells[y*c.W+x+i].Ch != r {
+					hit = false
+					break
+				}
+			}
+			if hit {
+				return y, x
+			}
+		}
+	}
+	return -1, -1
 }
 
 // insideTileOnRow reports whether a tile side border stands on both hands of
@@ -142,7 +166,10 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"DAY", "1.", "MARKET CLOSED"} {
+	if dy, dx := findStandalone(c, "DAY"); dy < 0 || !insideTileOnRow(c, dy, dx, 3) {
+		t.Fatalf("the month day list does not show %q inside the P&L tile:\n%s", "DAY", text)
+	}
+	for _, want := range []string{"1.", "MARKET CLOSED"} {
 		wy, wx := findCells(c, want)
 		if wy < 0 || !insideTileOnRow(c, wy, wx, len([]rune(want))) {
 			t.Fatalf("the month day list does not show %q inside the P&L tile:\n%s", want, text)
@@ -155,10 +182,17 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"Broker charges:", "CGT 15%:", "P&L +0.00", "EMPTY"} {
+	for _, want := range []string{"EMPTY"} {
 		wy, wx := findCells(c, want)
 		if wy < 0 || !insideTileOnRow(c, wy, wx, len([]rune(want))) {
 			t.Fatalf("the day view does not show %q inside the P&L tile:\n%s", want, text)
+		}
+	}
+	// Owner order 2026-12-30 (build 285): the Broker charges, CGT and P&L line
+	// waits until the owner enters a trade on the day.
+	for _, hidden := range []string{"Broker charges:", "CGT 15%:", "P&L +", "P&L -"} {
+		if strings.Contains(text, hidden) {
+			t.Fatalf("an empty day shows %q\n%s", hidden, text)
 		}
 	}
 	a.onKey(Key{Kind: KEnter})
@@ -168,7 +202,7 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	title := "◆─P&L HISTORY  NEW TRADE"
+	title := "◆─NEW TRADE"
 	if n := countWord(c, title); n != 1 {
 		t.Fatalf("the trade form opened a second window; its title appears %d times:\n%s", n, text)
 	}
@@ -215,7 +249,7 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	b.onKey(Key{Kind: KEnter})
 	c = b.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	btitle := "◆─P&L HISTORY  NEW TRADE"
+	btitle := "◆─NEW TRADE"
 	bty, _ := findCells(c, btitle)
 	if bty < 0 {
 		t.Fatalf("at 120x34 the trade form title is missing:\n%s", text)

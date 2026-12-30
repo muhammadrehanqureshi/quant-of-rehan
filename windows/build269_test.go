@@ -13,8 +13,8 @@ import (
 
 func TestBuild269TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -94,18 +94,14 @@ func TestBuild269EveryTileFooterIsCentered(t *testing.T) {
 	y, x = findCells(c, portfolioFooter)
 	requireCenteredFooter(t, c, y, x, portfolioFooter, "PORTFOLIO")
 
-	// KSE100 feed note
+	// Owner order 2026-12-30 (build 285): the KSE100 tile leaves DASHBOARD, so
+	// the INTRADAY SIGNALS tile carries no broker feed footer.
 	f := demoApp(t, 160, 45)
-	f.demo = false
-	f.now = time.Date(2026, 11, 2, 11, 0, 0, 0, pkt) // Monday, mid-session
-	f.quotes = quotesAt(15, 1_000_000)
-	const note = "DATA FROM THE BROKER'S FEED IS BEING SCANNED EVERY SECOND."
-	if got := f.marketNote(); got != note {
-		t.Fatalf("the live market note is %q, want %q", got, note)
-	}
+	f.screen = scrHome
 	c = f.render()
-	y, x = findCells(c, note)
-	requireCenteredFooter(t, c, y, x, note, "KSE100")
+	if y, _ := findCells(c, "DATA FROM THE BROKER'S FEED"); y >= 0 {
+		t.Fatalf("the old KSE100 feed note is still on DASHBOARD:\n%s", strings.Join(c.PlainRows(), "\n"))
+	}
 }
 
 func TestBuild269BuildTileFooterAndRequestsNoteInk(t *testing.T) {

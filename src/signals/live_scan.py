@@ -16,7 +16,9 @@ sends one exit alert for whichever level is hit first. It runs inside
 the recorder job, on the frames the recorder already receives, and it reads
 nothing from the relay: no Durable Object request is added by this scan, which
 is the owner's standing limit order. The only network calls are the
-owner-email comment on GitHub, which carries one message per signal or exit.
+owner-email comment on GitHub, which carries one message per signal or exit,
+and, owner order 2026-12-30, one relay write per delivered signal or exit for
+the Windows INTRADAY SIGNALS tile. The tile ledger never reads from the relay.
 
 The scan never places an order and never talks to a broker.
 
@@ -588,6 +590,13 @@ class LiveScanner:
         kind = ("take profit" if event["exit_kind"] == "TP"
                 else "stop loss")
         if landed:
+            self._relay_intraday({
+                "day": str(event.get("day") or ""),
+                "exit": {
+                    "key": str(event.get("signal_key") or ""),
+                    "kind": str(event.get("exit_kind") or ""),
+                },
+            })
             print(f"intraday {kind} alert sent: {event['symbol']} at "
                   f"{hit_at:%H:%M} price {event['price']:.2f}", flush=True)
         else:
@@ -658,10 +667,57 @@ class LiveScanner:
             print(f"intraday signal already delivered for {symbol}; not resent",
                   flush=True)
             return False
+        slot_key = marker[len(f"intraday-signal:{day}:"):]
+        self._relay_intraday({
+            "day": day,
+            "signal": {
+                "key": slot_key,
+                "symbol": symbol,
+                "entry_time": f"{bar_time:%H:%M}",
+                "entry_price": round(float(signal["entry"]), 2),
+                "target_price": round(float(signal["take_profit"]), 2),
+                "stop_loss": round(float(signal["stop_loss"]), 2),
+            },
+        })
         print(f"intraday signal sent: {symbol} at "
               f"{bar_time:%H:%M} entry {signal['entry']:.2f}", flush=True)
         self._register_signal(signal, day, marker)
         return True
+
+    @staticmethod
+    def _relay_intraday(payload: dict) -> None:
+        """Write one delivered signal or exit to the relay tile ledger.
+
+        Owner order 2026-12-30: the Windows INTRADAY SIGNALS tile reads each
+        day's three signals and their W/L record from the relay. This is one
+        write per delivered signal or exit and never a read, so the Durable
+        Object rows budget stays untouched. A failure is logged and never stops
+        the owner email that already landed.
+        """
+        url = os.environ.get("RELAY_URL", "").strip().rstrip("/")
+        token = os.environ.get("RELAY_ADMIN_TOKEN", "").strip()
+        if not url or not token:
+            print("intraday tile ledger skipped: relay url or admin token "
+                  "is missing", flush=True)
+            return
+        try:
+            import requests
+
+            from src.data.relay_http import relay_headers
+            response = requests.post(
+                url + "/intraday-signals", json=payload,
+                headers=relay_headers({"x-admin-token": token}), timeout=15)
+            answer = {}
+            try:
+                answer = response.json()
+            except ValueError:
+                answer = {}
+            if response.status_code != 200 or not answer.get("ok"):
+                print(f"intraday tile ledger refused: HTTP {response.status_code}",
+                      flush=True)
+        except Exception as exc:  # noqa: BLE001 - never stop the sender
+            print(f"intraday tile ledger failed: {type(exc).__name__}: {exc}",
+                  flush=True)
 
     def _sender(self) -> None:
         while not self._stop.is_set():

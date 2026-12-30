@@ -47,18 +47,19 @@ func TestBuild223PhaseRowNamesTheDay(t *testing.T) {
 	}
 }
 
-// A KSE100 tile with no scrip to show says exactly NO SCRIPS TO SHOW, SIR!, and
-// neither of the sentences it used to say.
+// A day without an intraday signal says NO INTRADAY SIGNALS FOR NOW, SIR!.
+// Owner order 2026-12-30 (build 285): the INTRADAY SIGNALS tile takes the place
+// of the KSE100 tile on DASHBOARD.
 func TestBuild223KSE100SaysNoScripsToShow(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	snapshotState(a, "closed")
 	s := plain(a)
-	if !strings.Contains(s, "NO SCRIPS TO SHOW, SIR!") {
-		t.Fatalf("the KSE100 tile has no empty sentence:\n%s", s)
+	if !strings.Contains(s, "NO INTRADAY SIGNALS FOR NOW, SIR!") {
+		t.Fatalf("the INTRADAY SIGNALS tile has no empty sentence:\n%s", s)
 	}
-	for _, old := range []string{"No stock has traded yet this session.", "Volume leaders unavailable right now."} {
+	for _, old := range []string{"No stock has traded yet this session.", "Volume leaders unavailable right now.", "NO SCRIPS TO SHOW, SIR!"} {
 		if strings.Contains(s, old) {
-			t.Fatalf("the KSE100 tile still says %q", old)
+			t.Fatalf("the page still says %q", old)
 		}
 	}
 }

@@ -57,8 +57,11 @@ const pnlKeysHint = `Press "del" to clear and "esc" to go back.`
 const (
 	pnlTypeIntraday = "INTRADAY"
 	pnlTypeSwing    = "SWING"
-	pnlFormHint     = "LEFT/RIGHT pick type, TAB next box, ENTER save, ESC back"
 )
+
+// pnlFormHint is the footer of the floating trade form. Owner order 2026-12-30:
+// Press "LEFT & RIGHT" arrow keys and "tab" to move and "esc" to go back.
+const pnlFormHint = `Press "LEFT & RIGHT" arrow keys and "tab" to move and "esc" to go back.`
 
 // pnlTrade is one closed trade: the quantity bought at Buy and sold at Sell.
 // Day is the calendar day of the month the row stands on; Type is INTRADAY or
@@ -934,23 +937,55 @@ func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 	}
 }
 
-// drawPnLDay writes one day inside the tile: its month and day, one Broker
-// charges line, CGT on its own and the P&L after every charge, then its three
-// trade slots. Owner order 2026-12-25 (build 282), 2026-12-29 (build 283).
+// pnlDayLabel is the day view's heading: the day with its ordinal, the month
+// and the year, such as 1st JAN 2027. Owner order 2026-12-30.
+func pnlDayLabel(year, month, day int) string {
+	suffix := "th"
+	switch {
+	case day%100 >= 11 && day%100 <= 13:
+		suffix = "th"
+	case day%10 == 1:
+		suffix = "st"
+	case day%10 == 2:
+		suffix = "nd"
+	case day%10 == 3:
+		suffix = "rd"
+	}
+	return fmt.Sprintf("%d%s %s %d", day, suffix, pnlMonthNames[month-1], year)
+}
+
+// pnlCenteredSpans centres one coloured line inside width cells.
+func pnlCenteredSpans(c *Canvas, ix, y, iw int, spans []Span) {
+	n := spanW(spans)
+	c.Spans(ix+max(0, (iw-n)/2), y, iw, spans)
+}
+
+// drawPnLDay writes one day inside the tile: its ordinal date, one Broker
+// charges line, CGT on its own and the P&L after every charge once the day
+// holds a trade, then its three trade slots. A day without a trade waits for
+// the first entry and shows no charge or P&L line. The profit wears green and
+// a loss wears red. Owner order 2026-12-25 (build 282), 2026-12-29 (build 283),
+// 2026-12-30 (build 285).
 func (a *App) drawPnLDay(c *Canvas, ix, iy, iw, b int) {
 	if b <= 0 {
 		return
 	}
 	th := a.th
 	day := a.pnlRow + 1
-	centerText(c, ix, iy, iw, fit(fmt.Sprintf("%s %d   DAY %d",
-		pnlMonthNames[a.pnlMonth-1], a.pnlYear, day), iw), th.Hot, true)
+	centerText(c, ix, iy, iw, fit(pnlDayLabel(a.pnlYear, a.pnlMonth, day), iw), th.Hot, true)
 	if b < 2 {
 		return
 	}
-	tot := pnlTotals(a.pnlDayTrades(a.pnlRow))
-	centerText(c, ix, iy+1, iw, fit(fmt.Sprintf("Broker charges: %s   CGT 15%%: %s   P&L %s",
-		commaFloat(tot.Broker, 2), commaFloat(tot.CGT, 2), pnlMoney(tot.Net)), iw), th.Soft, false)
+	trades := a.pnlDayTrades(a.pnlRow)
+	if len(trades) > 0 {
+		tot := pnlTotals(trades)
+		line := fmt.Sprintf("Broker charges: %s   CGT 15%%: %s   P&L ",
+			commaFloat(tot.Broker, 2), commaFloat(tot.CGT, 2))
+		pnlCenteredSpans(c, ix, iy+1, iw, []Span{
+			{line, th.Soft, false},
+			{pnlMoney(tot.Net), pnlNetInk(th, tot.Net), true},
+		})
+	}
 	for slot := 0; slot < pnlTradesPerDay; slot++ {
 		ry := iy + 3 + slot
 		if ry >= iy+b {
@@ -970,10 +1005,13 @@ func (a *App) drawPnLDay(c *Canvas, ix, iy, iw, b int) {
 			continue
 		}
 		charge := pnlTradeCharge(t)
-		line := fmt.Sprintf("%s   QTY %d   BUY %s   SELL %s   %s   P&L %s",
-			t.Symbol, t.Qty, commaFloat(t.Buy, 2), commaFloat(t.Sell, 2), pnlTradeType(t), pnlMoney(charge.Net))
+		line := fmt.Sprintf("%s   QTY %d   BUY %s   SELL %s   %s   P&L ",
+			t.Symbol, t.Qty, commaFloat(t.Buy, 2), commaFloat(t.Sell, 2), pnlTradeType(t))
 		w := max(1, iw-5)
-		c.Text(ix+5, ry, w, fit(line, w), th.Text, true)
+		c.Spans(ix+5, ry, w, []Span{
+			{line, th.Text, true},
+			{pnlMoney(charge.Net), pnlNetInk(th, charge.Net), true},
+		})
 	}
 }
 
@@ -998,15 +1036,15 @@ func (a *App) drawPnLTradeForm(c *Canvas) {
 	if !a.pnlOpen || a.pnlStep != 3 {
 		return
 	}
-	w := min(64, a.w-4)
+	w := min(80, a.w-4)
 	h := 13
 	if w < 24 || h > a.h-2 {
 		return
 	}
 	x, y := (a.w-w)/2, (a.h-h)/2
-	title := "P&L HISTORY  NEW TRADE"
+	title := "NEW TRADE"
 	if a.pnlEdit >= 0 {
-		title = "P&L HISTORY  EDIT TRADE"
+		title = "EDIT TRADE"
 	}
 	ix, iy, iw, ih := a.panel(c, x, y, w, h, title, "")
 	if ih < 11 {

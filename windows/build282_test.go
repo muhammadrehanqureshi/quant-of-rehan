@@ -16,8 +16,8 @@ import (
 
 func TestBuild282TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -125,7 +125,7 @@ func TestBuild282DayViewShowsTwoTradesAndSimpleCharges(t *testing.T) {
 	tot := pnlTotals(trades)
 	wantLine := fmt.Sprintf("Broker charges: %s   CGT 15%%: %s   P&L %s",
 		commaFloat(tot.Broker, 2), commaFloat(tot.CGT, 2), pnlMoney(tot.Net))
-	for _, want := range []string{"JAN 2027   DAY 1", wantLine, "1.", "2.", "3.", "OGDC", "PRL", "INTRADAY", "SWING", pnlKeysHint} {
+	for _, want := range []string{"1st JAN 2027", wantLine, "1.", "2.", "3.", "OGDC", "PRL", "INTRADAY", "SWING", pnlKeysHint} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the day view is missing %q:\n%s", want, text)
 		}

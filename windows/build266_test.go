@@ -13,8 +13,8 @@ import (
 
 func TestBuild266TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -49,25 +49,22 @@ func TestBuild266PortfolioPKRIsNotBold(t *testing.T) {
 }
 
 func TestBuild266KSE100HasOneBlankRowBeforeMembers(t *testing.T) {
+	// Owner order 2026-12-30 (build 285): the KSE100 tile leaves DASHBOARD and
+	// the INTRADAY SIGNALS tile takes its place. The header keeps the KSE100
+	// index line on every page.
 	a := demoApp(t, 158, 41)
 	a.market.Members = 297
 	a.screen = scrHome
 	rows := a.render().PlainRows()
-	at, indexAt := -1, -1
-	for y, row := range rows {
-		if strings.Contains(row, "297 KMIALL members") {
-			at = y
-		}
-		if strings.Contains(row, "KSE100  ") && !strings.Contains(row, "INDEX &") {
-			indexAt = y
-		}
+	text := strings.Join(rows, "\n")
+	if strings.Contains(text, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
+		t.Fatalf("the KSE100 tile is still on DASHBOARD:\n%s", text)
 	}
-	if at < 0 || indexAt < 0 {
-		t.Fatalf("the KSE100 tile does not carry the index and members lines:\n%s", strings.Join(rows, "\n"))
+	if !strings.Contains(text, "INTRADAY SIGNALS") {
+		t.Fatalf("the INTRADAY SIGNALS tile is missing on DASHBOARD:\n%s", text)
 	}
-	if at-indexAt != 2 {
-		t.Fatalf("the members line stands %d row(s) under the KSE100 index line, want one blank row (2):\n%s",
-			at-indexAt, strings.Join(rows, "\n"))
+	if !strings.Contains(text, "KSE100  ") {
+		t.Fatalf("the header lost the KSE100 index line:\n%s", text)
 	}
 }
 

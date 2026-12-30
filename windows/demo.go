@@ -210,6 +210,8 @@ func (a *App) demoStatic(now time.Time) {
 	a.rtt = 118 * time.Millisecond
 	a.signals = "QUANT OF REHAN DEMO " + date + "\nSymbol: ALFA\nEntry time: 11:30:02 PKT\nEntry price: 42.10\nTarget: 42.94 (+2%)\nStop Loss: 41.68"
 	a.signalsOK = true
+	// Owner order 2026-12-30: the demo starts a day with no intraday signal.
+	a.intraday = &IntradayDay{OK: true, Day: date}
 	a.rebuildSymbols()
 	a.demoOrderFlow(now)
 }

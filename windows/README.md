@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 284
+# Quant of Rehan for Windows (console edition), build 285
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 285
+
+* **Build 285 (version 5.2.7).** The owner's order of 2026-12-30: the KSE100 tile and its top scrips with net delta leave DASHBOARD. The INTRADAY SIGNALS tile takes its place with three slots for each day's three signals, each slot carrying SCRIP, ENTRY TIME, ENTRY PRICE, TARGET PRICE and STOP LOSS. With no signal the tile reads `NO INTRADAY SIGNALS FOR NOW, SIR!`, and an empty slot beside a signal reads `WAITING...`. The tile also carries the day's `W/L = w/l` record, with W and its figure in green and L and its figure in red. The trade form title reads `NEW TRADE` or `EDIT TRADE` with no tile title beside it, and its footer reads `Press "LEFT & RIGHT" arrow keys and "tab" to move and "esc" to go back.`. The day view heading reads `1st JAN 2027` with the ordinal day, the Broker charges, CGT and P&L line waits until the day holds a trade, and a profit wears green while a loss wears red. The recorder writes each delivered signal and TP/SL exit to the relay's `/intraday-signals` route, which serves the day's list and the W/L count. The exe's file version reads `5.2.7`.
 
 ## What is new in build 284
 

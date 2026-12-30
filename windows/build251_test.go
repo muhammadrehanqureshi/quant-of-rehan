@@ -21,8 +21,8 @@ import (
 // The pin moves with the build.
 func TestBuild251TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -62,30 +62,6 @@ func TestBuild251TelemetryRequestsNoteIsAllBold(t *testing.T) {
 	}
 }
 
-// The broker feed note under the KSE100 tile is bold.
-func TestBuild251KseNoteIsBold(t *testing.T) {
-	a := demoApp(t, 160, 45)
-	a.demo = false
-	a.now = time.Date(2026, 11, 2, 11, 0, 0, 0, pkt) // Monday, mid-session
-	a.quotes = quotesAt(15, 1_000_000)
-	const note = "DATA FROM THE BROKER'S FEED IS BEING SCANNED EVERY SECOND."
-	if got := a.marketNote(); got != note {
-		t.Fatalf("the live market note is %q, want %q", got, note)
-	}
-	cv := a.render()
-	y, x := findCells(cv, note)
-	if y < 0 {
-		t.Fatalf("the KSE100 tile does not carry the note:\n%s", strings.Join(cv.PlainRows(), "\n"))
-	}
-	for i, r := range []rune(note) {
-		if r == ' ' {
-			continue
-		}
-		if cell := cv.Cells[y*cv.W+x+i]; !cell.Bold {
-			t.Fatalf("the KSE100 note letter %q is not bold: %+v", string(r), cell)
-		}
-	}
-}
 
 // A sold order keeps one space before its book word, and every row starts its
 // book word and dash on the same cell.

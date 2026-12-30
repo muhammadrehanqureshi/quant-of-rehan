@@ -24,8 +24,9 @@ name: KMIALL quote capture
 # signals each trading day, counted from the watched issue across all recorder
 # windows (owner order 2026-12-29). The same scan emails the owner once when
 # the live price reaches a signal's take profit or stop loss, using the frames
-# it already receives and the same issue ledger across windows. It reads no
-# bars back from the
+# it already receives and the same issue ledger across windows. Owner order
+# 2026-12-30: each delivered signal or exit also writes one line to the relay's
+# INTRADAY SIGNALS ledger for the Windows tile. It reads no bars back from the
 # relay, so the Durable Object rows budget stays untouched, and it is off
 # unless INTRADAY_SCAN=1.
 #

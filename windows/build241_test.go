@@ -206,13 +206,6 @@ func TestBuild241TheKSE100KeepsTheLastSessionsLeaders(t *testing.T) {
 	if leaders[0].Symbol != "AAA" {
 		t.Fatalf("the leaders start with %q, want the largest net delta AAA", leaders[0].Symbol)
 	}
-	s := plain(a)
-	if strings.Contains(s, "NO SCRIPS TO SHOW, SIR!") {
-		t.Fatalf("the KSE100 tile says no scrips over Friday's data:\n%s", s)
-	}
-	if !strings.Contains(s, "AAA") {
-		t.Fatalf("the KSE100 tile does not draw Friday's leader:\n%s", s)
-	}
 }
 
 // The build ships as 4.8.3.

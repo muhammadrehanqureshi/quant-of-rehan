@@ -80,7 +80,7 @@ func TestScreensShowTheAppsText(t *testing.T) {
 	home := plain(a)
 	for _, want := range []string{
 		"GREETING", "Good morning, Mr. Rehan!", "QUANT STATUS", "ONLINE",
-		"KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA", "KSE100  166,4", "B=", "S=", "T=",
+		"INTRADAY SIGNALS", "NO INTRADAY SIGNALS FOR NOW, SIR!", "KSE100  166,4", "B=", "S=",
 		"QUANT CORE", "TELEMETRY", "DEMO DATA", "FRI 30 OCT 2026 11:42:18 UTC+5",
 		"1 DASHBOARD", "2 ALERTS", "3 ANALYTICS", "4 ORDER FLOW", "5 WATCHLIST", "6 SETTINGS",
 	} {
@@ -134,7 +134,7 @@ func TestClosedAndFaultWording(t *testing.T) {
 	a := demoApp(t, 120, 30)
 	snapshotState(a, "closed")
 	s := plain(a)
-	for _, want := range []string{"OFFLINE", "NO SCRIPS TO SHOW, SIR!", "Market is closed and the quant is sleeping now."} {
+	for _, want := range []string{"OFFLINE", "NO INTRADAY SIGNALS FOR NOW, SIR!", "Market is closed and the quant is sleeping now."} {
 		if !strings.Contains(s, want) {
 			t.Errorf("closed is missing %q", want)
 		}
@@ -150,7 +150,7 @@ func TestClosedAndFaultWording(t *testing.T) {
 	a = demoApp(t, 120, 30)
 	snapshotState(a, "checking")
 	s = plain(a)
-	for _, want := range []string{"CHECKING", "Checking the system.", "KSE100: waiting for the broker feed."} {
+	for _, want := range []string{"CHECKING", "Checking the system.", "NO INTRADAY SIGNALS FOR NOW, SIR!"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("checking is missing %q", want)
 		}
