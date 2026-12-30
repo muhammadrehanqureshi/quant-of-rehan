@@ -49,40 +49,6 @@ func TestBuild244TheTelemetryUPTakesOneSpace(t *testing.T) {
 	}
 }
 
-// Owner order 2026-12-14: "on the KSE100 tile, the prices that have 2 digits
-// have double spacing after PKR, and only one space with the 3 digits price.
-// Only have one space after PKR but don't change the alignment of drop down/up
-// icon and percentage right in front of PKR and PKR's values."
-func TestBuild244TheKSE100PriceTakesOneSpaceAfterPKR(t *testing.T) {
-	a := demoApp(t, 140, 40)
-	s := plain(a)
-	seen := 0
-	for _, row := range strings.Split(s, "\n") {
-		at := strings.Index(row, "PKR ")
-		if at < 0 {
-			continue
-		}
-		seen++
-		if strings.HasPrefix(row[at:], "PKR  ") {
-			t.Errorf("a price holds two spaces after PKR: %q", row)
-		}
-	}
-	if seen == 0 {
-		t.Fatalf("the page carries no PKR price:\n%s", s)
-	}
-	// The arrow and the percentage keep their own cells: every priced row's
-	// percentage ends on the same column as the next one.
-	ends := map[int]bool{}
-	for _, row := range strings.Split(s, "\n") {
-		if !strings.Contains(row, "PKR ") || !strings.Contains(row, "%") {
-			continue
-		}
-		ends[runeAt(row, "%")] = true
-	}
-	if len(ends) > 2 {
-		t.Fatalf("the percentage column moved: %v", ends)
-	}
-}
 
 // Owner order 2026-12-14: "on the SECTORS tile, when I select a certain sector,
 // I want to see it like this, REFINERY IS UP/DOWN BY 10% AND 4 OF 4 SCRIPS ARE

@@ -841,7 +841,18 @@ const appVersion = "4.0.21"
 // is PKR 0.03 a share for scrips from 0.10 to 20 PKR and 0.15 percent of the
 // whole trade value for scrips from 20.01 PKR up, charged on the sell side only
 // for intraday and on both sides for swing.
-const hudBuild = "5.2.6"
+// Build 285 is 5.2.7, the owner's order of 2026-12-30: the KSE100 tile and its
+// top scrips with positive net delta leave DASHBOARD. The INTRADAY SIGNALS tile
+// takes their place with three slots for the day's three signals, each carrying
+// its scrip, entry time, entry price, target price and stop loss, and the day's
+// W/L record with W and its figure in green and L and its figure in red. With
+// no signal the tile reads NO INTRADAY SIGNALS FOR NOW, SIR!, and an empty slot
+// beside a signal reads WAITING.... The P&L trade form is titled NEW TRADE or
+// EDIT TRADE, its footer reads Press "LEFT & RIGHT" arrow keys and "tab" to
+// move and "esc" to go back., the day view heading reads 1st JAN 2027, and the
+// Broker charges, CGT and P&L line appears only once the day holds a trade,
+// with a profit in green and a loss in red.
+const hudBuild = "5.2.7"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

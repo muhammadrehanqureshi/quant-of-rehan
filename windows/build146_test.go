@@ -103,38 +103,6 @@ func TestBuild146OpenSectorShowsFourScrips(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-20: the KSE100 leader writes its price, its percentage and
-// NET DELTA last, with the equals sign hard against the label, on the volume
-// line where its B, S, U and T stand.
-func TestBuild146KSE100NetDeltaClosesTheQuote(t *testing.T) {
-	a := busyApp(t, 158, 41, 3)
-	inside, found := false, 0
-	for _, row := range rowsOf(a) {
-		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA"):
-			inside = true
-			continue
-		case strings.Contains(row, "BUYING NOW"), strings.Contains(row, "P&L HISTORY"):
-			inside = false
-		}
-		if !inside || !strings.Contains(row, "PKR ") {
-			continue
-		}
-		found++
-		netAt, pctAt := col(row, "NET DELTA="), col(row, "%")
-		if netAt < 0 {
-			t.Errorf("the leader carries no NET DELTA: %q", row)
-			continue
-		}
-		if pctAt < 0 || netAt < pctAt {
-			t.Errorf("NET DELTA= does not stand after the percentage: %q", row)
-		}
-	}
-	if found == 0 {
-		t.Fatalf("no KSE100 leader carried its quote:\n%s", plain(a))
-	}
-}
-
 // Owner order 2026-11-20: the PRICE ALERTS form names what to type in each box
 // and lists the KMIALL scrips that carry the letters typed so far.
 func TestBuild146PriceEditorHintsAndMatches(t *testing.T) {

@@ -5,61 +5,6 @@ import (
 	"testing"
 )
 
-// Owner order 2026-11-18: the KSE100 bar stands above the price line, starts
-// on the current price's cell, and never reaches the tile's inner edge.
-func TestKSE100BarSitsAboveTheCurrentPrice(t *testing.T) {
-	a := busyApp(t, 158, 41, 3)
-	rows := rowsOf(a)
-	inside := false
-	left := -1
-	found := 0
-	for i, row := range rows {
-		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA"):
-			inside = true
-			left = runeAt(row, "KSE100 INDEX &") - 4
-			continue
-		case strings.Contains(row, "BUYING NOW"):
-			inside = false
-		}
-		rr := []rune(row)
-		if !inside || left < 0 || left >= len(rr) {
-			continue
-		}
-		row = string(rr[left:])
-		pkr := strings.Index(row, "PKR ")
-		if pkr < 0 || !strings.Contains(row[pkr:], "%") || i == 0 {
-			continue
-		}
-		nameRow := rows[i-1]
-		nr := []rune(nameRow)
-		if left >= len(nr) {
-			continue
-		}
-		nameRow = string(nr[left:])
-		at := col(row, "PKR ")
-		barAt := col(nameRow, string(barBlock))
-		if barAt != at {
-			t.Errorf("the bar starts on cell %d, the current price on %d: %q", barAt, at, nameRow)
-			continue
-		}
-		border := strings.LastIndex(nameRow, "│")
-		if border < 0 {
-			continue
-		}
-		barEnd := barAt + strings.Count(nameRow, string(barBlock))
-		borderCell := runeLen(nameRow[:border])
-		if barEnd > borderCell-1 {
-			t.Errorf("the bar reaches cell %d, the tile's inner edge is %d: %q", barEnd-1, borderCell-1, nameRow)
-		}
-		found++
-	}
-	if found < 2 {
-		t.Fatalf("only %d leader name rows carried a bar:\n%s",
-			found, strings.Join(rows, "\n"))
-	}
-}
-
 func blankSearchRow(row string) bool {
 	s := strings.TrimSpace(row)
 	s = strings.Trim(s, "│")

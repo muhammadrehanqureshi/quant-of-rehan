@@ -78,14 +78,6 @@ func TestBuild227TheKseTileNamesTheFourBestPositiveNets(t *testing.T) {
 	if leaders[0].Symbol != "FFC" {
 		t.Fatalf("the leading name is %q after the frame, want FFC", leaders[0].Symbol)
 	}
-	a.screen = scrHome
-	page := plain(a)
-	if !strings.Contains(page, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
-		t.Fatalf("the tile is not headed in the four positive nets:\n%s", page)
-	}
-	if strings.Contains(page, "HUBC") {
-		t.Fatalf("a scrip whose net is behind stands on the tile:\n%s", page)
-	}
 }
 
 // TELEMETRY carries no TOP PERFORMERS row, and REQ follows NET DELTA.

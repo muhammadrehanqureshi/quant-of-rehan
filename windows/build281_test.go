@@ -13,8 +13,8 @@ import (
 
 func TestBuild281TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -121,43 +121,3 @@ func TestBuild281PnlValueColumnsStandClearOfMarketClosed(t *testing.T) {
 	}
 }
 
-func TestBuild281KseTileShowsThreeScripsAndThePnlTileGrows(t *testing.T) {
-	a := netApp(t, map[string]int64{
-		"OGDC": 900_000, "PRL": 400_000, "MEBL": 700_000,
-		"FFC": 100_000, "PPL": 250_000, "HUBC": -600_000,
-	})
-	a.w, a.h = 140, 44
-	a.screen = scrHome
-	c := a.render()
-	text := strings.Join(c.PlainRows(), "\n")
-	title := "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA"
-	ky, _ := findCells(c, title)
-	if ky < 0 {
-		t.Fatalf("the KSE100 tile is not headed in three positive nets:\n%s", text)
-	}
-	if strings.Contains(text, "TOP 4 SCRIPS") {
-		t.Fatalf("the KSE100 tile still names four scrips:\n%s", text)
-	}
-	py, _ := findCells(c, "◆─P&L HISTORY")
-	if py < 0 {
-		t.Fatalf("the P&L tile title is missing:\n%s", text)
-	}
-	if py != ky+15 {
-		t.Fatalf("the KSE100 tile starts on row %d and the P&L tile on row %d, want the P&L tile 15 rows below",
-			ky, py)
-	}
-	// The KSE100 tile closes on row ky+13 and carries no fourth scrip.
-	rows := c.PlainRows()
-	kse := strings.Join(rows[ky:py], "\n")
-	if strings.Contains(kse, " 4. ") {
-		t.Fatalf("a fourth scrip stands on the KSE100 tile:\n%s", kse)
-	}
-	for _, want := range []string{" 1. ", " 2. ", " 3. "} {
-		if !strings.Contains(kse, want) {
-			t.Fatalf("the KSE100 tile is missing leader %q:\n%s", want, kse)
-		}
-	}
-	if !strings.Contains(rows[ky+13], "┗") {
-		t.Fatalf("the KSE100 tile does not close two rows above the P&L tile: %q", rows[ky+13])
-	}
-}

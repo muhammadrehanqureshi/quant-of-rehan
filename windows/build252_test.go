@@ -30,8 +30,8 @@ func requireBoldPhrase(t *testing.T, c *Canvas, phrase string) {
 
 func TestBuild252TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -166,7 +166,8 @@ func TestBuild252PortfolioEmptyLinesStartAtTheFirstInnerCell(t *testing.T) {
 func TestBuild252CandidateIsGoneAndKse100FillsHome(t *testing.T) {
 	a := demoApp(t, 140, 40)
 	s := plain(a)
-	for _, gone := range []string{"TODAY'S CANDIDATE", "NO SCRIP RIGHT NOW, SIR!"} {
+	for _, gone := range []string{"TODAY'S CANDIDATE", "NO SCRIP RIGHT NOW, SIR!",
+		"KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA"} {
 		if strings.Contains(s, gone) {
 			t.Fatalf("HOME still carries %q:\n%s", gone, s)
 		}
@@ -176,30 +177,30 @@ func TestBuild252CandidateIsGoneAndKse100FillsHome(t *testing.T) {
 	rows := c.PlainRows()
 	title := -1
 	for y, row := range rows {
-		if strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
+		if strings.Contains(row, "INTRADAY SIGNALS") {
 			title = y
 			break
 		}
 	}
 	if title < 0 {
-		t.Fatalf("the KSE100 title is missing:\n%s", strings.Join(rows, "\n"))
+		t.Fatalf("the INTRADAY SIGNALS title is missing:\n%s", strings.Join(rows, "\n"))
 	}
-	// Owner order 2026-12-20 (build 274): the KSE100 tile keeps its fixed height
-	// and the P&L HISTORY tile closes the page under it, with the always-logged
-	// line on its last inner row.
+	if title != 9 {
+		t.Fatalf("the INTRADAY SIGNALS tile starts on row %d, want row 9 under QUANT STATUS", title)
+	}
+	// Owner order 2026-12-30 (build 285): the INTRADAY SIGNALS tile takes the
+	// top of the board and the P&L HISTORY tile closes the page under it, with
+	// the always-logged line on its last inner row.
 	if !strings.Contains(rows[15], "┗") {
-		t.Fatalf("the KSE100 tile does not end on row 15: %q", rows[15])
+		t.Fatalf("the INTRADAY SIGNALS tile does not end on row 15: %q", rows[15])
 	}
 	if !strings.Contains(rows[17], "P&L HISTORY") {
-		t.Fatalf("the P&L HISTORY tile does not start below the KSE100 tile: %q", rows[17])
+		t.Fatalf("the P&L HISTORY tile does not start below the INTRADAY SIGNALS tile: %q", rows[17])
 	}
 	if !strings.Contains(rows[19], "┗") || !strings.Contains(rows[19], "┛") {
 		t.Fatalf("the P&L HISTORY tile does not close on row 19: %q", rows[19])
 	}
 	if !strings.Contains(rows[18], pnlLoggedLine) {
 		t.Fatalf("the always-logged line does not stand inside the tile on row 18: %q", rows[18])
-	}
-	if title != 9 {
-		t.Fatalf("the KSE100 tile starts on row %d, want row 9 under QUANT STATUS", title)
 	}
 }

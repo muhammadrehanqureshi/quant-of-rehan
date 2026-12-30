@@ -41,10 +41,10 @@ func TestBSTFormatEverywhere(t *testing.T) {
 		name string
 		set  func(a *App)
 	}{
-		{"home", func(a *App) {}},
 		// Owner order 2026-12-14: the SCANNER page lost its SEARCH tile and with
 		// it the only B, S, U and T line it carried, so the list reading comes
-		// from the ORDER FLOW page.
+		// from the ORDER FLOW page. Owner order 2026-12-30 (build 285): the
+		// KSE100 tile leaves DASHBOARD, so ORDER FLOW carries the reading.
 		{"order flow", func(a *App) {
 			a.screen = scrOrderFlow
 		}},
@@ -65,43 +65,37 @@ func TestHomeWordingAndLayoutAt122x30(t *testing.T) {
 	a := busyApp(t, 122, 30, 3)
 	rows := rowsOf(a)
 	s := strings.Join(rows, "\n")
-	if !strings.Contains(s, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
-		t.Errorf("the market tile has the new title")
+	if !strings.Contains(s, "INTRADAY SIGNALS") ||
+		!strings.Contains(s, "NO INTRADAY SIGNALS FOR NOW, SIR!") {
+		t.Errorf("the INTRADAY SIGNALS tile is missing on home")
+	}
+	if strings.Contains(s, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
+		t.Errorf("the KSE100 tile is still on home")
 	}
 	for _, gone := range []string{"Live from your broker feed", "B and S are estimates", "as of ", "Karachi:", "KSE100 & TOP 3"} {
 		if strings.Contains(s, gone) {
 			t.Errorf("%q must be gone", gone)
 		}
 	}
-	// Owner order 2026-12-16 (build 252): TODAY'S CANDIDATE is gone and the
-	// KSE100 tile starts where it stood, one blank row under QUANT STATUS.
+	// Owner order 2026-12-16 (build 252): TODAY'S CANDIDATE is gone.
+	// Owner order 2026-12-30 (build 285): the INTRADAY SIGNALS tile starts
+	// where the KSE100 tile stood, one blank row under QUANT STATUS.
 	if strings.Contains(s, "TODAY'S CANDIDATE") {
 		t.Errorf("HOME still carries TODAY'S CANDIDATE")
 	}
-	var greet, status, market int
+	var greet, status, tile int
 	for y, r := range rows {
 		switch {
 		case strings.Contains(r, "GREETING"):
 			greet = y
 		case strings.Contains(r, "QUANT STATUS"):
 			status = y
-		case strings.Contains(r, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA"):
-			market = y
+		case strings.Contains(r, "◆─INTRADAY SIGNALS"):
+			tile = y
 		}
 	}
-	if status-greet != 4 || market-(status+3) != 2 {
-		t.Errorf("greeting %d, status %d, market %d: want one blank row between the tiles", greet, status, market)
-	}
-	for _, n := range []string{"1. ", "2. "} {
-		if !strings.Contains(s, n) {
-			t.Errorf("leader %q is missing at 122x30", n)
-		}
-	}
-	tall := busyApp(t, 158, 41, 3)
-	for _, n := range []string{"1. ", "2. ", "3. "} {
-		if !strings.Contains(strings.Join(rowsOf(tall), "\n"), n) {
-			t.Errorf("leader %q is missing at 158x41", n)
-		}
+	if status-greet != 4 || tile-(status+3) != 2 {
+		t.Errorf("greeting %d, status %d, intraday tile %d: want one blank row between the tiles", greet, status, tile)
 	}
 	if len(rows) != 30 {
 		t.Errorf("rows: %d", len(rows))

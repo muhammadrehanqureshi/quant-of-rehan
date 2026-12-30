@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -59,48 +58,3 @@ func TestCalculatorTileWording(t *testing.T) {
 	}
 }
 
-// Owner order 2026-11-13: the unclassified column keeps its own width, so the
-// total no longer follows a full-volume blank, and PKR, NET DELTA and the
-// change stand as one group at the right. Owner order 2026-11-19: NET DELTA
-// stands between the price and the percentage, so that group is wider.
-func TestKSE100ColumnsAreTight(t *testing.T) {
-	a := busyApp(t, 158, 41, 3)
-	uToT := regexp.MustCompile(`U=\s*([\d,]+)( +)&( +)T=`)
-	inside := false
-	priced := 0
-	for _, row := range rowsOf(a) {
-		switch {
-		case strings.Contains(row, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA"):
-			inside = true
-			continue
-		case strings.Contains(row, "BUYING NOW"):
-			inside = false
-		}
-		if !inside {
-			continue
-		}
-		if m := uToT.FindStringSubmatch(row); m != nil {
-			// The U value now hugs its '=' and the fixed field pads after it,
-			// so only the gap after & is fixed; T itself must stay put.
-			if len(m[3]) != 2 {
-				t.Errorf("U=%s leaves %d cells after &, want two: %q", m[1], len(m[3]), row)
-			}
-		}
-		pkr := strings.Index(row, "PKR ")
-		arrow := strings.IndexAny(row, "▲▼")
-		if pkr >= 0 && arrow > pkr {
-			priced++
-			rest := row[pkr:]
-			// Owner order 2026-11-20: NET DELTA closes the group, after the change.
-			if net := col(rest, "NET DELTA="); net < 0 || net < arrow-pkr {
-				t.Errorf("NET DELTA does not close the quote after the change: %q", row)
-			}
-			if arrow-pkr > 40 {
-				t.Errorf("the change floats %d cells from PKR: %q", arrow-pkr, row)
-			}
-		}
-	}
-	if priced < 2 {
-		t.Fatalf("only %d leader price lines carried a change", priced)
-	}
-}

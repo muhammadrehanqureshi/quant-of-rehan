@@ -211,38 +211,3 @@ func TestBuild172OpenedSectorHasABlankLineAndIndentedScrips(t *testing.T) {
 			"the one cell the scrips moved right): %q", digit, frame+6, frame, first)
 	}
 }
-
-// Owner order 2026-11-25: T's figure is bold like B's and S's.
-func TestBuild172TotalVolumeIsBoldLikeBuyAndSell(t *testing.T) {
-	a := busyApp(t, 158, 41, 3)
-	c := NewCanvas(158, 41, a.th.Panel)
-	a.drawMarket(c, 0, 0, 158, 41)
-	rows := c.PlainRows()
-	for y, row := range rows {
-		at := strings.Index(row, "T=")
-		if at < 0 || strings.Index(row, "B=") < 0 {
-			continue
-		}
-		runes := []rune(row)
-		for _, label := range []string{"B=", "T="} {
-			col := strings.Index(row, label)
-			if col < 0 {
-				continue
-			}
-			ch := col + len(label)
-			for ch < len(runes) && (runes[ch] == ' ') {
-				ch++
-			}
-			if ch >= len(runes) {
-				continue
-			}
-			cell := c.Cells[y*c.W+ch]
-			if !cell.Bold {
-				t.Fatalf("%s's first figure cell (%q) is not bold in row %d: %q",
-					label, cell.Ch, y, row)
-			}
-		}
-		return
-	}
-	t.Fatalf("the KSE100 tile drew no leader volume line:\n%s", strings.Join(rows, "\n"))
-}

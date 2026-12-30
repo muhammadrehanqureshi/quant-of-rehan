@@ -250,38 +250,37 @@ func TestNetDeltaFollowsTheBarAtTheSameGutter(t *testing.T) {
 	}
 }
 
+// Owner order 2026-12-30 (build 285): the KSE100 tile and its broker feed note
+// leave DASHBOARD. The INTRADAY SIGNALS tile takes its place and keeps one
+// blank row between QUANT STATUS and the tile above the P&L HISTORY tile.
 func TestHomeHasOneBlankLineBeforeTheFeedNote(t *testing.T) {
 	for _, sz := range [][2]int{{158, 41}, {240, 70}} {
 		a := busyApp(t, sz[0], sz[1], 6)
 		rows := rowsOf(a)
-		n := -1
+		text := strings.Join(rows, "\n")
+		for _, gone := range []string{"DATA FROM THE BROKER'S FEED", "Demo mode: every number here"} {
+			if strings.Contains(text, gone) {
+				t.Errorf("%dx%d: the old KSE100 feed note is still on HOME: %q", sz[0], sz[1], gone)
+			}
+		}
+		status, tile := -1, -1
 		for i, r := range rows {
-			if strings.Contains(r, "DATA FROM THE BROKER'S FEED") || strings.Contains(r, "Demo mode: every number here") {
-				n = i // the demo says its own sentence in the same place
+			if strings.Contains(r, "◆─QUANT STATUS") {
+				status = i
+			}
+			if strings.Contains(r, "◆─INTRADAY SIGNALS") {
+				tile = i
 			}
 		}
-		if n < 0 {
-			t.Fatalf("%dx%d: no feed note:\n%s", sz[0], sz[1], strings.Join(rows, "\n"))
+		if status < 0 || tile < 0 {
+			t.Fatalf("%dx%d: the QUANT STATUS or INTRADAY SIGNALS tile is missing:\n%s", sz[0], sz[1], text)
 		}
-		// The left column is also on these rows, so only its right hand side
-		// counts.
-		rightOf := func(row string) string {
-			if i := strings.LastIndex(row, "│ "); i >= 0 {
-				return strings.Trim(row[i:], "│ ")
-			}
-			return strings.Trim(row, "│ ")
+		if tile != status+5 {
+			t.Errorf("%dx%d: the INTRADAY SIGNALS tile starts on row %d, want one blank row under the status tile ending on row %d: %q",
+				sz[0], sz[1], tile, status+3, rows[tile-1])
 		}
-		if n < 1 || n+1 >= len(rows) {
-			t.Fatalf("%dx%d: the note row %d is not inside a tile:\n%s", sz[0], sz[1], n, strings.Join(rows, "\n"))
-		}
-		if strings.TrimSpace(rightOf(rows[n-1])) != "" {
-			t.Errorf("%dx%d: the note has no blank line above it: %q", sz[0], sz[1], rows[n-1])
-		}
-		// Owner order 2026-12-01 (build 205) withdraws the BUYING NOW line that
-		// used to stand under the leaders, so the note now closes the tile: a
-		// blank line over it, and nothing but the frame under it.
-		if rest := strings.Trim(rightOf(rows[n+1]), "┃│┗┛━─┏┓ "); rest != "" {
-			t.Errorf("%dx%d: the note is not the tile's last line: %q", sz[0], sz[1], rows[n+1])
+		if !strings.Contains(text, "NO INTRADAY SIGNALS FOR NOW, SIR!") {
+			t.Errorf("%dx%d: the INTRADAY SIGNALS tile has no empty sentence:\n%s", sz[0], sz[1], text)
 		}
 	}
 }

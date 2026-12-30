@@ -305,6 +305,36 @@ function withRememberedEntry(text, entry) {
   return `${trimmed}${stop} Entry time: ${entry} PKT.`;
 }
 
+// Owner order 2026-12-30: the Windows INTRADAY SIGNALS tile reads each day's
+// three signals and their W/L record from the relay. The recorder posts one
+// write per delivered signal or TP/SL exit here; the relay stores the day's
+// list under one key and answers it with the wins and losses counted from the
+// exits. No read from the recorder is added by this ledger.
+const INTRADAY_KEY_PREFIX = "INTRADAY:SIGNALS:";
+
+function intradayDayRecord(raw) {
+  try {
+    const parsed = JSON.parse(raw || "");
+    if (parsed && typeof parsed === "object" && Array.isArray(parsed.signals)) {
+      return { day: String(parsed.day || ""), signals: parsed.signals };
+    }
+  } catch (_) {
+    // A missing or unreadable record is an empty day.
+  }
+  return { day: "", signals: [] };
+}
+
+function intradayAnswer(record, today) {
+  const signals = record.day === today ? record.signals : [];
+  let wins = 0;
+  let losses = 0;
+  for (const row of signals) {
+    if (row.exit === "TP") wins += 1;
+    else if (row.exit === "SL") losses += 1;
+  }
+  return { ok: true, day: today, signals, wins, losses };
+}
+
 // -- Owner order 2026-10-31, extended 2026-11-02: a new home tile,
 // "W/L = W/L RATE", reads from TWO authorities the relay already
 // stores: the finalized session records the capture pipeline banks
@@ -4720,6 +4750,74 @@ export default {
           { expirationTtl: 2 * 86400 });
       }
       return json({ ok: true, stored: text.length });
+    }
+
+    if (request.method === "GET" && path === "/intraday-signals") {
+      // Owner order 2026-12-30: the app's INTRADAY SIGNALS tile. A pure read of
+      // the day's stored list, with the wins and losses counted from the exits.
+      // A day with no stored list answers an empty one, never yesterday's.
+      const k = karachiView(Date.now());
+      const today = dayStamp(k);
+      const raw = await kvGet(env, INTRADAY_KEY_PREFIX + today);
+      return json(intradayAnswer(intradayDayRecord(raw), today), 200, {
+        "access-control-allow-origin": "*",
+        "cache-control": "no-store",
+      });
+    }
+
+    if (request.method === "POST" && path === "/intraday-signals") {
+      // Admin gated: the recorder adds one delivered signal or one TP/SL exit.
+      if (!adminOk(request, env)) {
+        return json({ ok: false, error: "admin token required" }, 403);
+      }
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return json({ ok: false, error: "invalid intraday record" }, 400);
+      }
+      const day = String(body.day || "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        return json({ ok: false, error: "day must be YYYY-MM-DD" }, 400);
+      }
+      const key = INTRADAY_KEY_PREFIX + day;
+      const raw = await kvGet(env, key, 0);
+      const record = intradayDayRecord(raw);
+      if (record.day !== day) {
+        record.day = day;
+        record.signals = [];
+      }
+      const signal = body.signal && typeof body.signal === "object" ? body.signal : null;
+      const exit = body.exit && typeof body.exit === "object" ? body.exit : null;
+      if (signal) {
+        const tag = String(signal.key || "").trim();
+        const symbol = String(signal.symbol || "").trim().toUpperCase();
+        const entryTime = String(signal.entry_time || "").trim();
+        const entryPrice = Number(signal.entry_price);
+        const targetPrice = Number(signal.target_price !== undefined
+          ? signal.target_price : signal.target);
+        const stopLoss = Number(signal.stop_loss);
+        if (!tag || !symbol || !/^\d{1,2}:\d{2}$/.test(entryTime)
+            || !(entryPrice > 0) || !(targetPrice > 0) || !(stopLoss > 0)) {
+          return json({ ok: false, error: "invalid intraday signal" }, 400);
+        }
+        if (!record.signals.some((row) => row.key === tag)) {
+          record.signals.push({
+            key: tag, symbol, entry_time: entryTime, entry_price: entryPrice,
+            target_price: targetPrice, stop_loss: stopLoss, exit: "",
+          });
+        }
+      } else if (exit) {
+        const tag = String(exit.key || "").trim();
+        const kind = String(exit.kind || "").trim().toUpperCase();
+        if (!tag || (kind !== "TP" && kind !== "SL")) {
+          return json({ ok: false, error: "invalid intraday exit" }, 400);
+        }
+        const found = record.signals.find((row) => row.key === tag);
+        if (found) found.exit = kind;
+      } else {
+        return json({ ok: false, error: "signal or exit required" }, 400);
+      }
+      await kvPut(env, key, JSON.stringify(record), { expirationTtl: 3 * 86400 });
+      return json(intradayAnswer(record, day));
     }
 
     return json({ ok: false, error: "not found" }, 404);

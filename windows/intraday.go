@@ -1,0 +1,164 @@
+package main
+
+import (
+	"fmt"
+	"strconv"
+)
+
+// Owner order 2026-12-30: the KSE100 tile and its top scrips with positive net
+// delta leave DASHBOARD. In its place stands the INTRADAY SIGNALS tile with
+// three slots for the day's three signals, each carrying its scrip, entry time,
+// entry price, target price and stop loss, and the day's W/L record. With no
+// signal the tile reads NO INTRADAY SIGNALS FOR NOW, SIR!, and an empty slot
+// beside a signal reads WAITING....
+//
+// The relay serves the day's list on /intraday-signals, written once per
+// delivered signal or TP/SL exit by the recorder's intraday scan.
+
+const (
+	intradayTileH     = 9
+	intradaySlots     = 3
+	intradayEmptyLine = "NO INTRADAY SIGNALS FOR NOW, SIR!"
+	intradayWaitLine  = "WAITING..."
+)
+
+// IntradaySignal is one of the day's intraday calls, as the relay stores it.
+// Exit is "TP" or "SL" once that level was hit, else empty.
+type IntradaySignal struct {
+	Key         string
+	Symbol      string
+	EntryTime   string
+	EntryPrice  float64
+	TargetPrice float64
+	StopLoss    float64
+	Exit        string
+}
+
+// IntradayDay is the relay's /intraday-signals answer: today's calls in the
+// order they arrived and the day's wins and losses from the TP/SL exits.
+type IntradayDay struct {
+	OK      bool
+	Day     string
+	Signals []IntradaySignal
+	Wins    int
+	Losses  int
+}
+
+// ParseIntraday turns an /intraday-signals body into an IntradayDay.
+func ParseIntraday(o J) *IntradayDay {
+	d := &IntradayDay{}
+	if o == nil || !o.boolean("ok", false) {
+		return d
+	}
+	d.OK = true
+	d.Day = o.str("day", "")
+	d.Wins = o.intDef("wins", 0)
+	d.Losses = o.intDef("losses", 0)
+	for _, item := range o.arr("signals") {
+		so := objOf(item)
+		if so == nil {
+			continue
+		}
+		sig := IntradaySignal{
+			Key:       so.str("key", ""),
+			Symbol:    so.str("symbol", ""),
+			EntryTime: so.str("entry_time", ""),
+			Exit:      so.str("exit", ""),
+		}
+		if v := so.num("entry_price"); v != nil {
+			sig.EntryPrice = *v
+		}
+		if v := so.num("target_price"); v != nil {
+			sig.TargetPrice = *v
+		} else if v := so.num("target"); v != nil {
+			sig.TargetPrice = *v
+		}
+		if v := so.num("stop_loss"); v != nil {
+			sig.StopLoss = *v
+		}
+		if sig.Symbol == "" {
+			continue
+		}
+		d.Signals = append(d.Signals, sig)
+		if len(d.Signals) >= intradaySlots {
+			break
+		}
+	}
+	return d
+}
+
+// intradayWLSpans lays out the W/L record: W and its figure in green, L and
+// its figure in red, as the owner asked. Owner order 2026-12-30.
+func intradayWLSpans(d *IntradayDay, th *Theme) []Span {
+	w, l := 0, 0
+	if d != nil {
+		w, l = d.Wins, d.Losses
+	}
+	return []Span{
+		{"W", th.Good, true},
+		{"/", th.Soft, false},
+		{"L", th.Bad, true},
+		{" = ", th.Soft, false},
+		{strconv.Itoa(w), th.Good, true},
+		{"/", th.Soft, false},
+		{strconv.Itoa(l), th.Bad, true},
+	}
+}
+
+// drawIntraday is the INTRADAY SIGNALS tile on DASHBOARD. Each signal takes
+// two rows: its scrip, entry time and entry price on the first, its target and
+// stop loss on the second. An empty slot beside a signal reads WAITING..., the
+// W/L record stands centred on the tile's last inner row, and a day without a
+// signal reads NO INTRADAY SIGNALS FOR NOW, SIR!. Owner order 2026-12-30.
+func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
+	if h < 3 || w < 24 {
+		return
+	}
+	th := a.th
+	ix, iy, iw, ih := a.panel(c, x, y, w, h, "INTRADAY SIGNALS", "")
+	if ih < 1 {
+		return
+	}
+	wl := intradayWLSpans(a.intraday, th)
+	wlW := spanW(wl)
+	if wlW <= iw {
+		c.Spans(ix+max(0, (iw-wlW)/2), iy+ih-1, iw, wl)
+	}
+	body := ih - 1
+	if body < 1 {
+		return
+	}
+	var sigs []IntradaySignal
+	if a.intraday != nil {
+		sigs = a.intraday.Signals
+	}
+	if len(sigs) == 0 {
+		centerText(c, ix, iy, iw, fit(intradayEmptyLine, iw), th.Soft, false)
+		return
+	}
+	row := iy
+	for slot := 0; slot < intradaySlots && row < iy+body; slot++ {
+		if slot < len(sigs) {
+			s := sigs[slot]
+			if row+1 < iy+body {
+				line1 := fmt.Sprintf("%d. SCRIP: %s   ENTRY TIME: %s   ENTRY PRICE: %s",
+					slot+1, s.Symbol, s.EntryTime, commaFloat(s.EntryPrice, 2))
+				line2 := fmt.Sprintf("   TARGET PRICE: %s   STOP LOSS: %s",
+					commaFloat(s.TargetPrice, 2), commaFloat(s.StopLoss, 2))
+				c.Text(ix, row, iw, fit(line1, iw), th.Text, true)
+				c.Text(ix, row+1, iw, fit(line2, iw), th.Text, true)
+				row += 2
+			} else {
+				line := fmt.Sprintf("%d. SCRIP: %s  ENTRY TIME: %s  ENTRY PRICE: %s  TARGET PRICE: %s  STOP LOSS: %s",
+					slot+1, s.Symbol, s.EntryTime, commaFloat(s.EntryPrice, 2),
+					commaFloat(s.TargetPrice, 2), commaFloat(s.StopLoss, 2))
+				c.Text(ix, row, iw, fit(line, iw), th.Text, true)
+				row++
+			}
+			continue
+		}
+		c.Text(ix, row, iw, fit(fmt.Sprintf("%d. %s", slot+1, intradayWaitLine), iw),
+			th.Soft, false)
+		row++
+	}
+}

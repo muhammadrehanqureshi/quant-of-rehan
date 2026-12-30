@@ -456,6 +456,16 @@ func (r *Relay) FetchHead(ctx context.Context, phaseLine func(*Market) string) (
 	return ParseHead(o, phaseLine), rtt, nil
 }
 
+// FetchIntraday reads the relay's INTRADAY SIGNALS tile ledger: the day's
+// three signals and their W/L record. Owner order 2026-12-30.
+func (r *Relay) FetchIntraday(ctx context.Context) (*IntradayDay, error) {
+	o, _, err := r.get(ctx, "/intraday-signals")
+	if err != nil {
+		return &IntradayDay{}, err
+	}
+	return ParseIntraday(o), nil
+}
+
 // FetchSignals ports the /signals half of fetchHead, including its fallbacks.
 func (r *Relay) FetchSignals(ctx context.Context) (string, bool) {
 	o, _, err := r.get(ctx, "/signals")
@@ -698,7 +708,7 @@ func selfTest(base string) int {
 		sort.Strings(keys)
 		fmt.Printf("  OK    %-22s %6dms  ok=%v keys=%s\n", path, rtt.Milliseconds(), o.boolean("ok", false), strings.Join(keys, ","))
 	}
-	for _, p := range []string{"/health", "/market", "/signals", "/quotes", "/prices", "/sectors",
+	for _, p := range []string{"/health", "/market", "/signals", "/intraday-signals", "/quotes", "/prices", "/sectors",
 		"/bars?symbol=KSE100&tf=1D&days=365&limit=5"} {
 		check(p)
 	}

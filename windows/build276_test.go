@@ -14,8 +14,8 @@ import (
 
 func TestBuild276TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.6" {
-		t.Fatalf("hudBuild is %q, want 5.2.6", hudBuild)
+	if hudBuild != "5.2.7" {
+		t.Fatalf("hudBuild is %q, want 5.2.7", hudBuild)
 	}
 }
 
@@ -53,7 +53,7 @@ func TestBuild276HeadingCarriesNoMonthOrYear(t *testing.T) {
 		t.Fatalf("ENTER on the day view left step %d, want the trade form", a.pnlStep)
 	}
 	c := a.render()
-	if n := countWord(c, "◆─P&L HISTORY  EDIT TRADE"); n != 1 {
+	if n := countWord(c, "◆─EDIT TRADE"); n != 1 {
 		t.Fatalf("the trade form heading appears %d times:\n%s", n, strings.Join(c.PlainRows(), "\n"))
 	}
 	a.onKey(Key{Kind: KEsc}) // back to the day view

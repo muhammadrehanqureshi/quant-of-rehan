@@ -44,6 +44,10 @@ type (
 		text string
 		ok   bool
 	}
+	msgIntraday struct {
+		d   *IntradayDay
+		err error
+	}
 	msgQuotes struct {
 		q   *Quotes
 		err error
@@ -98,6 +102,9 @@ type App struct {
 	market       *Market
 	signals      string
 	signalsOK    bool
+	// intraday is the relay's INTRADAY SIGNALS tile ledger. Owner order
+	// 2026-12-30.
+	intraday *IntradayDay
 	quotes       *Quotes
 	prices       map[string]Quote
 	symbols      []string
@@ -904,6 +911,11 @@ func (a *App) interval(name string) time.Duration {
 		if scan {
 			d = max(15*time.Second, 5*base)
 		}
+	case "intraday":
+		d = idle
+		if scan {
+			d = max(15*time.Second, 5*base)
+		}
 	case "health":
 		d = idle
 		if scan {
@@ -983,6 +995,9 @@ func (a *App) fetch(name string) {
 		case "signals":
 			t, ok := r.FetchSignals(ctx)
 			a.msgs <- msgSignals{t, ok}
+		case "intraday":
+			d, err := r.FetchIntraday(ctx)
+			a.msgs <- msgIntraday{d, err}
 		case "quotes":
 			q, err := r.FetchQuotes(ctx)
 			a.msgs <- msgQuotes{q, err}
@@ -1106,6 +1121,11 @@ func (a *App) onMsg(m any) {
 		}
 		a.signalsOK = v.ok || a.signalsOK
 		a.beat()
+	case msgIntraday:
+		a.done("intraday", v.err == nil)
+		if v.err == nil && v.d != nil {
+			a.intraday = v.d
+		}
 	case msgQuotes:
 		ok := v.err == nil
 		a.done("quotes", ok)
@@ -1387,7 +1407,7 @@ func (a *App) onTick(now time.Time) {
 	// strategy that wrote it is retired and its tile is gone, and every answer
 	// of it was a Durable Object row read for a card this build no longer
 	// draws. The saved session's own card still shows, from the stored day.
-	names := []string{"market", "health", "quotes", "prices", "sectors", "orderflow"}
+	names := []string{"market", "health", "quotes", "prices", "sectors", "orderflow", "intraday"}
 	for _, n := range names {
 		if !a.inflight[n] && !now.Before(a.next[n]) {
 			a.fetch(n)

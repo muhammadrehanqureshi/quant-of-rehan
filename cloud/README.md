@@ -27,6 +27,11 @@ status surface, on the Cloudflare edge off your PC.
   (src/notify/owner_email.py) from the Actions jobs instead.
 - `GET /signals` (admin token): the app's signal feed; `POST /signals`
   stores new signal lines from the local runner
+- `GET /intraday-signals` (public): the day's intraday signal ledger for the
+  Windows INTRADAY SIGNALS tile, with each signal's scrip, entry time, entry
+  price, target price and stop loss, and the wins and losses counted from the
+  TP/SL exits; `POST /intraday-signals` (admin token) adds one delivered
+  signal or one TP/SL exit
 - `GET /stock`, `GET /prices`: the app's search answers; both draw from the
   relay's acknowledged-frame store (owner order 2026-10-31), which keeps
   one regular-session frame per Karachi day, band and symbol, clamped so

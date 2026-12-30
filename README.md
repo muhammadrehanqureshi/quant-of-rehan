@@ -58,18 +58,21 @@ Seven things:
    with the `QuoteHub` Durable Object. It keeps the newest acknowledged frame
    per scrip, clamps buying and selling monotone against it, and answers
    `/quotes`, `/flow`, `/orderflow`, `/market`, `/prices`, `/sectors`,
-   `/health`, `/history` and `/ack-upsert`. It is deployed by
+   `/health`, `/history`, `/intraday-signals` and `/ack-upsert`. It is deployed by
    [deploy-relay.yml](.github/workflows/deploy-relay.yml).
 5. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
-   exe, build 284, version 5.2.6: six screens (DASHBOARD, ALERTS, ANALYTICS,
+   exe, build 285, version 5.2.7: six screens (DASHBOARD, ALERTS, ANALYTICS,
    ORDER FLOW, WATCHLIST, SETTINGS), built by
    [windows-desktop.yml](.github/workflows/windows-desktop.yml).
-   DASHBOARD carries the KSE100 tile with the three scrips with positive net
-   delta under QUANT STATUS, and the P&L HISTORY tile under it down to the
-   page's bottom edge. The P&L HISTORY tile runs from JAN 2027 through DEC
-   2030; a month shows only its days, ENTER on a day shows three trade slots,
-   and the day view lists Broker charges, CGT and P&L. Each trade asks for
-   INTRADAY or SWING in a floating form. ALERTS lists the BUYING and
+   DASHBOARD carries the INTRADAY SIGNALS tile under QUANT STATUS, with three
+   slots for the day's signals and the day's `W/L` record, and the P&L HISTORY
+   tile under it down to the page's bottom edge. The P&L HISTORY tile runs from
+   JAN 2027 through DEC 2030; a month shows only its days, ENTER on a day shows
+   three trade slots, and its heading reads `1st JAN 2027` with the ordinal
+   day. The Broker charges, CGT and P&L line waits for the first trade on the
+   day, and a profit wears green while a loss wears red. Each trade asks for
+   INTRADAY or SWING in a floating form titled `NEW TRADE` or `EDIT TRADE`.
+   ALERTS lists the BUYING and
    SELLING transactions from 20k to 50k shares, and the ALERTS LOG records
    every print from 50,001 up.
 6. **The research archive.** [intraday-history.yml](.github/workflows/intraday-history.yml)
@@ -131,7 +134,7 @@ rather than inventing a fresher number.
 - **One relay**: [cloud/worker.js](cloud/worker.js) is the Cloudflare Worker
   and the `QuoteHub` Durable Object every client reads. It serves `/quotes`,
   `/flow`, `/orderflow`, `/market`, `/prices`, `/sectors`, `/health`,
-  `/history` and `/ack-upsert`, keeps the newest acknowledged frame per scrip
+  `/history`, `/intraday-signals` and `/ack-upsert`, keeps the newest acknowledged frame per scrip
   and refuses a total that walks backwards.
 - **Feed recovery**: the recorder keeps each day's pre-open zero baselines,
   holds the opening feed sweep until the live band opens, and returns to the
@@ -178,17 +181,18 @@ rather than inventing a fresher number.
 - **Honest data states**: a broken, thin, stale or volume-less source reports
   DATA BLOCKED with measured coverage, never a market verdict.
 - **The Windows console**: [windows/](windows/) is the owner's own console,
-  one Go binary with no runtime dependency, build 284, version 5.2.6. Six
+  one Go binary with no runtime dependency, build 285, version 5.2.7. Six
   screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the
-  KSE100 tile with the three scrips with positive net delta, the Orb mark, and a
-  buying-versus-selling bar of ten boxes on
-  every page that carries a split. DASHBOARD carries the KSE100 tile under
-  QUANT STATUS and the P&L HISTORY tile under it down to the page's bottom
-  edge. The P&L HISTORY tile runs from JAN 2027 through DEC 2030 with MARKET
-  CLOSED on non-market days. A month shows only its days, ENTER on a day opens
-  its three trade slots, asks INTRADAY or SWING in a floating form, and the day
-  view shows Broker charges, CGT and P&L without the single CDC, SST, LAGA,
-  SECP and NCS lines. Its instruction line stands two lines above
+  INTRADAY SIGNALS tile with three signal slots and the `W/L` record, the Orb
+  mark, and a buying-versus-selling bar of ten boxes on
+  every page that carries a split. DASHBOARD carries the INTRADAY SIGNALS tile
+  under QUANT STATUS and the P&L HISTORY tile under it down to the page's
+  bottom edge. The P&L HISTORY tile runs from JAN 2027 through DEC 2030 with
+  MARKET CLOSED on non-market days. A month shows only its days, ENTER on a day
+  opens its three trade slots, asks INTRADAY or SWING in a floating form titled
+  `NEW TRADE` or `EDIT TRADE`, and the day view heading reads `1st JAN 2027`.
+  The Broker charges, CGT and P&L line waits for the first trade on the day,
+  and a profit wears green while a loss wears red. Its instruction line stands two lines above
   the bold logged line. ALERTS lists the BUYING and SELLING transactions from
   20k to 50k shares,
   the ALERTS LOG records every print from 50,001 up, and no
@@ -402,12 +406,13 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   the opening sweep. After a live band's opening grace, the relay rescues the
   band when stock quotes go stale for two minutes, and the recorder returns to
   the five second live retry after the first eight minutes of the band.
-- **The console**: build 284, version 5.2.6. Six screens (DASHBOARD, ALERTS,
-  ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the KSE100 tile with the three
-  scrips with positive net delta, the P&L HISTORY tile under it on DASHBOARD
-  with its JAN 2027 to DEC 2030 month day list, three trade slots on each day,
-  a floating form that asks INTRADAY or SWING, and day totals for Broker
-  charges, CGT 15% and P&L, the one ALERTS LOG FOR BUYING &
+- **The console**: build 285, version 5.2.7. Six screens (DASHBOARD, ALERTS,
+  ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the INTRADAY SIGNALS tile with
+  three signal slots and the `W/L` record, the P&L HISTORY tile under it on
+  DASHBOARD with its JAN 2027 to DEC 2030 month day list, three trade slots on
+  each day, a floating form titled `NEW TRADE` or `EDIT TRADE` that asks
+  INTRADAY or SWING, and day totals for Broker charges, CGT 15% and P&L that
+  wait for the day's first trade, the one ALERTS LOG FOR BUYING &
   SELLING from 20k up, the 17 to 1200 PKR band
   everywhere, no REFRESH key, ALERTS LOG book words from the bid/ask book, and
   PORTFOLIO lines that read EMPTY like PRICE ALERTS until selected, when a
@@ -427,5 +432,5 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   on the checks and squash merges it, so PR N is commit N. The owner's approval
   is standing (SO-24); the checks are never waived.
 - **Signal-only**: there is no order path anywhere.
-- **Versions**: the HUD is build 284, version 5.2.6, and every Windows build
+- **Versions**: the HUD is build 285, version 5.2.7, and every Windows build
   takes the next MAJOR.MINOR.PATCH number.

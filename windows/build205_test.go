@@ -31,19 +31,21 @@ func numberedCell(c *Canvas, y int, row string) (RGB, bool, bool) {
 
 // Owner order 2026-12-01 (build 205), verbatim: "remove the BUYING NOW that
 // appears when there is buying on the KSE100 tile below top 3 scrips of
-// volume." The tile keeps its index, its three leaders and its note, and no
-// fourth line under them.
+// volume." Owner order 2026-12-30 (build 285): the KSE100 tile leaves
+// DASHBOARD and the INTRADAY SIGNALS tile takes its place.
 func TestBuild205TheKseTileCarriesNoBuyingNow(t *testing.T) {
 	a := busyApp(t, 158, 41, 3)
 	c := a.render()
 	rows := c.PlainRows()
 	s := strings.Join(rows, "\n")
 	if strings.Contains(s, "BUYING NOW") {
-		t.Fatalf("the KSE100 tile still writes a BUYING NOW line:\n%s", s)
+		t.Fatalf("the page writes a BUYING NOW line:\n%s", s)
 	}
-	// The tile itself is still drawn: its index and its three leaders stay.
-	if y, _ := findCells(c, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA"); y < 0 {
-		t.Fatalf("the KSE100 tile is gone:\n%s", s)
+	if strings.Contains(s, "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
+		t.Fatalf("the KSE100 tile is still on DASHBOARD:\n%s", s)
+	}
+	if y, _ := findCells(c, "INTRADAY SIGNALS"); y < 0 {
+		t.Fatalf("the INTRADAY SIGNALS tile is missing:\n%s", s)
 	}
 }
 
