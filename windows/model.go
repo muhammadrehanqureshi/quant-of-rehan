@@ -852,7 +852,10 @@ const appVersion = "4.0.21"
 // move and "esc" to go back., the day view heading reads 1st JAN 2027, and the
 // Broker charges, CGT and P&L line appears only once the day holds a trade,
 // with a profit in green and a loss in red.
-const hudBuild = "5.2.7"
+// Build 286 is 5.2.8, the owner's order of 2026-12-30: the app alerts once
+// for each new intraday signal and once for each take profit or stop loss hit,
+// with the banner, tone and Windows toast of its existing alerts.
+const hudBuild = "5.2.8"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

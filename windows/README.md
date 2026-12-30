@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 285
+# Quant of Rehan for Windows (console edition), build 286
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 286
+
+* **Build 286 (version 5.2.8).** The owner's order of 2026-12-30: the app notifies the owner when a new intraday signal arrives and when the price reaches a signal's take profit or stop loss. Each event raises one banner, plays the signal tone when SOUND is on, and sends one Windows toast when NOTIFICATIONS is on. The new signal alert names the scrip, entry time, entry price, target price and stop loss. The take profit and stop loss alerts name the scrip and the level reached. The first answer after the window opens only sets the baseline, so a restart never repeats the signals already on show, and each signal or exit alerts only once. Keys carry the day, so a new day's first signal alerts again. The exe's file version reads `5.2.8`.
 
 ## What is new in build 285
 

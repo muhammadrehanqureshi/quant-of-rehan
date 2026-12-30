@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // Owner order 2026-12-30: the KSE100 tile and its top scrips with positive net
@@ -20,6 +21,12 @@ const (
 	intradaySlots     = 3
 	intradayEmptyLine = "NO INTRADAY SIGNALS FOR NOW, SIR!"
 	intradayWaitLine  = "WAITING..."
+	// Owner order 2026-12-30 (build 286): the app raises one in-app banner and
+	// Windows toast for each new signal and for each take profit or stop loss
+	// hit. These prefix its alert titles.
+	intradayTitleSignal = "NEW SIGNAL: "
+	intradayTitleTP     = "TAKE PROFIT HIT: "
+	intradayTitleSL     = "STOP LOSS HIT: "
 )
 
 // IntradaySignal is one of the day's intraday calls, as the relay stores it.
@@ -160,5 +167,71 @@ func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 		c.Text(ix, row, iw, fit(fmt.Sprintf("%d. %s", slot+1, intradayWaitLine), iw),
 			th.Soft, false)
 		row++
+	}
+}
+
+// intradaySignalBody is the alert body for a new signal: its scrip, entry time,
+// entry price, target and stop loss. Owner order 2026-12-30 (build 286).
+func intradaySignalBody(s IntradaySignal) string {
+	return fmt.Sprintf("%s   Entry time: %s   Entry price: %s   Target: %s   Stop loss: %s",
+		s.Symbol, s.EntryTime, commaFloat(s.EntryPrice, 2),
+		commaFloat(s.TargetPrice, 2), commaFloat(s.StopLoss, 2))
+}
+
+// intradayExitBody is the alert body for a take profit or stop loss hit.
+func intradayExitBody(s IntradaySignal, level string, price float64) string {
+	return fmt.Sprintf("%s reached its %s of %s. Entry time: %s   Entry price: %s",
+		s.Symbol, level, commaFloat(price, 2), s.EntryTime, commaFloat(s.EntryPrice, 2))
+}
+
+// isSignalAlertTitle says whether an alert title carries the signal chime.
+func isSignalAlertTitle(title string) bool {
+	return strings.HasPrefix(title, "Quant of Rehan signal") ||
+		strings.HasPrefix(title, intradayTitleSignal) ||
+		strings.HasPrefix(title, intradayTitleTP) ||
+		strings.HasPrefix(title, intradayTitleSL)
+}
+
+// noteIntraday compares the newest /intraday-signals answer with the last one
+// seen and raises one alert for a new signal and one for each take profit or
+// stop loss hit. The first successful answer only sets the baseline, so a
+// restart never replays the signals already on show. Keys carry the day, so a
+// new day's first signal alerts again. Owner order 2026-12-30 (build 286).
+func (a *App) noteIntraday(d *IntradayDay) {
+	if d == nil || !d.OK {
+		return
+	}
+	if a.intradayKnown == nil {
+		a.intradayKnown = map[string]string{}
+	}
+	if !a.intradaySeen {
+		a.intradaySeen = true
+		for _, s := range d.Signals {
+			a.intradayKnown[d.Day+"|"+s.Key] = strings.ToUpper(strings.TrimSpace(s.Exit))
+		}
+		return
+	}
+	for _, s := range d.Signals {
+		id := d.Day + "|" + s.Key
+		exit := strings.ToUpper(strings.TrimSpace(s.Exit))
+		was, seen := a.intradayKnown[id]
+		if !seen {
+			a.intradayKnown[id] = exit
+			a.alert(intradayTitleSignal+s.Symbol, intradaySignalBody(s))
+			continue
+		}
+		if was == exit {
+			continue
+		}
+		a.intradayKnown[id] = exit
+		if was != "" {
+			continue
+		}
+		switch exit {
+		case "TP":
+			a.alert(intradayTitleTP+s.Symbol, intradayExitBody(s, "take profit", s.TargetPrice))
+		case "SL":
+			a.alert(intradayTitleSL+s.Symbol, intradayExitBody(s, "stop loss", s.StopLoss))
+		}
 	}
 }
