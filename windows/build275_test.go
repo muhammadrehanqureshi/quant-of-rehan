@@ -15,8 +15,8 @@ import (
 
 func TestBuild275TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.8" {
-		t.Fatalf("hudBuild is %q, want 5.2.8", hudBuild)
+	if hudBuild != "5.2.9" {
+		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
 	}
 }
 
@@ -161,10 +161,10 @@ func TestBuild275EntryFromDashboardWithNoOpenStep(t *testing.T) {
 	}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	if dy, dx := findStandalone(c, "DAY"); dy < 0 || !insideTileOnRow(c, dy, dx, 3) {
-		t.Fatalf("the month day list does not show %q inside the tile:\n%s", "DAY", text)
+	if dy, dx := findCells(c, "1st"); dy < 0 || !insideTileOnRow(c, dy, dx, 3) {
+		t.Fatalf("the month day list does not show %q inside the tile:\n%s", "1st", text)
 	}
-	for _, want := range []string{"1.", "MARKET CLOSED"} {
+	for _, want := range []string{"1st", "2nd", "MARKET CLOSED"} {
 		y, x := findCells(c, want)
 		if y < 0 || !insideTileOnRow(c, y, x, len([]rune(want))) {
 			t.Fatalf("the month day list does not show %q inside the tile:\n%s", want, text)

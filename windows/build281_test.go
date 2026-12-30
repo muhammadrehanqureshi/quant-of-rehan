@@ -13,8 +13,8 @@ import (
 
 func TestBuild281TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.8" {
-		t.Fatalf("hudBuild is %q, want 5.2.8", hudBuild)
+	if hudBuild != "5.2.9" {
+		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
 	}
 }
 
@@ -86,15 +86,15 @@ func TestBuild281PnlValueColumnsStandClearOfMarketClosed(t *testing.T) {
 	if ty < 0 {
 		t.Fatalf("the P&L tile title is missing:\n%s", strings.Join(c.PlainRows(), "\n"))
 	}
-	hy := -1
+	hy, dx := -1, -1
 	for y := ty + 1; y < ty+12 && y < c.H; y++ {
-		if x := rowWord(c, y, "DAY"); x >= 0 && insideTileOnRow(c, y, x, 3) {
-			hy = y
+		if x := rowWord(c, y, "1st"); x >= 0 && insideTileOnRow(c, y, x, 3) {
+			hy, dx = y, x
 			break
 		}
 	}
 	if hy < 0 {
-		t.Fatalf("the P&L month list has no DAY heading:\n%s", strings.Join(c.PlainRows(), "\n"))
+		t.Fatalf("the P&L month list has no first day row:\n%s", strings.Join(c.PlainRows(), "\n"))
 	}
 	ly, _ := findCells(c, pnlLoggedLine)
 	tileText := strings.Join(c.PlainRows(), "\n")
@@ -107,7 +107,7 @@ func TestBuild281PnlValueColumnsStandClearOfMarketClosed(t *testing.T) {
 		}
 	}
 	mx := -1
-	for y := hy + 1; y <= hy+5 && y < c.H; y++ {
+	for y := hy; y <= hy+5 && y < c.H; y++ {
 		if x := rowWord(c, y, "MARKET CLOSED"); x >= 0 && insideTileOnRow(c, y, x, len("MARKET CLOSED")) {
 			mx = x
 			break
@@ -116,8 +116,8 @@ func TestBuild281PnlValueColumnsStandClearOfMarketClosed(t *testing.T) {
 	if mx < 0 {
 		t.Fatalf("no closed day is visible in the month day list:\n%s", strings.Join(c.PlainRows(), "\n"))
 	}
-	if dx := rowWord(c, hy, "DAY"); mx != dx+5 {
-		t.Fatalf("MARKET CLOSED starts at col %d and the DAY heading at col %d, want it five cells right", mx, dx)
+	if mx != dx+5 {
+		t.Fatalf("MARKET CLOSED starts at col %d and the day number at col %d, want it five cells right", mx, dx)
 	}
 }
 

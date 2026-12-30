@@ -16,8 +16,8 @@ import (
 
 func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.8" {
-		t.Fatalf("hudBuild is %q, want 5.2.8", hudBuild)
+	if hudBuild != "5.2.9" {
+		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
 	}
 }
 
@@ -84,8 +84,8 @@ func TestBuild272KseFooterAndPnlTileOnDashboard(t *testing.T) {
 	if strings.Contains(strings.Join(rows, "\n"), "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
 		t.Fatalf("the KSE100 tile is still on DASHBOARD:\n%s", strings.Join(rows, "\n"))
 	}
-	if !strings.Contains(rows[tile+1], "NO INTRADAY SIGNALS FOR NOW, SIR!") {
-		t.Fatalf("row %d is not the no-signal line: %q", tile+1, rows[tile+1])
+	if !strings.Contains(rows[tile+3], "NO INTRADAY SIGNALS FOR NOW, SIR!") {
+		t.Fatalf("row %d is not the centred no-signal line: %q", tile+3, rows[tile+3])
 	}
 	if !strings.Contains(rows[tile+intradayTileH-1], "┗") || !strings.Contains(rows[tile+intradayTileH-1], "┛") {
 		t.Fatalf("row %d is not the INTRADAY SIGNALS tile's bottom frame: %q",
@@ -237,7 +237,7 @@ func TestBuild272PnlHistoryAsksYearThenMonthAndStoresTrade(t *testing.T) {
 	}
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"DAY", "1.", "MARKET CLOSED"} {
+	for _, want := range []string{"1st", "2nd", "MARKET CLOSED"} {
 		if y, _ := findCells(c, want); y < 0 {
 			t.Fatalf("the month day list is missing %q:\n%s", want, text)
 		}

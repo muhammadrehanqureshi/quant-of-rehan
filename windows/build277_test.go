@@ -15,8 +15,8 @@ import (
 
 func TestBuild277VersionAndFront(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.8" {
-		t.Fatalf("hudBuild is %q, want 5.2.8", hudBuild)
+	if hudBuild != "5.2.9" {
+		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
 	}
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
@@ -89,7 +89,7 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 		}
 		return false
 	}
-	for _, want := range []string{"DAY", "1.", "2.", "MARKET CLOSED", "4.", "5."} {
+	for _, want := range []string{"1st", "2nd", "MARKET CLOSED", "4th", "5th"} {
 		if !inTile(want) {
 			t.Fatalf("the month day list does not show %q inside the tile:\n%s", want, text)
 		}
@@ -99,7 +99,7 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 	if ly > ty {
 		tileText = strings.Join(c.PlainRows()[ty:ly], "\n")
 	}
-	for _, hidden := range []string{"JAN 2027", "NET P&L AFTER CHARGES", "TOTAL P&L",
+	for _, hidden := range []string{"DAY", "JAN 2027", "NET P&L AFTER CHARGES", "TOTAL P&L",
 		"GROSS", "Broker charges:", "CDC", "SST", "CGT", "SCRIP", "QTY", "BUY", "SELL", "OGDC", "PRL", "EMPTY"} {
 		if strings.Contains(tileText, hidden) {
 			t.Fatalf("the month day list shows %q:\n%s", hidden, tileText)
@@ -293,7 +293,7 @@ func TestBuild277MonthViewFitsSmallTerminal(t *testing.T) {
 	if ty < 0 {
 		t.Fatalf("the P&L tile title is missing:\n%s", text)
 	}
-	for _, want := range []string{"DAY", "1.", "MARKET CLOSED"} {
+	for _, want := range []string{"1st", "MARKET CLOSED"} {
 		found := false
 		for y := ty + 1; y < c.H; y++ {
 			if x := rowWord(c, y, want); x >= 0 && insideTileOnRow(c, y, x, len([]rune(want))) {

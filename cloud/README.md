@@ -31,7 +31,9 @@ status surface, on the Cloudflare edge off your PC.
   Windows INTRADAY SIGNALS tile, with each signal's scrip, entry time, entry
   price, target price and stop loss, and the wins and losses counted from the
   TP/SL exits; `POST /intraday-signals` (admin token) adds one delivered
-  signal or one TP/SL exit
+  signal or one TP/SL exit. The log starts on 2027-01-01 (owner order
+  2026-12-30, build 287), so earlier days read empty and writes for them are
+  ignored
 - `GET /stock`, `GET /prices`: the app's search answers; both draw from the
   relay's acknowledged-frame store (owner order 2026-10-31), which keeps
   one regular-session frame per Karachi day, band and symbol, clamped so

@@ -16,8 +16,8 @@ import (
 
 func TestBuild280TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.8" {
-		t.Fatalf("hudBuild is %q, want 5.2.8", hudBuild)
+	if hudBuild != "5.2.9" {
+		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
 	}
 }
 
@@ -104,39 +104,36 @@ func TestBuild280SingleDigitDayNumbersStartAtTheTileColumn(t *testing.T) {
 	if ty < 0 {
 		t.Fatalf("the P&L tile title is missing:\n%s", strings.Join(c.PlainRows(), "\n"))
 	}
-	hy, dx := -1, -1
+	fy, dx := -1, -1
 	for y := ty + 1; y < ty+12 && y < c.H; y++ {
-		if x := rowWord(c, y, "DAY"); x >= 0 && insideTileOnRow(c, y, x, 3) {
-			hy, dx = y, x
+		if x := rowWord(c, y, "1st"); x >= 0 && insideTileOnRow(c, y, x, 3) {
+			fy, dx = y, x
 			break
 		}
 	}
-	if hy < 0 {
-		t.Fatalf("the P&L month list has no DAY heading:\n%s", strings.Join(c.PlainRows(), "\n"))
+	if fy < 0 {
+		t.Fatalf("the P&L month list has no first day row:\n%s", strings.Join(c.PlainRows(), "\n"))
 	}
-	if x := rowWord(c, hy+1, "1."); x != dx {
-		t.Fatalf("day 1 starts at col %d and the DAY heading at col %d, want the same column:\n%s",
-			x, dx, strings.Join(c.PlainRows(), "\n"))
-	}
-	if cell := c.Cells[(hy+1)*c.W+dx]; cell.Ch != '1' {
+	if cell := c.Cells[fy*c.W+dx]; cell.Ch != '1' {
 		t.Fatalf("day 1 starts with %q, want '1' at the tile column", cell.Ch)
 	}
+	wantX := dx
 	// Day 10 starts on the same column too.
 	a.pnlRow, a.pnlTop = 9, 9
 	a.pnlAdjust()
 	c = a.render()
-	hy, dx = -1, -1
+	x := -1
 	for y := ty + 1; y < ty+12 && y < c.H; y++ {
-		if x := rowWord(c, y, "DAY"); x >= 0 && insideTileOnRow(c, y, x, 3) {
-			hy, dx = y, x
+		if got := rowWord(c, y, "10th"); got >= 0 && insideTileOnRow(c, y, got, 4) {
+			x = got
 			break
 		}
 	}
-	if hy < 0 {
-		t.Fatalf("the P&L month list lost its DAY heading:\n%s", strings.Join(c.PlainRows(), "\n"))
+	if x < 0 {
+		t.Fatalf("the P&L month list has no tenth day row:\n%s", strings.Join(c.PlainRows(), "\n"))
 	}
-	if x := rowWord(c, hy+1, "10."); x != dx {
-		t.Fatalf("day 10 starts at col %d and the DAY heading at col %d, want the same column:\n%s",
-			x, dx, strings.Join(c.PlainRows(), "\n"))
+	if x != wantX {
+		t.Fatalf("day 10 starts at col %d and day 1 at col %d, want the same column:\n%s",
+			x, wantX, strings.Join(c.PlainRows(), "\n"))
 	}
 }

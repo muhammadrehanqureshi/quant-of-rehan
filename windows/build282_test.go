@@ -16,12 +16,12 @@ import (
 
 func TestBuild282TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.8" {
-		t.Fatalf("hudBuild is %q, want 5.2.8", hudBuild)
+	if hudBuild != "5.2.9" {
+		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
 	}
 }
 
-func TestBuild282PnlHintAndYearMonthRowsTwoLinesLower(t *testing.T) {
+func TestBuild282PnlHintAndYearMonthRowsCentred(t *testing.T) {
 	if pnlMoveHint != `Press "LEFT, RIGHT, DOWN & UP" arrow keys and "enter" to move.` {
 		t.Fatalf("pnlMoveHint is %q", pnlMoveHint)
 	}
@@ -37,9 +37,9 @@ func TestBuild282PnlHintAndYearMonthRowsTwoLinesLower(t *testing.T) {
 		t.Fatalf("the front is missing the P&L title or YEAR row:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
-	if yy != ty+3 || my != yy+1 {
-		t.Fatalf("YEAR stands on row %d and MONTH on row %d below title row %d, want rows %d and %d",
-			yy, my, ty, ty+3, ty+4)
+	if yy <= ty || my != yy+1 {
+		t.Fatalf("YEAR stands on row %d and MONTH on row %d below title row %d, want MONTH directly under YEAR",
+			yy, my, ty)
 	}
 	if mx := rowWord(c, my, "MONTH"); mx != yx {
 		t.Fatalf("MONTH starts at col %d and YEAR at col %d, want one column", mx, yx)
@@ -55,6 +55,10 @@ func TestBuild282PnlHintAndYearMonthRowsTwoLinesLower(t *testing.T) {
 	if ly < 0 || hy < 0 || ly != hy+2 {
 		t.Fatalf("the instruction stands on row %d and the logged line on row %d, want two apart:\n%s",
 			hy, ly, strings.Join(c.PlainRows(), "\n"))
+	}
+	if yy-(ty+1) != (ly-1)-my {
+		t.Fatalf("YEAR and MONTH are not centred: %d rows above YEAR, %d rows below MONTH\n%s",
+			yy-(ty+1), (ly-1)-my, strings.Join(c.PlainRows(), "\n"))
 	}
 
 	// A very short tile keeps the compact one-row board so both values show.
@@ -86,7 +90,7 @@ func TestBuild282PnlMonthShowsOnlyDays(t *testing.T) {
 	}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"DAY", "1.", "2.", "MARKET CLOSED", pnlMoveHint, pnlLoggedLine} {
+	for _, want := range []string{"1st", "2nd", "MARKET CLOSED", pnlMoveHint, pnlLoggedLine} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the month day list is missing %q:\n%s", want, text)
 		}
@@ -97,7 +101,7 @@ func TestBuild282PnlMonthShowsOnlyDays(t *testing.T) {
 	if ty >= 0 && ly > ty {
 		tileText = strings.Join(c.PlainRows()[ty:ly], "\n")
 	}
-	for _, hidden := range []string{"OGDC", "SCRIP", "QTY", "BUY", "SELL", "EMPTY",
+	for _, hidden := range []string{"DAY", "OGDC", "SCRIP", "QTY", "BUY", "SELL", "EMPTY",
 		"GROSS", "Broker charges:", "COMMISSION", "LAGA", "SECP", "NCS", "CDC", "SST", "CGT", "NET P&L", "TOTAL P&L", pnlKeysHint} {
 		if strings.Contains(tileText, hidden) {
 			t.Fatalf("the month day list shows %q:\n%s", hidden, tileText)

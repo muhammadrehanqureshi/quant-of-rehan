@@ -27,6 +27,11 @@ const (
 	intradayTitleSignal = "NEW SIGNAL: "
 	intradayTitleTP     = "TAKE PROFIT HIT: "
 	intradayTitleSL     = "STOP LOSS HIT: "
+	// Owner order 2026-12-30 (build 287): the intraday signal log starts on
+	// 2027-01-01. Earlier days read empty on the tile, so today's three
+	// signals and 31 December stay off it and the list begins with 1
+	// January's first signal.
+	intradayLogStartDay = "2027-01-01"
 )
 
 // IntradaySignal is one of the day's intraday calls, as the relay stores it.
@@ -59,6 +64,9 @@ func ParseIntraday(o J) *IntradayDay {
 	}
 	d.OK = true
 	d.Day = o.str("day", "")
+	if d.Day != "" && d.Day < intradayLogStartDay {
+		return d
+	}
 	d.Wins = o.intDef("wins", 0)
 	d.Losses = o.intDef("losses", 0)
 	for _, item := range o.arr("signals") {
@@ -95,7 +103,8 @@ func ParseIntraday(o J) *IntradayDay {
 }
 
 // intradayWLSpans lays out the W/L record: W and its figure in green, L and
-// its figure in red, as the owner asked. Owner order 2026-12-30.
+// its figure in red, and the whole record bold, as the owner asked. Owner
+// order 2026-12-30 (build 287).
 func intradayWLSpans(d *IntradayDay, th *Theme) []Span {
 	w, l := 0, 0
 	if d != nil {
@@ -103,11 +112,11 @@ func intradayWLSpans(d *IntradayDay, th *Theme) []Span {
 	}
 	return []Span{
 		{"W", th.Good, true},
-		{"/", th.Soft, false},
+		{"/", th.Soft, true},
 		{"L", th.Bad, true},
-		{" = ", th.Soft, false},
+		{" = ", th.Soft, true},
 		{strconv.Itoa(w), th.Good, true},
-		{"/", th.Soft, false},
+		{"/", th.Soft, true},
 		{strconv.Itoa(l), th.Bad, true},
 	}
 }
@@ -140,7 +149,10 @@ func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 		sigs = a.intraday.Signals
 	}
 	if len(sigs) == 0 {
-		centerText(c, ix, iy, iw, fit(intradayEmptyLine, iw), th.Soft, false)
+		// Owner order 2026-12-30 (build 287): the empty sentence is bold and
+		// stands in the vertical centre of the tile's body.
+		row := iy + max(0, (body-1)/2)
+		centerText(c, ix, row, iw, fit(intradayEmptyLine, iw), th.Soft, true)
 		return
 	}
 	row := iy

@@ -61,22 +61,26 @@ Seven things:
    `/health`, `/history`, `/intraday-signals` and `/ack-upsert`. It is deployed by
    [deploy-relay.yml](.github/workflows/deploy-relay.yml).
 5. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
-   exe, build 286, version 5.2.8: six screens (DASHBOARD, ALERTS, ANALYTICS,
+   exe, build 287, version 5.2.9: six screens (DASHBOARD, ALERTS, ANALYTICS,
    ORDER FLOW, WATCHLIST, SETTINGS), built by
    [windows-desktop.yml](.github/workflows/windows-desktop.yml).
    DASHBOARD carries the INTRADAY SIGNALS tile under QUANT STATUS, with three
    slots for the day's signals and the day's `W/L` record, and the P&L HISTORY
    tile under it down to the page's bottom edge. The P&L HISTORY tile runs from
-   JAN 2027 through DEC 2030; a month shows only its days, ENTER on a day shows
-   three trade slots, and its heading reads `1st JAN 2027` with the ordinal
-   day. The Broker charges, CGT and P&L line waits for the first trade on the
-   day, and a profit wears green while a loss wears red. Each trade asks for
-   INTRADAY or SWING in a floating form titled `NEW TRADE` or `EDIT TRADE`.
-   The app alerts once for each new signal and once for each take profit or
-   stop loss hit, with a banner, the signal tone when SOUND is on and a Windows
-   toast when NOTIFICATIONS is on. ALERTS lists the BUYING and
-   SELLING transactions from 20k to 50k shares, and the ALERTS LOG records
-   every print from 50,001 up.
+   JAN 2027 through DEC 2030; a month shows only its days numbered 1st, 2nd,
+   3rd and so on with no DAY heading, ENTER on a day shows three trade slots,
+   and its heading reads `1st JAN 2027` with the ordinal day. The YEAR and
+   MONTH rows stand in the vertical centre of the tile. The Broker charges, CGT
+   and P&L line waits for the first trade on the day, and a profit wears green
+   while a loss wears red. Each trade asks for INTRADAY or SWING in a floating
+   form titled `NEW TRADE` or `EDIT TRADE`. The INTRADAY SIGNALS tile writes
+   its empty sentence bold and vertically centred, and its `W/L` record is
+   bold. The intraday signal log starts on 2027-01-01, so the tile reads empty
+   today and on 31 December. The app alerts once for each new signal and once
+   for each take profit or stop loss hit, with a banner, the signal tone when
+   SOUND is on and a Windows toast when NOTIFICATIONS is on. ALERTS lists the
+   BUYING and SELLING transactions from 20k to 50k shares, and the ALERTS LOG
+   records every print from 50,001 up.
 6. **The research archive.** [intraday-history.yml](.github/workflows/intraday-history.yml)
    builds 5m, 15m, 30m, 1h and 1D bars for the KMIALL universe back to
    2021-11-15 from the SCS Trade chart feed, one year per job, into gitignored
@@ -183,7 +187,7 @@ rather than inventing a fresher number.
 - **Honest data states**: a broken, thin, stale or volume-less source reports
   DATA BLOCKED with measured coverage, never a market verdict.
 - **The Windows console**: [windows/](windows/) is the owner's own console,
-  one Go binary with no runtime dependency, build 286, version 5.2.8. Six
+  one Go binary with no runtime dependency, build 287, version 5.2.9. Six
   screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the
   INTRADAY SIGNALS tile with three signal slots and the `W/L` record, the Orb
   mark, and a buying-versus-selling bar of ten boxes on
@@ -408,7 +412,7 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   the opening sweep. After a live band's opening grace, the relay rescues the
   band when stock quotes go stale for two minutes, and the recorder returns to
   the five second live retry after the first eight minutes of the band.
-- **The console**: build 286, version 5.2.8. Six screens (DASHBOARD, ALERTS,
+- **The console**: build 287, version 5.2.9. Six screens (DASHBOARD, ALERTS,
   ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the INTRADAY SIGNALS tile with
   three signal slots and the `W/L` record, the P&L HISTORY tile under it on
   DASHBOARD with its JAN 2027 to DEC 2030 month day list, three trade slots on
@@ -434,5 +438,5 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   on the checks and squash merges it, so PR N is commit N. The owner's approval
   is standing (SO-24); the checks are never waived.
 - **Signal-only**: there is no order path anywhere.
-- **Versions**: the HUD is build 286, version 5.2.8, and every Windows build
+- **Versions**: the HUD is build 287, version 5.2.9, and every Windows build
   takes the next MAJOR.MINOR.PATCH number.
