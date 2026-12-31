@@ -861,7 +861,12 @@ const appVersion = "4.0.21"
 // SIGNALS tile writes its empty sentence bold and vertically centred, and its
 // W/L record and = sign are bold. The intraday signal log starts on
 // 2027-01-01, so today's three signals and 31 December stay off the tile.
-const hudBuild = "5.2.9"
+// Build 288 is 5.3.0, the owner's order of 2026-12-31: the intraday scan caps
+// the day at six signals, three more than before, counted from the owner-email
+// ledger across every recorder window. The INTRADAY SIGNALS tile carries six
+// slots in a tile of fifteen rows, two rows per signal as before, and the
+// relay answer keeps up to six signals for the day.
+const hudBuild = "5.3.0"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

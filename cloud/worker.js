@@ -306,7 +306,7 @@ function withRememberedEntry(text, entry) {
 }
 
 // Owner order 2026-12-30: the Windows INTRADAY SIGNALS tile reads each day's
-// three signals and their W/L record from the relay. The recorder posts one
+// signals and their W/L record from the relay. The recorder posts one
 // write per delivered signal or TP/SL exit here; the relay stores the day's
 // list under one key and answers it with the wins and losses counted from the
 // exits. No read from the recorder is added by this ledger.

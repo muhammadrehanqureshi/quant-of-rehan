@@ -43,7 +43,7 @@ Seven things:
    1.00 over the last 20 one-minute closes. It calls no
    scrip priced under 17 PKR or over 1200 PKR and no scrip with less than
    250,000 shares traded today. It sends the owner one email per signal (take
-   profit +1.6%, stop loss -0.8%, at most three signals each trading day). It
+   profit +1.6%, stop loss -0.8%, at most six signals each trading day). It
    also sends one owner email when the live price reaches a signal's take
    profit or stop loss, and reads nothing back from the relay.
 3. **The daily EOD update.**
@@ -61,10 +61,10 @@ Seven things:
    `/health`, `/history`, `/intraday-signals` and `/ack-upsert`. It is deployed by
    [deploy-relay.yml](.github/workflows/deploy-relay.yml).
 5. **The Windows console.** [windows/](windows/) is the owner's HUD in one Go
-   exe, build 287, version 5.2.9: six screens (DASHBOARD, ALERTS, ANALYTICS,
+   exe, build 288, version 5.3.0: six screens (DASHBOARD, ALERTS, ANALYTICS,
    ORDER FLOW, WATCHLIST, SETTINGS), built by
    [windows-desktop.yml](.github/workflows/windows-desktop.yml).
-   DASHBOARD carries the INTRADAY SIGNALS tile under QUANT STATUS, with three
+   DASHBOARD carries the INTRADAY SIGNALS tile under QUANT STATUS, with six
    slots for the day's signals and the day's `W/L` record, and the P&L HISTORY
    tile under it down to the page's bottom edge. The P&L HISTORY tile runs from
    JAN 2027 through DEC 2030; a month shows only its days numbered 1st, 2nd,
@@ -159,7 +159,7 @@ rather than inventing a fresher number.
   after 200 bars and the 3m and 5m frames stay indicative inside one session.
   It calls no scrip priced under 17 PKR or over 1200 PKR, needs at least
   250,000 shares traded today, sends the owner one email per signal with take
-  profit +1.6% and stop loss -0.8%, and caps signals at three each trading day
+  profit +1.6% and stop loss -0.8%, and caps signals at six each trading day
   across all recorder windows from the owner-email ledger. It also emails the
   owner when the live price reaches a signal's take profit or stop loss, once
   for whichever level is hit first. It
@@ -187,9 +187,9 @@ rather than inventing a fresher number.
 - **Honest data states**: a broken, thin, stale or volume-less source reports
   DATA BLOCKED with measured coverage, never a market verdict.
 - **The Windows console**: [windows/](windows/) is the owner's own console,
-  one Go binary with no runtime dependency, build 287, version 5.2.9. Six
+  one Go binary with no runtime dependency, build 288, version 5.3.0. Six
   screens (DASHBOARD, ALERTS, ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the
-  INTRADAY SIGNALS tile with three signal slots and the `W/L` record, the Orb
+  INTRADAY SIGNALS tile with six signal slots and the `W/L` record, the Orb
   mark, and a buying-versus-selling bar of ten boxes on
   every page that carries a split. DASHBOARD carries the INTRADAY SIGNALS tile
   under QUANT STATUS and the P&L HISTORY tile under it down to the page's
@@ -399,7 +399,7 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   EMA 200, the Kalman trend up and one z-score above 1.00 over the last 20
   one-minute closes, shared by all three frames. It
   sends the owner one email per signal: take profit +1.6%, stop loss -0.8%,
-  at most three signals each trading day. It also sends one email when the
+  at most six signals each trading day. It also sends one email when the
   live price reaches a signal's take profit or stop loss.
 - **Daily EOD prices and volume**: fetched after the post-market close every
   trading day (16:15 PKT Monday to Thursday, 17:15 PKT Friday, 08:45 PKT safety
@@ -412,9 +412,9 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   the opening sweep. After a live band's opening grace, the relay rescues the
   band when stock quotes go stale for two minutes, and the recorder returns to
   the five second live retry after the first eight minutes of the band.
-- **The console**: build 287, version 5.2.9. Six screens (DASHBOARD, ALERTS,
+- **The console**: build 288, version 5.3.0. Six screens (DASHBOARD, ALERTS,
   ANALYTICS, ORDER FLOW, WATCHLIST, SETTINGS), the INTRADAY SIGNALS tile with
-  three signal slots and the `W/L` record, the P&L HISTORY tile under it on
+  six signal slots and the `W/L` record, the P&L HISTORY tile under it on
   DASHBOARD with its JAN 2027 to DEC 2030 month day list, three trade slots on
   each day, a floating form titled `NEW TRADE` or `EDIT TRADE` that asks
   INTRADAY or SWING, and day totals for Broker charges, CGT 15% and P&L that
@@ -438,5 +438,5 @@ python -c "from src.data.intraday_history import load; print(load('5m', years=[2
   on the checks and squash merges it, so PR N is commit N. The owner's approval
   is standing (SO-24); the checks are never waived.
 - **Signal-only**: there is no order path anywhere.
-- **Versions**: the HUD is build 287, version 5.2.9, and every Windows build
+- **Versions**: the HUD is build 288, version 5.3.0, and every Windows build
   takes the next MAJOR.MINOR.PATCH number.

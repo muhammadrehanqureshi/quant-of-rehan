@@ -16,8 +16,8 @@ import (
 
 func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.2.9" {
-		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
+	if hudBuild != "5.3.0" {
+		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
 	}
 }
 
@@ -84,8 +84,11 @@ func TestBuild272KseFooterAndPnlTileOnDashboard(t *testing.T) {
 	if strings.Contains(strings.Join(rows, "\n"), "KSE100 INDEX & THE TOP 3 SCRIPS WITH POSITIVE NET DELTA") {
 		t.Fatalf("the KSE100 tile is still on DASHBOARD:\n%s", strings.Join(rows, "\n"))
 	}
-	if !strings.Contains(rows[tile+3], "NO INTRADAY SIGNALS FOR NOW, SIR!") {
-		t.Fatalf("row %d is not the centred no-signal line: %q", tile+3, rows[tile+3])
+	// Build 288: the tile is fifteen rows tall, so the empty line sits in the
+	// vertical centre of its body, between the title row and the W/L row.
+	centre := tile + 1 + (intradayTileH-4)/2
+	if !strings.Contains(rows[centre], "NO INTRADAY SIGNALS FOR NOW, SIR!") {
+		t.Fatalf("row %d is not the centred no-signal line: %q", centre, rows[centre])
 	}
 	if !strings.Contains(rows[tile+intradayTileH-1], "┗") || !strings.Contains(rows[tile+intradayTileH-1], "┛") {
 		t.Fatalf("row %d is not the INTRADAY SIGNALS tile's bottom frame: %q",
