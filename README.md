@@ -65,7 +65,7 @@ Seven things:
    ORDER FLOW, WATCHLIST, SETTINGS), built by
    [windows-desktop.yml](.github/workflows/windows-desktop.yml).
    DASHBOARD carries the INTRADAY SIGNALS tile under QUANT STATUS, with six
-   slots for the day's signals and the day's `W/L` record, and the P&L HISTORY
+   slots for the day's signals and the running `W/L` record, and the P&L HISTORY
    tile under it down to the page's bottom edge. The P&L HISTORY tile runs from
    JAN 2027 through DEC 2030; a month shows only its days numbered 1st, 2nd,
    3rd and so on with no DAY heading, ENTER on a day shows three trade slots,
@@ -76,7 +76,10 @@ Seven things:
    form titled `NEW TRADE` or `EDIT TRADE`. The INTRADAY SIGNALS tile writes
    its empty sentence bold and vertically centred, and its `W/L` record is
    bold. The intraday signal log starts on 2027-01-01, so the tile reads empty
-   today and on 31 December. The app alerts once for each new signal and once
+   today and on 31 December. The calls belong to the day and clear for the
+   next day, while the `W/L` count runs across days from 1 January until the
+   owner resets it with the manual Reset intraday W/L workflow. The app alerts
+   once for each new signal and once
    for each take profit or stop loss hit, with a banner, the signal tone when
    SOUND is on and a Windows toast when NOTIFICATIONS is on. ALERTS lists the
    BUYING and SELLING transactions from 20k to 50k shares, and the ALERTS LOG

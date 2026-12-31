@@ -310,7 +310,11 @@ function withRememberedEntry(text, entry) {
 // write per delivered signal or TP/SL exit here; the relay stores the day's
 // list under one key and answers it with the wins and losses counted from the
 // exits. No read from the recorder is added by this ledger.
+// Owner order 2026-12-31 (latest): the calls stay the day's list, but the W/L
+// record is the running count across every day since the log start, kept in
+// its own key until the owner resets it.
 const INTRADAY_KEY_PREFIX = "INTRADAY:SIGNALS:";
+const INTRADAY_WL_KEY = "INTRADAY:WL";
 // Owner order 2026-12-30 (build 287): the intraday signal log starts on
 // 2027-01-01. Earlier days, including today's three signals and 31 December,
 // stay off the tile, and the tile reads empty until the first signal of 2027
@@ -329,15 +333,33 @@ function intradayDayRecord(raw) {
   return { day: "", signals: [] };
 }
 
-function intradayAnswer(record, today) {
-  const signals = record.day === today ? record.signals : [];
-  let wins = 0;
-  let losses = 0;
-  for (const row of signals) {
-    if (row.exit === "TP") wins += 1;
-    else if (row.exit === "SL") losses += 1;
+function intradayWlRecord(raw) {
+  try {
+    const parsed = JSON.parse(raw || "");
+    if (parsed && typeof parsed === "object") {
+      return {
+        wins: Math.max(0, Math.floor(Number(parsed.wins) || 0)),
+        losses: Math.max(0, Math.floor(Number(parsed.losses) || 0)),
+      };
+    }
+  } catch (_) {
+    // A missing or unreadable counter starts at zero.
   }
-  return { ok: true, day: today, signals, wins, losses };
+  return { wins: 0, losses: 0 };
+}
+
+async function intradayWl(env, fresh) {
+  const raw = await kvGet(env, INTRADAY_WL_KEY, fresh ? 0 : KV_MEMO_TTL_MS);
+  return intradayWlRecord(raw);
+}
+
+function intradayAnswer(record, today, wl) {
+  const signals = record.day === today ? record.signals : [];
+  const totals = wl || { wins: 0, losses: 0 };
+  return {
+    ok: true, day: today, signals,
+    wins: totals.wins, losses: totals.losses,
+  };
 }
 
 // -- Owner order 2026-10-31, extended 2026-11-02: a new home tile,
@@ -4759,8 +4781,8 @@ export default {
 
     if (request.method === "GET" && path === "/intraday-signals") {
       // Owner order 2026-12-30: the app's INTRADAY SIGNALS tile. A pure read of
-      // the day's stored list, with the wins and losses counted from the exits.
-      // A day with no stored list answers an empty one, never yesterday's.
+      // the day's stored list and the running wins and losses. A day with no
+      // stored list answers an empty one, never yesterday's calls.
       const k = karachiView(Date.now());
       const today = dayStamp(k);
       let record = { day: today, signals: [] };
@@ -4768,7 +4790,8 @@ export default {
         const raw = await kvGet(env, INTRADAY_KEY_PREFIX + today);
         record = intradayDayRecord(raw);
       }
-      return json(intradayAnswer(record, today), 200, {
+      const wl = await intradayWl(env);
+      return json(intradayAnswer(record, today, wl), 200, {
         "access-control-allow-origin": "*",
         "cache-control": "no-store",
       });
@@ -4788,7 +4811,8 @@ export default {
         return json({ ok: false, error: "day must be YYYY-MM-DD" }, 400);
       }
       if (day < INTRADAY_LOG_START_DAY) {
-        return json(intradayAnswer({ day, signals: [] }, day));
+        return json(intradayAnswer({ day, signals: [] }, day,
+          { wins: 0, losses: 0 }));
       }
       const key = INTRADAY_KEY_PREFIX + day;
       const raw = await kvGet(env, key, 0);
@@ -4799,6 +4823,7 @@ export default {
       }
       const signal = body.signal && typeof body.signal === "object" ? body.signal : null;
       const exit = body.exit && typeof body.exit === "object" ? body.exit : null;
+      let countedKind = "";
       if (signal) {
         const tag = String(signal.key || "").trim();
         const symbol = String(signal.symbol || "").trim().toUpperCase();
@@ -4824,12 +4849,42 @@ export default {
           return json({ ok: false, error: "invalid intraday exit" }, 400);
         }
         const found = record.signals.find((row) => row.key === tag);
-        if (found) found.exit = kind;
+        if (found && !found.exit) {
+          found.exit = kind;
+          countedKind = kind;
+        }
       } else {
         return json({ ok: false, error: "signal or exit required" }, 400);
       }
       await kvPut(env, key, JSON.stringify(record), { expirationTtl: 3 * 86400 });
-      return json(intradayAnswer(record, day));
+      const wl = await intradayWl(env, true);
+      if (countedKind) {
+        if (countedKind === "TP") wl.wins += 1;
+        else wl.losses += 1;
+        await kvPut(env, INTRADAY_WL_KEY, JSON.stringify(wl));
+      }
+      return json(intradayAnswer(record, day, wl));
+    }
+
+    if (request.method === "POST" && path === "/intraday-signals/reset") {
+      // Owner order 2026-12-31 (latest): clear the running W/L counter. The
+      // day's calls and the owner-email archive stay as they are.
+      if (!adminOk(request, env)) {
+        return json({ ok: false, error: "admin token required" }, 403);
+      }
+      const totals = { wins: 0, losses: 0 };
+      await kvPut(env, INTRADAY_WL_KEY, JSON.stringify(totals));
+      const k = karachiView(Date.now());
+      const today = dayStamp(k);
+      let record = { day: today, signals: [] };
+      if (today >= INTRADAY_LOG_START_DAY) {
+        const raw = await kvGet(env, INTRADAY_KEY_PREFIX + today, 0);
+        record = intradayDayRecord(raw);
+      }
+      return json(intradayAnswer(record, today, totals), 200, {
+        "access-control-allow-origin": "*",
+        "cache-control": "no-store",
+      });
     }
 
     return json({ ok: false, error: "not found" }, 404);

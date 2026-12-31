@@ -1,0 +1,40 @@
+name: Reset intraday W/L
+
+# Owner order 2026-12-31: the intraday W/L counter runs across days from
+# 2027-01-01 until the owner resets it. This manual workflow calls the relay's
+# admin reset route; the day's calls and the owner-email ledger stay as they
+# are. SO-23: the call runs in Actions, never on the owner's PC.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reset-intraday-wl
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RELAY_URL: "https://quant-of-rehan-relay.mrmrehanqureshi.workers.dev"
+      RELAY_ADMIN_TOKEN: ${{ secrets.RELAY_ADMIN_TOKEN }}
+    steps:
+      - name: Clear the running W/L counter
+        run: |
+          set -euo pipefail
+          test -n "$RELAY_ADMIN_TOKEN" || { echo "::error::RELAY_ADMIN_TOKEN secret missing"; exit 1; }
+          answer="$(curl -fsS --max-time 30 \
+            -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) QuantOfRehan-RelayAdmin/1.0" \
+            -H "Accept: application/json" \
+            -H "content-type: application/json" \
+            -H "x-admin-token: $RELAY_ADMIN_TOKEN" \
+            -X POST "$RELAY_URL/intraday-signals/reset" \
+            --data '{}')"
+          printf '%s\n' "$answer"
+          printf '%s' "$answer" | grep -Eq '"ok"[[:space:]]*:[[:space:]]*true' || { echo "::error::the relay did not accept the reset"; exit 1; }
+          printf '%s' "$answer" | grep -Eq '"wins"[[:space:]]*:[[:space:]]*0' || { echo "::error::the reset answer does not show a zero win count"; exit 1; }
+          printf '%s' "$answer" | grep -Eq '"losses"[[:space:]]*:[[:space:]]*0' || { echo "::error::the reset answer does not show a zero loss count"; exit 1; }
