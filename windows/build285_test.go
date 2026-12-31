@@ -10,16 +10,17 @@ import (
 
 // Owner order 2026-12-30 (build 285): the KSE100 tile and its top scrips with
 // net delta leave DASHBOARD. The INTRADAY SIGNALS tile takes its place with
-// three signal slots, the day's W/L record, NO INTRADAY SIGNALS FOR NOW, SIR!
-// with no signal and WAITING... in every empty slot beside a signal. The trade
+// signal slots (six since build 288), the day's W/L record, NO INTRADAY
+// SIGNALS FOR NOW, SIR! with no signal and WAITING... in every empty slot
+// beside a signal. The trade
 // form is titled NEW TRADE or EDIT TRADE, its footer reads Press "LEFT & RIGHT"
 // arrow keys and "tab" to move and "esc" to go back., the day view heading
 // reads 1st JAN 2027, the charge and P&L line waits for the first trade, and a
 // profit wears green while a loss wears red.
 
 func TestBuild285TheIntradayTileReplacesTheKseTile(t *testing.T) {
-	if hudBuild != "5.2.9" {
-		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
+	if hudBuild != "5.3.0" {
+		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
 	}
 	assertHudVersion(t)
 	a := demoApp(t, 140, 44)
@@ -65,7 +66,7 @@ func TestBuild285OneSignalFillsItsSlotAndTheRestWait(t *testing.T) {
 	for _, want := range []string{
 		"1. SCRIP: OGDC", "ENTRY TIME: 10:15", "ENTRY PRICE: 45.50",
 		"TARGET PRICE: 46.23", "STOP LOSS: 45.14",
-		"2. WAITING...", "3. WAITING...", "W/L = 1/2",
+		"2. WAITING...", "6. WAITING...", "W/L = 1/2",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the tile is missing %q:\n%s", want, text)
@@ -74,8 +75,8 @@ func TestBuild285OneSignalFillsItsSlotAndTheRestWait(t *testing.T) {
 	if strings.Contains(text, "NO INTRADAY SIGNALS FOR NOW, SIR!") {
 		t.Fatalf("the empty sentence stands beside a signal:\n%s", text)
 	}
-	if n := countWord(c, "WAITING..."); n != 2 {
-		t.Fatalf("WAITING... appears %d times, want two empty slots:\n%s", n, text)
+	if n := countWord(c, "WAITING..."); n != 5 {
+		t.Fatalf("WAITING... appears %d times, want five empty slots:\n%s", n, text)
 	}
 }
 
@@ -99,8 +100,11 @@ func TestBuild285ThreeSignalsFillAllThreeSlots(t *testing.T) {
 			t.Fatalf("the tile is missing %q:\n%s", want, text)
 		}
 	}
-	if strings.Contains(text, "WAITING...") {
-		t.Fatalf("an empty slot sentence stands with three signals:\n%s", text)
+	if !strings.Contains(text, "4. WAITING...") || !strings.Contains(text, "6. WAITING...") {
+		t.Fatalf("the slots after three signals are missing:\n%s", text)
+	}
+	if strings.Contains(text, "7. WAITING...") {
+		t.Fatalf("a seventh slot stands on the six slot tile:\n%s", text)
 	}
 }
 

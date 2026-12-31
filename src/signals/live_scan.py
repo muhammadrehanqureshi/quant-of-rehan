@@ -8,7 +8,9 @@ signal also needs one z-score above 1.00 over the last 20 one-minute closes,
 shared by all three frames. Owner order 2026-12-23: each frame must sit above
 its EMA 200. Owner order 2026-12-29: the day is capped at three signals in
 total across all recorder windows, counted from the owner-email ledger so a
-new window does not start a fresh allowance. Owner order 2026-12-29 (second):
+new window does not start a fresh allowance. Owner order 2026-12-31: the day
+cap rises from three to six signals, so the day carries at most six. Owner
+order 2026-12-29 (second):
 the owner is also emailed when the live price reaches a signal's take profit
 or stop loss. The monitor uses the frames the recorder already receives and
 the owner-email ledger to carry open signals across recorder windows, and it
@@ -59,12 +61,13 @@ from src.data.sessions import (KARACHI, band_bounds, is_trading_day,
 from src.signals import kalman_ema
 from src.signals.bars import Frame
 
-#: Owner order 2026-12-29: at most three long signals each trading day, across
-#: every scrip and every recorder window. The count comes from the owner-email
-#: ledger because each window is its own process. A second signal on the same
-#: scrip inside thirty minutes is still refused, and no scrip may call more
-#: than twice a day.
-MAX_SIGNALS_PER_DAY = 3
+#: Owner order 2026-12-31: at most six long signals each trading day, across
+#: every scrip and every recorder window. It raises the three signal cap of
+#: owner order 2026-12-29 by three more signals. The count comes from the
+#: owner-email ledger because each window is its own process. A second signal
+#: on the same scrip inside thirty minutes is still refused, and no scrip may
+#: call more than twice a day.
+MAX_SIGNALS_PER_DAY = 6
 
 #: The least number of shares a scrip must trade today before the scan may
 #: call it. Owner order 2026-12-11: "the total volume for each scrip to be
@@ -689,7 +692,7 @@ class LiveScanner:
         """Write one delivered signal or exit to the relay tile ledger.
 
         Owner order 2026-12-30: the Windows INTRADAY SIGNALS tile reads each
-        day's three signals and their W/L record from the relay. This is one
+        day's signals and their W/L record from the relay. This is one
         write per delivered signal or exit and never a read, so the Durable
         Object rows budget stays untouched. A failure is logged and never stops
         the owner email that already landed.

@@ -457,7 +457,7 @@ func (r *Relay) FetchHead(ctx context.Context, phaseLine func(*Market) string) (
 }
 
 // FetchIntraday reads the relay's INTRADAY SIGNALS tile ledger: the day's
-// three signals and their W/L record. Owner order 2026-12-30.
+// signals and their W/L record. Owner order 2026-12-30.
 func (r *Relay) FetchIntraday(ctx context.Context) (*IntradayDay, error) {
 	o, _, err := r.get(ctx, "/intraday-signals")
 	if err != nil {

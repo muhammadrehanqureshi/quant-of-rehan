@@ -13,8 +13,8 @@ import (
 // starts on 2027-01-01, so today's signals and 31 December stay off the tile.
 
 func TestBuild287TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.2.9" {
-		t.Fatalf("hudBuild is %q, want 5.2.9", hudBuild)
+	if hudBuild != "5.3.0" {
+		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
 	}
 	assertHudVersion(t)
 }

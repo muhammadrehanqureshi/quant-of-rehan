@@ -7,8 +7,9 @@ the signal also needs a z-score above 1.00 over the last 20 one-minute closes.
 Owner order 2026-12-23: the EMA 9 / EMA 21 up-cross is replaced by one EMA 200
 per frame. A frame votes long only when its newest closed bar sits above its
 own EMA 200. The take profit is +1.6% from entry and the stop loss is -0.8%.
-The bot gives at most three signals each trading day, and it gives a signal and
-nothing else: no order is placed by this repository, by the recorder or by any
+The bot gives at most six signals each trading day (owner order 2026-12-31,
+three more than the cap of 2026-12-29), and it gives a signal and nothing
+else: no order is placed by this repository, by the recorder or by any
 workflow.
 
 The law in one line, evaluated at each closed 1m bar:
@@ -75,9 +76,10 @@ ZSCORE_WINDOW = 20
 ZSCORE_MIN = 1.0
 
 #: The owner's cap: at most two signals per scrip per session (owner answer
-#: 2026-12-09), and at most three signals each trading day in total (owner
-#: order 2026-12-29). A second call on the same name inside this many minutes
-#: is the same move, not a new trade.
+#: 2026-12-09), and at most six signals each trading day in total (owner
+#: order 2026-12-29, raised from three to six by owner order 2026-12-31). A
+#: second call on the same name inside this many minutes is the same move,
+#: not a new trade.
 MAX_SIGNALS_PER_SYMBOL = 2
 MIN_MINUTES_BETWEEN_SIGNALS = 30
 

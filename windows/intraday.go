@@ -8,17 +8,19 @@ import (
 
 // Owner order 2026-12-30: the KSE100 tile and its top scrips with positive net
 // delta leave DASHBOARD. In its place stands the INTRADAY SIGNALS tile with
-// three slots for the day's three signals, each carrying its scrip, entry time,
-// entry price, target price and stop loss, and the day's W/L record. With no
-// signal the tile reads NO INTRADAY SIGNALS FOR NOW, SIR!, and an empty slot
-// beside a signal reads WAITING....
+// slots for the day's signals, each carrying its scrip, entry time, entry
+// price, target price and stop loss, and the day's W/L record. With no signal
+// the tile reads NO INTRADAY SIGNALS FOR NOW, SIR!, and an empty slot beside a
+// signal reads WAITING.... Owner order 2026-12-31 (build 288): the day carries
+// six signals, so the tile carries six slots and is six rows taller, fifteen
+// rows in all, so all six signals fit in the same two row blocks as before.
 //
 // The relay serves the day's list on /intraday-signals, written once per
 // delivered signal or TP/SL exit by the recorder's intraday scan.
 
 const (
-	intradayTileH     = 9
-	intradaySlots     = 3
+	intradayTileH     = 15
+	intradaySlots     = 6
 	intradayEmptyLine = "NO INTRADAY SIGNALS FOR NOW, SIR!"
 	intradayWaitLine  = "WAITING..."
 	// Owner order 2026-12-30 (build 286): the app raises one in-app banner and
@@ -126,6 +128,7 @@ func intradayWLSpans(d *IntradayDay, th *Theme) []Span {
 // stop loss on the second. An empty slot beside a signal reads WAITING..., the
 // W/L record stands centred on the tile's last inner row, and a day without a
 // signal reads NO INTRADAY SIGNALS FOR NOW, SIR!. Owner order 2026-12-30.
+// Owner order 2026-12-31 (build 288): six slots in a tile of fifteen rows.
 func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 	if h < 3 || w < 24 {
 		return

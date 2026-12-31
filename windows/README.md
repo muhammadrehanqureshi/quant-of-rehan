@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 287
+# Quant of Rehan for Windows (console edition), build 288
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 288
+
+* **Build 288 (version 5.3.0).** The owner's order of 2026-12-31: the intraday scan caps the day at six signals, three more than before, counted from the owner-email ledger across every recorder window. The INTRADAY SIGNALS tile carries six slots in a tile of fifteen rows, two rows per signal as before, and the relay answer keeps up to six signals for the day. The exe's file version reads `5.3.0`.
 
 ## What is new in build 287
 
