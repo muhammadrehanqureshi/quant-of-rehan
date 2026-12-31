@@ -1,0 +1,64 @@
+name: vwap backcheck
+on:
+  workflow_dispatch:
+    inputs:
+      capture_run_id:
+        description: "quote-capture run ids, comma-separated"
+        required: true
+        type: string
+      days:
+        description: "Karachi dates YYYY-MM-DD, comma-separated"
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+  issues: read
+concurrency:
+  group: vwap-backcheck-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  backcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUNBUFFERED: "1"
+      GH_TOKEN: ${{ github.token }}
+      GH_REPOSITORY: ${{ github.repository }}
+      OWNER_EMAIL_ISSUE: "19"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt --retries 5 --timeout 60
+      - name: Download the banked captures
+        run: |
+          set -euo pipefail
+          mkdir -p banked
+          IFS=',' read -ra RUN_IDS <<< "${{ inputs.capture_run_id }}"
+          for raw in "${RUN_IDS[@]}"; do
+            id="$(printf '%s' "$raw" | tr -d '[:space:]')"
+            if [ -z "$id" ]; then continue; fi
+            gh run download "$id" --repo "${{ github.repository }}" --dir "banked/$id"
+          done
+          find banked -type f | sort
+      - name: Back-check the delivered signals against the VWAP gate
+        run: |
+          set -euo pipefail
+          ARGS=()
+          while IFS= read -r file; do
+            if [ -n "$file" ]; then ARGS+=(--capture "$file"); fi
+          done < <(find banked -type f -name "capture_*.ndjson" | sort)
+          test "${#ARGS[@]}" -gt 0
+          python scripts/vwap_backcheck.py "${ARGS[@]}" --days "${{ inputs.days }}" > banked/result.json
+          cat banked/result.json
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vwap-backcheck-${{ github.run_id }}
+          path: banked/result.json
+          if-no-files-found: warn
+          retention-days: 30
