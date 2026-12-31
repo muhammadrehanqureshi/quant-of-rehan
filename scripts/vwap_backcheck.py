@@ -193,21 +193,28 @@ def backcheck_day(day_text: str, capture_files: list[Path],
             continue
         bars = sorted(tape.bars.get(symbol, []),
                       key=lambda bar: bar.timestamp)
-        minute_bars = [bar for bar in bars
-                       if session_open <= bar.timestamp
+        bar = next((item for item in bars if item.timestamp == bar_time), None)
+        if bar is None:
+            entry["signals"].append({
+                "symbol": symbol,
+                "signal_time": clock,
+                "key": row.get("key"),
+                "error": "no tape bar at the signal minute",
+            })
+            continue
+        minute_bars = [item for item in bars
+                       if session_open <= item.timestamp
                        < bar_time + timedelta(minutes=1)]
         result = evaluate_signal(minute_bars, session_open, bar_time)
-        bar = next((item for item in bars if item.timestamp == bar_time), None)
-        tape_close = round(float(bar.close), 2) if bar is not None else None
         delivered = row.get("entry")
         result.update({
             "symbol": symbol,
             "signal_time": clock,
             "key": row.get("key"),
             "delivered_entry": delivered,
-            "tape_close": tape_close,
+            "tape_close": round(float(bar.close), 2),
             "entry_matches_tape": bool(
-                bar is not None and delivered is not None
+                delivered is not None
                 and abs(float(delivered) - float(bar.close)) <= 0.01),
         })
         entry["signals"].append(result)
