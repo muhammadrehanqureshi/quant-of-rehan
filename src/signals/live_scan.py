@@ -692,7 +692,7 @@ class LiveScanner:
         """Write one delivered signal or exit to the relay tile ledger.
 
         Owner order 2026-12-30: the Windows INTRADAY SIGNALS tile reads each
-        day's signals and their W/L record from the relay. This is one
+        day's signals and the running W/L record from the relay. This is one
         write per delivered signal or exit and never a read, so the Durable
         Object rows budget stays untouched. A failure is logged and never stops
         the owner email that already landed.

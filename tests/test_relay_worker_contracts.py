@@ -315,6 +315,41 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertNotIn("RESEARCH:OUTCOME", reset)
         self.assertNotIn("RESEARCH:CLOSE", reset)
 
+    def test_the_intraday_wl_counter_runs_across_days_until_reset(self):
+        """Owner order 2026-12-31: the INTRADAY SIGNALS calls are the day's,
+        but the W/L record is the running all-time count from 2027-01-01 and
+        continues across days until the owner resets it. The counter has its
+        own key with no short expiry, an exit counts only once, and the reset
+        route clears only the counter, never the day's calls or the ledger.
+        """
+        self.assertIn('const INTRADAY_WL_KEY = "INTRADAY:WL";', self.source)
+        self.assertIn("function intradayWlRecord(raw)", self.source)
+        self.assertIn("async function intradayWl(env, fresh)", self.source)
+        self.assertIn("function intradayAnswer(record, today, wl)", self.source)
+        self.assertIn("wins: totals.wins, losses: totals.losses", self.source)
+        get = self.source[self.source.index(
+            'if (request.method === "GET" && path === "/intraday-signals")'):]
+        get = get[:get.index('if (request.method === "POST" && path === "/intraday-signals")')]
+        self.assertIn("const wl = await intradayWl(env);", get)
+        self.assertIn("intradayAnswer(record, today, wl)", get)
+        post = self.source[self.source.index(
+            'if (request.method === "POST" && path === "/intraday-signals")'):]
+        post = post[:post.index('path === "/intraday-signals/reset"')]
+        self.assertIn("if (found && !found.exit)", post)
+        self.assertIn("if (countedKind === \"TP\") wl.wins += 1;", post)
+        self.assertIn("await kvPut(env, INTRADAY_WL_KEY, JSON.stringify(wl));", post)
+        self.assertIn("return json(intradayAnswer(record, day, wl));", post)
+        self.assertNotIn("kvPut(env, INTRADAY_WL_KEY, JSON.stringify(wl), {", post,
+                         "the running counter must be stored without a short expiry")
+        reset = self.source[self.source.index(
+            'path === "/intraday-signals/reset"'):]
+        reset = reset[:reset.index('return json({ ok: false, error: "not found" }, 404);')]
+        self.assertIn("if (!adminOk(request, env)) {", reset)
+        self.assertIn("const totals = { wins: 0, losses: 0 };", reset)
+        self.assertIn("await kvPut(env, INTRADAY_WL_KEY, JSON.stringify(totals));", reset)
+        self.assertNotIn("kvDelete(env, INTRADAY_KEY_PREFIX", reset,
+                         "the reset must not delete the day's displayed calls")
+
     def test_an_uncounted_day_may_be_upgraded_by_its_closed_record(self):
         """Owner order 2026-11-05 ("always update the signal at the end of
         the day whether it's winning or losing"): the store's first-write

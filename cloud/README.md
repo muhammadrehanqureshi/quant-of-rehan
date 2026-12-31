@@ -29,11 +29,15 @@ status surface, on the Cloudflare edge off your PC.
   stores new signal lines from the local runner
 - `GET /intraday-signals` (public): the day's intraday signal ledger for the
   Windows INTRADAY SIGNALS tile, with each signal's scrip, entry time, entry
-  price, target price and stop loss, and the wins and losses counted from the
-  TP/SL exits; `POST /intraday-signals` (admin token) adds one delivered
-  signal or one TP/SL exit. The log starts on 2027-01-01 (owner order
-  2026-12-30, build 287), so earlier days read empty and writes for them are
-  ignored
+  price, target price and stop loss, and the running wins and losses counted
+  from every TP/SL exit since 2027-01-01; the calls belong to the day and clear
+  for the next day, while the W/L count continues across days. `POST
+  /intraday-signals` (admin token) adds one delivered signal or one TP/SL
+  exit, and `POST /intraday-signals/reset` (admin token) clears the running
+  counter to 0/0 without deleting the day's calls or the owner-email ledger;
+  `.github/workflows/reset-intraday-wl.yml` calls it from Actions. The log
+  starts on 2027-01-01 (owner order 2026-12-30, build 287), so earlier days
+  read empty and writes for them are ignored
 - `GET /stock`, `GET /prices`: the app's search answers; both draw from the
   relay's acknowledged-frame store (owner order 2026-10-31), which keeps
   one regular-session frame per Karachi day, band and symbol, clamped so
