@@ -822,15 +822,22 @@ func (a *App) drawPnL(c *Canvas, x, y, w, h int) {
 	// 2026-12-25 (build 280), 2026-12-25 (build 281) and 2026-12-25 (build 282).
 	lineRow := iy + ih - 1
 	if a.pnlOpen {
-		if ih >= 3 {
-			a.drawPnLKeys(c, ix, iy+ih-3, iw)
-			if a.pnlStep == 0 {
-				a.drawPnLMonth(c, ix, iy, iw, ih-3)
-			} else {
-				a.drawPnLDay(c, ix, iy, iw, ih-3)
-			}
+		// Owner order 2027-01-01 (build 289): inside a month the instruction
+		// line and the complete P&L line are gone, so the month's days use the
+		// tile's whole inner height. A day keeps the del/esc line on the tile's
+		// last inner row. The front tile keeps both lines.
+		if a.pnlStep == 0 {
+			a.drawPnLMonth(c, ix, iy, iw, ih)
+			return
 		}
-		centerText(c, ix, lineRow, iw, fit(pnlLoggedLine, iw), th.Soft, true)
+		body := ih
+		if ih >= 2 {
+			body = ih - 1
+		}
+		a.drawPnLDay(c, ix, iy, iw, body)
+		if ih >= 2 {
+			a.drawPnLKeys(c, ix, lineRow, iw)
+		}
 		return
 	}
 	if ih >= 5 {
@@ -926,7 +933,16 @@ func (a *App) drawPnLMonthRows(c *Canvas, ix, headY, iw, rows int) {
 		if idx >= n {
 			continue
 		}
-		a.zebraBand(c, ix, ry, iw, 1, i)
+		// Owner order 2027-01-01 (build 289): the rows keep the alternating
+		// shades and no row lights under a resting pointer, so the highlight
+		// follows the arrow keys alone.
+		for k := 0; k < iw; k++ {
+			bg := c.BGAt(ix+k, ry)
+			if i%2 == 0 {
+				bg = mix(bg, th.Accent, 0.05)
+			}
+			c.Set(ix+k, ry, ' ', th.Text, bg, false)
+		}
 		day := idx + 1
 		enabled := pnlDayEnabled(a.pnlYear, a.pnlMonth, day)
 		cur := idx == a.pnlRow

@@ -15,8 +15,8 @@ import (
 
 func TestBuild277VersionAndFront(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.3.0" {
-		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
+	if hudBuild != "5.3.1" {
+		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
 	}
 	a := newTestApp(t)
 	a.cfgPath = filepath.Join(t.TempDir(), "settings.json")
@@ -94,10 +94,13 @@ func TestBuild277MonthListAddEditRemove(t *testing.T) {
 			t.Fatalf("the month day list does not show %q inside the tile:\n%s", want, text)
 		}
 	}
-	ly, _ := findCells(c, pnlLoggedLine)
 	tileText := text
-	if ly > ty {
-		tileText = strings.Join(c.PlainRows()[ty:ly], "\n")
+	if ty >= 0 {
+		end := a.h - 2
+		if end > len(c.PlainRows()) {
+			end = len(c.PlainRows())
+		}
+		tileText = strings.Join(c.PlainRows()[ty:end], "\n")
 	}
 	for _, hidden := range []string{"DAY", "JAN 2027", "NET P&L AFTER CHARGES", "TOTAL P&L",
 		"GROSS", "Broker charges:", "CDC", "SST", "CGT", "SCRIP", "QTY", "BUY", "SELL", "OGDC", "PRL", "EMPTY"} {
@@ -305,15 +308,15 @@ func TestBuild277MonthViewFitsSmallTerminal(t *testing.T) {
 			t.Fatalf("the small month day list does not show %q inside the tile:\n%s", want, text)
 		}
 	}
-	keys := false
+	// Owner order 2027-01-01 (build 289): the small month day list drops the
+	// instruction line and the complete P&L line too.
 	for y := ty + 1; y < c.H; y++ {
 		if x := rowWord(c, y, pnlMoveHint); x >= 0 && insideTileOnRow(c, y, x, len(pnlMoveHint)) {
-			keys = true
-			break
+			t.Fatalf("the small month day list still shows the instruction line inside the tile:\n%s", text)
 		}
 	}
-	if !keys {
-		t.Fatalf("the small month day list does not show the instruction line inside the tile:\n%s", text)
+	if ly, _ := findCells(c, pnlLoggedLine); ly >= 0 {
+		t.Fatalf("the small month day list still shows the logged line:\n%s", text)
 	}
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
@@ -331,7 +334,7 @@ func TestBuild277MonthViewFitsSmallTerminal(t *testing.T) {
 			t.Fatalf("the small day view does not show %q inside the tile:\n%s", want, text)
 		}
 	}
-	keys = false
+	keys := false
 	for y := ty + 1; y < c.H; y++ {
 		if x := rowWord(c, y, pnlKeysHint); x >= 0 && insideTileOnRow(c, y, x, len(pnlKeysHint)) {
 			keys = true

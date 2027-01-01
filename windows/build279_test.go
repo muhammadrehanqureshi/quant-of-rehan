@@ -16,8 +16,8 @@ import (
 
 func TestBuild279TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.3.0" {
-		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
+	if hudBuild != "5.3.1" {
+		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
 	}
 }
 
@@ -161,10 +161,13 @@ func TestBuild279PnlCalendarRunsThroughDecember2030AndShowsAllOfJanuary2027(t *t
 		t.Fatalf("%d closed rows are shown for the JAN 2027 weekend, want 2:\n%s",
 			closedRows, text)
 	}
-	ly, _ := findCells(c, pnlLoggedLine)
 	tileText := text
-	if hy > 0 && ly > hy {
-		tileText = strings.Join(c.PlainRows()[hy-1:ly], "\n")
+	if hy > 0 {
+		end := a.h - 2
+		if end > len(c.PlainRows()) {
+			end = len(c.PlainRows())
+		}
+		tileText = strings.Join(c.PlainRows()[hy-1:end], "\n")
 	}
 	for _, hidden := range []string{"DAY", "EMPTY", "SCRIP", "QTY", "Broker charges:"} {
 		if strings.Contains(tileText, hidden) {
@@ -245,20 +248,14 @@ func TestBuild279LoggedLineStandsOneLineAboveTheArrowHint(t *testing.T) {
 	}
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
-	ly, _ = findCells(c, pnlLoggedLine)
-	ky := -1
-	for y := 0; y < c.H; y++ {
-		if rowWord(c, y, pnlMoveHint) >= 0 {
-			ky = y
-			break
-		}
-	}
-	if ly < 0 || ky < 0 {
-		t.Fatalf("the month view is missing the logged line or the instruction line:\n%s",
+	// Owner order 2027-01-01 (build 289): the month view drops the instruction
+	// line and the logged line.
+	if ly, _ := findCells(c, pnlLoggedLine); ly >= 0 {
+		t.Fatalf("the month view still shows the logged line:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
-	if ky+2 != ly {
-		t.Fatalf("the instruction line stands on row %d and the logged line on row %d, want the instruction line two lines above",
-			ky, ly)
+	if ky, _ := findCells(c, pnlMoveHint); ky >= 0 {
+		t.Fatalf("the month view still shows the instruction line:\n%s",
+			strings.Join(c.PlainRows(), "\n"))
 	}
 }

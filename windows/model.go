@@ -866,7 +866,12 @@ const appVersion = "4.0.21"
 // ledger across every recorder window. The INTRADAY SIGNALS tile carries six
 // slots in a tile of fifteen rows, two rows per signal as before, and the
 // relay answer keeps up to six signals for the day.
-const hudBuild = "5.3.0"
+// Build 289 is 5.3.1, the owner's order of 2027-01-01: the P&L month day list
+// no longer lights a row under a resting mouse pointer, and inside a month the
+// instruction line and the complete P&L line leave the tile while a day view
+// keeps its del/esc line. The INTRADAY SIGNALS tile writes its signals in a
+// column table, with the target price in green and the stop loss in red.
+const hudBuild = "5.3.1"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

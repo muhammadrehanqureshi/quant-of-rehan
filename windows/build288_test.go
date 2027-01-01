@@ -11,8 +11,8 @@ import (
 // answer keeps up to six signals for the day.
 
 func TestBuild288TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.3.0" {
-		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
+	if hudBuild != "5.3.1" {
+		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
 	}
 	assertHudVersion(t)
 }
@@ -34,13 +34,15 @@ func TestBuild288TheTileCarriesSixSlots(t *testing.T) {
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
 	for _, want := range []string{
-		"1. SCRIP: OGDC", "2. WAITING...", "6. WAITING...", "W/L = 1/0",
+		"SCRIP", "ENTRY TIME", "ENTRY PRICE", "TARGET PRICE", "STOP LOSS",
+		"OGDC", "10:15", "45.50", "46.23", "45.14",
+		"2.  WAITING...", "6.  WAITING...", "W/L = 1/0",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the tile is missing %q:\n%s", want, text)
 		}
 	}
-	if strings.Contains(text, "7. WAITING...") {
+	if strings.Contains(text, "7.  WAITING...") {
 		t.Fatalf("a seventh slot stands on the six slot tile:\n%s", text)
 	}
 }
@@ -60,10 +62,8 @@ func TestBuild288SixSignalsFillAllSixSlots(t *testing.T) {
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
 	for _, want := range []string{
-		"1. SCRIP: OGDC", "2. SCRIP: FFC", "3. SCRIP: PRL",
-		"4. SCRIP: LUCK", "5. SCRIP: MCB", "6. SCRIP: HUBC",
-		"ENTRY TIME: 13:02", "TARGET PRICE: 90.17", "STOP LOSS: 88.04",
-		"W/L = 4/2",
+		"OGDC", "FFC", "PRL", "LUCK", "MCB", "HUBC",
+		"13:02", "90.17", "88.04", "W/L = 4/2",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the tile is missing %q:\n%s", want, text)

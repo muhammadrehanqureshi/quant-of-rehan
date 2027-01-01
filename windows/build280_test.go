@@ -16,8 +16,8 @@ import (
 
 func TestBuild280TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.3.0" {
-		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
+	if hudBuild != "5.3.1" {
+		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
 	}
 }
 
@@ -66,27 +66,23 @@ func TestBuild280MonthViewDropsTheOldLinesAndShowsTheActionLine(t *testing.T) {
 			t.Fatalf("the month day list still shows %q:\n%s", gone, text)
 		}
 	}
-	hy, hx := findCells(c, pnlMoveHint)
-	ly, lx := findCells(c, pnlLoggedLine)
-	if hy < 0 || !insideTileOnRow(c, hy, hx, len([]rune(pnlMoveHint))) {
-		t.Fatalf("the month day list does not show the instruction line inside the tile:\n%s", text)
+	// Owner order 2027-01-01 (build 289): inside a month the instruction line
+	// and the complete P&L line are gone; the day view keeps the del/esc line.
+	if hy, hx := findCells(c, pnlMoveHint); hy >= 0 && insideTileOnRow(c, hy, hx, len([]rune(pnlMoveHint))) {
+		t.Fatalf("the month day list still shows the instruction line inside the tile:\n%s", text)
 	}
-	if ly < 0 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
-		t.Fatalf("the month day list does not show the logged line inside the tile:\n%s", text)
-	}
-	if ly != hy+2 {
-		t.Fatalf("the instruction line stands on row %d and the logged line on row %d, want the instruction line two lines above", hy, ly)
+	if ly, _ := findCells(c, pnlLoggedLine); ly >= 0 {
+		t.Fatalf("the month day list still shows the logged line inside the tile:\n%s", text)
 	}
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
 	text = strings.Join(c.PlainRows(), "\n")
-	hy, hx = findCells(c, pnlKeysHint)
-	ly, lx = findCells(c, pnlLoggedLine)
+	hy, hx := findCells(c, pnlKeysHint)
 	if hy < 0 || !insideTileOnRow(c, hy, hx, len([]rune(pnlKeysHint))) {
 		t.Fatalf("the day view does not show the action line inside the tile:\n%s", text)
 	}
-	if ly < 0 || ly != hy+2 {
-		t.Fatalf("the day action line stands on row %d and the logged line on row %d, want the action line two lines above", hy, ly)
+	if ly, _ := findCells(c, pnlLoggedLine); ly >= 0 {
+		t.Fatalf("the day view still shows the logged line inside the tile:\n%s", text)
 	}
 }
 
