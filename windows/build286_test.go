@@ -11,8 +11,8 @@ import (
 // and each event alerts only once.
 
 func TestBuild286TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.3.0" {
-		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
+	if hudBuild != "5.3.1" {
+		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
 	}
 	assertHudVersion(t)
 }

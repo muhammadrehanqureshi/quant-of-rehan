@@ -19,8 +19,8 @@ import (
 // profit wears green while a loss wears red.
 
 func TestBuild285TheIntradayTileReplacesTheKseTile(t *testing.T) {
-	if hudBuild != "5.3.0" {
-		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
+	if hudBuild != "5.3.1" {
+		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
 	}
 	assertHudVersion(t)
 	a := demoApp(t, 140, 44)
@@ -64,9 +64,9 @@ func TestBuild285OneSignalFillsItsSlotAndTheRestWait(t *testing.T) {
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
 	for _, want := range []string{
-		"1. SCRIP: OGDC", "ENTRY TIME: 10:15", "ENTRY PRICE: 45.50",
-		"TARGET PRICE: 46.23", "STOP LOSS: 45.14",
-		"2. WAITING...", "6. WAITING...", "W/L = 1/2",
+		"SCRIP", "ENTRY TIME", "ENTRY PRICE", "TARGET PRICE", "STOP LOSS",
+		"OGDC", "10:15", "45.50", "46.23", "45.14",
+		"2.  WAITING...", "6.  WAITING...", "W/L = 1/2",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the tile is missing %q:\n%s", want, text)
@@ -92,18 +92,18 @@ func TestBuild285ThreeSignalsFillAllThreeSlots(t *testing.T) {
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
 	for _, want := range []string{
-		"1. SCRIP: OGDC", "2. SCRIP: FFC", "3. SCRIP: PRL",
-		"ENTRY PRICE: 120.40", "TARGET PRICE: 122.33",
-		"STOP LOSS: 29.86", "W/L = 3/0",
+		"OGDC", "FFC", "PRL",
+		"11:02", "120.40", "122.33",
+		"29.86", "W/L = 3/0",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the tile is missing %q:\n%s", want, text)
 		}
 	}
-	if !strings.Contains(text, "4. WAITING...") || !strings.Contains(text, "6. WAITING...") {
+	if !strings.Contains(text, "4.  WAITING...") || !strings.Contains(text, "6.  WAITING...") {
 		t.Fatalf("the slots after three signals are missing:\n%s", text)
 	}
-	if strings.Contains(text, "7. WAITING...") {
+	if strings.Contains(text, "7.  WAITING...") {
 		t.Fatalf("a seventh slot stands on the six slot tile:\n%s", text)
 	}
 }

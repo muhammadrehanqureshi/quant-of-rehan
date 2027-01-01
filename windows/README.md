@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 288
+# Quant of Rehan for Windows (console edition), build 289
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 289
+
+* **Build 289 (version 5.3.1).** The owner's order of 2027-01-01: the P&L HISTORY month day list no longer lifts a row under a resting mouse pointer, so the highlight follows the arrow keys alone. Inside a month the instruction line and the bold complete P&L line leave the tile, so the days use the tile's whole height, while the day view keeps its del/esc instruction line on the tile's last inner row. The INTRADAY SIGNALS tile writes its signals in a column table with a heading row, the target price in green and the stop loss in red. The exe's file version reads `5.3.1`.
 
 ## What is new in build 288
 

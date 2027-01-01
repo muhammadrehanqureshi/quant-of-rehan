@@ -13,8 +13,8 @@ import (
 
 func TestBuild281TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.3.0" {
-		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
+	if hudBuild != "5.3.1" {
+		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
 	}
 }
 
@@ -42,36 +42,26 @@ func TestBuild281PnlInstructionsStandTwoLinesAboveTheLoggedLine(t *testing.T) {
 	}
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
-	ly, _ = findCells(c, pnlLoggedLine)
-	ky := -1
-	for y := 0; y < c.H; y++ {
-		if rowWord(c, y, pnlMoveHint) >= 0 {
-			ky = y
-			break
-		}
-	}
-	if ly < 0 || ky < 0 {
-		t.Fatalf("the month day list is missing the logged line or the instruction line:\n%s",
+	// Owner order 2027-01-01 (build 289): the month view drops both lines and
+	// the day view keeps its del/esc line on the tile's last inner row.
+	if ly, _ := findCells(c, pnlLoggedLine); ly >= 0 {
+		t.Fatalf("the month day list still shows the logged line:\n%s",
 			strings.Join(c.PlainRows(), "\n"))
 	}
-	if ly != ky+2 {
-		t.Fatalf("the month instruction line stands on row %d and the logged line on row %d, want the instruction line two lines above",
-			ky, ly)
+	if ky, _ := findCells(c, pnlMoveHint); ky >= 0 {
+		t.Fatalf("the month day list still shows the instruction line:\n%s",
+			strings.Join(c.PlainRows(), "\n"))
 	}
-	// Entering a day keeps the action line at that same distance.
 	a.onKey(Key{Kind: KEnter})
 	c = a.render()
-	ly, _ = findCells(c, pnlLoggedLine)
-	ky = -1
-	for y := 0; y < c.H; y++ {
-		if rowWord(c, y, pnlKeysHint) >= 0 {
-			ky = y
-			break
-		}
+	ky, kx := findCells(c, pnlKeysHint)
+	if ky < 0 || !insideTileOnRow(c, ky, kx, len([]rune(pnlKeysHint))) {
+		t.Fatalf("the day view is missing the action line inside the tile:\n%s",
+			strings.Join(c.PlainRows(), "\n"))
 	}
-	if ly < 0 || ky < 0 || ly != ky+2 {
-		t.Fatalf("the day action line and logged line stand on rows %d and %d, want two apart:\n%s",
-			ky, ly, strings.Join(c.PlainRows(), "\n"))
+	if ly, _ := findCells(c, pnlLoggedLine); ly >= 0 {
+		t.Fatalf("the day view still shows the logged line:\n%s",
+			strings.Join(c.PlainRows(), "\n"))
 	}
 }
 
@@ -96,10 +86,13 @@ func TestBuild281PnlValueColumnsStandClearOfMarketClosed(t *testing.T) {
 	if hy < 0 {
 		t.Fatalf("the P&L month list has no first day row:\n%s", strings.Join(c.PlainRows(), "\n"))
 	}
-	ly, _ := findCells(c, pnlLoggedLine)
 	tileText := strings.Join(c.PlainRows(), "\n")
-	if ty > 0 && ly > ty {
-		tileText = strings.Join(c.PlainRows()[ty:ly], "\n")
+	if ty > 0 {
+		end := a.h - 2
+		if end > len(c.PlainRows()) {
+			end = len(c.PlainRows())
+		}
+		tileText = strings.Join(c.PlainRows()[ty:end], "\n")
 	}
 	for _, gone := range []string{"SCRIP", "QTY", "BUY", "SELL", "CDC", "SST"} {
 		if strings.Contains(tileText, gone) {

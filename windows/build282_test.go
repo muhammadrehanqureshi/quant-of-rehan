@@ -16,8 +16,8 @@ import (
 
 func TestBuild282TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.3.0" {
-		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
+	if hudBuild != "5.3.1" {
+		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
 	}
 }
 
@@ -90,19 +90,22 @@ func TestBuild282PnlMonthShowsOnlyDays(t *testing.T) {
 	}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	for _, want := range []string{"1st", "2nd", "MARKET CLOSED", pnlMoveHint, pnlLoggedLine} {
+	for _, want := range []string{"1st", "2nd", "MARKET CLOSED"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the month day list is missing %q:\n%s", want, text)
 		}
 	}
 	ty, _ := findCells(c, "◆─P&L HISTORY")
-	ly, _ := findCells(c, pnlLoggedLine)
 	tileText := text
-	if ty >= 0 && ly > ty {
-		tileText = strings.Join(c.PlainRows()[ty:ly], "\n")
+	if ty >= 0 {
+		end := a.h - 2
+		if end > len(c.PlainRows()) {
+			end = len(c.PlainRows())
+		}
+		tileText = strings.Join(c.PlainRows()[ty:end], "\n")
 	}
 	for _, hidden := range []string{"DAY", "OGDC", "SCRIP", "QTY", "BUY", "SELL", "EMPTY",
-		"GROSS", "Broker charges:", "COMMISSION", "LAGA", "SECP", "NCS", "CDC", "SST", "CGT", "NET P&L", "TOTAL P&L", pnlKeysHint} {
+		"GROSS", "Broker charges:", "COMMISSION", "LAGA", "SECP", "NCS", "CDC", "SST", "CGT", "NET P&L", "TOTAL P&L", pnlMoveHint, pnlLoggedLine, pnlKeysHint} {
 		if strings.Contains(tileText, hidden) {
 			t.Fatalf("the month day list shows %q:\n%s", hidden, tileText)
 		}

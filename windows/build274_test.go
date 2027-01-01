@@ -13,8 +13,8 @@ import (
 
 func TestBuild274TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.3.0" {
-		t.Fatalf("hudBuild is %q, want 5.3.0", hudBuild)
+	if hudBuild != "5.3.1" {
+		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
 	}
 }
 
@@ -222,9 +222,15 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 			t.Fatalf("field %q is missing from the floating trade form:\n%s", field, text)
 		}
 	}
-	ly, lx := findCells(c, pnlLoggedLine)
-	if ly != a.h-3 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
-		t.Fatalf("the logged line left the tile in the trade form:\n%s", text)
+	// Owner order 2027-01-01 (build 289): inside a day or its floating trade
+	// form the complete P&L line is gone and the del/esc line takes the tile's
+	// last inner row.
+	if ly, _ := findCells(c, pnlLoggedLine); ly >= 0 {
+		t.Fatalf("the logged line stayed in the open day view:\n%s", text)
+	}
+	ky, kx := findCells(c, pnlKeysHint)
+	if ky != a.h-3 || !insideTileOnRow(c, ky, kx, len([]rune(pnlKeysHint))) {
+		t.Fatalf("the del/esc line is not on the tile's last inner row:\n%s", text)
 	}
 
 	// A shorter window keeps the board on the closed tile and the form
@@ -243,7 +249,7 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 	if strings.Contains(text, "NET P&L") || strings.Contains(text, "GROSS") {
 		t.Fatalf("at 120x34 the closed tile shows the P&L details:\n%s", text)
 	}
-	ly, lx = findCells(c, pnlLoggedLine)
+	ly, lx := findCells(c, pnlLoggedLine)
 	if ly < 0 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
 		t.Fatalf("at 120x34 the logged line left the tile:\n%s", text)
 	}
@@ -269,8 +275,11 @@ func TestBuild274TileBoardAndTradeFormStayInsideTile(t *testing.T) {
 			t.Fatalf("at 120x34 field %q is missing from the floating trade form:\n%s", field, text)
 		}
 	}
-	ly, lx = findCells(c, pnlLoggedLine)
-	if ly < 0 || !insideTileOnRow(c, ly, lx, len([]rune(pnlLoggedLine))) {
-		t.Fatalf("at 120x34 the logged line left the tile in the trade form:\n%s", text)
+	if ly, _ := findCells(c, pnlLoggedLine); ly >= 0 {
+		t.Fatalf("at 120x34 the logged line stayed in the open day view:\n%s", text)
+	}
+	ky, kx = findCells(c, pnlKeysHint)
+	if ky < 0 || !insideTileOnRow(c, ky, kx, len([]rune(pnlKeysHint))) {
+		t.Fatalf("at 120x34 the del/esc line left the tile:\n%s", text)
 	}
 }

@@ -23,6 +23,18 @@ const (
 	intradaySlots     = 6
 	intradayEmptyLine = "NO INTRADAY SIGNALS FOR NOW, SIR!"
 	intradayWaitLine  = "WAITING..."
+	// Owner order 2027-01-01 (build 289): the signals stand in a column
+	// table. These are the widths of its six columns, and the two spaces
+	// between them, so every value keeps its own column.
+	intradayColSerial = 2
+	intradayColScrip  = 10
+	intradayColTime   = 10
+	intradayColEntry  = 11
+	intradayColTarget = 12
+	intradayColStop   = 10
+	intradayColGap    = 2
+	intradayTableW    = intradayColSerial + intradayColScrip + intradayColTime +
+		intradayColEntry + intradayColTarget + intradayColStop + 5*intradayColGap
 	// Owner order 2026-12-30 (build 286): the app raises one in-app banner and
 	// Windows toast for each new signal and for each take profit or stop loss
 	// hit. These prefix its alert titles.
@@ -123,12 +135,48 @@ func intradayWLSpans(d *IntradayDay, th *Theme) []Span {
 	}
 }
 
-// drawIntraday is the INTRADAY SIGNALS tile on DASHBOARD. Each signal takes
-// two rows: its scrip, entry time and entry price on the first, its target and
-// stop loss on the second. An empty slot beside a signal reads WAITING..., the
-// W/L record stands centred on the tile's last inner row, and a day without a
-// signal reads NO INTRADAY SIGNALS FOR NOW, SIR!. Owner order 2026-12-30.
-// Owner order 2026-12-31 (build 288): six slots in a tile of fifteen rows.
+// intradayTableHead is the heading row of the signal table.
+func intradayTableHead() string {
+	return fmt.Sprintf("%-*s  %-*s  %-*s  %*s  %*s  %*s",
+		intradayColSerial, "#",
+		intradayColScrip, "SCRIP",
+		intradayColTime, "ENTRY TIME",
+		intradayColEntry, "ENTRY PRICE",
+		intradayColTarget, "TARGET PRICE",
+		intradayColStop, "STOP LOSS")
+}
+
+// intradayTableSpans lays out one signal row of the table. The target price
+// wears green and the stop loss wears red. Owner order 2027-01-01 (build 289).
+func intradayTableSpans(slot int, s IntradaySignal, th *Theme) []Span {
+	prefix := fmt.Sprintf("%-*s  %-*s  %-*s  %*s  ",
+		intradayColSerial, fmt.Sprintf("%d.", slot+1),
+		intradayColScrip, s.Symbol,
+		intradayColTime, s.EntryTime,
+		intradayColEntry, commaFloat(s.EntryPrice, 2))
+	target := fmt.Sprintf("%*s", intradayColTarget, commaFloat(s.TargetPrice, 2))
+	stop := fmt.Sprintf("%*s", intradayColStop, commaFloat(s.StopLoss, 2))
+	return []Span{
+		{prefix, th.Text, true},
+		{target, th.Good, true},
+		{"  ", th.Text, true},
+		{stop, th.Bad, true},
+	}
+}
+
+// intradayWaitRow is the row of an empty slot: the slot number in the serial
+// column and WAITING... under the scrip column.
+func intradayWaitRow(slot int) string {
+	return fmt.Sprintf("%-*s  %s", intradayColSerial, fmt.Sprintf("%d.", slot+1), intradayWaitLine)
+}
+
+// drawIntraday is the INTRADAY SIGNALS tile on DASHBOARD. The signals stand
+// in a column table with a heading row, the target price in green and the stop
+// loss in red, and one empty slot row reads WAITING.... The W/L record stands
+// centred on the tile's last inner row, and a day without a signal reads NO
+// INTRADAY SIGNALS FOR NOW, SIR!. A tile too narrow for the table keeps the
+// two-row block. Owner order 2026-12-30, 2026-12-31 (build 288) and
+// 2027-01-01 (build 289).
 func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 	if h < 3 || w < 24 {
 		return
@@ -158,6 +206,31 @@ func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 		centerText(c, ix, row, iw, fit(intradayEmptyLine, iw), th.Soft, true)
 		return
 	}
+	if iw < intradayTableW {
+		a.drawIntradayBlocks(c, ix, iy, iw, body, sigs)
+		return
+	}
+	tx := ix + max(0, (iw-intradayTableW)/2)
+	maxW := ix + iw - tx
+	row := iy
+	if row < iy+body {
+		c.Text(tx, row, maxW, fit(intradayTableHead(), maxW), th.Soft, false)
+		row++
+	}
+	for slot := 0; slot < intradaySlots && row < iy+body; slot++ {
+		if slot < len(sigs) {
+			c.Spans(tx, row, maxW, intradayTableSpans(slot, sigs[slot], th))
+		} else {
+			c.Text(tx, row, maxW, fit(intradayWaitRow(slot), maxW), th.Soft, false)
+		}
+		row++
+	}
+}
+
+// drawIntradayBlocks is the two-row slot layout for a tile too narrow for the
+// signal table. It keeps the same data and the same empty slots.
+func (a *App) drawIntradayBlocks(c *Canvas, ix, iy, iw, body int, sigs []IntradaySignal) {
+	th := a.th
 	row := iy
 	for slot := 0; slot < intradaySlots && row < iy+body; slot++ {
 		if slot < len(sigs) {
