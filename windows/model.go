@@ -871,7 +871,13 @@ const appVersion = "4.0.21"
 // instruction line and the complete P&L line leave the tile while a day view
 // keeps its del/esc line. The INTRADAY SIGNALS tile writes its signals in a
 // column table, with the target price in green and the stop loss in red.
-const hudBuild = "5.3.1"
+// Build 290 is 5.3.2, the owner's order of 2027-01-01: the INTRADAY SIGNALS
+// tile moves to the left except for the W/L record, the numbering takes the
+// heading's ink and is not bold, the price values start on the left of their
+// columns, and a TP ACHIEVED column writes YES!, SL HIT! or WAITING. The W/L
+// record stands one blank line under slot six, so the tile is eleven rows tall
+// and the P&L HISTORY tile below takes the four free rows.
+const hudBuild = "5.3.2"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves
