@@ -11,8 +11,8 @@ import (
 // answer keeps up to six signals for the day.
 
 func TestBuild288TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.3.1" {
-		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
+	if hudBuild != "5.3.2" {
+		t.Fatalf("hudBuild is %q, want 5.3.2", hudBuild)
 	}
 	assertHudVersion(t)
 }
@@ -21,8 +21,8 @@ func TestBuild288TheTileCarriesSixSlots(t *testing.T) {
 	if intradaySlots != 6 {
 		t.Fatalf("intradaySlots is %d, want 6", intradaySlots)
 	}
-	if intradayTileH != 15 {
-		t.Fatalf("intradayTileH is %d, want 15", intradayTileH)
+	if intradayTileH != 11 {
+		t.Fatalf("intradayTileH is %d, want 11", intradayTileH)
 	}
 	a := demoApp(t, 140, 44)
 	a.screen = scrHome

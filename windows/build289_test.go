@@ -13,8 +13,8 @@ import (
 // column table, the target price in green and the stop loss in red.
 
 func TestBuild289TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.3.1" {
-		t.Fatalf("hudBuild is %q, want 5.3.1", hudBuild)
+	if hudBuild != "5.3.2" {
+		t.Fatalf("hudBuild is %q, want 5.3.2", hudBuild)
 	}
 	assertHudVersion(t)
 }
@@ -118,8 +118,8 @@ func TestBuild289IntradaySignalsStandInColumnsWithColouredLevels(t *testing.T) {
 	if row1 < 0 {
 		t.Fatalf("the table has no OGDC row:\n%s", text)
 	}
-	// Every column shares its heading edge: SCRIP and ENTRY TIME start on the
-	// heading cell, the prices end on the heading cell's last column.
+	// Owner order 2027-01-01 (build 290): the table stands on the left and
+	// every price column starts on its heading's left edge.
 	if x := rowWord(c, row1, "OGDC"); x != rowWord(c, headY, "SCRIP") {
 		t.Fatalf("OGDC stands on col %d, want the SCRIP heading col %d",
 			x, rowWord(c, headY, "SCRIP"))
@@ -128,16 +128,11 @@ func TestBuild289IntradaySignalsStandInColumnsWithColouredLevels(t *testing.T) {
 		t.Fatalf("entry time stands on col %d, want the ENTRY TIME heading col %d",
 			x, rowWord(c, headY, "ENTRY TIME"))
 	}
-	lastCol := func(c *Canvas, y int, word string) int {
-		x := rowWord(c, y, word)
-		if x < 0 {
-			return -1
-		}
-		return x + len([]rune(word)) - 1
-	}
-	for _, col := range [][2]string{{"45.50", "ENTRY PRICE"}, {"46.23", "TARGET PRICE"}, {"45.14", "STOP LOSS"}} {
-		if got, want := lastCol(c, row1, col[0]), lastCol(c, headY, col[1]); got != want {
-			t.Fatalf("%s ends on col %d, want its heading's last col %d:\n%s", col[0], got, want, text)
+	for _, col := range [][2]string{
+		{"45.50", "ENTRY PRICE"}, {"46.23", "TARGET PRICE"}, {"45.14", "STOP LOSS"}, {"WAITING", "TP ACHIEVED"},
+	} {
+		if got, want := rowWord(c, row1, col[0]), rowWord(c, headY, col[1]); got != want {
+			t.Fatalf("%s stands on col %d, want its heading's col %d:\n%s", col[0], got, want, text)
 		}
 	}
 	// Target price in green, stop loss in red.
@@ -159,8 +154,8 @@ func TestBuild289IntradaySignalsStandInColumnsWithColouredLevels(t *testing.T) {
 	if row2 < 0 {
 		t.Fatalf("the table has no second signal row:\n%s", text)
 	}
-	if lastCol(c, row2, "122.33") != lastCol(c, headY, "TARGET PRICE") ||
-		lastCol(c, row2, "119.44") != lastCol(c, headY, "STOP LOSS") {
+	if rowWord(c, row2, "122.33") != rowWord(c, headY, "TARGET PRICE") ||
+		rowWord(c, row2, "119.44") != rowWord(c, headY, "STOP LOSS") {
 		t.Fatalf("the second row does not keep the target and stop columns:\n%s", text)
 	}
 	if tx := rowWord(c, row2, "122.33"); tx < 0 || c.Cells[row2*c.W+tx].FG != a.th.Good {

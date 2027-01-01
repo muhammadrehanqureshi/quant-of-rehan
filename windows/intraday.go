@@ -14,12 +14,17 @@ import (
 // signal reads WAITING.... Owner order 2026-12-31 (build 288): the day carries
 // six signals, so the tile carries six slots and is six rows taller, fifteen
 // rows in all, so all six signals fit in the same two row blocks as before.
+// Owner order 2027-01-01 (build 290): the table moves to the left except for
+// the W/L record, the numbering takes the heading's ink and is not bold, a TP
+// ACHIEVED column follows STOP LOSS, and the W/L record stands one blank line
+// under slot six, so the tile is eleven rows tall and the P&L HISTORY tile
+// below takes the four free rows.
 //
 // The relay serves the day's list on /intraday-signals, written once per
 // delivered signal or TP/SL exit by the recorder's intraday scan.
 
 const (
-	intradayTileH     = 15
+	intradayTileH     = 11
 	intradaySlots     = 6
 	intradayEmptyLine = "NO INTRADAY SIGNALS FOR NOW, SIR!"
 	intradayWaitLine  = "WAITING..."
@@ -32,9 +37,11 @@ const (
 	intradayColEntry  = 11
 	intradayColTarget = 12
 	intradayColStop   = 10
+	intradayColTP     = 11
 	intradayColGap    = 2
 	intradayTableW    = intradayColSerial + intradayColScrip + intradayColTime +
-		intradayColEntry + intradayColTarget + intradayColStop + 5*intradayColGap
+		intradayColEntry + intradayColTarget + intradayColStop + intradayColTP +
+		6*intradayColGap
 	// Owner order 2026-12-30 (build 286): the app raises one in-app banner and
 	// Windows toast for each new signal and for each take profit or stop loss
 	// hit. These prefix its alert titles.
@@ -135,33 +142,47 @@ func intradayWLSpans(d *IntradayDay, th *Theme) []Span {
 	}
 }
 
-// intradayTableHead is the heading row of the signal table.
+// intradayTableHead is the heading row of the signal table. Owner order
+// 2027-01-01 (build 290): every heading starts on the left of its column.
 func intradayTableHead() string {
-	return fmt.Sprintf("%-*s  %-*s  %-*s  %*s  %*s  %*s",
+	return fmt.Sprintf("%-*s  %-*s  %-*s  %-*s  %-*s  %-*s  %-*s",
 		intradayColSerial, "#",
 		intradayColScrip, "SCRIP",
 		intradayColTime, "ENTRY TIME",
 		intradayColEntry, "ENTRY PRICE",
 		intradayColTarget, "TARGET PRICE",
-		intradayColStop, "STOP LOSS")
+		intradayColStop, "STOP LOSS",
+		intradayColTP, "TP ACHIEVED")
 }
 
-// intradayTableSpans lays out one signal row of the table. The target price
-// wears green and the stop loss wears red. Owner order 2027-01-01 (build 289).
+// intradayTableSpans lays out one signal row of the table. The numbering wears
+// the heading's ink and is not bold, the target price wears green, the stop
+// loss wears red, and the TP ACHIEVED column writes YES! in green bold, SL HIT!
+// in red bold or WAITING in the heading's ink. Owner order 2027-01-01 (build
+// 289) and 2027-01-01 (build 290).
 func intradayTableSpans(slot int, s IntradaySignal, th *Theme) []Span {
-	prefix := fmt.Sprintf("%-*s  %-*s  %-*s  %*s  ",
-		intradayColSerial, fmt.Sprintf("%d.", slot+1),
+	serial := fmt.Sprintf("%-*s  ", intradayColSerial, fmt.Sprintf("%d.", slot+1))
+	body := fmt.Sprintf("%-*s  %-*s  %-*s  ",
 		intradayColScrip, s.Symbol,
 		intradayColTime, s.EntryTime,
 		intradayColEntry, commaFloat(s.EntryPrice, 2))
-	target := fmt.Sprintf("%*s", intradayColTarget, commaFloat(s.TargetPrice, 2))
-	stop := fmt.Sprintf("%*s", intradayColStop, commaFloat(s.StopLoss, 2))
-	return []Span{
-		{prefix, th.Text, true},
+	target := fmt.Sprintf("%-*s  ", intradayColTarget, commaFloat(s.TargetPrice, 2))
+	stop := fmt.Sprintf("%-*s  ", intradayColStop, commaFloat(s.StopLoss, 2))
+	spans := []Span{
+		{serial, th.Soft, false},
+		{body, th.Text, true},
 		{target, th.Good, true},
-		{"  ", th.Text, true},
 		{stop, th.Bad, true},
 	}
+	switch strings.ToUpper(strings.TrimSpace(s.Exit)) {
+	case "TP":
+		spans = append(spans, Span{"YES!", th.Good, true})
+	case "SL":
+		spans = append(spans, Span{"SL HIT!", th.Bad, true})
+	default:
+		spans = append(spans, Span{"WAITING", th.Soft, false})
+	}
+	return spans
 }
 
 // intradayWaitRow is the row of an empty slot: the slot number in the serial
@@ -171,12 +192,12 @@ func intradayWaitRow(slot int) string {
 }
 
 // drawIntraday is the INTRADAY SIGNALS tile on DASHBOARD. The signals stand
-// in a column table with a heading row, the target price in green and the stop
-// loss in red, and one empty slot row reads WAITING.... The W/L record stands
-// centred on the tile's last inner row, and a day without a signal reads NO
-// INTRADAY SIGNALS FOR NOW, SIR!. A tile too narrow for the table keeps the
-// two-row block. Owner order 2026-12-30, 2026-12-31 (build 288) and
-// 2027-01-01 (build 289).
+// in a left aligned column table with a heading row, a TP ACHIEVED column, the
+// target price in green and the stop loss in red, and one empty slot row reads
+// WAITING.... The W/L record stands centred one blank line under slot six, and
+// a day without a signal reads NO INTRADAY SIGNALS FOR NOW, SIR!. A tile too
+// narrow for the table keeps the two-row block. Owner order 2026-12-30,
+// 2026-12-31 (build 288), 2027-01-01 (build 289) and 2027-01-01 (build 290).
 func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 	if h < 3 || w < 24 {
 		return
@@ -186,12 +207,22 @@ func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 	if ih < 1 {
 		return
 	}
+	// Owner order 2027-01-01 (build 290): the W/L record stands one blank line
+	// under slot six. A tile too short to reach that row keeps the record on
+	// its last inner row.
 	wl := intradayWLSpans(a.intraday, th)
 	wlW := spanW(wl)
-	if wlW <= iw {
-		c.Spans(ix+max(0, (iw-wlW)/2), iy+ih-1, iw, wl)
+	wlRow := iy + 1 + intradaySlots + 1
+	if wlRow >= iy+ih {
+		wlRow = iy + ih - 1
 	}
-	body := ih - 1
+	body := ih
+	if wlRow > iy {
+		if wlW <= iw {
+			c.Spans(ix+max(0, (iw-wlW)/2), wlRow, iw, wl)
+		}
+		body = wlRow - iy
+	}
 	if body < 1 {
 		return
 	}
@@ -210,7 +241,9 @@ func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 		a.drawIntradayBlocks(c, ix, iy, iw, body, sigs)
 		return
 	}
-	tx := ix + max(0, (iw-intradayTableW)/2)
+	// Owner order 2027-01-01 (build 290): the table starts on the tile's left
+	// inner edge, with the W/L record alone staying centred.
+	tx := ix
 	maxW := ix + iw - tx
 	row := iy
 	if row < iy+body {

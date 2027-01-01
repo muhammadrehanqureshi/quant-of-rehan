@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 289
+# Quant of Rehan for Windows (console edition), build 290
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 290
+
+* **Build 290 (version 5.3.2).** The owner's order of 2027-01-01: the INTRADAY SIGNALS tile moves to the left except for the W/L record, and the ENTRY PRICE, TARGET PRICE and STOP LOSS values start on the left of their columns. The numbering takes the heading's ink and is not bold. The W/L record stands one blank line under slot six, so the tile is eleven rows tall and the P&L HISTORY tile takes the four free rows. A new TP ACHIEVED column after STOP LOSS writes `YES!` in green bold for a take profit, `SL HIT!` in red bold for a stop loss, and `WAITING` in the heading's ink for a call still open. The exe's file version reads `5.3.2`.
 
 ## What is new in build 289
 
