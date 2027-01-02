@@ -31,7 +31,10 @@ status surface, on the Cloudflare edge off your PC.
   Windows INTRADAY SIGNALS tile, with each signal's scrip, entry time, entry
   price, target price and stop loss, and the running wins and losses counted
   from every TP/SL exit since 2027-01-01; the calls belong to the day and clear
-  for the next day, while the W/L count continues across days. `POST
+  for the next day, while the W/L count continues across days. A call still
+  open when its market day ends counts as a loss: the scheduled wake and the
+  read route mark it with the exit `L` and add one loss to the counter (owner
+  order 2027-01-02, build 291). `POST
   /intraday-signals` (admin token) adds one delivered signal or one TP/SL
   exit, and `POST /intraday-signals/reset` (admin token) clears the running
   counter to 0/0 without deleting the day's calls or the owner-email ledger;

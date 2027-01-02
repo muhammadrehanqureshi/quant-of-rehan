@@ -19,8 +19,8 @@ import (
 // profit wears green while a loss wears red.
 
 func TestBuild285TheIntradayTileReplacesTheKseTile(t *testing.T) {
-	if hudBuild != "5.3.2" {
-		t.Fatalf("hudBuild is %q, want 5.3.2", hudBuild)
+	if hudBuild != "5.3.3" {
+		t.Fatalf("hudBuild is %q, want 5.3.3", hudBuild)
 	}
 	assertHudVersion(t)
 	a := demoApp(t, 140, 44)

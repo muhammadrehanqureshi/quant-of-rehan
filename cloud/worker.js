@@ -362,6 +362,66 @@ function intradayAnswer(record, today, wl) {
   };
 }
 
+// Owner order 2027-01-02 (build 291): when the market day ends, every call that
+// hit neither its take profit nor its stop loss counts as a loss. The
+// settlement runs from the scheduled wake and from the /intraday-signals read,
+// marks each open call with the exit L, and adds one loss per call to the
+// running W/L counter. A call with an exit is never counted again, so a day
+// settles once.
+const INTRADAY_SETTLE_DAYS = 5;
+const INTRADAY_SETTLE_GRACE_MINUTES = 2;
+
+function intradayDayOver(k) {
+  if (!isTradingDay(k)) return true;
+  const windows = dispatchWindowsFor(k);
+  const last = windows[windows.length - 1];
+  const close = last[1][0] * 60 + last[1][1] + INTRADAY_SETTLE_GRACE_MINUTES;
+  return minutesOf(k) >= close;
+}
+
+async function settleIntradayRecord(env, key, day) {
+  const raw = await kvGet(env, key, 0);
+  const record = intradayDayRecord(raw);
+  if (record.day !== day) return 0;
+  let open = 0;
+  for (const row of record.signals) {
+    if (!row.exit) {
+      row.exit = "L";
+      open += 1;
+    }
+  }
+  if (!open) return 0;
+  await kvPut(env, key, JSON.stringify(record), { expirationTtl: 3 * 86400 });
+  const wl = await intradayWl(env, true);
+  wl.losses += open;
+  await kvPut(env, INTRADAY_WL_KEY, JSON.stringify(wl));
+  return open;
+}
+
+async function settleIntradayDays(env, nowMs) {
+  const k = karachiView(nowMs);
+  const today = dayStamp(k);
+  const over = intradayDayOver(k);
+  let settled = 0;
+  for (let back = 0; back < INTRADAY_SETTLE_DAYS; back += 1) {
+    const d = new Date(k.getTime() - back * 24 * 60 * 60 * 1000);
+    if (!isTradingDay(d)) continue;
+    const day = dayStamp(d);
+    if (day < INTRADAY_LOG_START_DAY) continue;
+    if (day === today && !over) continue;
+    settled += await settleIntradayRecord(env, INTRADAY_KEY_PREFIX + day, day);
+  }
+  return settled;
+}
+
+// The HUD reads once a second, so the read route settles at most once a minute.
+let intradaySettleAt = 0;
+async function settleIntradaySoon(env, nowMs) {
+  if (nowMs - intradaySettleAt < 60 * 1000) return;
+  intradaySettleAt = nowMs;
+  await settleIntradayDays(env, nowMs);
+}
+
 // -- Owner order 2026-10-31, extended 2026-11-02: a new home tile,
 // "W/L = W/L RATE", reads from TWO authorities the relay already
 // stores: the finalized session records the capture pipeline banks
@@ -4783,6 +4843,7 @@ export default {
       // Owner order 2026-12-30: the app's INTRADAY SIGNALS tile. A pure read of
       // the day's stored list and the running wins and losses. A day with no
       // stored list answers an empty one, never yesterday's calls.
+      await settleIntradaySoon(env, Date.now());
       const k = karachiView(Date.now());
       const today = dayStamp(k);
       let record = { day: today, signals: [] };
@@ -4897,6 +4958,9 @@ export default {
   async scheduled(controller, env, ctx) {
     const now = new Date();
     const k = karachiView(now.getTime());
+    // Owner order 2027-01-02 (build 291): settle each finished market day's
+    // open calls as losses on the wake, so a shut desk still counts them.
+    ctx.waitUntil(settleIntradayDays(env, now.getTime()).catch(() => {}));
     if (!bandsFor(k).length) {
       // Owner order 2026-12-14: "make sure post market gets scanned properly
       // from 15:35-15:50 today". The post-close window (15:35 to 15:50

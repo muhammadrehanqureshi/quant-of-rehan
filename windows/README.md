@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 290
+# Quant of Rehan for Windows (console edition), build 291
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 291
+
+* **Build 291 (version 5.3.3).** The owner's order of 2027-01-02: the INTRADAY SIGNALS tile stands the W/L record one row under `NO INTRADAY SIGNALS FOR NOW, SIR!`. The TP ACHIEVED heading reads `TP ACHIEVED?`, a call still waiting for its take profit writes `WAITING...` in that column, and a call still open when its market day ended counts as a loss and writes `L` in red bold. On TELEMETRY, MARKET BREADTH reads one white bold dash while the market is closed and `FLAT` in white bold during market hours or a break. The relay counts every call still open at its market day's close as a loss in the running `W/L` record. The exe's file version reads `5.3.3`.
 
 ## What is new in build 290
 
