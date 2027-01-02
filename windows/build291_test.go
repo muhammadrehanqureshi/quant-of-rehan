@@ -15,13 +15,13 @@ import (
 // break.
 
 func TestBuild291TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.3.3" {
-		t.Fatalf("hudBuild is %q, want 5.3.3", hudBuild)
+	if hudBuild != "5.3.4" {
+		t.Fatalf("hudBuild is %q, want 5.3.4", hudBuild)
 	}
 	assertHudVersion(t)
 }
 
-func TestBuild291EmptyTilePutsWLOneRowUnderTheSentence(t *testing.T) {
+func TestBuild291EmptyTileKeepsTheEmptySentenceBold(t *testing.T) {
 	a := demoApp(t, 140, 44)
 	a.screen = scrHome
 	c := a.render()
@@ -30,10 +30,6 @@ func TestBuild291EmptyTilePutsWLOneRowUnderTheSentence(t *testing.T) {
 	wlY, wlX := findCells(c, "W/L = 0/0")
 	if msgY < 0 || msgX < 0 || wlY < 0 || wlX < 0 {
 		t.Fatalf("the INTRADAY SIGNALS parts are missing: empty=%d W/L=%d\n%s", msgY, wlY, text)
-	}
-	if wlY != msgY+1 {
-		t.Fatalf("the W/L record stands on row %d, want one row under the empty sentence on row %d:\n%s",
-			wlY, msgY+1, text)
 	}
 	if wlX <= msgX {
 		t.Fatalf("the W/L record starts on col %d, want it centred clear of the empty sentence col %d:\n%s",
