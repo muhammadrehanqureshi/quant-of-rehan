@@ -13,8 +13,8 @@ import (
 // column table, the target price in green and the stop loss in red.
 
 func TestBuild289TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.3.2" {
-		t.Fatalf("hudBuild is %q, want 5.3.2", hudBuild)
+	if hudBuild != "5.3.3" {
+		t.Fatalf("hudBuild is %q, want 5.3.3", hudBuild)
 	}
 	assertHudVersion(t)
 }
@@ -129,7 +129,7 @@ func TestBuild289IntradaySignalsStandInColumnsWithColouredLevels(t *testing.T) {
 			x, rowWord(c, headY, "ENTRY TIME"))
 	}
 	for _, col := range [][2]string{
-		{"45.50", "ENTRY PRICE"}, {"46.23", "TARGET PRICE"}, {"45.14", "STOP LOSS"}, {"WAITING", "TP ACHIEVED"},
+		{"45.50", "ENTRY PRICE"}, {"46.23", "TARGET PRICE"}, {"45.14", "STOP LOSS"}, {"WAITING...", "TP ACHIEVED?"},
 	} {
 		if got, want := rowWord(c, row1, col[0]), rowWord(c, headY, col[1]); got != want {
 			t.Fatalf("%s stands on col %d, want its heading's col %d:\n%s", col[0], got, want, text)

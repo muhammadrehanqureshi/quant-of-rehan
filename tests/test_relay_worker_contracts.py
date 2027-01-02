@@ -350,6 +350,33 @@ class RelayWorkerContractTest(unittest.TestCase):
         self.assertNotIn("kvDelete(env, INTRADAY_KEY_PREFIX", reset,
                          "the reset must not delete the day's displayed calls")
 
+    def test_open_intraday_calls_count_as_losses_at_the_market_day_end(self):
+        """Owner order 2027-01-02 (build 291): when the market day ends, a call
+        that hit neither its take profit nor its stop loss counts as a loss. The
+        relay settles each finished day from the scheduled wake and from the
+        /intraday-signals read, marks every open call with the exit L, and adds
+        one loss per call to the running W/L counter once.
+        """
+        self.assertIn("function intradayDayOver(k)", self.source)
+        self.assertIn("function settleIntradayRecord(env, key, day)", self.source)
+        self.assertIn("function settleIntradayDays(env, nowMs)", self.source)
+        self.assertIn("const INTRADAY_SETTLE_DAYS = 5;", self.source)
+        settle = self.source[self.source.index(
+            "async function settleIntradayRecord(env, key, day)"):]
+        settle = settle[:settle.index("async function settleIntradayDays")]
+        self.assertIn("if (!row.exit) {", settle)
+        self.assertIn('row.exit = "L";', settle)
+        self.assertIn("wl.losses += open;", settle)
+        self.assertIn("await kvPut(env, INTRADAY_WL_KEY, JSON.stringify(wl));", settle)
+        get = self.source[self.source.index(
+            'if (request.method === "GET" && path === "/intraday-signals")'):]
+        get = get[:get.index('if (request.method === "POST" && path === "/intraday-signals")')]
+        self.assertIn("await settleIntradaySoon(env, Date.now());", get)
+        sched = self.source[self.source.index(
+            "async scheduled(controller, env, ctx)"):]
+        sched = sched[:sched.index("const FLOW_FLUSH_MS")]
+        self.assertIn("ctx.waitUntil(settleIntradayDays(env, now.getTime())", sched)
+
     def test_an_uncounted_day_may_be_upgraded_by_its_closed_record(self):
         """Owner order 2026-11-05 ("always update the signal at the end of
         the day whether it's winning or losing"): the store's first-write

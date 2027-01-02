@@ -717,14 +717,21 @@ func (a *App) drawLeft(c *Canvas, x, y, w, h int) {
 	// Owner order 2026-11-20 (latest): at or over +1000 points is BULLISH, at
 	// or under -1 point is BEARISH, and every point between them is FLAT.
 	// ADV/DEC still reads the whole market table.
+	// Owner order 2027-01-02 (build 291): a closed market reads one white bold
+	// dash, and a flat market during its hours or a break reads FLAT in white
+	// bold. BULLISH keeps green and BEARISH keeps red.
 	adv, dec := a.marketBreadth()
-	breadth, bc := "FLAT", th.Soft
-	if _, change, _, _, _, ok := a.effectiveIndex(); ok {
-		switch {
-		case change >= kseBullishPoints:
-			breadth, bc = "BULLISH", th.Good
-		case change <= kseBearishPoints:
-			breadth, bc = "BEARISH", th.Bad
+	breadth, bc := "-", inkWhite
+	switch ph {
+	case qsOpen, qsPre, qsPost, qsBreak, qsHalted:
+		breadth, bc = "FLAT", inkWhite
+		if _, change, _, _, _, ok := a.effectiveIndex(); ok {
+			switch {
+			case change >= kseBullishPoints:
+				breadth, bc = "BULLISH", th.Good
+			case change <= kseBearishPoints:
+				breadth, bc = "BEARISH", th.Bad
+			}
 		}
 	}
 	fullRow(6, "MARKET BREADTH", []Span{{breadth, bc, true}})

@@ -11,11 +11,12 @@ import (
 // ACHIEVED column writes YES! in green bold, SL HIT! in red bold and WAITING
 // in the heading's ink. The W/L record stands one blank line under slot six,
 // so the tile is eleven rows tall and the P&L HISTORY tile below takes the
-// four free rows.
+// four free rows. Build 291 renames the heading TP ACHIEVED? and writes
+// WAITING... for an open call.
 
 func TestBuild290TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.3.2" {
-		t.Fatalf("hudBuild is %q, want 5.3.2", hudBuild)
+	if hudBuild != "5.3.3" {
+		t.Fatalf("hudBuild is %q, want 5.3.3", hudBuild)
 	}
 	assertHudVersion(t)
 }
@@ -97,9 +98,9 @@ func TestBuild290PriceColumnsStartOnTheirHeadings(t *testing.T) {
 		}}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")
-	headY, _ := findCells(c, "TP ACHIEVED")
+	headY, _ := findCells(c, "TP ACHIEVED?")
 	if headY < 0 {
-		t.Fatalf("the table has no TP ACHIEVED heading:\n%s", text)
+		t.Fatalf("the table has no TP ACHIEVED? heading:\n%s", text)
 	}
 	cols := [][2]string{
 		{"SCRIP", "OGDC"},
@@ -107,7 +108,7 @@ func TestBuild290PriceColumnsStartOnTheirHeadings(t *testing.T) {
 		{"ENTRY PRICE", "45.50"},
 		{"TARGET PRICE", "46.23"},
 		{"STOP LOSS", "45.14"},
-		{"TP ACHIEVED", "YES!"},
+		{"TP ACHIEVED?", "YES!"},
 	}
 	for _, col := range cols {
 		hx := rowWord(c, headY, col[0])
@@ -216,5 +217,5 @@ func TestBuild290TPColumnWritesTheThreeStates(t *testing.T) {
 	}
 	check("OGDC", "YES!", a.th.Good, true)
 	check("FFC", "SL HIT!", a.th.Bad, true)
-	check("PRL", "WAITING", a.th.Soft, false)
+	check("PRL", "WAITING...", a.th.Soft, false)
 }

@@ -11,8 +11,8 @@ import (
 // answer keeps up to six signals for the day.
 
 func TestBuild288TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.3.2" {
-		t.Fatalf("hudBuild is %q, want 5.3.2", hudBuild)
+	if hudBuild != "5.3.3" {
+		t.Fatalf("hudBuild is %q, want 5.3.3", hudBuild)
 	}
 	assertHudVersion(t)
 }
@@ -52,12 +52,12 @@ func TestBuild288SixSignalsFillAllSixSlots(t *testing.T) {
 	a.screen = scrHome
 	a.intraday = &IntradayDay{OK: true, Day: "2027-01-01", Wins: 4, Losses: 2,
 		Signals: []IntradaySignal{
-			{Key: "1", Symbol: "OGDC", EntryTime: "10:15", EntryPrice: 45.5, TargetPrice: 46.23, StopLoss: 45.14},
-			{Key: "2", Symbol: "FFC", EntryTime: "10:42", EntryPrice: 120.4, TargetPrice: 122.33, StopLoss: 119.44},
-			{Key: "3", Symbol: "PRL", EntryTime: "11:05", EntryPrice: 30.1, TargetPrice: 30.58, StopLoss: 29.86},
-			{Key: "4", Symbol: "LUCK", EntryTime: "11:31", EntryPrice: 210.0, TargetPrice: 213.36, StopLoss: 208.32},
-			{Key: "5", Symbol: "MCB", EntryTime: "12:40", EntryPrice: 180.2, TargetPrice: 183.08, StopLoss: 178.76},
-			{Key: "6", Symbol: "HUBC", EntryTime: "13:02", EntryPrice: 88.75, TargetPrice: 90.17, StopLoss: 88.04},
+			{Key: "1", Symbol: "OGDC", EntryTime: "10:15", EntryPrice: 45.5, TargetPrice: 46.23, StopLoss: 45.14, Exit: "TP"},
+			{Key: "2", Symbol: "FFC", EntryTime: "10:42", EntryPrice: 120.4, TargetPrice: 122.33, StopLoss: 119.44, Exit: "TP"},
+			{Key: "3", Symbol: "PRL", EntryTime: "11:05", EntryPrice: 30.1, TargetPrice: 30.58, StopLoss: 29.86, Exit: "TP"},
+			{Key: "4", Symbol: "LUCK", EntryTime: "11:31", EntryPrice: 210.0, TargetPrice: 213.36, StopLoss: 208.32, Exit: "TP"},
+			{Key: "5", Symbol: "MCB", EntryTime: "12:40", EntryPrice: 180.2, TargetPrice: 183.08, StopLoss: 178.76, Exit: "TP"},
+			{Key: "6", Symbol: "HUBC", EntryTime: "13:02", EntryPrice: 88.75, TargetPrice: 90.17, StopLoss: 88.04, Exit: "TP"},
 		}}
 	c := a.render()
 	text := strings.Join(c.PlainRows(), "\n")

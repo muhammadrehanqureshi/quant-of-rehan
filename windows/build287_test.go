@@ -13,8 +13,8 @@ import (
 // starts on 2027-01-01, so today's signals and 31 December stay off the tile.
 
 func TestBuild287TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.3.2" {
-		t.Fatalf("hudBuild is %q, want 5.3.2", hudBuild)
+	if hudBuild != "5.3.3" {
+		t.Fatalf("hudBuild is %q, want 5.3.3", hudBuild)
 	}
 	assertHudVersion(t)
 }
@@ -81,11 +81,14 @@ func TestBuild287EmptyIntradayLineIsBoldAndCentred(t *testing.T) {
 		t.Fatalf("the INTRADAY SIGNALS parts are missing: title=%d empty=%d W/L=%d\n%s",
 			ty, msgY, wlY, strings.Join(c.PlainRows(), "\n"))
 	}
-	above := msgY - (ty + 1)
-	below := (wlY - 1) - msgY
-	if above < 0 || below < 0 || above-below > 1 || below-above > 1 {
-		t.Fatalf("the empty line is not vertically centred: %d rows above, %d below\n%s",
-			above, below, strings.Join(c.PlainRows(), "\n"))
+	// Owner order 2027-01-02 (build 291): the W/L record stands one row under
+	// the empty sentence.
+	if wlY != msgY+1 {
+		t.Fatalf("the W/L record stands on row %d, want one row under the empty sentence on row %d:\n%s",
+			wlY, msgY+1, strings.Join(c.PlainRows(), "\n"))
+	}
+	if msgY <= ty {
+		t.Fatalf("the empty sentence stands on row %d, above the tile title row %d", msgY, ty)
 	}
 	for i, r := range []rune(intradayEmptyLine) {
 		cell := c.Cells[msgY*c.W+msgX+i]

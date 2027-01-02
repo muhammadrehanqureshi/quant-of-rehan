@@ -19,6 +19,10 @@ import (
 // ACHIEVED column follows STOP LOSS, and the W/L record stands one blank line
 // under slot six, so the tile is eleven rows tall and the P&L HISTORY tile
 // below takes the four free rows.
+// Owner order 2027-01-02 (build 291): the TP ACHIEVED heading reads TP
+// ACHIEVED?, a call still open writes WAITING... in its column, a call that
+// was still open when its market day ended counts as a loss and writes L, and
+// the W/L record stands one row under NO INTRADAY SIGNALS FOR NOW, SIR!.
 //
 // The relay serves the day's list on /intraday-signals, written once per
 // delivered signal or TP/SL exit by the recorder's intraday scan.
@@ -37,7 +41,7 @@ const (
 	intradayColEntry  = 11
 	intradayColTarget = 12
 	intradayColStop   = 10
-	intradayColTP     = 11
+	intradayColTP     = 12
 	intradayColGap    = 2
 	intradayTableW    = intradayColSerial + intradayColScrip + intradayColTime +
 		intradayColEntry + intradayColTarget + intradayColStop + intradayColTP +
@@ -152,14 +156,15 @@ func intradayTableHead() string {
 		intradayColEntry, "ENTRY PRICE",
 		intradayColTarget, "TARGET PRICE",
 		intradayColStop, "STOP LOSS",
-		intradayColTP, "TP ACHIEVED")
+		intradayColTP, "TP ACHIEVED?")
 }
 
 // intradayTableSpans lays out one signal row of the table. The numbering wears
 // the heading's ink and is not bold, the target price wears green, the stop
-// loss wears red, and the TP ACHIEVED column writes YES! in green bold, SL HIT!
-// in red bold or WAITING in the heading's ink. Owner order 2027-01-01 (build
-// 289) and 2027-01-01 (build 290).
+// loss wears red, and the TP ACHIEVED? column writes YES! in green bold, SL HIT!
+// in red bold, L in red bold for a call still open at its market day's end, or
+// WAITING... in the heading's ink. Owner order 2027-01-01 (build 289),
+// 2027-01-01 (build 290) and 2027-01-02 (build 291).
 func intradayTableSpans(slot int, s IntradaySignal, th *Theme) []Span {
 	serial := fmt.Sprintf("%-*s  ", intradayColSerial, fmt.Sprintf("%d.", slot+1))
 	body := fmt.Sprintf("%-*s  %-*s  %-*s  ",
@@ -179,8 +184,12 @@ func intradayTableSpans(slot int, s IntradaySignal, th *Theme) []Span {
 		spans = append(spans, Span{"YES!", th.Good, true})
 	case "SL":
 		spans = append(spans, Span{"SL HIT!", th.Bad, true})
+	case "L":
+		// Owner order 2027-01-02 (build 291): a call still open when its
+		// market day ended counts as a loss, and the column reads L.
+		spans = append(spans, Span{"L", th.Bad, true})
 	default:
-		spans = append(spans, Span{"WAITING", th.Soft, false})
+		spans = append(spans, Span{"WAITING...", th.Soft, false})
 	}
 	return spans
 }
@@ -218,9 +227,6 @@ func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 	}
 	body := ih
 	if wlRow > iy {
-		if wlW <= iw {
-			c.Spans(ix+max(0, (iw-wlW)/2), wlRow, iw, wl)
-		}
 		body = wlRow - iy
 	}
 	if body < 1 {
@@ -232,10 +238,18 @@ func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 	}
 	if len(sigs) == 0 {
 		// Owner order 2026-12-30 (build 287): the empty sentence is bold and
-		// stands in the vertical centre of the tile's body.
+		// stands in the vertical centre of the tile's body. Owner order
+		// 2027-01-02 (build 291): the W/L record stands one row under the
+		// empty sentence.
 		row := iy + max(0, (body-1)/2)
 		centerText(c, ix, row, iw, fit(intradayEmptyLine, iw), th.Soft, true)
+		if wlW <= iw && row+1 < iy+ih {
+			c.Spans(ix+max(0, (iw-wlW)/2), row+1, iw, wl)
+		}
 		return
+	}
+	if wlW <= iw && wlRow > iy {
+		c.Spans(ix+max(0, (iw-wlW)/2), wlRow, iw, wl)
 	}
 	if iw < intradayTableW {
 		a.drawIntradayBlocks(c, ix, iy, iw, body, sigs)
