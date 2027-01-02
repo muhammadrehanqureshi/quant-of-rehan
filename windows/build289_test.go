@@ -13,8 +13,8 @@ import (
 // column table, the target price in green and the stop loss in red.
 
 func TestBuild289TheVersionMovesWithTheBuild(t *testing.T) {
-	if hudBuild != "5.3.3" {
-		t.Fatalf("hudBuild is %q, want 5.3.3", hudBuild)
+	if hudBuild != "5.3.4" {
+		t.Fatalf("hudBuild is %q, want 5.3.4", hudBuild)
 	}
 	assertHudVersion(t)
 }

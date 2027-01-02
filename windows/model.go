@@ -877,14 +877,15 @@ const appVersion = "4.0.21"
 // columns, and a TP ACHIEVED column writes YES!, SL HIT! or WAITING. The W/L
 // record stands one blank line under slot six, so the tile is eleven rows tall
 // and the P&L HISTORY tile below takes the four free rows.
-// Build 291 is 5.3.3, the owner's order of 2027-01-02: the INTRADAY SIGNALS
-// tile stands the W/L record one row under NO INTRADAY SIGNALS FOR NOW, SIR!,
-// the TP ACHIEVED heading reads TP ACHIEVED?, a call still open writes
-// WAITING... in that column, and a call still open when its market day ended
-// counts as a loss and writes L. On TELEMETRY, MARKET BREADTH reads one white
-// bold dash while the market is closed and FLAT in white bold during market
-// hours or a break.
-const hudBuild = "5.3.3"
+// Build 291 is 5.3.3, the owner's order of 2027-01-02: the TP ACHIEVED heading
+// reads TP ACHIEVED?, a call still open writes WAITING... in that column, and
+// a call still open when its market day ended counts as a loss and writes L.
+// On TELEMETRY, MARKET BREADTH reads one white bold dash while the market is
+// closed and FLAT in white bold during market hours or a break.
+// Build 292 is 5.3.4, the owner's order of 2027-01-02: the INTRADAY SIGNALS
+// tile puts the W/L record back on its bottom inner row and stands NO INTRADAY
+// SIGNALS FOR NOW, SIR! one row lower than it stood in build 291.
+const hudBuild = "5.3.4"
 
 // nextBuildVersion is the version that follows v under that rule, so a session
 // reads the rule here instead of counting on its fingers, and one test proves

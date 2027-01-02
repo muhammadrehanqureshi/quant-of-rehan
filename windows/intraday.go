@@ -20,9 +20,11 @@ import (
 // under slot six, so the tile is eleven rows tall and the P&L HISTORY tile
 // below takes the four free rows.
 // Owner order 2027-01-02 (build 291): the TP ACHIEVED heading reads TP
-// ACHIEVED?, a call still open writes WAITING... in its column, a call that
-// was still open when its market day ended counts as a loss and writes L, and
-// the W/L record stands one row under NO INTRADAY SIGNALS FOR NOW, SIR!.
+// ACHIEVED?, a call still open writes WAITING... in its column, and a call
+// that was still open when its market day ended counts as a loss and writes L.
+// Owner order 2027-01-02 (build 292): the W/L record returns to the tile's
+// bottom inner row and NO INTRADAY SIGNALS FOR NOW, SIR! stands one row lower
+// than it stood in build 291.
 //
 // The relay serves the day's list on /intraday-signals, written once per
 // delivered signal or TP/SL exit by the recorder's intraday scan.
@@ -217,8 +219,9 @@ func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 		return
 	}
 	// Owner order 2027-01-01 (build 290): the W/L record stands one blank line
-	// under slot six. A tile too short to reach that row keeps the record on
-	// its last inner row.
+	// under slot six, and on a day without a signal it keeps the tile's bottom
+	// inner row. A tile too short to reach that row keeps the record on its
+	// last inner row.
 	wl := intradayWLSpans(a.intraday, th)
 	wlW := spanW(wl)
 	wlRow := iy + 1 + intradaySlots + 1
@@ -227,6 +230,9 @@ func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 	}
 	body := ih
 	if wlRow > iy {
+		if wlW <= iw {
+			c.Spans(ix+max(0, (iw-wlW)/2), wlRow, iw, wl)
+		}
 		body = wlRow - iy
 	}
 	if body < 1 {
@@ -239,17 +245,17 @@ func (a *App) drawIntraday(c *Canvas, x, y, w, h int) {
 	if len(sigs) == 0 {
 		// Owner order 2026-12-30 (build 287): the empty sentence is bold and
 		// stands in the vertical centre of the tile's body. Owner order
-		// 2027-01-02 (build 291): the W/L record stands one row under the
-		// empty sentence.
-		row := iy + max(0, (body-1)/2)
-		centerText(c, ix, row, iw, fit(intradayEmptyLine, iw), th.Soft, true)
-		if wlW <= iw && row+1 < iy+ih {
-			c.Spans(ix+max(0, (iw-wlW)/2), row+1, iw, wl)
+		// 2027-01-02 (build 292): it stands one row lower than in build 291,
+		// with the W/L record back on the tile's bottom inner row.
+		row := iy + max(0, (body-1)/2) + 1
+		if wlRow > iy && row >= wlRow {
+			row = wlRow - 1
 		}
+		if row >= iy+ih {
+			row = iy + ih - 1
+		}
+		centerText(c, ix, row, iw, fit(intradayEmptyLine, iw), th.Soft, true)
 		return
-	}
-	if wlW <= iw && wlRow > iy {
-		c.Spans(ix+max(0, (iw-wlW)/2), wlRow, iw, wl)
 	}
 	if iw < intradayTableW {
 		a.drawIntradayBlocks(c, ix, iy, iw, body, sigs)

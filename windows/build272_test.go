@@ -16,8 +16,8 @@ import (
 
 func TestBuild272TheVersionMovesWithTheBuild(t *testing.T) {
 	assertHudVersion(t)
-	if hudBuild != "5.3.3" {
-		t.Fatalf("hudBuild is %q, want 5.3.3", hudBuild)
+	if hudBuild != "5.3.4" {
+		t.Fatalf("hudBuild is %q, want 5.3.4", hudBuild)
 	}
 }
 
@@ -86,7 +86,9 @@ func TestBuild272KseFooterAndPnlTileOnDashboard(t *testing.T) {
 	}
 	// Build 288: the tile is fifteen rows tall, so the empty line sits in the
 	// vertical centre of its body, between the title row and the W/L row.
-	centre := tile + 1 + (intradayTileH-4)/2
+	// Owner order 2027-01-02 (build 292): the empty sentence stands one row
+	// lower, above the W/L record on the tile's bottom inner row.
+	centre := tile + 1 + (intradayTileH-4)/2 + 1
 	if !strings.Contains(rows[centre], "NO INTRADAY SIGNALS FOR NOW, SIR!") {
 		t.Fatalf("row %d is not the centred no-signal line: %q", centre, rows[centre])
 	}

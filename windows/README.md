@@ -1,7 +1,11 @@
-# Quant of Rehan for Windows (console edition), build 291
+# Quant of Rehan for Windows (console edition), build 292
 
 The Quant of Rehan console for Windows 11: one Go executable, no runtime to install, in the look of the first build.
 One file of about 7 MB, no installer, no runtime, no dependencies. Around 2% of one CPU core and 13 MB of memory while it animates.
+
+## What is new in build 292
+
+* **Build 292 (version 5.3.4).** The owner's order of 2027-01-02: the INTRADAY SIGNALS tile puts the `W/L` record back on its bottom inner row, where build 290 had it, and stands `NO INTRADAY SIGNALS FOR NOW, SIR!` one row lower than it stood in build 291. The exe's file version reads `5.3.4`.
 
 ## What is new in build 291
 
